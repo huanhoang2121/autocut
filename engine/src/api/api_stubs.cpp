@@ -34,7 +34,6 @@ ac_result engine_not_implemented(ac_engine* engine, const char* fn, const char* 
 }
 
 constexpr const char* kBE2 = "BE-2 media/FFmpeg";
-constexpr const char* kBE4 = "BE-4 project persistence";
 constexpr const char* kBE5 = "BE-5 thumbnails/waveform";
 constexpr const char* kBE6 = "BE-6 preview";
 constexpr const char* kExport = "M1 export";
@@ -88,26 +87,6 @@ AC_API ac_result ac_waveform_read(ac_waveform* /*waveform*/, int32_t /*level*/, 
 }
 
 // --- Project lifecycle --------------------------------------------------------
-AC_API ac_result ac_project_open(ac_engine* engine, const char* /*project_dir*/, ac_project** out_project,
-                                 char** out_warnings_json) {
-  AC_ENGINE_STUB("ac_project_open", kBE4, clear_out(out_project); clear_out(out_warnings_json));
-}
-
-AC_API ac_result ac_project_save_now(ac_project* /*project*/) { AC_STUB("ac_project_save_now", kBE4, (void)0); }
-
-AC_API ac_result ac_project_set_autosave_delay(ac_project* /*project*/, int32_t /*delay_ms*/) {
-  AC_STUB("ac_project_set_autosave_delay", kBE4, (void)0);
-}
-
-AC_API ac_result ac_project_read_summary(ac_engine* engine, const char* /*project_dir*/, char** out_json) {
-  AC_ENGINE_STUB("ac_project_read_summary", kBE4, clear_out(out_json));
-}
-
-AC_API ac_result ac_project_duplicate(ac_engine* engine, const char* /*src_dir*/, const char* /*new_dir*/,
-                                      const char* /*new_name*/) {
-  AC_ENGINE_STUB("ac_project_duplicate", kBE4, (void)0);
-}
-
 // --- Project editing ----------------------------------------------------------
 // --- Preview ------------------------------------------------------------------
 AC_API ac_result ac_preview_create(ac_project* /*project*/, const ac_preview_config* /*config*/,
@@ -295,11 +274,6 @@ AC_API ac_result ac_package_import_finish(ac_engine* engine, const char* /*stagi
 
 AC_API ac_result ac_project_query_owned_media(ac_engine* engine, const char* /*project_dir*/, char** out_json) {
   AC_ENGINE_STUB("ac_project_query_owned_media", kPackage, clear_out(out_json));
-}
-
-AC_API ac_result ac_project_delete(ac_engine* engine, const char* /*project_dir*/,
-                                   int32_t /*delete_owned_media*/) {
-  AC_ENGINE_STUB("ac_project_delete", kPackage, (void)0);
 }
 
 // --- F-071 volume keyframes / scenes -----------------------------------------

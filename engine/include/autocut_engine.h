@@ -1,9 +1,11 @@
 /*
  * autocut_engine.h — Public C API of the Autocut video engine.
  *
- * STATUS: DRAFT v0.5 (2026-12-07). BE-1 skeleton implements versioning, errors,
- * memory helpers, engine lifecycle, events and task control; every other
- * function is exported and returns AC_ERR_NOT_IMPLEMENTED for now. See
+ * STATUS: DRAFT v0.5 (2026-12-07). Implemented: versioning, errors, memory
+ * helpers, engine lifecycle, events and task control (BE-1); project editing,
+ * transactions and undo/redo (BE-3); project create/open/save/autosave/close,
+ * summary, duplicate, delete (BE-4). Every other function is exported and
+ * returns AC_ERR_NOT_IMPLEMENTED for now. See
  * docs/03-architecture/engine-api.md for the contract, stability levels and
  * the JSON schemas referenced below.
  *
@@ -347,7 +349,8 @@ AC_API ac_result ac_project_create(ac_engine* engine, const char* project_dir, c
 AC_API ac_result ac_project_open(ac_engine* engine, const char* project_dir, ac_project** out_project,
                                  char** out_warnings_json);
 /* Saves if dirty (BLOCKING, bounded) and releases the project and its lock.
- * Previews bound to it must be destroyed first. */
+ * Previews bound to it must be destroyed first. If the save fails (e.g.
+ * AC_ERR_DISK_FULL) the error is returned and the handle stays VALID. */
 AC_API ac_result ac_project_close(ac_project* project);
 /* Forces an immediate save, e.g. when the app goes to background (F-001).
  * BLOCKING, target < 100 ms for typical projects. */

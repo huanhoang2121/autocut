@@ -1,0 +1,35 @@
+{
+  "format": "autocut.project",
+  "formatVersion": 1,
+  "minReaderVersion": 1,
+  "writer": { "app": "0.1.0", "engine": "0.1.0" },
+  "savedAt": "2026-12-07T08:00:00Z",
+  "id": "p_fixture_v1",
+  "name": "Talkshow mẫu v1",
+  "settings": { "aspect": "9:16", "canvas": [1080, 1920], "fps": { "num": 30, "den": 1 }, "background": { "type": "color", "rgba": "#000000FF" } },
+  "timebase": "flicks",
+  "futureTopLevel": { "keep": true },
+  "media": [
+    {
+      "id": "m_01",
+      "kind": "video",
+      "locator": { "relative": "media/stream.mkv", "absolute": "D:/Videos/stream.mkv", "platformRef": null },
+      "fingerprint": "xxh3:9f2c",
+      "probe": { "durationFl": 42336000000, "video": { "width": 1920, "height": 1080 }, "audio": { "channels": 2, "rate": 48000 } }
+    }
+  ],
+  "tracks": [
+    { "id": "t_main", "type": "main", "items": [
+      { "id": "c_01", "type": "video", "mediaId": "m_01", "startFl": 0, "srcInFl": 0, "srcOutFl": 7056000000,
+        "speed": { "num": 10, "den": 10, "keepPitch": true },
+        "transform": { "fit": "fit", "x": 0.0, "y": 0.0, "scale": 1.0, "rotationDeg": 0, "flipH": false, "flipV": false, "crop": null },
+        "audio": { "volume": 1.0, "muted": false, "detached": false },
+        "muteRegions": [], "layout": null },
+      { "id": "c_02", "type": "video", "mediaId": "m_01", "startFl": 7056000000, "srcInFl": 14112000000, "srcOutFl": 21168000000,
+        "speed": { "num": 20, "den": 10, "keepPitch": true },
+        "audio": { "volume": 0.5, "muted": false, "detached": false } }
+    ] },
+    { "id": "t_text1", "type": "text", "items": [] }
+  ],
+  "ui": { "playheadFl": 3528000000, "timelineZoom": 2.5 }
+}

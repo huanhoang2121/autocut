@@ -277,7 +277,7 @@ Document document_from_json(const Json& j) {
     d.tracks.front() = std::move(main);
   }
   d.extra = strip(j, {"format", "formatVersion", "minReaderVersion", "timebase", "id", "name", "settings",
-                      "media", "tracks", "durationFl", "ui", "writer"});
+                      "media", "tracks", "durationFl", "ui", "writer", "savedAt"});
   return d;
 }
 

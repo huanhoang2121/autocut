@@ -70,6 +70,9 @@ set(AC_ENGINE_SOURCES
   src/api/api_engine.cpp
   src/api/api_stubs.cpp
   src/api/api_project.cpp
+  src/api/project_runtime.cpp
+  src/persist/file_io.cpp
+  src/persist/project_store.cpp
   src/model/types.cpp
   src/model/json_io.cpp
   src/model/editor.cpp

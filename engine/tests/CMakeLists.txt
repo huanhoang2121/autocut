@@ -32,9 +32,12 @@ add_executable(ac_engine_unit_tests
   unit/test_model_timeline.cpp
   unit/test_model_edit.cpp
   unit/test_model_session.cpp
+  unit/test_persist.cpp
   $<TARGET_OBJECTS:autocut_engine_obj>)
 target_link_libraries(ac_engine_unit_tests PRIVATE autocut_engine_obj GTest::gtest_main)
 ac_set_warnings(ac_engine_unit_tests)
+target_compile_definitions(ac_engine_unit_tests PRIVATE
+  AC_TEST_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 gtest_discover_tests(ac_engine_unit_tests
   DISCOVERY_MODE PRE_TEST
   PROPERTIES TIMEOUT 60)

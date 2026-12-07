@@ -1,5 +1,6 @@
-// C API: project lifecycle (in-memory part, BE-3) and editing
+// C API: project lifecycle (create/open/save/close, BE-4) and editing
 // (commands, transactions, undo/redo, read queries).
+#include <chrono>
 #include <filesystem>
 #include <mutex>
 #include <random>
@@ -12,11 +13,19 @@
 #include "api/project_impl.h"
 #include "autocut_engine.h"
 #include "model/json_io.h"
+#include "persist/project_store.h"
+
+#if defined(_WIN32)
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
 
 using ac::api::guard;
 using ac::api::guard_value;
 using ac::api::set_error;
 using ac::model::Json;
+namespace fs = std::filesystem;
 
 namespace ac::api {
 namespace {
@@ -37,12 +46,19 @@ uint64_t random_seed() {
   return (static_cast<uint64_t>(rd()) << 32) ^ rd();
 }
 
-std::filesystem::path u8_path(const std::string& s) {
-#if defined(__cpp_lib_char8_t)
-  return std::filesystem::path(std::u8string(s.begin(), s.end()));
+std::string new_project_id() {
+  ac::model::IdGenerator ids(random_seed());
+  return ids.next("p") + ids.next("x").substr(2);
+}
+
+// Diagnostic content of .lock (who holds the project).
+std::string lock_content() {
+#if defined(_WIN32)
+  const unsigned long pid = GetCurrentProcessId();
 #else
-  return std::filesystem::u8path(s);
+  const unsigned long pid = static_cast<unsigned long>(getpid());
 #endif
+  return "{\"pid\":" + std::to_string(pid) + ",\"since\":\"" + ac::persist::now_iso8601_utc() + "\"}";
 }
 
 ac_result store_json(const Json& j, char** out, const char* fn) {
@@ -51,6 +67,47 @@ ac_result store_json(const Json& j, char** out, const char* fn) {
   if (s == nullptr) return set_error(AC_ERR_NO_MEMORY, "%s: out of memory", fn);
   *out = s;
   return AC_OK;
+}
+
+// Wraps an opened/created document into a registered project handle with its
+// autosave/media worker running. `project` already holds the .lock.
+ac_project* finish_open(ac_engine* engine, std::unique_ptr<ac_project> project, const char* project_dir,
+                        const ac::model::Document& doc, const ac::model::UiState& ui, bool dirty) {
+  project->engine = engine;
+  project->dir = project_dir;
+  project->session = std::make_unique<ac::model::Session>(doc, random_seed());
+  project->session->set_ui(ui);
+  const std::string project_id = doc.id;
+  project->session->set_listener([engine, project_id](int64_t revision, const ac::model::ChangeSet& changes) {
+    OwnedEvent ev;
+    ev.type = AC_EVENT_PROJECT_CHANGED;
+    ev.object_id = project_id;
+    ev.value_i64 = revision;
+    ev.json = dump(changes.to_json());
+    engine->events.push(std::move(ev));
+  });
+  project->runtime = std::make_unique<ProjectRuntime>(engine, ac::persist::u8_path(project_dir),
+                                                      project->session.get(), project_id);
+  project->runtime->start(dirty ? -1 : 0, 0);
+  if (dirty) project->runtime->notify_change();
+  ac_project* raw = project.release();
+  {
+    std::lock_guard<std::mutex> lock(registry_mutex());
+    registry().emplace(raw, engine);
+  }
+  return raw;
+}
+
+// Adds the runtime media status ("online"/"offline"/"probing") to media JSON.
+void add_media_status(const ac_project* project, Json* media) {
+  if (!media->is_object() || !media->contains("id") || !media->contains("locator")) return;
+  ProjectRuntime::MediaStatus st;
+  if (project->runtime->media_status((*media)["id"].get<std::string>(), &st)) {
+    (*media)["status"] = st.status;
+    (*media)["resolvedPath"] = st.resolved_path.empty() ? Json(nullptr) : Json(st.resolved_path);
+  } else {
+    (*media)["status"] = "probing";
+  }
 }
 
 }  // namespace
@@ -74,10 +131,19 @@ void close_projects_of(ac_engine* engine) {
       }
     }
   }
-  for (ac_project* p : victims) delete p;
+  for (ac_project* p : victims) {
+    p->runtime->save_now();  // best effort: failures are reported as PROJECT_SAVE_FAILED
+    delete p;
+  }
 }
 
 }  // namespace ac::api
+
+#define AC_CHECK_ENGINE(fn_name, engine)                                                \
+  do {                                                                                   \
+    if (!ac::api::is_live_engine(engine))                                                \
+      return set_error(AC_ERR_INVALID_ARGUMENT, "%s: invalid engine handle", fn_name);   \
+  } while (0)
 
 #define AC_CHECK_PROJECT(fn_name, project)                                               \
   do {                                                                                   \
@@ -107,13 +173,15 @@ extern "C" AC_API ac_result ac_project_create(ac_engine* engine, const char* pro
     // Build the initial document through the regular commands so the same
     // validation applies (name length, aspect, fps).
     ac::model::IdGenerator ids(ac::api::random_seed());
-    ac::model::DocumentPtr doc = std::make_shared<const ac::model::Document>(
-        ac::model::make_empty_document(ids.next("p") + ids.next("x").substr(2), ""));
+    ac::model::DocumentPtr doc =
+        std::make_shared<const ac::model::Document>(ac::model::make_empty_document(ac::api::new_project_id(), ""));
     try {
       Json cmds = Json::array();
       cmds.push_back(Json{{"cmd", "project.set_name"}, {"name", init.value("name", std::string())}});
       if (init.contains("aspect")) cmds.push_back(Json{{"cmd", "project.set_aspect"}, {"aspect", init["aspect"]}});
       if (init.contains("fps")) cmds.push_back(Json{{"cmd", "project.set_fps"}, {"fps", init["fps"]}});
+      if (init.contains("creatorId") && !init["creatorId"].is_null())
+        cmds.push_back(Json{{"cmd", "project.set_creator"}, {"creatorId", init["creatorId"]}});
       for (const auto& c : cmds) doc = ac::model::apply_command(doc, c, ids).doc;
     } catch (const ac::model::CommandError& e) {
       return set_error(e.code(), "%s", e.what());
@@ -121,33 +189,78 @@ extern "C" AC_API ac_result ac_project_create(ac_engine* engine, const char* pro
       return set_error(AC_ERR_INVALID_ARGUMENT, "bad_json: %s", e.what());
     }
 
-    const std::filesystem::path dir = ac::api::u8_path(project_dir);
+    const fs::path dir = ac::persist::u8_path(project_dir);
     std::error_code ec;
-    if (std::filesystem::exists(dir, ec))
-      return set_error(AC_ERR_INVALID_ARGUMENT, "project_dir_exists: %s", project_dir);
-    std::filesystem::create_directories(dir, ec);
-    if (ec) return set_error(AC_ERR_IO, "io_error: cannot create %s: %s", project_dir, ec.message().c_str());
+    if (fs::exists(dir, ec)) return set_error(AC_ERR_INVALID_ARGUMENT, "project_dir_exists: %s", project_dir);
+    fs::create_directories(dir, ec);
+    if (ec) return set_error(AC_ERR_IO, "io_error: cannot create %s: %s", project_dir, ac::persist::error_text(ec.value()).c_str());
 
     auto project = std::make_unique<ac_project>();
-    project->engine = engine;
-    project->dir = project_dir;
-    project->session = std::make_unique<ac::model::Session>(*doc, ac::api::random_seed());
-    const std::string project_id = doc->id;
-    ac_engine* eng = engine;
-    project->session->set_listener([eng, project_id](int64_t revision, const ac::model::ChangeSet& changes) {
-      ac::api::OwnedEvent ev;
-      ev.type = AC_EVENT_PROJECT_CHANGED;
-      ev.object_id = project_id;
-      ev.value_i64 = revision;
-      ev.json = ac::api::dump(changes.to_json());
-      eng->events.push(std::move(ev));
-    });
-    AC_LOGI(engine->logger, "project", "created project %s in %s (not persisted yet: BE-4)", project_id.c_str(),
-            project_dir);
-    ac_project* raw = project.release();
-    {
-      std::lock_guard<std::mutex> lock(ac::api::registry_mutex());
-      ac::api::registry().emplace(raw, engine);
+    const ac::persist::IoStatus ls = project->lock.acquire(dir / ac::persist::kLockFile, ac::api::lock_content());
+    if (!ls.ok()) {
+      fs::remove_all(dir, ec);
+      return set_error(ls.code, "%s", ls.message.c_str());
+    }
+    // The project exists on disk from the start (F-001: autosave from creation).
+    const ac::persist::SaveResult sr = ac::persist::save_project(dir, *doc, ac::model::UiState{});
+    if (!sr.status.ok()) {
+      project->lock.release();
+      fs::remove_all(dir, ec);
+      return set_error(sr.status.code, "%s", sr.status.message.c_str());
+    }
+    *out_project = ac::api::finish_open(engine, std::move(project), project_dir, *doc, ac::model::UiState{},
+                                        /*dirty=*/false);
+    AC_LOGI(engine->logger, "project", "created project %s in %s", doc->id.c_str(), project_dir);
+    return AC_OK;
+  });
+}
+
+extern "C" AC_API ac_result ac_project_open(ac_engine* engine, const char* project_dir, ac_project** out_project,
+                                            char** out_warnings_json) {
+  return guard(__func__, [&]() -> ac_result {
+    if (out_project != nullptr) *out_project = nullptr;
+    if (out_warnings_json != nullptr) *out_warnings_json = nullptr;
+    AC_CHECK_ENGINE("ac_project_open", engine);
+    if (out_project == nullptr) return set_error(AC_ERR_INVALID_ARGUMENT, "ac_project_open: out_project is NULL");
+    if (project_dir == nullptr || project_dir[0] == '\0')
+      return set_error(AC_ERR_INVALID_ARGUMENT, "ac_project_open: project_dir is required");
+    const auto t0 = std::chrono::steady_clock::now();
+    const fs::path dir = ac::persist::u8_path(project_dir);
+    std::error_code ec;
+    if (!fs::is_directory(dir, ec)) return set_error(AC_ERR_NOT_FOUND, "not_a_project: %s does not exist", project_dir);
+
+    auto project = std::make_unique<ac_project>();
+    const ac::persist::IoStatus ls = project->lock.acquire(dir / ac::persist::kLockFile, ac::api::lock_content());
+    if (!ls.ok()) return set_error(ls.code, "%s", ls.message.c_str());
+
+    ac::persist::LoadResult lr = ac::persist::load_project(dir);
+    if (lr.code != AC_OK) return set_error(lr.code, "%s", lr.message.c_str());  // lock released by ~ac_project
+
+    // A recovered or migrated document is written back by the next autosave.
+    // A damaged main file is moved aside first so the good .prev survives.
+    bool dirty = false;
+    for (const auto& w : lr.warnings) {
+      const std::string code = w.value("code", std::string());
+      if (code == "recovered_from_temp" || code == "recovered_from_backup") {
+        const fs::path main = dir / ac::persist::kProjectFile;
+        if (fs::exists(main, ec)) ac::persist::rename_over(main, dir / "project.acproj.corrupt");
+        dirty = true;
+      } else if (code == "migrated") {
+        dirty = true;
+      }
+    }
+    const Json warnings = lr.warnings;
+    const std::string id = lr.doc.id;
+    ac_project* raw = ac::api::finish_open(engine, std::move(project), project_dir, lr.doc, lr.ui, dirty);
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    AC_LOGI(engine->logger, "project", "opened project %s from %s in %.1f ms (%zu warnings)", id.c_str(), project_dir,
+            ms, warnings.size());
+    if (out_warnings_json != nullptr) {
+      const ac_result rc = ac::api::store_json(warnings, out_warnings_json, "ac_project_open");
+      if (rc != AC_OK) {
+        ac_project_close(raw);
+        return rc;
+      }
     }
     *out_project = raw;
     return AC_OK;
@@ -156,13 +269,94 @@ extern "C" AC_API ac_result ac_project_create(ac_engine* engine, const char* pro
 
 extern "C" AC_API ac_result ac_project_close(ac_project* project) {
   return guard(__func__, [&]() -> ac_result {
+    AC_CHECK_PROJECT("ac_project_close", project);
+    // Save first; on failure the handle stays valid so the app can retry or
+    // ask the user (F-001: never lose edits silently).
+    const ac::persist::IoStatus st = project->runtime->save_now();
+    if (!st.ok()) return set_error(st.code, "%s", st.message.c_str());
     {
       std::lock_guard<std::mutex> lock(ac::api::registry_mutex());
-      if (project == nullptr || ac::api::registry().erase(project) == 0)
+      if (ac::api::registry().erase(project) == 0)
         return set_error(AC_ERR_INVALID_ARGUMENT, "ac_project_close: invalid project handle");
     }
-    // BE-4: save if dirty and release the lock file here.
-    delete project;
+    delete project;  // stops the worker, releases .lock
+    return AC_OK;
+  });
+}
+
+extern "C" AC_API ac_result ac_project_save_now(ac_project* project) {
+  return guard(__func__, [&]() -> ac_result {
+    AC_CHECK_PROJECT("ac_project_save_now", project);
+    const ac::persist::IoStatus st = project->runtime->save_now();
+    return st.ok() ? AC_OK : set_error(st.code, "%s", st.message.c_str());
+  });
+}
+
+extern "C" AC_API ac_result ac_project_set_autosave_delay(ac_project* project, int32_t delay_ms) {
+  return guard(__func__, [&]() -> ac_result {
+    AC_CHECK_PROJECT("ac_project_set_autosave_delay", project);
+    if (delay_ms < 0) return set_error(AC_ERR_INVALID_ARGUMENT, "ac_project_set_autosave_delay: delay_ms < 0");
+    project->runtime->set_delay_ms(delay_ms);  // clamped to 5000 (F-001)
+    return AC_OK;
+  });
+}
+
+extern "C" AC_API ac_result ac_project_read_summary(ac_engine* engine, const char* project_dir, char** out_json) {
+  return guard(__func__, [&]() -> ac_result {
+    if (out_json != nullptr) *out_json = nullptr;
+    AC_CHECK_ENGINE("ac_project_read_summary", engine);
+    if (project_dir == nullptr || out_json == nullptr)
+      return set_error(AC_ERR_INVALID_ARGUMENT, "ac_project_read_summary: project_dir and out_json are required");
+    Json j;
+    std::string msg;
+    const ac_result rc = ac::persist::read_summary(ac::persist::u8_path(project_dir), &j, &msg);
+    if (rc != AC_OK) return set_error(rc, "%s", msg.c_str());
+    return ac::api::store_json(j, out_json, "ac_project_read_summary");
+  });
+}
+
+extern "C" AC_API ac_result ac_project_duplicate(ac_engine* engine, const char* src_dir, const char* new_dir,
+                                                 const char* new_name) {
+  return guard(__func__, [&]() -> ac_result {
+    AC_CHECK_ENGINE("ac_project_duplicate", engine);
+    if (src_dir == nullptr || new_dir == nullptr || new_dir[0] == '\0' || new_name == nullptr)
+      return set_error(AC_ERR_INVALID_ARGUMENT, "ac_project_duplicate: src_dir, new_dir and new_name are required");
+    // Same name rules as project.set_name (trim, 1-100 characters).
+    std::string name;
+    try {
+      ac::model::IdGenerator ids(1);
+      auto probe = std::make_shared<const ac::model::Document>(ac::model::make_empty_document("p_tmp", ""));
+      name = ac::model::apply_command(probe, Json{{"cmd", "project.set_name"}, {"name", new_name}}, ids).doc->name;
+    } catch (const ac::model::CommandError& e) {
+      return set_error(e.code(), "%s", e.what());
+    }
+    std::string msg;
+    const ac_result rc = ac::persist::duplicate_project(ac::persist::u8_path(src_dir), ac::persist::u8_path(new_dir),
+                                                        ac::api::new_project_id(), name, &msg);
+    return rc == AC_OK ? AC_OK : set_error(rc, "%s", msg.c_str());
+  });
+}
+
+extern "C" AC_API ac_result ac_project_delete(ac_engine* engine, const char* project_dir, int32_t delete_owned_media) {
+  return guard(__func__, [&]() -> ac_result {
+    AC_CHECK_ENGINE("ac_project_delete", engine);
+    if (project_dir == nullptr || project_dir[0] == '\0')
+      return set_error(AC_ERR_INVALID_ARGUMENT, "ac_project_delete: project_dir is required");
+    const fs::path dir = ac::persist::u8_path(project_dir);
+    std::error_code ec;
+    // Safety: only ever remove a folder that is recognisably a project.
+    const bool is_project = fs::exists(dir / ac::persist::kProjectFile, ec) ||
+                            fs::exists(dir / ac::persist::kBackupFile, ec);
+    if (!is_project) return set_error(AC_ERR_NOT_FOUND, "not_a_project: %s", project_dir);
+    {
+      ac::persist::FileLock probe;  // fails if open here or in another process
+      const ac::persist::IoStatus ls = probe.acquire(dir / ac::persist::kLockFile, ac::api::lock_content());
+      if (!ls.ok()) return set_error(ls.code, "%s", ls.message.c_str());
+    }
+    (void)delete_owned_media;  // app-managed media store arrives with F-073 (package); nothing to delete yet
+    fs::remove_all(dir, ec);
+    if (ec) return set_error(AC_ERR_IO, "io_error: cannot delete %s: %s", project_dir, ac::persist::error_text(ec.value()).c_str());
+    AC_LOGI(engine->logger, "project", "deleted project folder %s", project_dir);
     return AC_OK;
   });
 }
@@ -175,6 +369,7 @@ extern "C" AC_API ac_result ac_project_execute(ac_project* project, const char* 
     if (command_json == nullptr) return set_error(AC_ERR_INVALID_ARGUMENT, "bad_json: command_json is NULL");
     const ac::model::ExecResult r = project->session->execute_json(command_json);
     if (r.code != AC_OK) return set_error(r.code, "%s", r.error.c_str());
+    project->runtime->notify_change();
     return ac::api::store_json(r.result, out_result_json, "ac_project_execute");
   });
 }
@@ -193,7 +388,9 @@ extern "C" AC_API ac_result ac_project_commit_transaction(ac_project* project) {
     AC_CHECK_PROJECT("ac_project_commit_transaction", project);
     std::string err;
     const ac_result rc = project->session->commit_transaction(&err);
-    return rc == AC_OK ? AC_OK : set_error(rc, "%s", err.c_str());
+    if (rc != AC_OK) return set_error(rc, "%s", err.c_str());
+    project->runtime->notify_change();
+    return AC_OK;
   });
 }
 
@@ -202,7 +399,9 @@ extern "C" AC_API ac_result ac_project_rollback_transaction(ac_project* project)
     AC_CHECK_PROJECT("ac_project_rollback_transaction", project);
     std::string err;
     const ac_result rc = project->session->rollback_transaction(&err);
-    return rc == AC_OK ? AC_OK : set_error(rc, "%s", err.c_str());
+    if (rc != AC_OK) return set_error(rc, "%s", err.c_str());
+    project->runtime->notify_change();
+    return AC_OK;
   });
 }
 
@@ -211,7 +410,9 @@ extern "C" AC_API ac_result ac_project_undo(ac_project* project) {
     AC_CHECK_PROJECT("ac_project_undo", project);
     std::string err;
     const ac_result rc = project->session->undo(&err);
-    return rc == AC_OK ? AC_OK : set_error(rc, "%s", err.c_str());
+    if (rc != AC_OK) return set_error(rc, "%s", err.c_str());
+    project->runtime->notify_change();
+    return AC_OK;
   });
 }
 
@@ -220,7 +421,9 @@ extern "C" AC_API ac_result ac_project_redo(ac_project* project) {
     AC_CHECK_PROJECT("ac_project_redo", project);
     std::string err;
     const ac_result rc = project->session->redo(&err);
-    return rc == AC_OK ? AC_OK : set_error(rc, "%s", err.c_str());
+    if (rc != AC_OK) return set_error(rc, "%s", err.c_str());
+    project->runtime->notify_change();
+    return AC_OK;
   });
 }
 
@@ -253,6 +456,11 @@ extern "C" AC_API ac_result ac_project_get_json(ac_project* project, const char*
     ac_result code = AC_OK;
     std::string err;
     if (!project->session->query(query, &j, &code, &err)) return set_error(code, "%s", err.c_str());
+    if (std::string(query) == "media") {
+      for (auto& m : j) ac::api::add_media_status(project, &m);
+    } else if (std::string(query).rfind("object:", 0) == 0) {
+      ac::api::add_media_status(project, &j);
+    }
     return ac::api::store_json(j, out_json, "ac_project_get_json");
   });
 }

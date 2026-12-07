@@ -13,7 +13,13 @@ Chưa cần FFmpeg (`AC_WITH_FFMPEG=OFF` mặc định).
 **BE-3 (model tài liệu)** — `src/model/`: kiểu bất biến chia sẻ cấu trúc (`types.h`), JSON vào/ra giữ nguyên trường lạ
 (`json_io`), bộ sửa copy-on-write (`editor`), toàn bộ lệnh M1 (`commands`), phiên dự án có giao dịch/coalesce,
 undo/redo ≥ 100 bước, revision và tập thay đổi (`session`). API C: `ac_project_create/close/execute/…`
-(`src/api/api_project.cpp`). Lưu/mở file là BE-4.
+(`src/api/api_project.cpp`).
+
+**BE-4 (lưu/mở dự án)** — `src/persist/`: ghi bền (`file_io`: flush xuống đĩa, thay nguyên tử giữ `.prev`, khoá
+`.lock` của HĐH), định dạng thư mục dự án (`project_store`: lưu/đọc có khôi phục `.tmp`/`.prev`, chặn bản quá mới,
+khung migrate + `.v<N>.bak`, `summary.json`, nhân bản). `src/api/project_runtime`: luồng autosave mỗi dự án
+(debounce mặc định 1,5 s, chậm nhất 5 s từ thay đổi đầu tiên) và kiểm media online/offline. File mẫu định dạng
+cũ cho test migrate: `tests/fixtures/projects/v<N>/`.
 
 ## Cấu trúc
 
@@ -23,6 +29,8 @@ engine/
   src/api/                   Lớp vỏ C: guard exception, lỗi thread-local, handle, hàng đợi sự kiện, stub
   src/core/                  flicks, task_queue + cancel, logger, json_util
   src/model/                 Tài liệu dự án, lệnh, giao dịch, undo/redo (BE-3)
+  src/persist/               Lưu/mở thư mục dự án, ghi nguyên tử, khoá, summary, migrate (BE-4)
+  tests/fixtures/            File mẫu (dự án theo từng formatVersion)
   src/version.h.in           -> build/<preset>/generated/ac_version.h ("0.1.0+<git hash>")
   cmake/                     Tuỳ chọn trình biên dịch, tích hợp FFmpeg (BE-2)
   tests/unit/                GoogleTest: dùng thẳng object của engine (truy cập API C++ nội bộ)

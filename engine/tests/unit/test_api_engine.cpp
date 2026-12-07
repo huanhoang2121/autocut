@@ -232,10 +232,10 @@ TEST_F(EngineTest, NotImplementedFunctionsReportCleanly) {
   EXPECT_EQ(task, 0u);
   EXPECT_NE(std::string(ac_last_error_message()).find("BE-2"), std::string::npos);
 
-  ac_project* project = reinterpret_cast<ac_project*>(0x1);
-  EXPECT_EQ(ac_project_open(engine_, "C:/p", &project, nullptr), AC_ERR_NOT_IMPLEMENTED);
-  EXPECT_EQ(project, nullptr);
   char* json = reinterpret_cast<char*>(0x1);
+  EXPECT_EQ(ac_project_query_owned_media(engine_, "C:/p", &json), AC_ERR_NOT_IMPLEMENTED);
+  EXPECT_EQ(json, nullptr);
+  json = reinterpret_cast<char*>(0x1);
   EXPECT_EQ(ac_export_job_list(engine_, &json), AC_ERR_NOT_IMPLEMENTED);
   EXPECT_EQ(json, nullptr);
   EXPECT_EQ(ac_project_get_revision(nullptr), -1);

@@ -126,6 +126,7 @@ ExecResult Session::execute(const Json& command) {
       try {
         if (command.contains("playheadFl")) ui_.playhead_fl = std::max<int64_t>(0, command.at("playheadFl").get<int64_t>());
         if (command.contains("zoom")) ui_.zoom = command.at("zoom").get<double>();
+        ++ui_seq_;
       } catch (const nlohmann::json::exception&) {
         r.code = AC_ERR_INVALID_ARGUMENT;
         r.error = "bad_command: playheadFl must be an integer, zoom a number";
@@ -295,6 +296,16 @@ UiState Session::ui() const {
   return ui_;
 }
 
+void Session::set_ui(const UiState& ui) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  ui_ = ui;
+}
+
+SessionState Session::state() const {
+  std::lock_guard<std::mutex> lock(mutex_);
+  return SessionState{current_, revision_, ui_, ui_seq_};
+}
+
 bool Session::in_transaction() const {
   std::lock_guard<std::mutex> lock(mutex_);
   return tx_.has_value();
@@ -342,6 +353,7 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
                 {"clipCount", doc->clip_count()},
                 {"trackCount", doc->tracks.size()},
                 {"mediaCount", doc->media.size()},
+                {"creatorId", doc->extra.value("creatorId", Json(nullptr))},
                 {"revision", rev}};
     return true;
   }

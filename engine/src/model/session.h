@@ -30,6 +30,14 @@ struct UiState {
   double zoom = 1.0;
 };
 
+// Consistent view of everything persisted (BE-4 autosave).
+struct SessionState {
+  DocumentPtr doc;
+  int64_t revision = 0;
+  UiState ui;
+  int64_t ui_sequence = 0;  // bumped by project.set_ui_state (not a revision)
+};
+
 struct ExecResult {
   ac_result code = AC_OK;
   std::string error;       // "<reason>: <detail>" when code != AC_OK
@@ -61,6 +69,8 @@ class Session {
   int64_t revision() const;
   DocumentPtr snapshot() const;
   UiState ui() const;
+  void set_ui(const UiState& ui);  // restore after open; does not bump ui_sequence
+  SessionState state() const;
   bool in_transaction() const;
   size_t undo_depth() const;
   void set_max_undo_depth(int depth);  // clamped to >= kMinUndoDepth
@@ -91,6 +101,7 @@ class Session {
   mutable std::mutex mutex_;
   DocumentPtr current_;
   UiState ui_;
+  int64_t ui_seq_ = 0;
   IdGenerator ids_;
   std::deque<Step> undo_;
   std::vector<Step> redo_;

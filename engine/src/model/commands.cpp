@@ -156,10 +156,30 @@ Json clip_position(const Editor& ed, const Id& id) {
 // ---------------------------------------------------------------------------
 void cmd_project_set_name(Ctx& x) {
   std::string name = req_str(x.cmd, "name");
+  // F-001 item 5: leading/trailing whitespace is not part of the name.
+  constexpr const char* kSpace = " \t\r\n";
+  const size_t first = name.find_first_not_of(kSpace);
+  const size_t last = name.find_last_not_of(kSpace);
+  name = first == std::string::npos ? std::string() : name.substr(first, last - first + 1);
   const size_t len = utf8_length(name);
-  if (len < 1 || len > 100 || name.find_first_not_of(" \t\r\n") == std::string::npos)
+  if (len < 1 || len > 100)
     throw CommandError(AC_ERR_INVALID_ARGUMENT, "invalid_name", "name must be 1-100 characters");
   x.ed.doc_mut().name = std::move(name);
+}
+
+// F-051 item 4c: the creator preset a project uses (profanity handling, etc.).
+// Stored at document level as "creatorId" (string, or absent when unset).
+void cmd_project_set_creator(Ctx& x) {
+  if (!x.cmd.contains("creatorId")) bad("missing 'creatorId' (string or null)");
+  const Json* v = &x.cmd["creatorId"];
+  Json& extra = x.ed.doc_mut().extra;
+  if (v->is_null()) {
+    extra.erase("creatorId");
+    return;
+  }
+  if (!v->is_string() || v->get<std::string>().empty() || v->get<std::string>().size() > 200)
+    throw CommandError(AC_ERR_INVALID_ARGUMENT, "invalid_creator", "creatorId must be a non-empty string or null");
+  extra["creatorId"] = *v;
 }
 
 void cmd_project_set_aspect(Ctx& x) {
@@ -233,21 +253,45 @@ void cmd_media_relink(Ctx& x) {
   const std::string locator = req_str(x.cmd, "locator");
   const Json* probe = field(x.cmd, "probe");
   if (probe == nullptr || !probe->is_object()) bad("missing object 'probe'");
+  const bool force = opt_bool(x.cmd, "force").value_or(false);
   const MediaRef& old = x.ed.media(id);
   MediaRef m = old;
+  int64_t new_dur = old.duration_fl;
   if (old.kind != MediaKind::Image) {
-    const int64_t dur = probe->value("durationFl", int64_t{0});
-    const int64_t diff = dur > old.duration_fl ? dur - old.duration_fl : old.duration_fl - dur;
-    if (diff > core::kFlicksPerSecond / 10) {  // F-001 item 6: +-0.1 s
+    new_dur = probe->value("durationFl", int64_t{0});
+    if (new_dur <= 0) throw CommandError(AC_ERR_INVALID_ARGUMENT, "bad_duration", "probe durationFl must be > 0");
+    const int64_t diff = new_dur > old.duration_fl ? new_dur - old.duration_fl : old.duration_fl - new_dur;
+    if (diff > core::kFlicksPerSecond / 10 && !force) {  // F-001 item 6: +-0.1 s
       throw CommandError(AC_ERR_INVALID_ARGUMENT, "duration_mismatch",
-                         "new file duration differs by more than 0.1 s");
+                         "new file duration differs by more than 0.1 s (pass force=true to accept)");
     }
   }
   m.locator = make_locator(locator);
   m.fingerprint = probe->value("fingerprint", old.fingerprint);
   m.probe = *probe;
+  m.duration_fl = new_dur;
   for (auto& slot : x.ed.doc_mut().media)
     if (slot->id == id) slot = std::make_shared<const MediaRef>(std::move(m));
+
+  // Forced relink to a shorter file: clips whose source range no longer fits
+  // are cut back to the new end and flagged for review (F-001 item 6).
+  Json review = Json::array();
+  if (old.kind != MediaKind::Image) {
+    std::vector<Clip> fixes;
+    for (const auto& t : x.ed.doc().tracks)
+      for (const auto& c : t->items)
+        if (c->media_id == id && c->has_source_time() && c->src_out_fl > new_dur) fixes.push_back(*c);
+    for (Clip& c : fixes) {
+      c.src_out_fl = new_dur;
+      const int64_t min_src = std::max<int64_t>(1, core::mul_div_sat(x.ed.min_clip(), c.speed.num, c.speed.den, core::Rounding::Ceil));
+      if (c.src_out_fl - c.src_in_fl < min_src) c.src_in_fl = std::max<int64_t>(0, c.src_out_fl - min_src);
+      c.extra["needsReview"] = true;
+      review.push_back(c.id);
+      x.ed.replace_clip(c);
+    }
+    if (!fixes.empty()) x.ed.repack_main();
+  }
+  x.result["truncatedClips"] = review;
 }
 
 // ---------------------------------------------------------------------------
@@ -768,6 +812,7 @@ using Handler = std::function<void(Ctx&)>;
 const std::unordered_map<std::string, Handler>& handlers() {
   static const std::unordered_map<std::string, Handler> h = {
       {"project.set_name", cmd_project_set_name},
+      {"project.set_creator", cmd_project_set_creator},
       {"project.set_aspect", cmd_project_set_aspect},
       {"project.set_fps", cmd_project_set_fps},
       {"media.add", cmd_media_add},
