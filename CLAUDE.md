@@ -1,0 +1,83 @@
+# Autocut — App chỉnh sửa video đa nền tảng
+
+App edit video kiểu "timeline + hiệu ứng" (tương tự về tính năng với các app edit video phổ biến), chạy trên **Windows, macOS, iOS, Android** từ một codebase.
+Không dùng tên, logo, giao diện hay tài nguyên của sản phẩm khác — chỉ học tính năng.
+
+## Ngôn ngữ làm việc
+- Trao đổi và viết tài liệu bằng **tiếng Việt**. Code, tên biến, commit message bằng tiếng Anh.
+- Người dùng (chủ dự án) xưng "anh", Claude xưng "em".
+
+## Kiến trúc đã chốt
+| Tầng | Công nghệ | Agent phụ trách |
+|---|---|---|
+| UI / App (FE) | Flutter (Dart), state: Riverpod | `dev-fe` |
+| Video engine (BE) | C++17 + FFmpeg, render GPU (OpenGL ES / Metal / Vulkan), gọi từ Dart qua `dart:ffi` | `dev-be` |
+| AI trên thiết bị (BE) | Nhận diện giọng nói tiếng Việt, tách nhạc/giọng, hồ sơ giọng — chạy offline trong engine | `dev-be` |
+| Dịch vụ nội bộ (BE, giai đoạn sau) | Kho tài nguyên nội bộ (nhạc, font, sticker), đồng bộ dự án | `dev-be` |
+| Build / CI / phát hành | GitHub Actions, build FFmpeg cho từng nền tảng, ký app | `devops` |
+
+Ranh giới FE ↔ BE: **chỉ qua API C (`engine/include/autocut_engine.h`)**. FE không gọi FFmpeg trực tiếp; BE không biết gì về Flutter.
+
+## Cấu trúc thư mục (dự kiến)
+```
+app/            Flutter app (FE)
+engine/         C++ video engine (BE)
+  include/      API C công khai cho FFI
+services/       Dịch vụ nội bộ (giai đoạn sau)
+docs/
+  01-requirements/   BA: PRD, user story, acceptance criteria
+  02-design/         Designer: design system, màn hình, luồng
+  03-architecture/   Dev BE/FE: ADR, đặc tả API engine
+  04-test/           Tester: test plan, test case, báo cáo bug
+  05-devops/         DevOps: hướng dẫn build, CI, release
+.github/workflows/   CI
+```
+
+## Quy trình đội (Claude chính là PM/điều phối)
+1. **BA** viết yêu cầu → `docs/01-requirements/`
+2. **Designer** thiết kế dựa trên yêu cầu → `docs/02-design/`
+3. **Dev BE** và **Dev FE** thống nhất API engine → `docs/03-architecture/`, rồi code song song
+4. **Tester** viết test case từ acceptance criteria, chạy test, báo bug → `docs/04-test/`
+5. **DevOps** lo build đa nền tảng, CI, release
+
+Mỗi agent chỉ sửa file trong phạm vi của mình; cần thay đổi ngoài phạm vi thì ghi vào báo cáo cho PM.
+Mỗi tính năng có mã `F-xxx` (ví dụ `F-001 Cắt clip`) dùng xuyên suốt yêu cầu → thiết kế → code → test.
+
+## Quyết định đã chốt (2026-12-04)
+- **App nội bộ** cho team edit, không phát hành công khai, không thu phí → không làm watermark, gói trả phí; phân phối nội bộ.
+- ~~Phát hành **cả 4 nền tảng cùng lúc**~~ (đổi 2026-12-05: iOS, macOS, Windows chính; Android phụ). Tối thiểu: Windows 10 64-bit, macOS 12+, iOS 15+, Android 9+, máy tính RAM ≥ 8 GB.
+- **AI chạy offline trên thiết bị** (nhận diện giọng nói, tách nhạc, hồ sơ giọng); app tự học từ nhạy cảm người dùng tắt tay và tự học giọng người trong clip.
+- Từ tục: phụ đề thay bằng "piu" (mỗi âm tiết một "piu"), âm thanh thay bằng tiếng "piu" đổi được; ưu tiên chỉ bỏ giọng nói, giữ nhạc nền/tiếng game.
+- MVP chia 3 mốc M1/M2/M3; phụ đề tự động tiếng Việt và cắt khoảng lặng nằm trong MVP.
+- Dán link YouTube → tải → tự cắt highlight/talkshow theo bộ skill của chủ dự án (chỉ với video team có quyền sử dụng).
+- Thiết bị tham chiếu: MacBook Pro M1 16 GB, laptop i5-1135G7 16 GB, iPhone 15 Pro Max, Samsung S20 FE **Exynos 990**.
+- Mô hình AI **đóng gói sẵn trong app** (không cần máy chủ tải mô hình).
+- Export có tuỳ chọn bộ mã hoá: phần cứng của hệ điều hành (mặc định) hoặc x264/x265 (GPL — chấp nhận được vì app chỉ dùng nội bộ).
+- Tải video trên mobile hỏng khi nền tảng thay đổi → báo lỗi rõ "cần cập nhật app", sửa bằng bản phát hành mới (không dựng máy chủ tải hộ).
+- Quy trình edit thực tế và danh sách từ tục nằm trong bộ skill của chủ dự án (đã đồng bộ sang Windows `~/.claude/skills/`: `talkshow-pewpew`, `huan-vlog-capcut`).
+
+## Quyết định đã chốt (2026-12-05)
+- Bộ từ cấm mặc định giữ cả "đái", "ỉa" (gắn cờ "dễ bắt nhầm").
+- Kiểu xử lý từ tục (piu / tắt hẳn / giảm âm) đặt riêng được theo từng creator; mặc định chung là "piu".
+- Thumbnail: app chỉ trích câu hỏi để người dùng tự viết lại, không kèm mô hình ngôn ngữ.
+- Tự dựng talkshow (F-063) và âm lượng nhạc theo cảnh (F-071) vào M3; tự dựng vlog theo beat (F-070) và chuẩn hoá độ to (F-072) để bản 2.
+- Danh sách nhạc bị cấm và nhật ký nguồn nhạc dùng chung cả team (trước khi có dịch vụ nội bộ thì xuất/nhập file). Người dùng nào cũng gỡ cấm được ngay trong app; khi gộp, thay đổi mới nhất thắng.
+- Tự dựng talkshow (F-063) ở bản đầu chỉ chạy trên máy tính (Windows, macOS); trên điện thoại lối vào hiện nhưng vô hiệu.
+- **Ưu tiên nền tảng: iOS, macOS, Windows là chính; Android là phụ** (thay cho "phát hành cả 4 cùng lúc" — Android làm sau/được phép chậm hơn, không chặn phát hành).
+- Phân phối iOS: trước mắt dùng tài khoản Apple miễn phí (cài từ Xcode qua Mac, hết hạn sau 7 ngày, tối đa 3 app/máy); khi cần cả team dùng thì chuyển tài khoản Apple Developer + TestFlight chỉ mời người trong team. Android: gửi APK. Chưa cần GitHub repo.
+- **Không làm xuất chạy ngầm trên iPhone** (tránh phải viết thêm đường render CPU): rời app khi đang xuất thì tạm dừng an toàn, mở lại app tự xuất tiếp từ chỗ dở. Android vẫn xuất ngầm (foreground service); máy tính không bị hạn chế.
+- F-074: clip con highlight có nút "Autocut highlight" (tự chèn chữ tiêu đề + format), xuất từng clip con theo title, chọn clip nào được xuất.
+- Thiết kế: ô Creator nhớ lựa chọn lần trước; preset từ tục theo creator mang kèm tham số (âm thay thế, mức %); tên người dùng (cấm/gỡ cấm nhạc) điền sẵn tên tài khoản hệ điều hành, sửa được.
+- MVP có xuất/nhập gói dự án kèm media để chuyển dự án giữa máy tính và điện thoại sửa tiếp (người dùng tự chuyển file, không cần máy chủ) — F-073: mặc định gói đầy đủ, có thêm "chỉ đoạn được dùng"; nhập luôn tạo dự án mới; không chia file, không mã hoá ở MVP.
+
+## Quyết định đã chốt (2026-12-07)
+- F-074: tên file mặc định `{ngày live}_{HLxx}_{title}` (bỏ ký tự không hợp lệ đầu/cuối title); xuất lại clip đã sửa lưu `_v2`, không ghi đè; mã HL khoá sau lần xuất đầu; Autocut trong dự án không phải 9:16 thì tạo dự án highlight mới. Phím tắt: Ctrl/⌘+Shift+H (Autocut), +N (tạo clip con), +E (xuất clip con).
+- iPhone bị hệ điều hành tắt khi đang tạm dừng xuất → lần mở sau hỏi "Tiếp tục / Huỷ".
+- Android tối thiểu: M1 + M2 + gói dự án F-073; các phần AI nặng (phụ đề tự động, tự quét từ tục, tự học, tải link, thumbnail) chưa có; bắt đầu sau khi MVP trên 3 nền tảng chính xong.
+- Gói dự án đuôi `.acpkg`; xuất xong không đọc lại toàn bộ gói (có tuỳ chọn "kiểm kỹ"); nhập xong trên điện thoại gợi ý xoá file gói.
+- Tự dựng talkshow: không hiện điểm số đề xuất; chạy lại quy tắc mặc định giữ chỗ đã sửa tay; nguồn > 4 giờ thì chặn.
+- App nhắc cài lại trên iPhone trước 2 ngày khi sắp hết hạn 7 ngày.
+- Encoder phần cứng lỗi khi xuất → tự chuyển sang encoder phần mềm nhưng phải báo rõ cho người dùng.
+
+## Phạm vi
+Nguồn sự thật về tính năng là `docs/01-requirements/backlog.md`.

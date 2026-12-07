@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Autocut — Phụ đề tự động · mockup đợt 1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ui:"Be Vietnam Pro","Segoe UI","SF Pro Text",-apple-system,system-ui,Roboto,"Noto Sans",Arial,sans-serif;--mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace;--pin:#D946EF}
+[data-theme=dark]{--page:#08090B;--bg:#0E1013;--s1:#15181D;--s2:#1C2027;--s3:#242932;--s4:#2C323C;--bd:#2E343E;--bd2:#3D4552;--t1:#ECEFF3;--t2:#A6AEBB;--t3:#7E8796;--ac:#C8F03C;--onac:#141C05;--acs:rgba(200,240,60,.14);--danger:#F2555A;--warn:#FF9B42;--onwarn:#1F1200;--ok:#3FB57A;--v:#5577E8;--sb:#C2AEFA;--mute:#FF4F7B;--onmute:#1A0610;--wf:#C9D1DD;--sh:0 8px 24px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.05);--mix:30%}
+[data-theme=light]{--page:#E9ECF0;--bg:#F4F5F7;--s1:#FFFFFF;--s2:#F0F2F5;--s3:#E6E9EE;--s4:#DCE0E6;--bd:#D5DAE1;--bd2:#BAC1CB;--t1:#14171C;--t2:#4A5260;--t3:#687180;--ac:#4D6A00;--onac:#FFFFFF;--acs:rgba(77,106,0,.12);--danger:#C8323A;--warn:#B35A00;--onwarn:#FFFFFF;--ok:#1F7A4A;--v:#3456C9;--sb:#8B6FE0;--mute:#D61F55;--onmute:#FFFFFF;--wf:#3B4350;--sh:0 8px 24px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.06);--mix:22%}
+body{background:var(--page);color:var(--t1);font:13px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.doc{padding:24px 32px 80px;min-width:1500px}
+.doc-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}.doc-h h1{font-size:22px;line-height:30px}
+.lead{color:var(--t2);max-width:1200px;margin-bottom:18px}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+.cap{font:600 12px/18px var(--ui);color:var(--t2);margin:0 0 8px}
+h2.sec{font-size:17px;margin:40px 0 12px}
+.frame{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--bd);box-shadow:0 20px 60px rgba(0,0,0,.35);flex:none}
+.desk{width:1440px;height:900px;border-radius:10px}
+.phone{box-sizing:content-box;width:390px;height:844px;border-radius:52px;border:10px solid #000;outline:1px solid var(--bd2)}
+.legend{max-width:1440px;margin-top:12px;columns:2;column-gap:32px;color:var(--t2);font-size:12.5px}.legend li{margin:0 0 6px 18px;break-inside:avoid}
+.pin{position:absolute;z-index:50;width:20px;height:20px;border-radius:50%;background:var(--pin);color:#fff;font:700 11px/20px var(--ui);text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;background:var(--s3);color:var(--t1);font:500 12px/1 var(--ui);border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--s4)}.btn.pri{background:var(--ac);color:var(--onac);font-weight:600}
+.btn.ghost{background:transparent;color:var(--t2)}.btn.ghost:hover{background:var(--s3);color:var(--t1)}
+.btn.ic{width:28px;padding:0;justify-content:center;font-size:13px}
+.btn.on{background:var(--acs);color:var(--ac);border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
+.btn.lg{height:44px;padding:0 16px;font-size:15px;border-radius:10px}.btn.dng{color:var(--danger)}
+.kbd{display:inline-block;font:500 11px/14px var(--mono);padding:0 4px;border-radius:3px;border:1px solid var(--bd2);color:var(--t3);background:var(--s2)}
+.btn.pri .kbd{background:transparent;border-color:color-mix(in srgb,var(--onac) 35%,transparent);color:var(--onac)}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:12px;background:var(--s3);color:var(--t2);font:500 12px/1 var(--ui);white-space:nowrap}
+.chip.on{background:var(--acs);color:var(--ac)}
+.tag{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:4px;font:600 11px/1 var(--ui);white-space:nowrap}
+.tag.warn{background:var(--warn);color:var(--onwarn)}.tag.n{background:var(--s4);color:var(--t1)}.tag.ok{background:var(--ok);color:#04140B}.tag.mute{background:var(--mute);color:var(--onmute)}
+.seg{display:inline-flex;background:var(--s2);border:1px solid var(--bd);border-radius:7px;padding:2px;gap:2px}
+.seg>span{height:24px;padding:0 9px;display:flex;align-items:center;border-radius:5px;font:500 12px/1 var(--ui);color:var(--t2);white-space:nowrap}
+.seg>span.on{background:var(--s4);color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.field{height:28px;border-radius:6px;background:var(--s2);border:1px solid var(--bd2);display:flex;align-items:center;padding:0 8px;color:var(--t1);gap:6px;font-size:12px}
+.phd{color:var(--t3)}
+.cb{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cb.on{background:var(--ac);border-color:var(--ac)}.cb.on::after{content:"";width:8px;height:4px;border-left:2px solid var(--onac);border-bottom:2px solid var(--onac);transform:translateY(-1px) rotate(-45deg)}
+.toggle{width:30px;height:18px;border-radius:9px;background:var(--s4);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--t2)}
+.toggle.on{background:var(--ac)}.toggle.on::after{left:14px;background:var(--onac)}
+.prog{height:4px;border-radius:2px;background:var(--s4);overflow:hidden}.prog>i{display:block;height:100%;background:var(--ac)}
+.note{font-size:11.5px;line-height:16px;color:var(--t3)}
+.lbl{font:500 11px/16px var(--ui);color:var(--t2)}
+.sp{flex:1}.vsep{width:1px;height:20px;background:var(--bd);margin:0 4px}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:10px}
+.pop{background:var(--s1);border-radius:12px;box-shadow:var(--sh)}
+canvas.wf{display:block;width:100%;height:100%}
+.ruler{position:relative;height:100%;overflow:hidden}.ruler i{position:absolute;bottom:0;width:1px;background:var(--bd2)}.ruler b{position:absolute;top:4px;font:400 11px/1 var(--mono);color:var(--t3)}
+.clip{position:absolute;top:2px;bottom:2px;border-radius:3px;overflow:hidden}
+.clip .cl{position:absolute;left:6px;top:3px;display:flex;gap:4px;align-items:center;font:500 11.5px/16px var(--ui);white-space:nowrap;z-index:3}
+.c-main{background:color-mix(in srgb,var(--v) var(--mix),var(--s1));box-shadow:inset 0 2px 0 var(--v)}
+.c-sb{background:color-mix(in srgb,var(--sb) 24%,var(--s1));box-shadow:inset 0 2px 0 var(--sb)}
+.c-sb.sel{box-shadow:inset 0 2px 0 var(--sb),0 0 0 2px var(--ac);overflow:visible}
+.thumbs{position:absolute;left:0;right:0;top:0;background:linear-gradient(90deg,rgba(0,0,0,.6) 1px,transparent 1px) 0 0/62px 100%,radial-gradient(circle at 80% 32%,#e0ae8c 0 4px,#4b3730 5px 9px,transparent 10px) 0 0/62px 100%,linear-gradient(165deg,#25493a 0%,#4f7a45 38%,#8c9a5e 55%,#2c4470 100%) 0 0/62px 100%;opacity:.9}
+.wavebox{position:absolute;left:0;right:0;bottom:0}
+.rg{position:absolute;top:0;bottom:0;border-radius:2px}
+.rg.mute{background:color-mix(in srgb,var(--mute) 28%,transparent);box-shadow:inset 0 0 0 1px var(--mute)}
+.rg.mute::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--mute)}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--ac);z-index:20}
+.playhead::before{content:"";position:absolute;left:-5px;top:0;width:12px;height:14px;background:var(--ac);clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)}
+.cv{position:relative;overflow:hidden;background:#000}
+.face{position:absolute;left:0;right:0;top:0;height:42%;background:radial-gradient(ellipse 30% 38% at 50% 58%,#e2b08f 0 60%,transparent 61%),radial-gradient(ellipse 48% 30% at 50% 108%,#3b3f6b 0 70%,transparent 71%),linear-gradient(180deg,#4a3a5c,#2a2338)}
+.game{position:absolute;left:0;right:0;bottom:0;height:58%;background:radial-gradient(circle at 70% 40%,#c9d36b 0 6%,transparent 7%),linear-gradient(170deg,#2d5a3c,#6f8f4a 45%,#a19b5f 60%,#2b3f68)}
+.subt{position:absolute;left:0;right:0;bottom:15%;text-align:center;font:800 17px/1.35 var(--ui);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 2px 0 #000;padding:0 8px}
+/* shell */
+#st{display:grid;grid-template-columns:60px 420px 1fr 300px;grid-template-rows:44px 476px 380px}
+.tb{grid-column:1/5;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--s1);border-bottom:1px solid var(--bd)}
+.rail{grid-row:2/4;background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:2px}
+.rail a{position:relative;width:56px;height:52px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--t2);font:500 11px/14px var(--ui)}
+.rail a b{font-size:17px;line-height:20px;font-weight:500}.rail a.on{background:var(--acs);color:var(--ac)}
+.spn{grid-row:2/4;background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;min-height:0}
+.spn-h{padding:10px 12px 8px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--bd)}
+.find{padding:8px 12px;background:var(--s2);border-bottom:1px solid var(--bd);display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sr{display:grid;grid-template-columns:28px 1fr;gap:2px 8px;padding:7px 12px 7px 8px;border-bottom:1px solid var(--bd);border-left:2px solid transparent}
+.sr .ix{font:500 11px/20px var(--mono);color:var(--t3);text-align:right}
+.sr .tm{display:flex;gap:6px;align-items:center;font:400 11.5px/18px var(--mono);color:var(--t2)}
+.sr .tx{grid-column:2;font-size:13.5px;line-height:20px;padding:2px 0}
+.sr .ft{grid-column:2;display:flex;gap:6px;align-items:center}
+.sr.play{background:var(--acs);border-left-color:var(--ac)}
+.sr.edit .tx{background:var(--s2);border:1px solid var(--ac);border-radius:6px;padding:4px 8px;box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 20%,transparent)}
+.sr.err .cnt{color:var(--danger);font-weight:600}
+.pw{font-weight:700;text-decoration:underline;text-decoration-color:var(--mute);text-decoration-thickness:2px;text-underline-offset:3px}
+.rv{text-decoration:underline dotted var(--warn) 2px;text-underline-offset:3px}
+.caret{display:inline-block;width:1.5px;height:17px;background:var(--ac);vertical-align:-3px;margin-left:1px}
+.cnt{font:500 11px/1 var(--mono);color:var(--t3)}
+.pv{background:var(--page);display:flex;flex-direction:column;grid-column:3;grid-row:2}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+.tp{height:44px;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--s1);border-top:1px solid var(--bd)}
+.sty{grid-column:4;grid-row:2;background:var(--s1);border-left:1px solid var(--bd);overflow:hidden}
+.sty .sec2{padding:9px 12px;display:flex;flex-direction:column;gap:7px;border-bottom:1px solid var(--bd)}
+.r2{display:flex;align-items:center;gap:8px}.r2 .lbl{width:72px;flex:none}
+.sw{width:22px;height:22px;border-radius:5px;border:1px solid var(--bd2)}
+.tl{grid-column:3/5;grid-row:3;display:grid;grid-template-rows:36px 24px 1fr;border-top:1px solid var(--bd);overflow:hidden}
+.tt{display:flex;align-items:center;gap:4px;padding:0 8px;background:var(--s1);border-bottom:1px solid var(--bd)}
+.rrow{display:flex}.sp168{width:168px;flex:none;border-right:1px solid var(--bd);background:var(--s1)}
+.trk{display:flex;border-bottom:1px solid var(--bd)}
+.th{width:168px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:var(--s2);border-right:1px solid var(--bd);font:500 11.5px/16px var(--ui)}
+.th .dot{width:8px;height:8px;border-radius:2px}
+.tcn{position:relative;flex:1;overflow:hidden}
+.edge{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ac);border-radius:2px}
+/* mobile */
+.m{position:relative;width:390px;height:844px;background:var(--bg);overflow:hidden}
+.sbar{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font:600 15px/1 var(--ui)}
+.mtop{height:48px;display:flex;align-items:center;gap:4px;padding:0 8px}
+.ic44{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--t1);z-index:60}
+.msr{padding:10px 16px;border-bottom:1px solid var(--bd);min-height:64px}
+.msr .tm{font:400 12px/18px var(--mono);color:var(--t2);display:flex;gap:8px}
+.msr .tx{font-size:16px;line-height:24px}
+.msr.play{background:var(--acs);box-shadow:inset 2px 0 0 var(--ac)}
+.kb{position:absolute;left:0;right:0;bottom:0;height:300px;background:#2b2f36;padding:8px 4px 40px;display:grid;grid-template-rows:repeat(4,1fr);gap:8px}
+[data-theme=light] .kb{background:#cfd4db}
+.kb div{display:flex;gap:5px;justify-content:center}
+.kb span{flex:1;max-width:33px;border-radius:5px;background:#555b64;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}
+[data-theme=light] .kb span{background:#fff;color:#111}
+.acc{position:absolute;left:0;right:0;bottom:300px;height:48px;background:var(--s1);border-top:1px solid var(--bd);display:flex;align-items:center;gap:4px;padding:0 8px}
+.acc .btn{height:36px}
+.cards{display:grid;grid-template-columns:440px 380px 380px;gap:24px;align-items:start}
+.cards .card{padding:14px}.cards h4{font:600 13px/20px var(--ui);margin-bottom:10px}
+.dlg h3{font:600 18px/26px var(--ui);margin-bottom:4px}
+.li{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 4px;font-size:12.5px}
+.top-ctl{position:sticky;top:0;z-index:100;display:flex;gap:8px;align-items:center;padding:8px 0;background:var(--page)}
+</style>
+</head>
+<body>
+<div class="doc">
+<div class="top-ctl"><span class="cap" style="margin:0">Theme:</span><button class="btn" onclick="setTheme('dark')">Tối</button><button class="btn" onclick="setTheme('light')">Sáng</button></div>
+<div class="doc-h"><h1>Phụ đề tự động — trình sửa</h1><span class="chip">F-036 · F-015 · F-051/F-053 (che "piu") · F-023 (SRT)</span></div>
+<p class="lead">Panel Phụ đề mở ở cột trái (rộng 420, chiếm cả chiều cao để thấy nhiều đoạn), panel Kiểu ở cột phải. Editor gõ liên tục: Enter lưu và nhảy đoạn sau, đoạn sau tự phát từ đầu. Dự án 9:16 → mặc định 1 dòng, 20 ký tự (Q-F036-1).</p>
+
+<div>
+<p class="cap">A. Desktop 1440 × 900 — đang sửa đoạn 18, thanh Tìm & thay đang mở</p>
+<div class="frame desk" id="st">
+  <header class="tb"><button class="btn ghost">‹ Dự án</button><div class="vsep"></div><b style="font-size:13px">Cáo Đỏ · Pha clutch 1 vs 4</b><span class="note">Đang lưu…</span><div class="sp"></div><button class="btn ghost ic">↶</button><button class="btn ghost ic">↷</button><div class="vsep"></div><button class="btn">▦ Bố cục</button><button class="btn pri">Xuất <span class="kbd">Ctrl E</span></button></header>
+  <nav class="rail"><a><b>▤</b>Media</a><a><b>♫</b>Nhạc</a><a><b>T</b>Chữ</a><a class="on"><b>≡</b>Phụ đề</a><a><b>∿</b>Vùng</a><a><b>⚑</b>Từ cấm</a></nav>
+  <aside class="spn">
+    <div class="spn-h">
+      <div style="display:flex;align-items:center;gap:8px"><span style="font:600 15px/22px var(--ui);flex:1">Phụ đề</span><span class="note">24 đoạn · 1 dòng · 20 ký tự</span><button class="btn ghost ic">⋯</button></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn">✦ Tạo tự động <span class="kbd">Ctrl Shift T</span></button><button class="btn ghost">Nhập SRT</button><button class="btn ghost">Xuất SRT</button><button class="btn on">⌕ Tìm & thay</button></div>
+    </div>
+    <div class="find">
+      <div class="field">anh em</div><div class="field">ae</div>
+      <div style="grid-column:1/3;display:flex;align-items:center;gap:6px"><div class="seg"><span class="on">Phân biệt dấu</span><span>Không dấu</span></div><span class="note mono">2/5</span><div class="sp"></div><button class="btn">Thay</button><button class="btn">Thay tất cả</button></div>
+    </div>
+    <div style="flex:1;overflow:hidden">
+      <div class="sr"><span class="ix">15</span><div class="tm">00:38.300 → 00:40.000</div><div class="tx"><span class="pw" title="Chữ gốc: địt mẹ mày">piu piu piu</span>, sao thế</div><div class="ft"><span class="cnt">20/20</span><span class="tag mute">3 từ đã che</span></div></div>
+      <div class="sr"><span class="ix">16</span><div class="tm">00:40.050 → 00:42.100</div><div class="tx"><span class="pw">piu</span>! đứng yên đó</div><div class="ft"><span class="cnt">16/20</span></div></div>
+      <div class="sr"><span class="ix">17</span><div class="tm">00:42.200 → 00:44.400</div><div class="tx"><span class="rv">đm</span> bắn kiểu gì vậy</div><div class="ft"><span class="cnt">18/20</span><span class="tag warn">? Khớp từ cấm, chưa tắt tiếng</span><button class="btn" style="height:22px;font-size:11.5px">Che + tắt tiếng</button></div></div>
+      <div class="sr play edit"><span class="ix">18</span><div class="tm">00:44.600 → 00:46.600 <span class="sp"></span><button class="btn ghost ic" style="height:20px;width:20px" title="Phát đoạn (Ctrl+Enter)">▶</button></div><div class="tx">clutch luôn <span style="background:color-mix(in srgb,var(--ac) 30%,transparent)">anh em</span><span class="caret"></span></div><div class="ft"><span class="cnt">18/20</span><span class="note"><span class="kbd">Enter</span> lưu & sang đoạn sau · <span class="kbd">Ctrl K</span> tách · <span class="kbd">Ctrl J</span> gộp · <span class="kbd">Ctrl M</span> che</span></div></div>
+      <div class="sr"><span class="ix">19</span><div class="tm">00:46.800 → 00:49.000</div><div class="tx"><span class="pw">Piu</span>, tin được không?</div><div class="ft"><span class="cnt">20/20</span></div></div>
+      <div class="sr err"><span class="ix">20</span><div class="tm">00:49.200 → 00:51.400</div><div class="tx"><span class="pw">piu piu</span>, quá đỉnh luôn <span style="background:color-mix(in srgb,var(--warn) 25%,transparent)">anh em</span> ơi</div><div class="ft"><span class="cnt">33/20</span><span class="note" style="color:var(--danger)">Quá dài cho 1 dòng</span><button class="btn ghost" style="height:22px;font-size:11.5px">Tách đoạn</button></div></div>
+      <div class="sr"><span class="ix">21</span><div class="tm">00:51.500 → 00:53.440</div><div class="tx">đăng ký kênh nhé</div><div class="ft"><span class="cnt">16/20</span><span class="note">· mốc từ ước lượng</span></div></div>
+      <div class="sr"><span class="ix">22</span><div class="tm">00:53.600 → 00:55.900</div><div class="tx">hẹn gặp lại tối mai</div><div class="ft"><span class="cnt">19/20</span></div></div>
+      <div class="sr"><span class="ix">23</span><div class="tm">00:56.000 → 00:58.300</div><div class="tx">nhớ bấm theo dõi nha</div><div class="ft"><span class="cnt">20/20</span></div></div>
+    </div>
+    <div style="padding:8px 12px;border-top:1px solid var(--bd);display:flex;gap:6px"><button class="btn">＋ Đoạn tại playhead</button><div class="sp"></div><span class="note" style="align-self:center">Che từ tục: bật · chữ thay "piu"</span></div>
+  </aside>
+  <section class="pv">
+    <div class="stage">
+      <div class="cv" style="width:225px;height:400px"><div class="face"></div><div class="game"></div>
+        <div style="position:absolute;left:0;right:0;top:50%;height:1px;background:color-mix(in srgb,var(--ac) 50%,transparent)"></div>
+        <div class="subt" style="outline:1.5px dashed var(--ac);outline-offset:3px;left:28px;right:28px;padding:0">clutch luôn anh em</div>
+        <div style="position:absolute;left:4px;right:4px;bottom:15%;border-bottom:1px dashed var(--ac);opacity:.6"></div>
+      </div>
+      <span class="chip" style="position:absolute;right:12px;top:10px">Kéo chữ để đổi vị trí · hút về giữa & 15% đáy</span>
+    </div>
+    <div class="tp"><span class="mono" style="font-size:18px">00:45:12</span><span class="mono note">/ 01:02:05</span><div class="sp"></div><button class="btn ghost ic">◂</button><button class="btn ic" style="width:36px;height:32px;border-radius:16px">▶</button><button class="btn ghost ic">▸</button><div class="sp"></div><button class="btn ghost ic">⤢</button></div>
+  </section>
+  <aside class="sty">
+    <div class="sec2"><div class="r2"><span style="font:600 15px/22px var(--ui);flex:1">Kiểu phụ đề</span><span class="note">áp cho mọi đoạn</span></div>
+      <div class="r2"><span class="lbl">Preset</span><div class="field" style="flex:1">Highlight Cáo Đỏ ▾</div></div></div>
+    <div class="sec2">
+      <div class="r2"><span class="lbl">Font</span><div class="field" style="flex:1">Be Vietnam Pro ▾</div></div>
+      <div class="r2"><span class="lbl">Độ đậm</span><div class="seg"><span>Đậm</span><span class="on">Rất đậm</span></div></div>
+      <div class="r2"><span class="lbl">Cỡ</span><div class="field mono" style="width:64px">64</div><span class="note">px ở 1080p</span></div>
+      <div class="r2"><span class="lbl">Màu chữ</span><span class="sw" style="background:#fff"></span><span class="sw" style="background:#FFE14D"></span><span class="sw" style="background:#7CF7C1"></span><span class="note">＋</span></div>
+      <div class="r2"><span class="lbl">Viền</span><span class="sw" style="background:#000"></span><div class="field mono" style="width:52px">6</div><span class="note">px</span></div>
+      <div class="r2"><span class="lbl">Bóng</span><span class="toggle on"></span><span class="lbl">Nền chữ</span><span class="toggle"></span></div>
+    </div>
+    <div class="sec2">
+      <div class="r2"><span class="lbl">Vị trí</span><div class="field mono" style="width:64px">15%</div><span class="note">cách đáy</span></div>
+      <div class="r2"><span class="lbl">Mỗi dòng</span><div class="field mono" style="width:52px">20</div><span class="note">ký tự</span><div class="seg"><span class="on">1</span><span>2</span></div><span class="note">dòng</span></div>
+    </div>
+    <div class="sec2" style="border:0">
+      <div class="r2"><span class="lbl">Che từ tục</span><span class="toggle on"></span><span class="note">thay bằng</span><div class="field" style="width:56px">piu</div></div>
+      <button class="btn ghost" style="align-self:flex-start">Lưu thành preset…</button>
+    </div>
+  </aside>
+  <section class="tl">
+    <div class="tt"><button class="btn ghost">↖ Chọn</button><button class="btn ghost">Cắt <span class="kbd">S</span></button><div class="vsep"></div><button class="btn ghost">✦ Phụ đề tự động</button><div class="sp"></div><button class="btn on">⊹ Snap</button><button class="btn ghost">Vừa</button></div>
+    <div class="rrow"><div class="sp168"></div><div class="ruler" style="flex:1" data-s="36" data-p="40" data-step="1" data-lab="2"></div></div>
+    <div style="position:relative">
+      <div class="trk" style="height:36px"><div class="th"><span class="dot" style="background:var(--sb)"></span>Phụ đề</div><div class="tcn">
+        <div class="clip c-sb" style="left:0;width:88px"><div class="cl">giữ góc này nhé</div></div>
+        <div class="clip c-sb" style="left:92px;width:68px"><div class="cl"><span class="pw">piu piu piu</span>, sao…</div></div>
+        <div class="clip c-sb" style="left:162px;width:82px"><div class="cl"><span class="pw">piu</span>! đứng yên</div></div>
+        <div class="clip c-sb" style="left:248px;width:88px"><div class="cl"><span class="rv">đm</span> bắn kiểu gì</div></div>
+        <div class="clip c-sb sel" style="left:344px;width:80px"><div class="cl">clutch luôn anh em</div><span class="edge" style="left:-3px"></span><span class="edge" style="right:-3px"></span></div>
+        <div class="clip c-sb" style="left:432px;width:88px"><div class="cl"><span class="pw">Piu</span>, tin được</div></div>
+        <div class="clip c-sb" style="left:528px;width:88px;box-shadow:inset 0 2px 0 var(--danger)"><div class="cl"><span class="pw">piu piu</span>, quá đỉnh…</div></div>
+        <div class="clip c-sb" style="left:620px;width:78px"><div class="cl">đăng ký kênh</div></div>
+        <div class="clip c-sb" style="left:704px;width:88px"><div class="cl">hẹn gặp lại</div></div>
+      </div></div>
+      <div class="trk" style="height:112px"><div class="th" style="background:var(--s3)"><span class="dot" style="background:var(--v)"></span>Chính</div><div class="tcn">
+        <div class="clip c-main" style="left:0;width:367px"><div class="thumbs" style="height:38px"></div><div class="wavebox" style="height:70px"><canvas class="wf" data-seed="17" data-att="96-117:0.35 164-178:0.02"></canvas><div class="rg mute" style="left:96px;width:21px"></div><div class="rg mute" style="left:164px;width:14px"></div></div></div>
+        <div class="clip c-main" style="left:369px;width:423px"><div class="thumbs" style="height:38px"></div><div class="wavebox" style="height:70px"><canvas class="wf" data-seed="29" data-att="79-95:0.3 191-205:0.35"></canvas><div class="rg mute" style="left:79px;width:16px"></div><div class="rg mute" style="left:191px;width:14px"></div></div></div>
+      </div></div>
+      <div class="trk" style="height:56px"><div class="th"><span class="dot" style="background:var(--ok)"></span>Âm 1</div><div class="tcn"></div></div>
+      <div class="playhead" style="left:544px;top:-24px"></div>
+    </div>
+  </section>
+  <span class="pin" style="left:330px;top:60px">1</span>
+  <span class="pin" style="left:452px;top:140px">2</span>
+  <span class="pin" style="left:452px;top:240px">3</span>
+  <span class="pin" style="left:452px;top:340px">4</span>
+  <span class="pin" style="left:452px;top:480px">5</span>
+  <span class="pin" style="left:880px;top:330px">6</span>
+  <span class="pin" style="left:1410px;top:56px">7</span>
+  <span class="pin" style="left:1000px;top:552px">8</span>
+</div>
+<ol class="legend">
+  <li><b>Thanh lệnh</b>: Tạo tự động (mở hộp thoại C1), Nhập/Xuất SRT, Tìm & thay (phân biệt dấu hoặc không dấu — F-036 mục 5).</li>
+  <li><b>Chữ đã che</b> "piu": in đậm, gạch chân hồng; di chuột hiện chữ gốc. Bỏ che: Ctrl+M hoặc chuột phải lên từ.</li>
+  <li><b>"Cần xem"</b>: từ khớp danh sách nhưng chưa có vùng tắt tiếng → gạch chấm cam + nút "Che + tắt tiếng" (tạo vùng F-051 + che, 1 bước undo).</li>
+  <li><b>Đoạn đang sửa</b> = đoạn đang phát: viền accent, con trỏ chữ, kết quả tìm tô sáng, bộ đếm ký tự, gợi ý phím.</li>
+  <li><b>Vượt giới hạn</b>: bộ đếm đỏ, không chặn; nút "Tách đoạn" (thời gian chia theo mốc từ). Đoạn trên timeline có viền trên đỏ.</li>
+  <li><b>Preview</b>: phụ đề đang sửa có khung nét đứt, kéo để đổi vị trí; vạch dẫn hút về giữa và vị trí mặc định 15% đáy (9:16) / 8% (16:9).</li>
+  <li><b>Kiểu</b> (F-015): áp mọi đoạn trong 1 bước undo; preset dùng lại giữa dự án (Should). Cài đặt che chữ là mức ứng dụng (chữ thay 1–20 ký tự, không khoảng trắng).</li>
+  <li><b>Track phụ đề</b> cao 36 khi panel Phụ đề mở; kéo mép đoạn (hút theo khung, không chồng đoạn bên); chọn đoạn ↔ hàng đồng bộ. Vùng tắt tiếng ngay dưới cho thấy vì sao chữ bị che.</li>
+</ol>
+</div>
+
+<h2 class="sec">B. Mobile dọc 390 × 844</h2>
+<div class="row">
+<div>
+<p class="cap">B1. Danh sách đoạn (trang Phụ đề)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 16px/22px var(--ui)">Phụ đề</div><span class="ic44">⌕</span><span class="ic44">⋯</span></div>
+  <div style="display:flex;gap:12px;padding:0 16px 10px;align-items:center"><div class="cv" style="width:90px;height:160px;border-radius:6px"><div class="face"></div><div class="game"></div><div class="subt" style="font-size:9px">clutch luôn anh em</div></div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><div class="mono" style="font-size:15px">00:45:12</div><button class="btn lg" style="justify-content:center">▶ Phát</button><div class="seg" style="display:flex"><span class="on" style="flex:1;justify-content:center;height:34px">Đoạn</span><span style="flex:1;justify-content:center;height:34px">Kiểu</span></div></div></div>
+  <div style="border-top:1px solid var(--bd)">
+    <div class="msr"><div class="tm">17 · 00:42.200 <span class="tag warn">? cần xem</span></div><div class="tx"><span class="rv">đm</span> bắn kiểu gì vậy</div></div>
+    <div class="msr play"><div class="tm">18 · 00:44.600 <span class="sp"></span><span class="cnt">18/20</span></div><div class="tx">clutch luôn anh em</div></div>
+    <div class="msr"><div class="tm">19 · 00:46.800</div><div class="tx"><span class="pw">Piu</span>, tin được không?</div></div>
+    <div class="msr"><div class="tm">20 · 00:49.200 <span class="sp"></span><span class="cnt" style="color:var(--danger)">33/20</span></div><div class="tx"><span class="pw">piu piu</span>, quá đỉnh luôn anh em ơi</div></div>
+    <div class="msr"><div class="tm">21 · 00:51.500</div><div class="tx">đăng ký kênh nhé</div></div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:10px 16px 40px;background:var(--s1);border-top:1px solid var(--bd);display:flex;gap:8px"><button class="btn lg" style="flex:1;justify-content:center">✦ Tạo lại</button><button class="btn lg" style="flex:1;justify-content:center">＋ Thêm đoạn</button></div>
+  <div class="home"></div>
+</div></div>
+</div>
+<div>
+<p class="cap">B2. Chạm một đoạn → sửa, thanh phụ trên bàn phím</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 16px/22px var(--ui)">Đoạn 18 / 24</div><span style="color:var(--ac);font-weight:600;padding:0 10px">Xong</span></div>
+  <div style="display:flex;justify-content:center;padding:4px 0 10px;background:var(--page)"><div class="cv" style="width:118px;height:210px;border-radius:6px"><div class="face"></div><div class="game"></div><div class="subt" style="font-size:10.5px">clutch luôn ae</div></div></div>
+  <div style="padding:10px 16px">
+    <div class="note mono" style="display:flex;gap:6px;margin-bottom:6px"><span class="btn" style="height:32px">00:44.600</span>→<span class="btn" style="height:32px">00:46.600</span><span class="sp"></span><span class="cnt" style="align-self:center">13/20</span></div>
+    <div style="background:var(--s2);border:1px solid var(--ac);border-radius:10px;padding:10px 12px;font-size:17px;line-height:26px;min-height:64px">clutch luôn ae<span class="caret" style="height:20px"></span></div>
+  </div>
+  <div class="acc"><button class="btn ghost ic" style="width:40px">‹</button><button class="btn ghost ic" style="width:40px">›</button><div class="vsep"></div><button class="btn">Tách</button><button class="btn">Gộp</button><button class="btn">Che</button><div class="sp"></div><button class="btn ghost ic" style="width:40px">▶</button></div>
+  <div class="kb">
+    <div><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></div>
+    <div><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span></div>
+    <div><span>⇧</span><span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span>m</span><span>⌫</span></div>
+    <div><span style="max-width:80px">123</span><span style="max-width:180px">dấu cách</span><span style="max-width:80px">↵</span></div>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+<div style="max-width:420px">
+<p class="cap">Ghi chú mobile</p>
+<ul class="legend" style="columns:1">
+  <li>Trang Phụ đề toàn màn hình, preview 9:16 thu nhỏ dính trên; segmented "Đoạn | Kiểu" thay panel Kiểu của desktop.</li>
+  <li>Chạm đoạn: phát từ đầu đoạn và mở chế độ sửa; bàn phím có thanh phụ (đoạn trước/sau, Tách tại con trỏ, Gộp với đoạn sau, Che/bỏ che từ tại con trỏ, phát lại).</li>
+  <li>Chỉnh thời gian: chạm mốc đầu/cuối → bánh xe chỉnh theo khung (hoặc kéo mép đoạn trên timeline ở màn hình dựng).</li>
+  <li>Vuốt trái một đoạn: Xoá (có Hoàn tác).</li>
+</ul>
+</div>
+</div>
+
+<h2 class="sec">C. Hộp thoại & trạng thái</h2>
+<div class="cards">
+  <div class="card pop">
+    <h4>C1. Tạo phụ đề tự động</h4>
+    <div class="dlg"><h3>Tạo phụ đề tự động</h3><p class="note" style="margin-bottom:12px">Tiếng Việt · chạy trên máy, không cần mạng.</p>
+    <div class="r2" style="margin-bottom:8px"><span class="lbl">Phạm vi</span><div class="seg"><span>Clip đang chọn</span><span class="on">Toàn bộ dự án</span></div></div>
+    <div class="li"><span class="cb on"></span><span style="flex:1">VOD 03-12 phần 2 · 1:12:40</span><span class="tag ok">đã nhận dạng</span></div>
+    <div class="li"><span class="cb on"></span><span style="flex:1">VOD 03-12 phần 2 · 1:13:05</span><span class="tag ok">đã nhận dạng</span></div>
+    <div class="li"><span class="cb"></span><span style="flex:1;color:var(--t2)">lofi-chill-02.mp3</span><span class="note">nhạc thay thế · bỏ qua</span></div>
+    <div class="r2" style="margin:10px 0 6px"><span class="lbl">Mỗi dòng</span><div class="field mono" style="width:52px">20</div><span class="note">ký tự</span><span class="lbl" style="width:auto">Số dòng</span><div class="seg"><span class="on">1</span><span>2</span></div></div>
+    <p class="note" style="margin-bottom:12px">Dùng lại kết quả nhận dạng từ lần quét từ tục → xong trong vài giây. Từ trong vùng tắt tiếng sẽ hiện "piu".</p>
+    <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn ghost">Huỷ</button><button class="btn pri">Tạo phụ đề</button></div></div>
+  </div>
+  <div class="card pop">
+    <h4>C2. Đã có phụ đề trong phạm vi</h4>
+    <div class="dlg"><h3>Thay phụ đề hiện có?</h3><p style="color:var(--t2);font-size:13px;margin-bottom:14px">Phạm vi đã có 24 đoạn, trong đó 6 đoạn bạn đã sửa tay. Tạo lại sẽ thay toàn bộ 24 đoạn. Hoàn tác được bằng Ctrl+Z.</p>
+    <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn ghost">Huỷ</button><button class="btn" style="color:var(--warn)">Thay thế</button></div></div>
+  </div>
+  <div class="card">
+    <h4>C3. Trạng thái panel</h4>
+    <div style="border:1px solid var(--bd);border-radius:8px;padding:10px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12.5px"><b>Đang nhận dạng… 38%</b><span class="note">còn ~1 phút</span></div><div class="prog" style="margin:6px 0"><i style="width:38%"></i></div><div class="note">Đoạn xuất hiện dần. Bạn vẫn dựng được.</div><button class="btn ghost dng" style="margin-top:6px">Huỷ</button></div>
+    <div style="border:1px solid var(--bd);border-radius:8px;padding:14px;text-align:center;margin-bottom:10px"><b>Chưa có phụ đề</b><div class="note" style="margin:4px 0 8px">Tạo tự động từ giọng nói, nhập tệp SRT hoặc thêm tay.</div><button class="btn pri">✦ Tạo tự động</button> <button class="btn">Nhập SRT</button></div>
+    <div style="border:1px solid var(--bd);border-radius:8px;padding:10px;font-size:12.5px;margin-bottom:10px"><b>Đã nhập 412 đoạn</b><div class="note">Bỏ qua 3 dòng lỗi (dòng 18, 77, 203).</div></div>
+    <div style="border:1px solid color-mix(in srgb,var(--danger) 50%,transparent);border-radius:8px;padding:10px;font-size:12.5px"><b>Không đọc được tệp</b><div class="note">Tệp không phải UTF-8. Phụ đề không thay đổi.</div></div>
+  </div>
+</div>
+</div>
+<script>
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function rnd(s){return function(){s=(s*16807)%2147483647;return s/2147483647}}
+function drawWave(c){var w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;var d=window.devicePixelRatio||1;c.width=w*d;c.height=h*d;var g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);var r=rnd(+c.dataset.seed||11),att=(c.dataset.att||'').split(' ').filter(Boolean).map(function(s){return s.split(/[-:]/).map(Number)});var base=css('--wf'),dim=css('--t3'),mid=h/2,env=.5;for(var x=0;x<w;x+=2){env+=(r()-.5)*.3;env=Math.min(1,Math.max(.15,env));var a=env*(.2+.8*Math.abs(Math.sin(x*.11+r()*.5)))*(.6+.4*r());var k=1;for(var i=0;i<att.length;i++){if(x>=att[i][0]&&x<=att[i][1])k=att[i][2]}var hh=Math.max(.5,a*k*(mid-2));g.fillStyle=k<1?dim:base;g.fillRect(x,mid-hh,1.4,hh*2)}}
+function fmt(t){var m=Math.floor(t/60),s=Math.floor(t%60+1e-6);return (m<10?'0':'')+m+':'+(s<10?'0':'')+s}
+function ruler(el){var s=+el.dataset.s,p=+el.dataset.p,w=el.clientWidth,st=+(el.dataset.step||1),lab=+(el.dataset.lab||2),h='';for(var t=Math.ceil(s/st)*st;(t-s)*p<w;t+=st){var x=(t-s)*p,L=Math.abs(t/lab-Math.round(t/lab))<1e-6;h+='<i style="left:'+x+'px;height:'+(L?10:5)+'px"></i>'+(L?'<b style="left:'+(x+3)+'px">'+fmt(t)+'</b>':'')}el.innerHTML=h}
+function drawAll(){document.querySelectorAll('canvas.wf').forEach(drawWave)}
+function setTheme(t){document.documentElement.dataset.theme=t;drawAll()}
+window.addEventListener('load',function(){document.querySelectorAll('.ruler').forEach(ruler);drawAll()});
+</script>
+</body>
+</html>

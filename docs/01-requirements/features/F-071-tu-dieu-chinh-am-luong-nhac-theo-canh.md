@@ -1,0 +1,55 @@
+# F-071 Tự điều chỉnh âm lượng nhạc nền theo cảnh (ducking dưới lời nói, chuyển mượt bằng keyframe)
+Ưu tiên: Should | Giai đoạn: **MVP (M3)** *(chủ dự án chốt 2026-12-05 — Q-30)* | Trạng thái: Ready
+
+> Ghi chú: tính năng mới 2026-12-04 từ skill vlog của chủ dự án; trả lời dữ liệu cho Q-F014-3. Cần keyframe âm lượng (phần âm thanh của F-030). Bảng mức là **mức chủ dự án đã duyệt (12/2026)**.
+>
+> **Cập nhật 2026-12-05 (chủ dự án chốt Q-30):** F-071 vào **M3** (MVP), sớm hơn F-070 và F-072 (cùng ở v2). Hệ quả cho phạm vi M3 — xem mục 8.
+
+## Bối cảnh
+Nỗi đau P1: nhạc nền đè giọng nói. Chủ dự án đặt nhạc theo loại cảnh và yêu cầu nhạc **chuyển mượt**, **không nhảy bậc**, và **không để nhạc quá nhỏ**.
+
+## User stories
+- Là editor vlog, tôi muốn nhạc tự nhỏ xuống trước khi tôi nói và to lên sau khi tôi nói xong, mượt, không phải đặt keyframe tay.
+
+## Acceptance criteria (Given/When/Then)
+1. **Bảng mức mặc định** (hệ số âm lượng của track nhạc, áp sau chuẩn hoá F-072; sửa được trong cài đặt/hồ sơ creator):
+
+   | Loại cảnh | Mức nhạc | Âm của chính clip |
+   |---|---|---|
+   | teaser / montage / magic / timelapse | **1,0** | teaser 15%; timelapse 70% |
+   | b-roll không lời | **0,7** | 35% (vlog ăn uống: có thể ~158% để nghe không khí) |
+   | dưới lời nói | **0,2** (chủ dự án thấy 0,25 hơi to; đoạn nhiều thoại có thể thấp hơn) | giọng theo F-072 |
+   | cảnh "phim" (giữ tiếng gốc) | 0,15 | 100% |
+
+2. **Nguồn loại cảnh:** từ F-070, hoặc tự nhận: đoạn có lời nói (F-036, bỏ câu ảo giác F-036 mục 13, bỏ đoạn chỉ "à/ừ") = dưới lời nói; tốc độ > 1,5x = timelapse; còn lại b-roll.
+3. **Chuyển mượt**
+   - Mức **giảm** (ví dụ 0,7 → 0,2): bắt đầu giảm **1,0 giây trước** điểm vào cảnh nói, đạt mức thấp đúng tại điểm vào.
+   - Mức **tăng**: bắt đầu tại (hoặc 0,3 giây trước) điểm cắt, đạt mức cao sau **0,7–1,5 giây** (mặc định 1,0).
+   - Không có bước nhảy mức tức thời > **1 dB** giữa hai mẫu do việc điều chỉnh gây ra (đo bằng phân tích); giữa hai bài nhạc nối nhau: bài cũ giảm về 0 trong 1,0 giây cuối, bài mới tăng từ 0 trong 0,6 giây đầu.
+   - Mở đầu video: 0 → mức trong 0,6 giây; kết thúc: giữ mức tới 3–4 giây cuối rồi về 0.
+4. **Kết quả là keyframe sửa được:** app tạo keyframe âm lượng trên clip nhạc; người dùng kéo/sửa/xoá từng điểm; 1 bước undo cho cả lần áp dụng.
+5. **Áp lại**: khi timeline đổi, thao tác "áp lại" dựng lại keyframe theo cảnh hiện tại (dùng chung với F-070 mục 9); keyframe người dùng đã sửa tay được hỏi giữ hay ghi đè.
+6. **Không quá nhỏ:** mức "dưới lời nói" không được đặt dưới **0,1** khi áp dụng tự động (cảnh báo nếu người dùng đặt thấp hơn).
+7. Preview và export khớp nhau (lệch mức ≤ 0,5 dB).
+8. **Phạm vi ở M3 (khi F-070, F-072, F-030 còn ở v2)**
+   - **Loại cảnh:** chỉ dùng cách **tự nhận** ở mục 2 (lời nói từ F-036 → "dưới lời nói"; tốc độ > 1,5x → timelapse; còn lại b-roll) và loại cảnh người dùng **đặt tay** cho một đoạn/clip. Loại "teaser/montage/magic" và "phim" chỉ có khi người dùng đặt tay (F-070 chưa có). Given dự án không có F-070, When áp dụng F-071 cho track nhạc, Then mọi tiêu chí mục 3–7 vẫn đạt với loại cảnh tự nhận/đặt tay.
+   - **Không có F-072:** mức theo bảng mục 1 nhân lên **âm lượng hiện có** của clip nhạc (F-014), không chuẩn hoá −12 LUFS trước. Khi F-072 có (v2), thứ tự áp là chuẩn hoá → mức theo cảnh như mục 1.
+   - **Keyframe âm lượng:** M3 cần khả năng **keyframe âm lượng trên clip nhạc** (tạo/kéo/sửa/xoá điểm, nội suy mượt) đủ cho mục 3–4, dù F-030 (keyframe tổng quát) ở v2. Phần này thuộc F-071 ở M3; F-030 ở v2 mở rộng cho thuộc tính khác — cách chia việc do Dev quyết.
+   - **Áp lại** (mục 5) hoạt động độc lập, không cần F-070.
+   - Bảng mức sửa được ở **cài đặt mức ứng dụng**; sửa theo hồ sơ creator khi có hồ sơ creator (F-063, M3).
+   - *(Làm rõ 2026-12-07 — trả lời Tester m1, đề xuất BA)* Ở M3, F-071 **chỉ chỉnh âm lượng track nhạc** (keyframe trên clip nhạc). Cột "âm của chính clip" trong bảng mục 1 (teaser 15%, b-roll 35%…) **không** được tự áp ở M3 — chỉ để tham khảo; tự đặt âm lượng clip video theo cảnh thuộc F-070/F-072 (v2).
+
+## Quy tắc nghiệp vụ & giới hạn
+- Chỉ tác động track nhạc nền (F-018) được chọn; không đụng âm clip video.
+- Offline, không dùng tính năng trả phí/bên thứ ba.
+
+## Trường hợp biên & lỗi
+- Lời nói rất ngắn (< 1 giây) cách nhau < 2 giây: gộp thành một khối để nhạc không "nhấp nhô".
+- Clip nói chuyện nhưng nhận dạng không ra lời (gió): người dùng đặt loại cảnh tay.
+
+## Phụ thuộc
+- F-018 (M2), F-014 (M1), F-036 (M3), F-021 (fade, M2). Keyframe âm lượng: tự có ở M3 (mục 8); F-030 (v2) mở rộng.
+- Tuỳ chọn, khi có (v2): F-070 (loại cảnh từ dựng vlog), F-072 (chuẩn hoá trước khi áp mức).
+
+## Câu hỏi mở
+- *(Đã chốt 2026-12-05)* Q-30: F-071 vào **M3**.

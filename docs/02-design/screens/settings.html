@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Autocut — Cài đặt · mockup đợt 2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ui:"Be Vietnam Pro","Segoe UI","SF Pro Text",-apple-system,system-ui,Roboto,"Noto Sans",Arial,sans-serif;--mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace;--pin:#D946EF}
+[data-theme=dark]{--page:#08090B;--bg:#0E1013;--s1:#15181D;--s2:#1C2027;--s3:#242932;--s4:#2C323C;--bd:#2E343E;--bd2:#3D4552;--t1:#ECEFF3;--t2:#A6AEBB;--t3:#7E8796;--ac:#C8F03C;--onac:#141C05;--acs:rgba(200,240,60,.14);--danger:#F2555A;--warn:#FF9B42;--onwarn:#1F1200;--ok:#3FB57A;--info:#5AA9F0;--stem:#7FD3F7;--music:#F2C94C;--au:#3FB57A;--v:#5577E8;--tx:#9B7BF2;--sh:0 8px 24px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.05)}
+[data-theme=light]{--page:#E9ECF0;--bg:#F4F5F7;--s1:#FFFFFF;--s2:#F0F2F5;--s3:#E6E9EE;--s4:#DCE0E6;--bd:#D5DAE1;--bd2:#BAC1CB;--t1:#14171C;--t2:#4A5260;--t3:#687180;--ac:#4D6A00;--onac:#FFFFFF;--acs:rgba(77,106,0,.12);--danger:#C8323A;--warn:#B35A00;--onwarn:#FFFFFF;--ok:#1F7A4A;--info:#1F6FB8;--stem:#1D7FB0;--music:#A77A00;--au:#23824F;--v:#3456C9;--tx:#6B4BD1;--sh:0 8px 24px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.06)}
+body{background:var(--page);color:var(--t1);font:13px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.doc{padding:24px 32px 80px;min-width:1500px}
+.doc-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}.doc-h h1{font-size:22px;line-height:30px}
+.lead{color:var(--t2);max-width:1200px;margin-bottom:18px}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+.cap{font:600 12px/18px var(--ui);color:var(--t2);margin:0 0 8px}
+h2.sec{font-size:17px;margin:40px 0 12px}
+.frame{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--bd);box-shadow:0 20px 60px rgba(0,0,0,.35);flex:none}
+.desk{width:1440px;height:900px;border-radius:10px}
+.phone{box-sizing:content-box;width:390px;height:844px;border-radius:52px;border:10px solid #000;outline:1px solid var(--bd2)}
+.legend{max-width:1440px;margin-top:12px;columns:2;column-gap:32px;color:var(--t2);font-size:12.5px}.legend li{margin:0 0 6px 18px;break-inside:avoid}
+.pin{position:absolute;z-index:80;width:20px;height:20px;border-radius:50%;background:var(--pin);color:#fff;font:700 11px/20px var(--ui);text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.top-ctl{position:sticky;top:0;z-index:100;display:flex;gap:8px;align-items:center;padding:8px 0;background:var(--page)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;background:var(--s3);color:var(--t1);font:500 12px/1 var(--ui);border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--ac);color:var(--onac);font-weight:600}
+.btn.ghost{background:transparent;color:var(--t2)}
+.btn.ic{width:28px;padding:0;justify-content:center;font-size:13px}
+.btn.dng{color:var(--danger)}
+.btn.dis{opacity:.42}
+.btn.lg{height:44px;padding:0 16px;font-size:15px;border-radius:10px}
+.kbd{display:inline-block;font:500 11px/14px var(--mono);padding:0 4px;border-radius:3px;border:1px solid var(--bd2);color:var(--t3);background:var(--s2);white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:11px;background:var(--s3);color:var(--t2);font:500 11px/1 var(--ui);white-space:nowrap}
+.chip.soon{background:transparent;border:1px dashed var(--bd2);color:var(--t3)}
+.tag{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:4px;font:600 11px/1 var(--ui);white-space:nowrap}
+.tag.ok{background:var(--ok);color:#04140B}.tag.n{background:var(--s4);color:var(--t1)}.tag.warn{background:var(--warn);color:var(--onwarn)}
+.seg{display:inline-flex;background:var(--s2);border:1px solid var(--bd);border-radius:7px;padding:2px;gap:2px}
+.seg>span{height:24px;padding:0 10px;display:flex;align-items:center;gap:4px;border-radius:5px;font:500 12px/1 var(--ui);color:var(--t2);white-space:nowrap}
+.seg>span.on{background:var(--s4);color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.field{height:28px;border-radius:6px;background:var(--s2);border:1px solid var(--bd2);display:flex;align-items:center;padding:0 8px;color:var(--t1);gap:6px;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.field .phd{color:var(--t3)}.field .u{color:var(--t3);margin-left:auto}
+.toggle{width:30px;height:18px;border-radius:9px;background:var(--s4);position:relative;flex:none;display:inline-block}
+.toggle::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--t2)}
+.toggle.on{background:var(--ac)}.toggle.on::after{left:14px;background:var(--onac)}
+.toggle.lock{opacity:.6}
+.toggle.lgt{width:51px;height:31px;border-radius:16px}.toggle.lgt::after{width:27px;height:27px}.toggle.lgt.on::after{left:22px}
+.prog{height:4px;border-radius:2px;background:var(--s4);overflow:hidden}.prog>i{display:block;height:100%;background:var(--ac)}
+.note{font-size:11.5px;line-height:16px;color:var(--t3)}
+.sp{flex:1}
+.vsep{width:1px;height:20px;background:var(--bd);margin:0 4px}
+.r2{display:flex;align-items:center;gap:8px;min-width:0}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sl{width:160px;height:4px;border-radius:2px;background:var(--s4);position:relative;flex:none}
+.sl i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--ac)}
+.sl b{position:absolute;top:-5px;width:14px;height:14px;border-radius:50%;background:var(--t1);margin-left:-7px;box-shadow:0 0 0 2px var(--s1)}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;font-size:12px;line-height:17px}
+.banner.w{background:color-mix(in srgb,var(--warn) 12%,var(--s1));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 40%,transparent)}
+.banner.i{background:var(--s2);color:var(--t2)}
+/* settings shell */
+.st{display:grid;grid-template-rows:44px 1fr;height:100%}
+.tb{display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--s1);border-bottom:1px solid var(--bd)}
+.tb h2{font:600 15px/22px var(--ui)}
+.sbody{display:grid;grid-template-columns:248px 1fr;min-height:0}
+.snav{background:var(--s1);border-right:1px solid var(--bd);padding:10px 8px;display:flex;flex-direction:column;gap:2px}
+.snav a{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:6px;font-size:13px;color:var(--t2);white-space:nowrap}
+.snav a b{width:18px;text-align:center;font-weight:500;color:var(--t3)}
+.snav a.on{background:var(--acs);color:var(--ac)}.snav a.on b{color:var(--ac)}
+.scont{overflow:hidden;padding:20px 40px}
+.scont h3{font:600 20px/28px var(--ui);margin-bottom:2px}
+.grp{margin-top:18px}
+.grp h4{font:600 12px/16px var(--ui);color:var(--t3);margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.box{background:var(--s1);border:1px solid var(--bd);border-radius:8px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;min-height:48px;padding:8px 14px;border-bottom:1px solid var(--bd)}
+.srow:last-child{border-bottom:0}
+.srow .t{font-size:13px}
+.srow .d{font-size:11.5px;line-height:16px;color:var(--t3)}
+.srow .c{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.srow.dis{opacity:.55}
+/* cards */
+.c2{display:grid;grid-template-columns:repeat(2,700px);gap:24px;align-items:start}
+.c2 .card{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:16px 20px}
+.c2 h4.ct{font:600 13px/20px var(--ui);color:var(--t2);margin-bottom:6px}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--s3)}
+.stack i{display:block;height:100%}
+.dotc{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ktbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.ktbl td{padding:5px 6px;border-bottom:1px solid var(--bd)}
+.ktbl td:first-child{width:200px}
+.ktbl tr.gh td{font:600 11.5px/16px var(--ui);color:var(--t3);border-bottom:0;padding-top:10px}
+.cr{display:grid;grid-template-columns:200px 1fr;gap:16px}
+.crl a{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;border-radius:6px;font-size:13px}
+.crl a.on{background:var(--acs);color:var(--ac)}
+.lgsm{display:inline-flex;align-items:center;justify-content:center;font:800 10px/1 var(--ui);color:#fff;background:#d23a2a;border-radius:4px;padding:4px 6px}
+/* mobile */
+.m{position:relative;width:390px;height:844px;background:var(--bg);overflow:hidden}
+.sbar{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font:600 15px/1 var(--ui)}
+.mtop{height:44px;display:flex;align-items:center;gap:4px;padding:0 4px}
+.ic44{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--t1);z-index:60}
+.mlab{font:600 12px/16px var(--ui);color:var(--t3);padding:16px 16px 6px}
+.mbox{margin:0 12px;background:var(--s1);border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.mrow{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 14px;border-bottom:1px solid var(--bd);font-size:15px}
+.mrow:last-child{border-bottom:0}
+.mrow .ico{width:30px;height:30px;border-radius:8px;background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.mrow .chev{color:var(--t3);font-size:16px}
+.mrow .val{color:var(--t3);font-size:14px;white-space:nowrap}
+/* EncoderOption — dùng chung với export.html */
+.rad{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+.rad.on{border-color:var(--ac)}.rad.on::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.opt{flex:1;display:grid;grid-template-columns:16px minmax(0,1fr);gap:2px 8px;padding:8px 10px;border:1px solid var(--bd2);border-radius:8px;background:var(--s2);min-width:0}
+.opt.on{border-color:var(--ac);background:var(--acs)}
+.opt .ot{font:600 12.5px/18px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt .od{grid-column:2;font-size:11.5px;line-height:16px;color:var(--t2)}
+/* Cột flex: không cho hàng co nhỏ hơn nội dung (tránh chồng chữ) */
+.snav>*,[style*="flex-direction:column"]>*{flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="doc">
+<div class="top-ctl"><span class="cap" style="margin:0">Theme:</span><button class="btn" onclick="document.documentElement.dataset.theme='dark'">Tối (mặc định)</button><button class="btn" onclick="document.documentElement.dataset.theme='light'">Sáng</button><span class="note">Chấm tím có số = chú thích.</span></div>
+<div class="doc-h"><h1>Cài đặt</h1><span class="chip">Mức ứng dụng · F-023 · F-051 · F-053 · F-054 · F-036 · F-065 · F-055 · F-058 · F-056 · F-064 · F-066 · F-062 · F-060 (v2, mờ) · đợt 3: F-051 4c (preset creator) · F-058 7a (tên người dùng, nhạc cấm dùng chung) · F-071 (bảng mức)</span></div>
+<p class="lead">Chỉ gồm những tuỳ chọn mà đặc tả đã ghi "mức ứng dụng / chỉnh trong cài đặt"; không thêm tuỳ chọn mới. Mọi thay đổi lưu ngay, chỉ áp cho thứ tạo <b>sau</b> đó (vùng mới, lần quét sau) — không đổi dữ liệu đã có trong dự án. Mở từ rail "Cài đặt" của màn hình dựng, sidebar màn hình Dự án, hoặc <span class="kbd">Ctrl ,</span> (macOS <span class="kbd">⌘ ,</span> theo quy ước nền tảng).</p>
+
+<div>
+<p class="cap">A. Desktop 1440 × 900 — mục "Tắt tiếng & che chữ"</p>
+<div class="frame desk">
+ <div class="st">
+  <header class="tb"><button class="btn ghost">‹ Quay lại</button><div class="vsep"></div><h2>Cài đặt</h2><div class="sp"></div><div class="field" style="width:320px"><span class="phd">⌕ Tìm cài đặt (không dấu được)</span></div></header>
+  <div class="sbody">
+   <nav class="snav">
+     <a><b>◐</b>Chung</a>
+     <a><b>⌨</b>Phím tắt</a>
+     <a class="on"><b>∿</b>Tắt tiếng & che chữ</a>
+     <a><b>♫</b>Nhạc</a>
+     <a><b>⇪</b>Xuất video</a>
+     <a><b>☺</b>Hồ sơ creator</a>
+     <a><b>▤</b>Lưu trữ & bộ nhớ đệm</a>
+     <a><b>✦</b>Mô hình AI offline</a>
+     <a><b>⇣</b>Tải video từ link</a>
+     <div class="sp"></div>
+     <div class="note" style="padding:0 10px">Autocut nội bộ · phiên bản 0.1.0</div>
+   </nav>
+   <section class="scont">
+     <div class="r2"><h3 style="flex:1">Tắt tiếng & che chữ</h3><button class="btn ghost">↺ Khôi phục mặc định mục này</button></div>
+     <div class="note">Áp cho vùng/lần quét tạo sau khi đổi. Vùng đã có trong dự án giữ nguyên.</div>
+     <div class="grp"><h4>VÙNG TẮT TIẾNG MỚI · F-051</h4>
+       <div class="box">
+         <div class="srow"><div><div class="t">Kiểu xử lý mặc định chung</div><div class="d">Dự án gắn creator có preset riêng sẽ dùng preset đó · <a style="color:var(--ac)">Hồ sơ creator ›</a></div></div><div class="c"><div class="seg"><span class="on">∿ Âm thay thế</span><span>∅ Tắt hẳn</span><span>↓ Giảm</span></div></div></div>
+         <div class="srow"><div><div class="t">Phạm vi mặc định</div><div class="d">Chỉ giọng: giữ nhạc nền/tiếng game, cần tách giọng; không tách được thì tạm dùng toàn bộ âm</div></div><div class="c"><div class="seg"><span class="on">Chỉ giọng</span><span>Toàn bộ âm clip</span></div></div></div>
+         <div class="srow"><div><div class="t">Âm thay thế mặc định</div><div class="d">Số tiếng = số âm tiết của từ</div></div><div class="c"><div class="field" style="width:180px">Piu (mặc định)<span class="u">▾</span></div><button class="btn ic">▶</button><button class="btn">Quản lý âm…</button></div></div>
+         <div class="srow"><div><div class="t">Mức âm thay thế</div><div class="d">−40 đến −6 dBFS</div></div><div class="c"><div class="sl"><i style="width:65%"></i><b style="left:65%"></b></div><div class="field mono" style="width:86px">−18<span class="u">dBFS</span></div></div></div>
+         <div class="srow"><div><div class="t">Mức giảm mặc định</div><div class="d">Kiểu "Giảm": 0–50%, bước 5</div></div><div class="c"><div class="field mono" style="width:86px">10<span class="u">%</span></div></div></div>
+         <div class="srow"><div><div class="t">Fade mép</div><div class="d">Chống tiếng "bụp" ở mép vùng · 0–50 ms, bước 5</div></div><div class="c"><div class="field mono" style="width:86px">10<span class="u">ms</span></div></div></div>
+       </div>
+     </div>
+     <div class="grp"><h4>TẮT TIẾNG BẰNG CLICK · F-054 &nbsp;·&nbsp; QUÉT TỪ TỤC · F-053</h4>
+       <div class="box">
+         <div class="srow"><div><div class="t">Tự nghe thử sau khi tạo vùng</div><div class="d">Phát 1 giây trước → 1 giây sau, đã xử lý</div></div><div class="c"><span class="toggle on"></span></div></div>
+         <div class="srow"><div><div class="t">Đệm mép khi click</div><div class="d">0–100 ms</div></div><div class="c"><div class="field mono" style="width:86px">20<span class="u">ms</span></div></div></div>
+         <div class="srow"><div><div class="t">Đệm mốc từ khi quét</div><div class="d">0–200 ms, bước 10</div></div><div class="c"><div class="field mono" style="width:86px">40<span class="u">ms</span></div></div></div>
+         <div class="srow"><div><div class="t">Danh sách từ cấm</div><div class="d">214 mục · 209 đang bật</div></div><div class="c"><button class="btn">Mở danh sách ›</button></div></div>
+         <div class="srow"><div><div class="t">Tự học từ nhạy cảm</div><div class="d">Gợi ý thêm từ bạn đã tắt tay; luôn chờ bạn duyệt · 3 gợi ý mới</div></div><div class="c"><button class="btn ghost">Dữ liệu đã học ›</button><span class="toggle on"></span></div></div>
+       </div>
+     </div>
+     <div class="grp"><h4>CHE CHỮ TRONG PHỤ ĐỀ · F-036</h4>
+       <div class="box">
+         <div class="srow"><div><div class="t">Che từ cấm trong phụ đề tự động</div></div><div class="c"><span class="toggle on"></span></div></div>
+         <div class="srow"><div><div class="t">Chữ thay thế</div><div class="d">1–20 ký tự, không khoảng trắng · ví dụ từ 3 âm tiết → <b style="color:var(--t2)">piu piu piu</b></div></div><div class="c"><div class="field" style="width:120px;box-shadow:0 0 0 1px var(--ac)">piu</div></div></div>
+       </div>
+     </div>
+   </section>
+  </div>
+ </div>
+ <span class="pin" style="left:226px;top:118px">1</span>
+ <span class="pin" style="left:1110px;top:62px">2</span>
+ <span class="pin" style="left:270px;top:176px">3</span>
+ <span class="pin" style="left:270px;top:210px">4</span>
+ <span class="pin" style="left:270px;top:520px">5</span>
+ <span class="pin" style="left:270px;top:690px">6</span>
+ <span class="pin" style="left:270px;top:820px">7</span>
+</div>
+<ol class="legend">
+  <li><b>Điều hướng</b> 9 mục (đợt 2 thêm "Xuất video", xem C8); ô tìm lọc theo tên cài đặt (không dấu). Mục đang mở nhớ lần sau.</li>
+  <li><b>Khôi phục mặc định mục này</b> (hỏi xác nhận) — chỉ trong mục đang xem.</li>
+  <li><b>Vùng tắt tiếng mới</b> (F-051 "Cài đặt mức ứng dụng"): kiểu, phạm vi, âm thay thế (Quản lý âm… mở ReplacementSoundPicker), mức âm, mức giảm, fade mép. Mặc định khi cài: Âm thay thế "piu", Chỉ giọng. <b>Đợt 3:</b> "Kiểu xử lý" đổi tên thành "mặc định chung" — là bậc ưu tiên thấp nhất (đợt áp dụng → preset creator → mặc định chung); preset theo creator đặt ở mục Hồ sơ creator (C4).</li>
+  <li><b>Phạm vi Chỉ giọng</b> phụ thuộc F-056; nếu tách nguồn chưa phát hành/không hỗ trợ, lựa chọn vẫn hiện, kèm dòng mô tả dự phòng.</li>
+  <li><b>Click & quét</b>: tự nghe thử (F-054, tắt được), đệm click 20 ms, đệm quét 40 ms; lối tắt tới Danh sách từ cấm và Dữ liệu đã học (<code>banned-words.html</code>).</li>
+  <li><b>Tự học</b> (F-065): công tắc mặc định bật; tắt thì không ghi nhận mới, dữ liệu cũ giữ.</li>
+  <li><b>Chữ "piu"</b> (F-036 mục 7): ô kiểm tra ngay (có khoảng trắng/quá 20 ký tự → viền lỗi + lý do); ví dụ cập nhật theo chữ đang gõ.</li>
+</ol>
+</div>
+
+<h2 class="sec">B. Mobile dọc 390 × 844</h2>
+<div class="row">
+<div>
+<p class="cap">B1. Danh mục cài đặt</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 17px/22px var(--ui)">Cài đặt</div></div>
+  <div style="padding:0 12px 4px"><div class="field" style="height:40px;font-size:15px"><span class="phd">⌕ Tìm cài đặt</span></div></div>
+  <div class="mlab">ỨNG DỤNG</div>
+  <div class="mbox">
+    <div class="mrow"><span class="ico">◐</span><span style="flex:1">Chung</span><span class="val">Tối</span><span class="chev">›</span></div>
+    <div class="mrow"><span class="ico">∿</span><span style="flex:1">Tắt tiếng & che chữ</span><span class="chev">›</span></div>
+    <div class="mrow"><span class="ico">♫</span><span style="flex:1">Nhạc</span><span class="chev">›</span></div>
+    <div class="mrow"><span class="ico">⇪</span><span style="flex:1">Xuất video</span><span class="val">Nhanh</span><span class="chev">›</span></div>
+    <div class="mrow"><span class="ico">☺</span><span style="flex:1">Hồ sơ creator</span><span class="val">2</span><span class="chev">›</span></div>
+  </div>
+  <div class="mlab">THIẾT BỊ NÀY</div>
+  <div class="mbox">
+    <div class="mrow"><span class="ico">▤</span><span style="flex:1">Lưu trữ</span><span class="val">8,6 GB</span><span class="chev">›</span></div>
+    <div class="mrow"><span class="ico">✦</span><span style="flex:1">Mô hình AI offline</span><span class="tag warn">1 chưa tải</span><span class="chev">›</span></div>
+    <div class="mrow"><span class="ico">⇣</span><span style="flex:1">Tải video từ link</span><span class="val">Chỉ Wi-Fi</span><span class="chev">›</span></div>
+  </div>
+  <div class="note" style="padding:14px 16px">Phím tắt chỉ có trên máy tính. Autocut nội bộ · 0.1.0</div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B2. Tắt tiếng & che chữ</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 17px/22px var(--ui)">Tắt tiếng & che chữ</div></div>
+  <div class="mlab">VÙNG TẮT TIẾNG MỚI</div>
+  <div class="mbox">
+    <div class="mrow"><span style="flex:1">Kiểu xử lý</span><span class="val">Âm thay thế</span><span class="chev">›</span></div>
+    <div class="mrow"><span style="flex:1">Phạm vi</span><span class="val">Chỉ giọng</span><span class="chev">›</span></div>
+    <div class="mrow"><span style="flex:1">Âm thay thế</span><span class="val">Piu</span><span class="chev">›</span></div>
+    <div class="mrow"><span style="flex:1">Mức âm</span><span class="val mono">−18 dBFS</span><span class="chev">›</span></div>
+    <div class="mrow"><span style="flex:1">Mức giảm · Fade mép</span><span class="val mono">10% · 10 ms</span><span class="chev">›</span></div>
+  </div>
+  <div class="mlab">TẮT TIẾNG & QUÉT</div>
+  <div class="mbox">
+    <div class="mrow"><span style="flex:1">Tự nghe thử sau khi tạo</span><span class="toggle lgt on"></span></div>
+    <div class="mrow"><span style="flex:1">Danh sách từ cấm</span><span class="val">214</span><span class="chev">›</span></div>
+    <div class="mrow"><div style="flex:1"><div>Tự học từ nhạy cảm</div><div class="note">3 gợi ý mới</div></div><span class="toggle lgt on"></span></div>
+  </div>
+  <div class="mlab">PHỤ ĐỀ</div>
+  <div class="mbox">
+    <div class="mrow"><span style="flex:1">Che từ cấm</span><span class="toggle lgt on"></span></div>
+    <div class="mrow"><span style="flex:1">Chữ thay thế</span><div class="field" style="width:110px;height:36px;font-size:15px">piu</div></div>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B3. Tải video từ link — chỉ Wi-Fi</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 17px/22px var(--ui)">Tải video từ link</div></div>
+  <div class="mlab">MẠNG</div>
+  <div class="mbox">
+    <div class="mrow"><div style="flex:1"><div>Chỉ tải khi dùng Wi-Fi</div><div class="note">Luôn bật trên điện thoại. Mạng di động bị chặn; mục tải chuyển "chờ Wi-Fi" và tự tiếp tục khi có Wi-Fi.</div></div><span class="toggle lgt on lock"></span></div>
+  </div>
+  <div class="mlab">MẶC ĐỊNH</div>
+  <div class="mbox">
+    <div class="mrow"><span style="flex:1">Chất lượng</span><span class="val">Cao nhất ≤ 1080p</span><span class="chev">›</span></div>
+    <div class="mrow"><span style="flex:1">Tải cùng lúc</span><div class="seg"><span style="height:32px">1</span><span class="on" style="height:32px">2</span><span style="height:32px">3</span></div></div>
+  </div>
+  <div class="mlab">KÊNH CỦA TEAM · không hỏi lại xác nhận quyền</div>
+  <div class="mbox">
+    <div class="mrow"><span style="flex:1">Cáo Đỏ</span><span class="ic44" style="color:var(--t3)">✕</span></div>
+    <div class="mrow"><span style="flex:1">Kênh Talkshow B</span><span class="ic44" style="color:var(--t3)">✕</span></div>
+  </div>
+  <div class="mlab">KHÁC</div>
+  <div class="mbox">
+    <div class="mrow"><span style="flex:1">Lịch sử tải</span><span class="val">12</span><span class="chev">›</span></div>
+    <div class="mrow"><div style="flex:1"><div>Thành phần tải</div><div class="note">Bản 2026.11.30 · kiểm tra hôm nay 08:12</div></div><span class="btn" style="height:36px">Kiểm tra</span></div>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B4. Đợt 3 — Hồ sơ creator › Kênh Talkshow B</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 17px/22px var(--ui)">Kênh Talkshow B</div></div>
+  <div class="mlab">XỬ LÝ TỪ TỤC · VÙNG MỚI TRONG DỰ ÁN CỦA CREATOR</div>
+  <div class="mbox">
+    <div class="mrow"><span style="flex:1">Mặc định chung <span class="note">(Âm thay thế "Piu")</span></span></div>
+    <div class="mrow"><span style="flex:1">Âm thay thế</span></div>
+    <div class="mrow"><span style="flex:1">Tắt hẳn</span><span style="color:var(--ac);font-size:18px">✓</span></div>
+    <div class="mrow"><span style="flex:1">Giảm âm lượng</span></div>
+  </div>
+  <div class="note" style="padding:8px 16px 0">Ưu tiên: lựa chọn riêng khi áp dụng → preset này → mặc định chung. Vùng đã có không đổi.</div>
+  <div class="mlab">KHÁC</div>
+  <div class="mbox">
+    <div class="mrow"><span style="flex:1">Mức nhạc theo cảnh</span><span class="val">Mặc định chung</span><span class="chev">›</span></div>
+    <div class="mrow"><span style="flex:1">Preset bố cục</span><span class="val">3</span><span class="chev">›</span></div>
+    <div class="mrow"><span style="flex:1">Mẫu thumbnail</span><span class="val">2</span><span class="chev">›</span></div>
+    <div class="mrow" style="opacity:.55"><span style="flex:1">Hồ sơ giọng</span><span class="chip soon">Sắp có · v2</span></div>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+</div>
+
+<h2 class="sec">C. Các mục khác (desktop, vùng nội dung bên phải)</h2>
+<div class="c2">
+  <div class="card">
+    <h4 class="ct">C1. Chung</h4>
+    <div class="box">
+      <div class="srow"><div><div class="t">Giao diện</div><div class="d">Tối phù hợp xem video lâu</div></div><div class="c"><div class="seg"><span class="on">Tối</span><span>Sáng</span><span>Theo hệ thống</span></div></div></div>
+      <div class="srow"><div><div class="t">Mật độ</div><div class="d">Chỉ máy tính · Thoải mái tăng chiều cao nút/hàng</div></div><div class="c"><div class="seg"><span class="on">Gọn</span><span>Thoải mái</span></div></div></div>
+      <div class="srow"><div><div class="t">Lưu ý đã ẩn</div><div class="d">Các lưu ý bạn đã chọn "Không hiện lại" (bản quyền nhạc, tách nhạc, trích nhạc)</div></div><div class="c"><button class="btn">Xem lại</button><button class="btn ghost">Hiện lại tất cả</button></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4 class="ct">C2. Phím tắt (chỉ xem)</h4>
+    <div class="r2" style="margin-bottom:8px"><div class="field" style="flex:1"><span class="phd">⌕ Tìm hành động hoặc phím</span></div><div class="seg"><span class="on">Windows</span><span>macOS</span></div></div>
+    <table class="ktbl">
+      <tr class="gh"><td colspan="2">PHÁT & ĐIỀU HƯỚNG</td></tr>
+      <tr><td><span class="kbd">Space</span></td><td>Phát / dừng</td></tr>
+      <tr><td><span class="kbd">←</span> <span class="kbd">→</span></td><td>Lùi / tiến 1 khung</td></tr>
+      <tr class="gh"><td colspan="2">DỰNG</td></tr>
+      <tr><td><span class="kbd">S</span></td><td>Cắt tại playhead</td></tr>
+      <tr><td><span class="kbd">Ctrl</span> <span class="kbd">Z</span></td><td>Hoàn tác</td></tr>
+      <tr class="gh"><td colspan="2">TẮT TIẾNG TỪ TỤC · VÙNG NHẠC</td></tr>
+      <tr><td><span class="kbd">B</span></td><td>Công cụ Tắt tiếng từ</td></tr>
+      <tr><td><span class="kbd">M</span></td><td>Tắt tiếng tại playhead</td></tr>
+    </table>
+    <div class="note" style="margin-top:8px">Đủ bảng ở <code>design-system.md</code> mục 9 (đã duyệt). Đổi phím: chưa hỗ trợ ở bản này. Cùng nội dung với bảng mở bằng <span class="kbd">Ctrl /</span>.</div>
+  </div>
+
+  <div class="card">
+    <h4 class="ct">C3. Nhạc</h4>
+    <div class="box">
+      <div class="srow"><div><div class="t">Fade vùng nhạc mặc định</div><div class="d">0–2000 ms, bước 50 · F-055</div></div><div class="c"><div class="field mono" style="width:90px">300<span class="u">ms</span></div></div></div>
+      <div class="srow"><div><div class="t">Thêm tệp nhạc nhập trực tiếp vào Nhạc của tôi</div><div class="d">Khi chọn "Nhập tệp" trong bộ chọn Thay nhạc</div></div><div class="c"><span class="toggle on"></span></div></div>
+      <div class="srow"><div><div class="t">Nhạc của tôi</div><div class="d">24 bài · 412 MB · chỉ trên máy này</div></div><div class="c"><button class="btn">Mở ›</button></div></div>
+    </div>
+    <div class="grp"><h4>NHẠC BỊ CẤM & NHẬT KÝ NGUỒN · DÙNG CHUNG CẢ TEAM · F-058</h4>
+    <div class="box">
+      <div class="srow"><div><div class="t">Danh sách nhạc bị cấm & nhật ký nguồn</div><div class="d">2 bài cấm · 1 đã gỡ cấm · 31 bản ghi · nhập tệp gần nhất 04/12/2026 18:20</div></div><div class="c"><button class="btn">Mở ›</button></div></div>
+      <div class="srow"><div><div class="t">Xuất / nhập để chia sẻ với team</div><div class="d">Nhập = gộp, thay đổi mới nhất thắng; không xoá bản ghi</div></div><div class="c"><button class="btn">Xuất tệp…</button><button class="btn">Nhập tệp…</button></div></div>
+      <div class="srow"><div><div class="t">Tên của bạn</div><div class="d">Ghi vào lịch sử khi cấm / gỡ cấm, cả team thấy · 1–50 ký tự · mặc định lấy từ tài khoản hệ điều hành (<span class="mono">minh.nguyen</span>), sửa được. Không lấy được thì ô trống và sẽ hỏi ở lần cấm/gỡ cấm đầu tiên.</div></div><div class="c"><div class="field" style="width:200px">minh.nguyen</div></div></div>
+      <div class="srow"><div><div class="t">Tên thiết bị</div><div class="d">Lấy tự động, sửa được</div></div><div class="c"><div class="field" style="width:200px">LAPTOP-EDIT-02</div></div></div>
+    </div></div>
+    <div class="grp"><h4>ÂM LƯỢNG NHẠC THEO CẢNH · F-071 · mặc định chung</h4>
+    <div class="box">
+      <div class="srow" style="grid-template-columns:minmax(0,1fr)"><div>
+        <div class="d" style="margin-bottom:6px">Hệ số âm lượng track nhạc theo loại cảnh. Creator có thể đặt bảng riêng (Hồ sơ creator).</div>
+        <table class="ktbl"><tr class="gh"><td>Loại cảnh</td><td>Mức nhạc</td></tr>
+          <tr><td>Teaser / montage / timelapse</td><td><span class="field mono" style="width:70px;display:inline-flex">1,0</span></td></tr>
+          <tr><td>B-roll không lời</td><td><span class="field mono" style="width:70px;display:inline-flex">0,7</span></td></tr>
+          <tr><td>Dưới lời nói</td><td><span class="field mono" style="width:70px;display:inline-flex">0,2</span> <span class="note">không dưới 0,1 khi tự áp</span></td></tr>
+          <tr><td>Cảnh "phim" (giữ tiếng gốc)</td><td><span class="field mono" style="width:70px;display:inline-flex">0,15</span></td></tr>
+        </table>
+      </div></div>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <h4 class="ct">C4. Hồ sơ creator</h4>
+    <div class="cr">
+      <div class="crl"><a><span class="lgsm">CĐ</span>Cáo Đỏ</a><a class="on"><span class="lgsm" style="background:#2F6BFF">TB</span>Kênh Talkshow B</a><a style="color:var(--t2)">＋ Thêm creator…</a><div class="note" style="padding:6px 10px">Danh sách creator dùng chung cho dự án, preset từ tục, preset bố cục, mẫu thumbnail</div></div>
+      <div class="box">
+        <div class="srow"><div><div class="t">Logo</div><div class="d">Logo đã dùng trong mẫu thumbnail của creator</div></div><div class="c"><span class="lgsm" style="padding:8px 10px;background:#2F6BFF">TALKSHOW B</span></div></div>
+        <div class="srow" style="grid-template-columns:minmax(0,1fr)"><div>
+          <div class="t">Xử lý từ tục <span class="note">· F-051 mục 4c · áp cho vùng mới trong dự án gắn creator này</span></div>
+          <div class="seg" style="margin-top:6px"><span>Mặc định chung</span><span>∿ Âm thay thế</span><span class="on">∅ Tắt hẳn</span><span>↓ Giảm</span></div>
+          <div class="d" style="margin-top:6px">Mặc định chung hiện là Âm thay thế "Piu". Đổi preset không sửa vùng đã có — dùng "Áp kiểu cho toàn bộ vùng" trong dự án nếu cần.</div>
+        </div></div>
+        <div class="srow"><div><div class="t">Mức nhạc theo cảnh</div><div class="d">F-071 · bảng riêng của creator</div></div><div class="c"><span class="note">Theo mặc định chung</span><button class="btn">Tuỳ chỉnh…</button></div></div>
+        <div class="srow"><div><div class="t">Preset bố cục</div><div class="d">3 preset · F-064</div></div><div class="c"><button class="btn">Quản lý ›</button></div></div>
+        <div class="srow"><div><div class="t">Mẫu thumbnail</div><div class="d">2 mẫu · F-066</div></div><div class="c"><button class="btn">Quản lý ›</button></div></div>
+        <div class="srow dis"><div><div class="t">Hồ sơ giọng</div><div class="d">Nhận ra giọng người nói · F-060</div></div><div class="c"><span class="chip soon">Sắp có · v2</span></div></div>
+      </div>
+    </div>
+    <div class="note" style="margin-top:8px"><b>Đợt 3.</b> Preset từ tục chọn "Âm thay thế" → hiện thêm hàng "Âm" (mặc định: theo âm mặc định chung); chọn "Giảm" → hàng "Mức" (0–50%). Creator mới tạo: "Mặc định chung". "＋ Thêm creator…" chỉ hỏi tên (1–50 ký tự, không trùng) — đổi tên/xoá creator vẫn chờ DQ-15. Hồ sơ creator đi theo gói dự án (F-073); xung đột khi nhập xử lý ở màn tổng kết nhập.</div>
+  </div>
+
+  <div class="card">
+    <h4 class="ct">C5. Lưu trữ & bộ nhớ đệm</h4>
+    <div class="r2" style="margin-bottom:6px"><b style="font-size:15px">8,6 GB</b><span class="note">dữ liệu Autocut trên máy này · ổ D: còn 120 GB</span></div>
+    <div class="stack" style="margin-bottom:6px"><i style="width:21%;background:var(--stem)"></i><i style="width:5%;background:var(--music)"></i><i style="width:1%;background:var(--tx)"></i><i style="width:48%;background:var(--v)"></i><i style="width:25%;background:var(--au)"></i></div>
+    <div class="box">
+      <div class="srow"><div><div class="t"><span class="dotc" style="background:var(--stem)"></span>Bộ nhớ đệm tách nhạc / tách giọng</div><div class="d">Dọn xong, hiệu ứng vẫn còn và hiện "cần xử lý lại"</div></div><div class="c"><span class="mono">1,8 GB</span><button class="btn">Dọn…</button></div></div>
+      <div class="srow"><div><div class="t"><span class="dotc" style="background:var(--music)"></span>Nhạc của tôi</div></div><div class="c"><span class="mono">412 MB</span><button class="btn ghost">Mở ›</button></div></div>
+      <div class="srow"><div><div class="t"><span class="dotc" style="background:var(--tx)"></span>Dữ liệu đã học (mẫu âm)</div></div><div class="c"><span class="mono">3,2 MB</span><button class="btn ghost">Mở ›</button></div></div>
+      <div class="srow"><div><div class="t"><span class="dotc" style="background:var(--v)"></span>Video đã tải từ link</div><div class="d">Xoá tệp trong Lịch sử tải</div></div><div class="c"><span class="mono">4,1 GB</span><button class="btn ghost">Lịch sử tải ›</button></div></div>
+      <div class="srow"><div><div class="t"><span class="dotc" style="background:var(--au)"></span>Mô hình AI</div></div><div class="c"><span class="mono">2,1 GB</span><button class="btn ghost">Mô hình AI ›</button></div></div>
+    </div>
+    <div class="note" style="margin-top:8px">Dung lượng mô hình và đệm là số giả; Dev cung cấp số thật.</div>
+  </div>
+
+  <div class="card">
+    <h4 class="ct">C6. Mô hình AI offline</h4>
+    <div class="note" style="margin-bottom:8px">Chạy hoàn toàn trên máy. Chỉ cần mạng lúc tải mô hình.</div>
+    <div class="box">
+      <div class="srow"><div><div class="t">Nhận dạng giọng nói tiếng Việt <span class="tag ok">Đã cài</span></div><div class="d">Dùng cho Phụ đề tự động, Quét từ tục, Tự học · — GB</div></div><div class="c"><button class="btn ghost dng">Xoá…</button></div></div>
+      <div class="srow"><div><div class="t">Tách giọng / tách nhạc <span class="tag n">Đang tải</span></div><div class="d">Dùng cho Tách nhạc và phạm vi "Chỉ giọng" · — GB</div><div class="prog" style="margin-top:6px;width:260px"><i style="width:45%"></i></div><div class="d mono" style="margin-top:2px">45% · 0,9 / — GB · còn ~2 phút</div></div><div class="c"><button class="btn ghost">Huỷ</button></div></div>
+      <div class="srow dis"><div><div class="t">Hồ sơ giọng người nói</div><div class="d">F-060</div></div><div class="c"><span class="chip soon">Sắp có · v2</span></div></div>
+    </div>
+    <div class="banner i" style="margin-top:8px"><span>ⓘ</span><span>Chưa tải: nút "Tải (— GB)". Thiết bị không đủ cấu hình: dòng mờ + "Thiết bị này không hỗ trợ". Xoá mô hình → tính năng hỏi tải lại khi dùng. Thiếu dung lượng: báo cần thêm bao nhiêu.</span></div>
+  </div>
+
+  <div class="card" style="grid-column:span 2">
+    <h4 class="ct">C7. Tải video từ link (desktop)</h4>
+    <div class="box">
+      <div class="srow"><div><div class="t">Chất lượng mặc định</div><div class="d">Chọn lại được cho từng video khi phân tích link</div></div><div class="c"><div class="field" style="width:200px">Cao nhất ≤ 1080p<span class="u">▾</span></div></div></div>
+      <div class="srow"><div><div class="t">Số video tải cùng lúc</div></div><div class="c"><div class="seg"><span>1</span><span class="on">2</span><span>3</span></div></div></div>
+      <div class="srow"><div><div class="t">Thư mục tải</div></div><div class="c"><div class="field mono" style="width:260px">D:\Tai ve\Autocut</div><button class="btn">Đổi…</button></div></div>
+      <div class="srow"><div><div class="t">Kênh của team</div><div class="d">Không hỏi lại xác nhận quyền với các kênh này</div></div><div class="c"><span class="chip">Cáo Đỏ ✕</span><span class="chip">Kênh Talkshow B ✕</span></div></div>
+      <div class="srow"><div><div class="t">Lịch sử tải</div><div class="d">12 video · 4,1 GB</div></div><div class="c"><button class="btn">Mở ›</button></div></div>
+      <div class="srow"><div><div class="t">Thành phần tải</div><div class="d">Bản 2026.11.30 · tự kiểm tra khi mở app, tối đa 1 lần/ngày · lần cuối hôm nay 08:12</div></div><div class="c"><button class="btn">Kiểm tra cập nhật</button></div></div>
+      <div class="srow"><div><div class="t">Có bản thành phần tải mới <span class="tag warn">Mới</span></div><div class="d">Cập nhật không làm mất hàng đợi và lịch sử tải</div></div><div class="c"><button class="btn pri">Cập nhật</button></div></div>
+    </div>
+    <div class="note" style="margin-top:8px">Máy tính không có giới hạn Wi-Fi. Trên điện thoại hàng "Chỉ tải khi dùng Wi-Fi" luôn bật và không tắt được (B3).</div>
+  </div>
+
+  <div class="card">
+    <h4 class="ct">C8. Xuất video <span class="note">(bổ sung đợt 2 — F-023, quyết định của chủ dự án về bộ mã hoá)</span></h4>
+    <div class="box">
+      <div class="srow" style="grid-template-columns:minmax(0,1fr)"><div>
+        <div class="t">Bộ mã hoá mặc định</div>
+        <div class="d">Hộp thoại Xuất chọn sẵn giá trị này; đổi trong hộp thoại chỉ áp cho lần xuất đó.</div>
+        <div style="display:flex;gap:8px;margin-top:8px" role="radiogroup" aria-label="Bộ mã hoá mặc định">
+          <div class="opt on" role="radio" aria-checked="true"><span class="rad on"></span><span class="ot">Nhanh (phần cứng) · mặc định</span><span class="od">Dùng bộ mã hoá của máy, xuất nhanh nhất.</span></div>
+          <div class="opt" role="radio" aria-checked="false"><span class="rad"></span><span class="ot">Chất lượng cao (chậm hơn)</span><span class="od">Giữ chi tiết tốt hơn ở cùng dung lượng. Xuất lâu hơn.</span></div>
+        </div>
+      </div></div>
+      <div class="srow"><div><div class="t">Thư mục xuất video</div><div class="d">Nhớ theo lần xuất gần nhất (chuyển từ mục Chung)</div></div><div class="c"><div class="field mono" style="width:200px">D:\Xuat video\Cao Do</div><button class="btn">Đổi…</button></div></div>
+    </div>
+    <div class="note" style="margin-top:8px">Máy không có bộ mã hoá phần cứng phù hợp: thẻ "Nhanh" mờ kèm lý do "Máy này không hỗ trợ", giá trị dùng thực tế là Chất lượng cao. Mobile: trang "Xuất video" gồm 2 hàng chọn 52 pt (dấu ✓ bên phải) + mô tả dưới mỗi hàng; điện thoại không có hàng Thư mục (lưu vào Thư viện ảnh).</div>
+  </div>
+</div>
+</div>
+</body>
+</html>

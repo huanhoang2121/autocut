@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Autocut — Danh sách từ cấm & Dữ liệu đã học · mockup đợt 2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ui:"Be Vietnam Pro","Segoe UI","SF Pro Text",-apple-system,system-ui,Roboto,"Noto Sans",Arial,sans-serif;--mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace;--pin:#D946EF}
+[data-theme=dark]{--page:#08090B;--bg:#0E1013;--s1:#15181D;--s2:#1C2027;--s3:#242932;--s4:#2C323C;--bd:#2E343E;--bd2:#3D4552;--t1:#ECEFF3;--t2:#A6AEBB;--t3:#7E8796;--ac:#C8F03C;--onac:#141C05;--acs:rgba(200,240,60,.14);--danger:#F2555A;--warn:#FF9B42;--onwarn:#1F1200;--ok:#3FB57A;--info:#5AA9F0;--mute:#FF4F7B;--onmute:#1A0610;--scrim:rgba(0,0,0,.6);--sh:0 8px 24px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.05);--wf:#C9D1DD}
+[data-theme=light]{--page:#E9ECF0;--bg:#F4F5F7;--s1:#FFFFFF;--s2:#F0F2F5;--s3:#E6E9EE;--s4:#DCE0E6;--bd:#D5DAE1;--bd2:#BAC1CB;--t1:#14171C;--t2:#4A5260;--t3:#687180;--ac:#4D6A00;--onac:#FFFFFF;--acs:rgba(77,106,0,.12);--danger:#C8323A;--warn:#B35A00;--onwarn:#FFFFFF;--ok:#1F7A4A;--info:#1F6FB8;--mute:#D61F55;--onmute:#FFFFFF;--scrim:rgba(0,0,0,.4);--sh:0 8px 24px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.06);--wf:#3B4350}
+body{background:var(--page);color:var(--t1);font:13px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.doc{padding:24px 32px 80px;min-width:1500px}
+.doc-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}.doc-h h1{font-size:22px;line-height:30px}
+.lead{color:var(--t2);max-width:1200px;margin-bottom:18px}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+.cap{font:600 12px/18px var(--ui);color:var(--t2);margin:0 0 8px}
+h2.sec{font-size:17px;margin:40px 0 12px}
+.frame{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--bd);box-shadow:0 20px 60px rgba(0,0,0,.35);flex:none}
+.desk{width:1440px;height:900px;border-radius:10px}
+.phone{box-sizing:content-box;width:390px;height:844px;border-radius:52px;border:10px solid #000;outline:1px solid var(--bd2)}
+.legend{max-width:1440px;margin-top:12px;columns:2;column-gap:32px;color:var(--t2);font-size:12.5px}.legend li{margin:0 0 6px 18px;break-inside:avoid}
+.pin{position:absolute;z-index:50;width:20px;height:20px;border-radius:50%;background:var(--pin);color:#fff;font:700 11px/20px var(--ui);text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.top-ctl{position:sticky;top:0;z-index:100;display:flex;gap:8px;align-items:center;padding:8px 0;background:var(--page)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;background:var(--s3);color:var(--t1);font:500 12px/1 var(--ui);border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--ac);color:var(--onac);font-weight:600}
+.btn.ghost{background:transparent;color:var(--t2)}
+.btn.ic{width:28px;padding:0;justify-content:center;font-size:14px}
+.btn.dng{color:var(--danger)}
+.btn.dngf{background:var(--danger);color:#fff;font-weight:600}
+.btn.dis{opacity:.42}
+.btn.md{height:34px;padding:0 14px;font-size:13px}
+.btn.lg{height:44px;padding:0 16px;font-size:15px;border-radius:10px}
+.kbd{display:inline-block;font:500 11px/14px var(--mono);padding:0 4px;border-radius:3px;border:1px solid var(--bd2);color:var(--t3);background:var(--s2)}
+.btn.pri .kbd{background:transparent;border-color:color-mix(in srgb,var(--onac) 35%,transparent);color:var(--onac)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:12px;background:var(--s3);color:var(--t2);font:500 11.5px/1 var(--ui);white-space:nowrap}
+.chip.on{background:var(--acs);color:var(--ac)}
+.chip b{color:var(--t1);font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:4px;font:600 11px/1 var(--ui);white-space:nowrap}
+.tag.warn{background:var(--warn);color:var(--onwarn)}.tag.n{background:var(--s4);color:var(--t1)}.tag.lrn{background:color-mix(in srgb,var(--info) 22%,var(--s1));color:var(--t1);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--info) 60%,transparent)}.tag.mute{background:var(--mute);color:var(--onmute)}
+.seg{display:inline-flex;background:var(--s2);border:1px solid var(--bd);border-radius:7px;padding:2px;gap:2px}
+.seg>span{height:26px;padding:0 10px;display:flex;align-items:center;gap:5px;border-radius:5px;font:500 12px/1 var(--ui);color:var(--t2);white-space:nowrap}
+.seg>span.on{background:var(--s4);color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.field{height:28px;border-radius:6px;background:var(--s2);border:1px solid var(--bd2);display:flex;align-items:center;padding:0 8px;color:var(--t1);gap:6px;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.field .phd{color:var(--t3)}
+.field.err{border-color:var(--danger)}
+.lbl{font:500 11.5px/16px var(--ui);color:var(--t2)}
+.cb{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cb.on{background:var(--ac);border-color:var(--ac)}
+.cb.on::after{content:"";width:8px;height:4px;border-left:2px solid var(--onac);border-bottom:2px solid var(--onac);transform:translateY(-1px) rotate(-45deg)}
+.rad{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.rad.on{border-color:var(--ac)}.rad.on::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.toggle{width:30px;height:18px;border-radius:9px;background:var(--s4);position:relative;flex:none;display:inline-block}
+.toggle::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--t2)}
+.toggle.on{background:var(--ac)}.toggle.on::after{left:14px;background:var(--onac)}
+.toggle.lgt{width:51px;height:31px;border-radius:16px}.toggle.lgt::after{width:27px;height:27px}.toggle.lgt.on::after{left:22px}
+.prog{height:4px;border-radius:2px;background:var(--s4);overflow:hidden}.prog>i{display:block;height:100%;background:var(--ac)}
+.note{font-size:11.5px;line-height:16px;color:var(--t3)}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:8px}
+.pop{background:var(--s2);border-radius:8px;box-shadow:var(--sh)}
+.sp{flex:1}
+.vsep{width:1px;height:20px;background:var(--bd);margin:0 4px}
+.r2{display:flex;align-items:center;gap:8px;min-width:0}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;font-size:12.5px;line-height:18px}
+.banner.w{background:color-mix(in srgb,var(--warn) 12%,var(--s1));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 40%,transparent)}
+.banner.i{background:var(--s2)}
+/* screen shell */
+.scr{display:grid;grid-template-rows:44px 40px 1fr;height:100%}
+.tb{display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--s1);border-bottom:1px solid var(--bd)}
+.tb h2{font:600 15px/22px var(--ui)}
+.stabs{display:flex;gap:20px;padding:0 16px;background:var(--s1);border-bottom:1px solid var(--bd);align-items:stretch}
+.stabs span{display:flex;align-items:center;gap:6px;font:500 13px/18px var(--ui);color:var(--t2);white-space:nowrap}
+.stabs span.on{color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.bdy{display:grid;grid-template-columns:1fr 400px;min-height:0}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.side{background:var(--s1);border-left:1px solid var(--bd);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.th,.tr{display:grid;grid-template-columns:48px minmax(0,1fr) 128px 96px 120px 80px 36px;align-items:center;column-gap:0;padding:0 12px}
+.th{height:28px;font:600 11.5px/16px var(--ui);color:var(--t3);border-bottom:1px solid var(--bd);border-top:1px solid var(--bd);background:var(--s1)}
+.tr{height:32px;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent);font-size:12.5px}
+.tr.sel{background:var(--acs);box-shadow:inset 2px 0 0 var(--ac)}
+.tr.off .w{color:var(--t3)}
+.tr .w{display:flex;gap:8px;align-items:baseline;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .w b{font-weight:600}
+.tr .v{color:var(--t3);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+.sec{padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;flex-direction:column;gap:8px}
+.sec h4{font:600 12.5px/18px var(--ui);display:flex;align-items:center;gap:8px}
+.vchip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 4px 0 10px;border-radius:13px;background:var(--s3);font-size:12.5px;white-space:nowrap}
+.vchip i{font-style:normal;width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--t3);font-size:11px}
+.smp{display:grid;grid-template-columns:28px 54px 52px minmax(0,1fr) 28px;gap:6px;align-items:center;height:32px;font-size:12px}
+.wv{height:20px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--wf) 0 1.5px,transparent 1.5px 3.5px);-webkit-mask:linear-gradient(0deg,transparent 15%,#000 15% 85%,transparent 85%);opacity:.7}
+.snack{background:var(--s4);color:var(--t1);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:var(--sh);font-size:12.5px}
+.snack a{color:var(--ac);font-weight:600;margin-left:auto;white-space:nowrap}
+.stat{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:10px 12px}
+.stat .n{font:600 20px/26px var(--mono)}
+/* suggestions table */
+.sh,.sr{display:grid;grid-template-columns:40px minmax(0,1fr) 84px 190px 170px 200px;align-items:center;padding:0 12px}
+.sh{height:28px;font:600 11.5px/16px var(--ui);color:var(--t3);border-bottom:1px solid var(--bd);border-top:1px solid var(--bd);background:var(--s1)}
+.sr{min-height:52px;border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent);font-size:12.5px;padding-top:6px;padding-bottom:6px}
+.sr.sel{background:var(--acs);box-shadow:inset 2px 0 0 var(--ac)}
+.mini{display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:24px;padding:0 6px;border-radius:5px;background:var(--s3);font-size:11px;color:var(--t1);white-space:nowrap}
+/* mobile */
+.m{position:relative;width:390px;height:844px;background:var(--bg);overflow:hidden}
+.sbar{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font:600 15px/1 var(--ui)}
+.mtop{height:44px;display:flex;align-items:center;gap:4px;padding:0 4px}
+.ic44{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--t1);z-index:60}
+.mrow{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 16px;border-bottom:1px solid var(--bd)}
+.mseg{display:flex;margin:0 16px 10px;background:var(--s2);border:1px solid var(--bd);border-radius:9px;padding:2px}
+.mseg span{flex:1;height:36px;display:flex;align-items:center;justify-content:center;border-radius:7px;font:500 13px/1 var(--ui);color:var(--t2);white-space:nowrap}
+.mseg span.on{background:var(--s4);color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.mlab{font:600 12px/16px var(--ui);color:var(--t3);padding:14px 16px 6px}
+.cards{display:grid;grid-template-columns:repeat(4,340px);gap:24px;align-items:start}
+.cards .card{padding:12px}
+.cards h4{font:600 13px/20px var(--ui);margin-bottom:8px}
+.dlg h3{font:600 17px/24px var(--ui);margin-bottom:6px}
+.menu{padding:4px}
+.menu div{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:5px;font-size:12.5px;white-space:nowrap}
+.menu div.hl{background:var(--s4)}.menu .sepm{height:1px;background:var(--bd);margin:4px 2px;padding:0}.menu div.dng{color:var(--danger)}
+.menu div .kbd{margin-left:auto}
+/* Cột flex chiều cao cố định: không cho hàng co nhỏ hơn nội dung (tránh chồng chữ) */
+.main>*,.side>*,.sec>*,[style*="flex-direction:column"]>*{flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="doc">
+<div class="top-ctl"><span class="cap" style="margin:0">Theme:</span><button class="btn" onclick="document.documentElement.dataset.theme='dark'">Tối (mặc định)</button><button class="btn" onclick="document.documentElement.dataset.theme='light'">Sáng</button><span class="note">Chấm tím có số = chú thích.</span></div>
+<div class="doc-h"><h1>Danh sách từ cấm & Dữ liệu đã học</h1><span class="chip">F-052 danh sách từ cấm · F-065 tự học từ nhạy cảm · liên quan F-053, F-054, F-036</span></div>
+<p class="lead">Màn hình mức ứng dụng (dùng chung mọi dự án, chỉ lưu trên máy). Mở từ: rail "Từ cấm" trong màn hình dựng → "Mở danh sách đầy đủ"; Cài đặt › Tắt tiếng & che chữ; trạng thái "danh sách từ cấm đang trống" của F-053. <b>Dữ liệu giả trung tính</b> ("từ cấm 1", "cụm cấm 2"…): bộ mặc định thật chờ skill của chủ dự án (Q-F052-1), mockup không liệt kê từ tục thật.</p>
+
+<div>
+<p class="cap">A1. Desktop 1440 × 900 — tab Danh sách, đang xem chi tiết một mục "học được"</p>
+<div class="frame desk">
+ <div class="scr">
+  <header class="tb">
+    <button class="btn ghost">‹ Màn hình dựng</button><div class="vsep"></div>
+    <h2>Từ cấm</h2><span class="note">Dùng chung mọi dự án · chỉ lưu trên máy này</span>
+    <div class="sp"></div>
+    <button class="btn">⇣ Nhập…</button><button class="btn">⇡ Xuất…</button><button class="btn ghost ic" title="Khôi phục mặc định…">⋯</button>
+  </header>
+  <nav class="stabs"><span class="on">Danh sách <span class="note">214</span></span><span>Dữ liệu đã học <span class="tag warn">3 gợi ý</span></span></nav>
+  <div class="bdy">
+   <section class="main">
+     <div class="bar">
+       <div class="field" style="width:360px;height:32px;box-shadow:0 0 0 1px var(--ac)"><span class="phd">⌕ Tìm hoặc gõ mục mới rồi Enter để thêm</span><span class="sp"></span><span class="kbd">Ctrl F</span></div>
+       <button class="btn md pri">＋ Thêm mục</button>
+       <div class="sp"></div>
+       <span class="note">Sắp xếp</span><div class="seg"><span class="on">A → Z</span><span>Mới thêm</span></div>
+     </div>
+     <div class="bar" style="padding-top:0;gap:6px">
+       <span class="chip on">Tất cả <b>214</b></span><span class="chip">Đang bật <b>209</b></span><span class="chip">Đang tắt <b>5</b></span><span class="chip">⚠ Dễ bắt nhầm <b>12</b></span>
+       <div class="vsep"></div>
+       <span class="chip">Mặc định <b>196</b></span><span class="chip">Người dùng <b>12</b></span><span class="chip">◆ Học được <b>6</b></span>
+     </div>
+     <div class="th"><span>Bật</span><span>Mục · biến thể</span><span>Cờ</span><span>Không dấu</span><span>Nguồn</span><span>Mẫu âm</span><span></span></div>
+     <div class="tr"><span class="toggle on"></span><span class="w"><b>cụm cấm 2</b><span class="v">cc2 · xê xê hai</span></span><span></span><span></span><span class="note">Mặc định</span><span class="note">—</span><span class="note">⋯</span></div>
+     <div class="tr"><span class="toggle on"></span><span class="w"><b>cụm cấm 4 dài</b></span><span></span><span></span><span class="note">Mặc định</span><span class="note">—</span><span class="note">⋯</span></div>
+     <div class="tr off"><span class="toggle"></span><span class="w"><b>từ cấm 8</b><span class="v">(đang tắt — không dùng khi quét)</span></span><span><span class="tag warn">dễ bắt nhầm</span></span><span></span><span class="note">Mặc định</span><span class="note">—</span><span class="note">⋯</span></div>
+     <div class="tr"><span class="toggle on"></span><span class="w"><b>từ cấm 1</b><span class="v">tc1 · tê xê một · tc một</span></span><span></span><span></span><span class="note">Mặc định</span><span class="note">—</span><span class="note">⋯</span></div>
+     <div class="tr"><span class="toggle on"></span><span class="w"><b>từ cấm 3</b></span><span><span class="tag warn">dễ bắt nhầm</span></span><span></span><span class="note">Mặc định</span><span class="note">—</span><span class="note">⋯</span></div>
+     <div class="tr"><span class="toggle on"></span><span class="w"><b>từ đa nghĩa 6</b></span><span><span class="tag warn">dễ bắt nhầm</span></span><span></span><span class="note">Mặc định</span><span class="note">—</span><span class="note">⋯</span></div>
+     <div class="tr sel"><span class="toggle on"></span><span class="w"><b>từ học 1</b><span class="v">biến thể 1a · bt một</span></span><span></span><span style="color:var(--warn);font-size:12px">⚠ bật</span><span><span class="tag lrn">◆ Học được</span></span><span class="mono note" style="color:var(--t2)">4</span><span class="note">⋯</span></div>
+     <div class="tr"><span class="toggle on"></span><span class="w"><b>từ học 2</b></span><span></span><span></span><span><span class="tag lrn">◆ Học được</span></span><span class="mono note" style="color:var(--t2)">2</span><span class="note">⋯</span></div>
+     <div class="tr"><span class="toggle on"></span><span class="w"><b>từ lóng 9</b><span class="v">tl9</span></span><span></span><span></span><span class="note">Người dùng</span><span class="note">—</span><span class="note">⋯</span></div>
+     <div class="tr"><span class="toggle on"></span><span class="w"><b>tu khong dau 7</b><span class="v" style="color:var(--warn)">⚠ mục không dấu — thêm dạng có dấu hoặc bật khớp không dấu</span></span><span></span><span></span><span class="note">Người dùng</span><span class="note">—</span><span class="note">⋯</span></div>
+     <div class="tr"><span class="toggle on"></span><span class="w"><b>từ tiếng Anh 10</b></span><span></span><span></span><span class="note">Người dùng</span><span class="note">—</span><span class="note">⋯</span></div>
+     <div class="tr"><span class="toggle on"></span><span class="w"><b>tên riêng 11</b><span class="v">thông tin nhạy cảm</span></span><span></span><span></span><span class="note">Người dùng</span><span class="note">—</span><span class="note">⋯</span></div>
+     <div class="tr"><span class="toggle on"></span><span class="w"><b>từ học 3</b></span><span></span><span></span><span><span class="tag lrn">◆ Học được</span></span><span class="mono note" style="color:var(--t2)">7</span><span class="note">⋯</span></div>
+     <div class="tr"><span class="toggle on"></span><span class="w"><b>từ cấm 13</b><span class="v">tc13</span></span><span></span><span></span><span class="note">Mặc định</span><span class="note">—</span><span class="note">⋯</span></div>
+     <div class="tr"><span class="toggle on"></span><span class="w"><b>từ cấm 14</b></span><span></span><span></span><span class="note">Mặc định</span><span class="note">—</span><span class="note">⋯</span></div>
+     <div class="sp"></div>
+     <div class="bar" style="border-top:1px solid var(--bd);background:var(--s1)"><span class="note mono">214 / 500 mục · 209 đang bật</span><div class="sp"></div><span class="note">Sửa lưu ngay · thay đổi dùng cho lần quét sau (hoặc "So khớp lại" trong Duyệt từ tục)</span></div>
+     <div class="snack" style="position:absolute;left:50%;bottom:56px;width:420px;margin-left:-210px">Đã xoá "từ cấm 12" và 0 mẫu âm<a>Hoàn tác <span class="kbd">Ctrl Z</span></a></div>
+   </section>
+   <aside class="side">
+     <div class="sec" style="padding-top:14px">
+       <div class="r2"><span style="font:600 15px/22px var(--ui)">Mục</span><span class="tag lrn">◆ Học được</span><div class="sp"></div><span class="note">Dùng khi quét</span><span class="toggle on"></span></div>
+       <div class="field" style="height:34px;font-size:15px;font-weight:600">từ học 1<span class="sp"></span><span class="note" style="font-weight:400;color:var(--ok)">✓ Đã lưu</span></div>
+       <div class="note">1–5 âm tiết · tối đa 50 ký tự · chữ, số, khoảng trắng</div>
+     </div>
+     <div class="sec">
+       <h4>Biến thể <span class="note" style="font-weight:400">2 / 10</span></h4>
+       <div style="display:flex;flex-wrap:wrap;gap:6px"><span class="vchip">biến thể 1a<i>✕</i></span><span class="vchip">bt một<i>✕</i></span></div>
+       <div class="field"><span class="phd">＋ Thêm biến thể (cách viết/cách đọc khác)…</span></div>
+     </div>
+     <div class="sec">
+       <div class="r2"><div style="flex:1"><div style="font-size:13px">Dễ bắt nhầm</div><div class="note">Chỗ khớp chỉ được gợi ý, không tự chọn khi duyệt</div></div><span class="toggle"></span></div>
+       <div class="r2"><div style="flex:1"><div style="font-size:13px">Khớp không dấu</div><div class="note">Bỏ dấu khi so khớp</div></div><span class="toggle on"></span></div>
+       <div class="banner w"><span style="color:var(--warn);font-weight:700">!</span><span>Khớp không dấu làm tăng nguy cơ bắt nhầm (ví dụ khớp cả từ khác cùng mặt chữ).</span></div>
+     </div>
+     <div class="sec">
+       <h4>Mẫu phát âm <span class="note" style="font-weight:400">4 / 20 · 31 KB</span><span class="sp"></span><button class="btn ghost dng" style="height:24px">Xoá tất cả mẫu</button></h4>
+       <div class="smp"><button class="btn ic">▶</button><span>Mẫu 1</span><span class="mono note">0,42 s</span><span class="note ell">Pha clutch 1 vs 4 · 00:47:20</span><button class="btn ghost ic">✕</button></div>
+       <div class="smp"><button class="btn ic">▶</button><span>Mẫu 2</span><span class="mono note">0,38 s</span><span class="note ell">Pha clutch 1 vs 4 · 00:52:11</span><button class="btn ghost ic">✕</button></div>
+       <div class="smp"><button class="btn ic">▶</button><span>Mẫu 3</span><span class="mono note">0,51 s</span><span class="note ell">Stream tối 01/12 · 01:12:03</span><button class="btn ghost ic">✕</button></div>
+       <div class="smp"><button class="btn ic">▶</button><span>Mẫu 4</span><span class="mono note">0,44 s</span><span class="note ell">Highlight tuần 48 · 00:03:40</span><button class="btn ghost ic">✕</button></div>
+       <div class="note">Mẫu do tự học ghi lại (F-065). Không kèm khi xuất danh sách.</div>
+     </div>
+     <div class="sec" style="border:0">
+       <div class="note">Thêm ngày 02/12/2026 từ gợi ý tự học · gặp 4 lần</div>
+       <div class="r2"><button class="btn ghost dng">Xoá mục <span class="kbd">Del</span></button></div>
+     </div>
+   </aside>
+  </div>
+ </div>
+ <span class="pin" style="left:500px;top:96px">1</span>
+ <span class="pin" style="left:1010px;top:142px">2</span>
+ <span class="pin" style="left:2px;top:268px">3</span>
+ <span class="pin" style="left:680px;top:396px">4</span>
+ <span class="pin" style="left:2px;top:492px">5</span>
+ <span class="pin" style="left:740px;top:812px">6</span>
+ <span class="pin" style="left:1032px;top:96px">7</span>
+ <span class="pin" style="left:1032px;top:210px">8</span>
+ <span class="pin" style="left:1032px;top:310px">9</span>
+ <span class="pin" style="left:1032px;top:460px">10</span>
+ <span class="pin" style="left:1030px;top:52px">11</span>
+</div>
+<ol class="legend">
+  <li><b>Ô tìm/thêm</b>: gõ để lọc (không dấu tìm được có dấu); nếu không có mục trùng, Enter = thêm mục mới với thuộc tính mặc định và chọn luôn để sửa chi tiết. Trùng/không hợp lệ → báo lỗi tại ô (C1).</li>
+  <li><b>Lọc</b>: trạng thái, cờ "dễ bắt nhầm", nguồn (Mặc định / Người dùng / ◆ Học được — F-052 mục 7). Số đếm luôn hiện.</li>
+  <li><b>Bật/tắt</b> từng mục (Space trên hàng đang focus). Mục tắt chữ mờ + ghi chú, vẫn ở danh sách.</li>
+  <li><b>Mục học được</b>: huy hiệu ◆ viền xanh thông tin (khác cam "dễ bắt nhầm"); cột Mẫu âm có số.</li>
+  <li><b>Mục không dấu</b> chưa bật khớp không dấu: dòng nhắc cam ngay trên hàng (F-052 mục 4), không chặn.</li>
+  <li><b>Xoá</b>: Del / menu ⋯; snackbar "Hoàn tác" 8 s (Ctrl/⌘+Z khi snackbar còn). Mẫu âm bị xoá hẳn khi hết thời gian hoàn tác. Danh sách không thuộc undo của dự án.</li>
+  <li><b>Chi tiết mục</b>: sửa nội dung lưu ngay khi rời ô / Enter (dấu "✓ Đã lưu"); không có nút Lưu.</li>
+  <li><b>Biến thể</b>: chip ✕, ô thêm; tối đa 10; trùng với mục/biến thể khác → báo trùng, không lưu.</li>
+  <li><b>Cờ & khớp không dấu</b>: bật khớp không dấu luôn kèm cảnh báo.</li>
+  <li><b>Mẫu phát âm</b> 0–20/mục: nghe, xoá từng mẫu, xoá tất cả; nguồn dự án · thời điểm (nhấp để nhảy tới nếu dự án đang mở).</li>
+  <li><b>Tab Dữ liệu đã học</b>: huy hiệu cam = số gợi ý chưa duyệt (cùng số với rail "Từ cấm" trong màn hình dựng). Nhập/Xuất, menu ⋯: Khôi phục mặc định…</li>
+</ol>
+<p class="note" style="margin-top:6px">Phím trong màn hình: <span class="kbd">Ctrl F</span> tìm/thêm · <span class="kbd">↑</span><span class="kbd">↓</span> đi hàng · <span class="kbd">Space</span> bật/tắt · <span class="kbd">F2</span> sửa nội dung · <span class="kbd">Del</span> xoá · <span class="kbd">Esc</span> về danh sách · Chuột phải hàng = menu ⋯.</p>
+</div>
+
+<div style="margin-top:40px">
+<p class="cap">A2. Desktop 1440 × 900 — tab Dữ liệu đã học (F-065): gợi ý chờ duyệt, mục học được, đã bỏ qua, xoá dữ liệu</p>
+<div class="frame desk">
+ <div class="scr">
+  <header class="tb">
+    <button class="btn ghost">‹ Màn hình dựng</button><div class="vsep"></div>
+    <h2>Từ cấm</h2><span class="note">Dùng chung mọi dự án · chỉ lưu trên máy này</span><div class="sp"></div>
+    <button class="btn">⇣ Nhập…</button><button class="btn">⇡ Xuất…</button><button class="btn ghost ic">⋯</button>
+  </header>
+  <nav class="stabs"><span>Danh sách <span class="note">214</span></span><span class="on">Dữ liệu đã học <span class="tag warn">3 gợi ý</span></span></nav>
+  <div class="bdy">
+   <section class="main">
+     <div class="bar" style="padding:12px 12px 8px;gap:10px">
+       <div class="stat" style="flex:1.6;display:flex;align-items:center;gap:12px"><span class="toggle on"></span><div><div style="font-weight:600">Tự học từ nhạy cảm</div><div class="note">Ghi nhận khi bạn tắt tiếng tay một từ chưa có trong danh sách</div></div></div>
+       <div class="stat" style="flex:1"><div class="n">3</div><div class="note">gợi ý chờ duyệt</div></div>
+       <div class="stat" style="flex:1"><div class="n">6</div><div class="note">mục học được</div></div>
+       <div class="stat" style="flex:1"><div class="n">41<span class="note" style="font-size:13px"> / 2000</span></div><div class="note">mẫu âm</div></div>
+       <div class="stat" style="flex:1"><div class="n">3,2 MB</div><div class="note">dung lượng</div></div>
+     </div>
+     <div class="bar" style="padding-top:0">
+       <div class="seg"><span class="on">Gợi ý chờ duyệt <span class="tag warn">3</span></span><span>Mục học được 6</span><span>Đã bỏ qua 4</span></div>
+       <div class="sp"></div><span class="note">Gợi ý cũ hơn 30 ngày tự xoá</span>
+     </div>
+     <div class="sh"><span class="cb on" style="background:var(--s4);border-color:var(--bd2)"><i style="width:8px;height:2px;background:var(--t1);display:block"></i></span><span>Văn bản nhận dạng (sửa được)</span><span>Gặp</span><span>Mẫu âm</span><span>Gặp gần nhất</span><span>Hành động</span></div>
+     <div class="sr sel"><span class="cb on"></span><div style="min-width:0;padding-right:12px"><div class="field" style="height:30px;font-weight:600">từ mới A</div></div><span class="mono">4 lần</span><span style="display:flex;gap:4px"><span class="mini">▶ 1</span><span class="mini">▶ 2</span><span class="mini">▶ 3</span><span class="mini" style="background:transparent;color:var(--t3)">+1</span></span><span class="note ell">Pha clutch 1 vs 4 · 00:47:20<br>hôm nay</span><span style="display:flex;gap:4px"><button class="btn pri">Thêm</button><button class="btn">Biến thể…</button><button class="btn ghost ic">⋯</button></span></div>
+     <div class="sr"><span class="cb on"></span><div style="min-width:0;padding-right:12px"><div class="field" style="height:30px;box-shadow:0 0 0 1px var(--warn)"><span class="phd">Chưa nhận ra chữ — nhập để thêm</span></div></div><span class="mono">2 lần</span><span style="display:flex;gap:4px"><span class="mini">▶ 1</span><span class="mini">▶ 2</span></span><span class="note ell">Stream tối 01/12 · 01:12:40<br>hôm qua 21:40</span><span style="display:flex;gap:4px"><button class="btn pri dis">Thêm</button><button class="btn dis">Biến thể…</button><button class="btn ghost ic">⋯</button></span></div>
+     <div class="sr"><span class="cb"></span><div style="min-width:0;padding-right:12px"><div class="field" style="height:30px">tên riêng B</div><div class="note" style="margin-top:2px">Có thể là tên riêng — bỏ qua nếu không cần tắt</div></div><span class="mono">1 lần</span><span style="display:flex;gap:4px"><span class="mini">▶ 1</span></span><span class="note ell">Highlight tuần 48 · 00:03:12<br>01/12/2026</span><span style="display:flex;gap:4px"><button class="btn pri">Thêm</button><button class="btn">Biến thể…</button><button class="btn ghost ic">⋯</button></span></div>
+     <div class="sr" style="opacity:.85"><span></span><div style="min-width:0;padding-right:12px"><div style="font-weight:600">từ học 1 <span class="note" style="font-weight:400">· đã có trong danh sách</span></div><div class="note">Quét đã bỏ sót chỗ này → đề xuất thêm mẫu âm vào mục</div></div><span class="mono">1 lần</span><span style="display:flex;gap:4px"><span class="mini">▶ 1</span></span><span class="note ell">Pha clutch 1 vs 4 · 00:58:24<br>hôm nay</span><span style="display:flex;gap:4px"><button class="btn">＋ Thêm mẫu âm</button><button class="btn ghost">Bỏ qua</button></span></div>
+     <div class="sp"></div>
+     <div class="bar" style="border-top:1px solid var(--bd);background:var(--s1)">
+       <span style="font-weight:600">Đã chọn 2</span><button class="btn pri">Thêm thành mục mới (2)</button><button class="btn">Bỏ qua (2)</button><span class="note">Gợi ý "chưa nhận ra chữ" phải nhập chữ trước</span>
+       <div class="sp"></div><button class="btn ghost dng">Xoá toàn bộ dữ liệu đã học…</button>
+     </div>
+   </section>
+   <aside class="side">
+     <div class="sec" style="padding-top:14px">
+       <div class="r2"><span style="font:600 15px/22px var(--ui)">Gợi ý</span><span class="tag warn">chờ duyệt</span><div class="sp"></div><span class="note">gặp 4 lần</span></div>
+       <div class="field" style="height:34px;font-size:15px;font-weight:600;box-shadow:0 0 0 1px var(--ac)">từ mới A</div>
+       <div class="note">Sửa chữ nếu nhận dạng viết sai. Sẽ thành mục nguồn "◆ Học được".</div>
+     </div>
+     <div class="sec">
+       <h4>Nơi gặp</h4>
+       <div class="smp" style="grid-template-columns:28px minmax(0,1fr) 60px"><button class="btn ic">▶</button><span class="ell">Pha clutch 1 vs 4 · clip VOD phần 2</span><a class="mono" style="color:var(--ac);font-size:12px">00:47:20</a></div>
+       <div class="smp" style="grid-template-columns:28px minmax(0,1fr) 60px"><button class="btn ic">▶</button><span class="ell">Pha clutch 1 vs 4 · clip VOD phần 2</span><a class="mono" style="color:var(--ac);font-size:12px">00:51:02</a></div>
+       <div class="smp" style="grid-template-columns:28px minmax(0,1fr) 60px"><button class="btn ic">▶</button><span class="ell">Stream tối 01/12 · clip 3</span><span class="mono note">01:12:03</span></div>
+       <div class="note">Thời điểm màu xanh = dự án đang mở, nhấp để nhảy tới.</div>
+     </div>
+     <div class="sec">
+       <h4>Khi thêm</h4>
+       <div class="r2"><span class="cb"></span><span style="flex:1">Đánh dấu dễ bắt nhầm</span></div>
+       <div class="r2"><span class="cb"></span><span style="flex:1">Khớp không dấu</span></div>
+       <div class="r2"><span class="cb on"></span><span style="flex:1">Giữ mẫu âm (4)</span><span class="note">để khớp theo phát âm</span></div>
+     </div>
+     <div class="sec">
+       <button class="btn md pri" style="justify-content:center">Thêm thành mục mới <span class="kbd">Ctrl Enter</span></button>
+       <div class="r2"><div class="field" style="flex:1"><span class="phd">Chọn mục có sẵn…</span><span class="sp"></span>▾</div><button class="btn md">Thêm làm biến thể</button></div>
+       <div class="r2"><button class="btn md ghost" style="flex:1;justify-content:center">Để sau</button><button class="btn md ghost dng" style="flex:1;justify-content:center">Bỏ qua</button></div>
+       <div class="note">Bỏ qua = xoá gợi ý và mẫu âm, ghi chữ vào "Đã bỏ qua" để không gợi ý lại.</div>
+     </div>
+     <div class="sec" style="border:0">
+       <div class="note">Không có gì được thêm vào danh sách nếu bạn chưa duyệt. Dữ liệu chỉ ở máy này, không vào tệp dự án.</div>
+     </div>
+   </aside>
+  </div>
+ </div>
+ <span class="pin" style="left:2px;top:100px">1</span>
+ <span class="pin" style="left:1014px;top:88px">2</span>
+ <span class="pin" style="left:440px;top:172px">3</span>
+ <span class="pin" style="left:2px;top:240px">4</span>
+ <span class="pin" style="left:2px;top:292px">5</span>
+ <span class="pin" style="left:2px;top:410px">6</span>
+ <span class="pin" style="left:820px;top:872px">7</span>
+ <span class="pin" style="left:1032px;top:96px">8</span>
+ <span class="pin" style="left:1032px;top:500px">9</span>
+</div>
+<ol class="legend">
+  <li><b>Công tắc tự học</b> (F-065 mục 1, 6): mặc định bật; tắt thì không tạo ứng viên mới, dữ liệu cũ và mục đã thêm giữ nguyên. Cùng công tắc có ở Cài đặt.</li>
+  <li><b>Thống kê</b>: số gợi ý, mục học được, tổng mẫu / giới hạn 2000, dung lượng. Gần giới hạn (≥ 90%) → thẻ chuyển cam + "Xoá bớt mẫu".</li>
+  <li><b>Ba danh sách</b>: Gợi ý chờ duyệt · Mục học được (đi tới chi tiết mục ở tab Danh sách, xoá mẫu) · Đã bỏ qua (mỗi dòng có ✕ để gỡ, tức là cho phép gợi ý lại).</li>
+  <li><b>LearnSuggestionRow</b>: chữ sửa tại chỗ, số lần gặp, nghe từng mẫu, nơi gặp gần nhất, hành động nhanh. Không bao giờ có trạng thái "đã chọn sẵn" do app.</li>
+  <li><b>Chưa nhận ra chữ</b>: viền cam, nút Thêm/Biến thể vô hiệu tới khi nhập chữ hợp lệ.</li>
+  <li><b>Chữ trùng mục đã có</b>: không đề xuất thêm mục, chỉ "＋ Thêm mẫu âm" vào mục đó (khi có Phần B).</li>
+  <li><b>Duyệt hàng loạt</b> + <b>Xoá toàn bộ dữ liệu đã học…</b> (hộp thoại C5, hỏi riêng về mục học được).</li>
+  <li><b>Chi tiết gợi ý</b>: nơi gặp (nhảy tới nếu dự án đang mở), tuỳ chọn khi thêm (cờ, khớp không dấu, giữ mẫu âm).</li>
+  <li><b>Hành động</b>: Thêm mục mới (Ctrl/⌘+Enter) · Thêm làm biến thể (chọn mục) · Để sau · Bỏ qua.</li>
+</ol>
+</div>
+
+<h2 class="sec">B. Mobile dọc 390 × 844</h2>
+<div class="row">
+<div>
+<p class="cap">B1. Danh sách (trang toàn màn hình)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 17px/22px var(--ui)">Từ cấm</div><span class="ic44">⋯</span></div>
+  <div class="mseg"><span class="on">Danh sách 214</span><span>Đã học <span class="tag warn" style="margin-left:6px">3</span></span></div>
+  <div style="display:flex;gap:8px;padding:0 16px 10px"><div class="field" style="flex:1;height:44px;font-size:15px"><span class="phd">⌕ Tìm hoặc thêm mục</span></div><span class="btn pri" style="width:44px;height:44px;justify-content:center;font-size:20px;border-radius:10px">＋</span></div>
+  <div style="display:flex;gap:8px;padding:0 16px 8px;overflow:hidden"><span class="chip on" style="height:36px;border-radius:18px;padding:0 14px;font-size:13px">Tất cả 214</span><span class="chip" style="height:36px;border-radius:18px;padding:0 14px;font-size:13px">Dễ bắt nhầm 12</span><span class="chip" style="height:36px;border-radius:18px;padding:0 14px;font-size:13px">◆ Học được 6</span></div>
+  <div class="mrow"><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">cụm cấm 2</div><div class="note ell">cc2 · xê xê hai · Mặc định</div></div><span class="toggle lgt on"></span></div>
+  <div class="mrow"><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">từ cấm 3 <span class="tag warn">dễ bắt nhầm</span></div><div class="note">Mặc định</div></div><span class="toggle lgt on"></span></div>
+  <div class="mrow"><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;color:var(--t3)">từ cấm 8</div><div class="note">Đang tắt · Mặc định</div></div><span class="toggle lgt"></span></div>
+  <div class="mrow" style="background:var(--acs)"><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">từ học 1 <span class="tag lrn">◆ Học được</span></div><div class="note ell">biến thể 1a · bt một · 4 mẫu âm</div></div><span class="toggle lgt on"></span></div>
+  <div class="mrow"><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">từ lóng 9</div><div class="note">tl9 · Người dùng</div></div><span class="toggle lgt on"></span></div>
+  <div class="mrow" style="border:0"><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">tu khong dau 7</div><div class="note" style="color:var(--warn)">⚠ Mục không dấu</div></div><span class="toggle lgt on"></span></div>
+  <div class="snack" style="position:absolute;left:12px;right:12px;bottom:40px;font-size:13px">Đã xoá "từ cấm 12"<a>Hoàn tác</a></div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B2. Chi tiết mục</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 17px/22px var(--ui)">Mục</div><span class="tag lrn" style="margin-right:12px">◆ Học được</span></div>
+  <div style="padding:4px 16px 0"><div class="field" style="height:48px;font-size:17px;font-weight:600">từ học 1<span class="sp"></span><span class="note" style="color:var(--ok);font-weight:400">✓ Đã lưu</span></div></div>
+  <div class="mlab">Biến thể · 2/10</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px"><span class="vchip" style="height:36px;border-radius:18px;font-size:14px">biến thể 1a<i style="width:28px;height:28px">✕</i></span><span class="vchip" style="height:36px;border-radius:18px;font-size:14px">bt một<i style="width:28px;height:28px">✕</i></span><span class="vchip" style="height:36px;border-radius:18px;font-size:14px;color:var(--ac);padding-right:12px">＋ Thêm</span></div>
+  <div class="mlab">Khớp</div>
+  <div class="mrow"><div style="flex:1"><div style="font-size:15px">Dùng khi quét</div></div><span class="toggle lgt on"></span></div>
+  <div class="mrow"><div style="flex:1"><div style="font-size:15px">Dễ bắt nhầm</div><div class="note">Chỉ gợi ý, không tự chọn</div></div><span class="toggle lgt"></span></div>
+  <div class="mrow"><div style="flex:1"><div style="font-size:15px">Khớp không dấu</div><div class="note" style="color:var(--warn)">Tăng nguy cơ bắt nhầm</div></div><span class="toggle lgt on"></span></div>
+  <div class="mlab" style="display:flex">Mẫu phát âm · 4/20<span class="sp"></span><span style="color:var(--danger);font-weight:500">Xoá tất cả</span></div>
+  <div class="mrow" style="min-height:52px"><span class="btn" style="width:44px;height:44px;justify-content:center;border-radius:22px">▶</span><div style="flex:1;min-width:0"><div>Mẫu 1 · <span class="mono">0,42 s</span></div><div class="note ell">Pha clutch 1 vs 4 · 00:47:20</div></div><span class="ic44" style="color:var(--t3)">✕</span></div>
+  <div class="mrow" style="min-height:52px"><span class="btn" style="width:44px;height:44px;justify-content:center;border-radius:22px">▶</span><div style="flex:1;min-width:0"><div>Mẫu 2 · <span class="mono">0,38 s</span></div><div class="note ell">Pha clutch 1 vs 4 · 00:52:11</div></div><span class="ic44" style="color:var(--t3)">✕</span></div>
+  <div style="position:absolute;left:16px;right:16px;bottom:40px"><button class="btn lg ghost dng" style="width:100%;justify-content:center">Xoá mục</button></div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B3. Đã học (tổng quan + gợi ý dạng thẻ)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 17px/22px var(--ui)">Từ cấm</div><span class="ic44">⋯</span></div>
+  <div class="mseg"><span>Danh sách 214</span><span class="on">Đã học <span class="tag warn" style="margin-left:6px">3</span></span></div>
+  <div class="mrow" style="border-top:1px solid var(--bd)"><div style="flex:1"><div style="font-size:15px;font-weight:600">Tự học từ nhạy cảm</div><div class="note">6 mục · 41 mẫu âm · 3,2 MB</div></div><span class="toggle lgt on"></span></div>
+  <div class="mseg" style="margin-top:10px"><span class="on">Gợi ý 3</span><span>Đã học 6</span><span>Bỏ qua 4</span></div>
+  <div class="card" style="margin:0 12px 10px;padding:12px">
+    <div style="display:flex;align-items:center;gap:8px"><div class="field" style="flex:1;height:44px;font-size:15px;font-weight:600">từ mới A</div><span class="tag n">gặp 4 lần</span></div>
+    <div style="display:flex;gap:6px;margin:10px 0"><span class="btn" style="height:40px">▶ Mẫu 1</span><span class="btn" style="height:40px">▶ Mẫu 2</span><span class="btn" style="height:40px">▶ Mẫu 3</span><span class="btn ghost" style="height:40px">+1</span></div>
+    <div class="note">Gần nhất: Pha clutch 1 vs 4 · 00:47:20 · hôm nay</div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" style="height:44px;flex:1;justify-content:center">Thêm mục mới</button><button class="btn" style="height:44px;flex:1;justify-content:center">Làm biến thể…</button></div>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="height:44px;flex:1;justify-content:center">Để sau</button><button class="btn ghost dng" style="height:44px;flex:1;justify-content:center">Bỏ qua</button></div>
+  </div>
+  <div class="card" style="margin:0 12px;padding:12px">
+    <div style="display:flex;align-items:center;gap:8px"><div class="field" style="flex:1;height:44px;font-size:15px;box-shadow:0 0 0 1px var(--warn)"><span class="phd">Chưa nhận ra chữ — nhập</span></div><span class="tag n">gặp 2 lần</span></div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:40px"><button class="btn lg ghost dng" style="width:100%;justify-content:center">Xoá toàn bộ dữ liệu đã học…</button></div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div style="max-width:360px">
+<p class="cap">Ghi chú mobile</p>
+<ul class="legend" style="columns:1">
+  <li>Hàng 56–64 pt; công tắc 51 × 31; chạm hàng mở chi tiết mục (B2), vuốt trái hàng = Xoá (có Hoàn tác).</li>
+  <li>Thêm mục: gõ vào ô tìm rồi nút ＋ hoặc Enter bàn phím; lỗi hiện ngay dưới ô.</li>
+  <li>Nhập/Xuất trong menu ⋯: xuất qua bảng chia sẻ của hệ điều hành; nhập qua trình chọn tệp (F-052 mục 5).</li>
+  <li>Gợi ý dạng thẻ giống <code>mute-review.html</code> B2 để thống nhất; chế độ "Chọn" ở thanh trên cho duyệt hàng loạt.</li>
+  <li>Tablet: bố cục hai cột như desktop (danh sách + chi tiết 360).</li>
+</ul>
+</div>
+</div>
+
+<h2 class="sec">C. Hộp thoại, lỗi & trạng thái</h2>
+<div class="cards">
+  <div class="card">
+    <h4>C1. Thêm mục — kiểm tra nhập</h4>
+    <div class="field err" style="height:32px">cụm cấm 2</div>
+    <div class="note" style="color:var(--danger);margin:4px 0 10px">Đã có: trùng mục "cụm cấm 2". <a style="color:var(--ac)">Mở mục</a></div>
+    <div class="field err" style="height:32px">một hai ba bốn năm sáu</div>
+    <div class="note" style="color:var(--danger);margin:4px 0 10px">Tối đa 5 âm tiết (đang 6).</div>
+    <div class="field err" style="height:32px">từ@cấm!</div>
+    <div class="note" style="color:var(--danger);margin:4px 0 10px">Chỉ dùng chữ, chữ số và khoảng trắng.</div>
+    <div class="field" style="height:32px;border-color:var(--warn)">tu moi</div>
+    <div class="note" style="color:var(--warn);margin:4px 0 0">Mục không dấu sẽ không khớp "từ mới". <a style="color:var(--ac)">Thêm dạng có dấu</a> · <a style="color:var(--ac)">Bật khớp không dấu</a></div>
+  </div>
+
+  <div class="card dlg">
+    <h4>C2. Nhập danh sách</h4>
+    <h3>Nhập "tu-cam-team.txt"</h3>
+    <div class="note" style="margin-bottom:10px">132 dòng · UTF-8</div>
+    <label class="r2" style="margin-bottom:6px"><span class="rad on"></span><span><b>Gộp</b> — thêm mục mới, bỏ qua mục trùng</span></label>
+    <label class="r2" style="margin-bottom:12px"><span class="rad"></span><span><b>Thay thế</b> toàn bộ danh sách hiện tại</span></label>
+    <div class="r2" style="justify-content:flex-end"><button class="btn ghost">Huỷ</button><button class="btn pri">Nhập</button></div>
+    <div style="height:1px;background:var(--bd);margin:12px 0"></div>
+    <div style="font-weight:600;margin-bottom:4px">Đã nhập xong</div>
+    <div style="font-size:12.5px;color:var(--t2)">＋ 118 mục mới · 11 trùng bỏ qua · <span style="color:var(--danger)">3 dòng lỗi</span></div>
+    <div class="note mono" style="margin-top:4px">Dòng 14: quá 5 âm tiết · Dòng 57: ký tự không hợp lệ · Dòng 90: rỗng</div>
+    <div class="note" style="margin-top:6px">Tệp không đọc được / không phải UTF-8 → "Không đọc được tệp. Danh sách không thay đổi."</div>
+  </div>
+
+  <div class="card dlg">
+    <h4>C3. Xuất & menu ⋯</h4>
+    <div class="pop menu" style="margin-bottom:10px">
+      <div>⇣ Nhập từ tệp…</div><div class="hl">⇡ Xuất ra tệp…</div><div class="sepm"></div><div>↺ Khôi phục mặc định…</div>
+    </div>
+    <div class="note">Xuất 1 tệp văn bản UTF-8 (cú pháp do Dev chốt): nội dung, biến thể, cờ, khớp không dấu, bật/tắt. <b>Không</b> kèm mẫu âm (Q-21). Desktop: hộp thoại lưu; mobile: bảng chia sẻ. Xong: snackbar "Đã xuất 214 mục · Mở thư mục".</div>
+  </div>
+
+  <div class="card dlg">
+    <h4>C4. Khôi phục mặc định</h4>
+    <h3>Khôi phục danh sách mặc định?</h3>
+    <div class="note" style="margin-bottom:10px;font-size:12.5px;color:var(--t2)">Bạn đã sửa danh sách. Chọn cách khôi phục:</div>
+    <label class="r2" style="margin-bottom:6px;align-items:flex-start"><span class="rad on" style="margin-top:2px"></span><span><b>Thêm lại mục mặc định còn thiếu</b><br><span class="note">Giữ mục bạn tự thêm và mục học được (thêm 4 mục)</span></span></label>
+    <label class="r2" style="margin-bottom:12px;align-items:flex-start"><span class="rad" style="margin-top:2px"></span><span><b>Thay toàn bộ</b> bằng bộ mặc định<br><span class="note" style="color:var(--warn)">Xoá 12 mục người dùng và 6 mục học được</span></span></label>
+    <div class="r2" style="justify-content:flex-end"><button class="btn ghost">Huỷ</button><button class="btn pri">Khôi phục</button></div>
+  </div>
+
+  <div class="card dlg">
+    <h4>C5. Xoá toàn bộ dữ liệu đã học</h4>
+    <h3>Xoá toàn bộ dữ liệu đã học?</h3>
+    <div style="font-size:12.5px;color:var(--t2);margin-bottom:10px">Xoá hẳn 3 gợi ý, 4 dòng đã bỏ qua và 41 mẫu âm (3,2 MB) khỏi máy này. Không hoàn tác được.</div>
+    <div style="font-weight:600;font-size:12.5px;margin-bottom:6px">6 mục học được đã ở trong danh sách:</div>
+    <label class="r2" style="margin-bottom:6px"><span class="rad on"></span><span>Giữ mục, chỉ xoá mẫu âm</span></label>
+    <label class="r2" style="margin-bottom:12px"><span class="rad"></span><span>Xoá cả mục</span></label>
+    <div class="r2" style="justify-content:flex-end"><button class="btn ghost">Huỷ</button><button class="btn dngf">Xoá dữ liệu</button></div>
+    <div class="note" style="margin-top:8px">Nút nguy hiểm không nhận Enter (design-system mục 8.1).</div>
+  </div>
+
+  <div class="card">
+    <h4>C6. Trạng thái rỗng</h4>
+    <div style="border:1.5px dashed var(--bd2);border-radius:8px;padding:14px;text-align:center;margin-bottom:10px"><b>Danh sách đang trống</b><div class="note" style="margin:4px 0 8px">Quét từ tục cần ít nhất một mục đang bật.</div><button class="btn pri">＋ Thêm mục</button> <button class="btn">Nhập từ tệp</button> <button class="btn ghost">Khôi phục mặc định</button></div>
+    <div style="border:1px solid var(--bd);border-radius:8px;padding:12px;text-align:center;margin-bottom:10px"><b>Chưa có gợi ý mới</b><div class="note">Khi bạn tắt tiếng tay một từ chưa có trong danh sách, app sẽ gợi ý ở đây.</div></div>
+    <div style="border:1px solid var(--bd);border-radius:8px;padding:12px;text-align:center"><b>Tự học đang tắt</b><div class="note" style="margin:4px 0 8px">Không ghi nhận gợi ý mới. Dữ liệu cũ vẫn giữ.</div><button class="btn">Bật tự học</button></div>
+  </div>
+
+  <div class="card">
+    <h4>C7. Giới hạn</h4>
+    <div class="banner w" style="margin-bottom:8px"><span style="color:var(--warn);font-weight:700">!</span><span>Danh sách đã đủ 500 mục. Xoá bớt mục không dùng để thêm mới.</span></div>
+    <div class="banner w" style="margin-bottom:8px"><span style="color:var(--warn);font-weight:700">!</span><span>Mục này đã có 10 biến thể (tối đa).</span></div>
+    <div class="banner w"><span style="color:var(--warn);font-weight:700">!</span><span>Đã lưu 1.860 / 2000 mẫu âm. <a style="color:var(--ac)">Xoá bớt mẫu</a> — app không tự xoá mẫu của mục đã duyệt.</span></div>
+  </div>
+
+  <div class="card">
+    <h4>C8. Lối vào từ màn hình dựng</h4>
+    <div class="note" style="margin-bottom:8px">Panel trái "Từ cấm" (rail, huy hiệu cam = số gợi ý) giữ bản rút gọn của <code>mute-review.html</code> C3, thêm nút ở đầu panel:</div>
+    <div class="r2" style="border:1px solid var(--bd);border-radius:8px;padding:8px"><b style="flex:1">Từ cấm</b><button class="btn">Mở đầy đủ ⤢</button></div>
+    <div class="note" style="margin-top:8px">Snackbar sau khi tắt tay một từ mới (không chặn, 1 lần mỗi phiên): "Đã ghi nhận để gợi ý thêm vào danh sách · Xem".</div>
+  </div>
+</div>
+</div>
+</body>
+</html>

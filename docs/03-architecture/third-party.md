@@ -1,0 +1,88 @@
+# Danh mục thư viện, mô hình và tài nguyên bên thứ ba
+
+> Cập nhật: 2026-12-04 · Chủ sở hữu: Dev BE (phần engine/AI/downloader), Dev FE bổ sung phần Flutter/pub · Chính sách: `adr/009-third-party-licenses.md`
+> Sửa đổi r2 (2026-12-04): thêm x264/x265 (GPL, đã được chủ dự án đồng ý, **chỉ nội bộ**); FFmpeg hai flavor; mô hình AI đóng gói sẵn (giấy phép trọng số phải cho phép phân phối lại); runtime dự phòng cho GPU Mali.
+> Trạng thái cột "TT": **Đề xuất** (chưa dùng, chờ spike) · **Dùng** · **Loại**. Giấy phép ghi theo hiểu biết hiện tại — mục có "(kiểm chứng)" phải xác minh lại từ nguồn gốc trước khi dùng.
+
+## 1. Engine — media, render, audio
+
+| Thư viện | Dùng cho | Giấy phép | Liên kết | TT | Ghi chú |
+|---|---|---|---|---|---|
+| FFmpeg (libavformat, libavcodec, libavutil, libswresample, libswscale) | Demux/decode/encode/mux | Flavor `lgpl`: LGPL-2.1-or-later · Flavor `gpl`: GPL-2.0-or-later (do bật x264/x265) · không nonfree ở cả hai | Động | Đề xuất | Phiên bản ghim trong S1; cờ build + hai flavor ở ADR-002 §1.2/§1.4; bản phát hành nội bộ dùng `gpl` (iOS tuỳ kênh phân phối) |
+| x264 | Encoder H.264 phần mềm chất lượng cao (tuỳ chọn export) | **GPL-2.0-or-later** (có bán giấy phép thương mại) | Động hoặc tĩnh trong `avcodec` (flavor `gpl`) | Đề xuất | Chủ dự án đồng ý 2026-12-04, **ràng buộc chỉ phân phối nội bộ** (ADR-009); kèm mã nguồn đúng commit; không kèm giấy phép bằng sáng chế H.264 |
+| x265 | Encoder HEVC phần mềm (tuỳ chọn export, desktop ở MVP) | **GPL-2.0-or-later** (có bán giấy phép thương mại) | Như x264 | Đề xuất | Như x264; không kèm giấy phép bằng sáng chế HEVC |
+| dav1d | Decode AV1 (F-062) | BSD-2-Clause | Động/tĩnh | Đề xuất | Chỉ nếu cần AV1 |
+| OpenH264 (Cisco) | Encode H.264 dự phòng (chỉ flavor `lgpl`; flavor `gpl` dự phòng bằng x264) | BSD-2-Clause | Động | Đề xuất | Giấy phép bằng sáng chế chỉ áp cho binary do Cisco phát hành (ADR-002) |
+| Intel oneVPL / libvpl | `h264_qsv` (tuỳ chọn) | MIT | Động | Đề xuất | |
+| nv-codec-headers | `h264_nvenc` (tuỳ chọn) | MIT | Header | Đề xuất | |
+| AMF headers | `h264_amf` (tuỳ chọn) | MIT | Header | Đề xuất | |
+| sokol_gfx + sokol-shdc | Lớp trừu tượng GPU, biên dịch chéo shader | zlib | Tĩnh (header) | Đề xuất | ADR-003, chốt sau S2 |
+| HarfBuzz | Shaping text tiếng Việt | MIT ("Old MIT") | Tĩnh | Đề xuất | |
+| FreeType | Raster glyph | FreeType License (FTL) (chọn FTL, không GPLv2) | Tĩnh | Đề xuất | Cần dòng ghi công theo FTL |
+| utf8proc | Chuẩn hoá Unicode NFC | MIT | Tĩnh | Đề xuất | NFR-04 |
+| miniaudio | Thiết bị ra âm thanh preview | MIT-0 / Public domain (lựa chọn) | Tĩnh (header) | Đề xuất | |
+| Signalsmith Stretch | Co giãn tốc độ giữ cao độ (F-009) | MIT | Tĩnh | Đề xuất | Thay thế: SoundTouch (LGPL-2.1, liên kết động) |
+| nlohmann/json | JSON tài liệu dự án, lệnh | MIT | Header | Đề xuất | Có thể đổi yyjson (MIT) nếu cần tốc độ |
+| xxHash | Vân tay media; XXH3-128 toàn vẹn từng mục của gói `.acpkg` (ADR-010) | BSD-2-Clause | Tĩnh | Đề xuất | |
+| zlib-ng | CRC-32 tăng tốc phần cứng (PCLMUL / ARMv8 CRC) cho mục ZIP64 của gói `.acpkg` (F-073, ADR-010); có thể dùng làm zlib cho FFmpeg | Zlib | Tĩnh | Đề xuất | Thêm 2026-12-05; nếu FFmpeg đã kèm zlib thì dùng chung một bản |
+| libwebp / libjpeg-turbo / libpng | Ảnh (nếu không qua FFmpeg/HĐH) | BSD-3 / IJG+BSD-3+zlib / libpng | Tĩnh | Đề xuất | Chỉ thêm nếu cần |
+
+## 2. Engine — AI
+
+| Thư viện / mô hình | Dùng cho | Giấy phép mã | Giấy phép trọng số | TT | Ghi chú |
+|---|---|---|---|---|---|
+| whisper.cpp / ggml | ASR (F-036, F-053) | MIT | — | Đề xuất | ADR-004 |
+| OpenAI Whisper (small, large-v3-turbo…) | Mô hình ASR | — | MIT | Đề xuất | |
+| PhoWhisper (VinAI) | Mô hình ASR tiếng Việt | — | (kiểm chứng) | Đề xuất | Chỉ dùng nếu giấy phép cho phép |
+| sherpa-onnx | ASR transducer / speaker embedding / VAD | Apache-2.0 | — | Đề xuất | |
+| Mô hình Zipformer tiếng Việt | ASR (phương án C) | — | (kiểm chứng từng mô hình) | Đề xuất | |
+| Silero VAD | Phát hiện lời nói | — | MIT | Đề xuất | |
+| ONNX Runtime | Suy luận tách nguồn, VAD, speaker | MIT | — | Đề xuất | ADR-005; trên S20 FE Exynos chỉ CPU (XNNPACK) |
+| LiteRT (TensorFlow Lite) + GPU delegate | Dự phòng GPU Mali cho tách nguồn trên Android | Apache-2.0 | — | Dự phòng | Chỉ nếu ORT CPU không đạt trên S20 FE (ADR-005) |
+| ncnn (Tencent) | Dự phòng Vulkan trên Mali | BSD-3-Clause | — | Dự phòng | Như trên; chọn một trong hai |
+| Demucs (htdemucs) | Tách nguồn | MIT | (kiểm chứng) | Đề xuất | |
+| Mô hình cinematic separation (thoại/nhạc/hiệu ứng) | Tách 3 thành phần | (kiểm chứng) | (kiểm chứng) | Đề xuất | |
+| Mô hình MDX/RoFormer cộng đồng | Tách giọng | (kiểm chứng) | Thường không rõ | **Loại** nếu không có giấy phép rõ | |
+| Open-Unmix UMX-L | Tách nguồn | MIT | Phi thương mại (kiểm chứng) | **Loại** nếu NC | |
+| wav2vec2 tiếng Việt (một số bản cộng đồng) | Căn mốc CTC | — | Nhiều bản CC-BY-NC | **Loại** nếu NC | |
+| ECAPA-TDNN / WeSpeaker / CAM++ | Speaker embedding (v2) | Apache-2.0 | (kiểm chứng) | Đề xuất v2 | ADR-006 |
+| YAMNet / PANNs | Phân loại nói/hát/nhạc (v2) | Apache-2.0 / MIT | (kiểm chứng) | Đề xuất v2 | |
+
+> **Mô hình đóng gói sẵn trong app** (ADR-004 §Đóng gói mô hình): mọi trọng số ở bảng trên phải có giấy phép cho phép **phân phối lại** trong gói cài đặt; bản sao giấy phép trọng số đóng gói cùng app và hiện ở màn "Giấy phép". Ghi thêm phiên bản + SHA-256 trọng số khi chuyển TT sang "Dùng".
+
+## 3. Downloader (F-062, tầng Dart)
+
+| Thành phần | Giấy phép | TT | Ghi chú |
+|---|---|---|---|
+| yt-dlp (binary độc lập) | Unlicense; binary kèm Python (PSF) và phụ thuộc khác (kiểm chứng danh sách) | Đề xuất (desktop) | ADR-007 |
+| Deno (runtime JS cho yt-dlp) | MIT | Đề xuất (desktop) | Cần kiểm chứng yêu cầu tại thời điểm S5 |
+| youtube_explode_dart | BSD-3-Clause | Đề xuất (mobile) | Có thể cần fork vá nội bộ khi thượng nguồn chậm (ADR-007) — giữ BSD-3, ghi commit |
+| connectivity_plus | BSD-3-Clause | Đề xuất | Dev FE xác nhận |
+| Play Asset Delivery (Play Core) | Điều khoản Play Core SDK của Google (không phải mã nguồn mở) | Chỉ nếu Android phân phối qua Google Play | Overview §3.8; phương án đề xuất (APK nội bộ) không cần |
+
+## 4. Kiểm thử / công cụ build (không phân phối trong app)
+
+| Công cụ | Giấy phép | Ghi chú |
+|---|---|---|
+| GoogleTest | BSD-3-Clause | Unit test engine |
+| CMake | BSD-3-Clause | |
+| ffigen (Dart) | BSD-3-Clause | Sinh bindings |
+
+## 5. Tài nguyên
+
+| Tài nguyên | Giấy phép | TT | Ghi chú |
+|---|---|---|---|
+| Font Be Vietnam Pro | SIL OFL 1.1 | Đề xuất (Designer DQ-05) | |
+| Font JetBrains Mono | SIL OFL 1.1 | Đề xuất | Timecode |
+| Bộ âm thay thế "piu" + ≥ 4 âm khác (F-051 4a) | Tự tạo hoặc CC0 | Chưa có | Ghi nguồn từng file |
+
+## 6. Đã loại (không được dùng)
+
+| Thư viện | Lý do |
+|---|---|
+| libfdk-aac | nonfree trong FFmpeg |
+| Rubber Band | GPL / thương mại |
+| FFmpegKit | Ngừng phát triển, binary đã gỡ |
+| Bản dựng FFmpeg "full/GPL" có sẵn của bên thứ ba | Không kiểm soát được cờ build (có thể kèm thành phần ngoài danh sách được duyệt); tự build flavor `gpl` thay thế |
+
+> Ghi chú: libx264/libx265 đã chuyển từ "Đã loại" sang mục 1 sau khi chủ dự án đồng ý (2026-12-04) — chỉ hợp lệ khi app **chỉ phân phối nội bộ**; phát hành ra ngoài tổ chức phải xem lại (ADR-009).

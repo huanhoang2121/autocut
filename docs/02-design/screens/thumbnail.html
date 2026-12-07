@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Autocut — Trình sửa thumbnail (F-066) · mockup đợt 2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ui:"Be Vietnam Pro","Segoe UI","SF Pro Text",-apple-system,system-ui,Roboto,"Noto Sans",Arial,sans-serif;--mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace;--pin:#D946EF}
+[data-theme=dark]{--page:#08090B;--bg:#0E1013;--s1:#15181D;--s2:#1C2027;--s3:#242932;--s4:#2C323C;--bd:#2E343E;--bd2:#3D4552;--t1:#ECEFF3;--t2:#A6AEBB;--t3:#7E8796;--ac:#C8F03C;--onac:#141C05;--acs:rgba(200,240,60,.14);--danger:#F2555A;--warn:#FF9B42;--onwarn:#1F1200;--ok:#3FB57A;--info:#5AA9F0;--mute:#FF4F7B;--scrim:rgba(0,0,0,.6);--sh:0 8px 24px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.05);--shd:0 16px 48px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06)}
+[data-theme=light]{--page:#E9ECF0;--bg:#F4F5F7;--s1:#FFFFFF;--s2:#F0F2F5;--s3:#E6E9EE;--s4:#DCE0E6;--bd:#D5DAE1;--bd2:#BAC1CB;--t1:#14171C;--t2:#4A5260;--t3:#687180;--ac:#4D6A00;--onac:#FFFFFF;--acs:rgba(77,106,0,.12);--danger:#C8323A;--warn:#B35A00;--onwarn:#FFFFFF;--ok:#1F7A4A;--info:#1F6FB8;--mute:#D61F55;--scrim:rgba(0,0,0,.4);--sh:0 8px 24px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.06);--shd:0 16px 48px rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.06)}
+body{background:var(--page);color:var(--t1);font:13px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.doc{padding:24px 32px 80px;min-width:1500px}
+.doc-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}.doc-h h1{font-size:22px;line-height:30px}
+.lead{color:var(--t2);max-width:1200px;margin-bottom:18px}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+.cap{font:600 12px/18px var(--ui);color:var(--t2);margin:0 0 8px}
+h2.sec{font-size:17px;margin:40px 0 12px}
+.frame{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--bd);box-shadow:0 20px 60px rgba(0,0,0,.35);flex:none}
+.desk{width:1440px;height:900px;border-radius:10px}
+.phone{box-sizing:content-box;width:390px;height:844px;border-radius:52px;border:10px solid #000;outline:1px solid var(--bd2)}
+.legend{max-width:1440px;margin-top:12px;columns:2;column-gap:32px;color:var(--t2);font-size:12.5px}.legend li{margin:0 0 6px 18px;break-inside:avoid}
+.pin{position:absolute;z-index:80;width:20px;height:20px;border-radius:50%;background:var(--pin);color:#fff;font:700 11px/20px var(--ui);text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.top-ctl{position:sticky;top:0;z-index:100;display:flex;gap:8px;align-items:center;padding:8px 0;background:var(--page)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;background:var(--s3);color:var(--t1);font:500 12px/1 var(--ui);border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--ac);color:var(--onac);font-weight:600}
+.btn.ghost{background:transparent;color:var(--t2)}
+.btn.ic{width:28px;padding:0;justify-content:center;font-size:13px}
+.btn.on{background:var(--acs);color:var(--ac);border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
+.btn.dis{opacity:.42}
+.btn.dng{color:var(--danger)}
+.btn.md{height:34px;padding:0 14px;font-size:13px}
+.btn.lg{height:44px;padding:0 16px;font-size:15px;border-radius:10px}
+.kbd{display:inline-block;font:500 11px/14px var(--mono);padding:0 4px;border-radius:3px;border:1px solid var(--bd2);color:var(--t3);background:var(--s2)}
+.btn.pri .kbd{background:transparent;border-color:color-mix(in srgb,var(--onac) 35%,transparent);color:var(--onac)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:11px;background:var(--s3);color:var(--t2);font:500 11px/1 var(--ui);white-space:nowrap}
+.chip.on{background:var(--acs);color:var(--ac)}
+.chip.soon{background:transparent;border:1px dashed var(--bd2);color:var(--t3)}
+.tag{display:inline-flex;align-items:center;gap:3px;height:16px;padding:0 5px;border-radius:4px;font:700 11px/1 var(--ui);white-space:nowrap}
+.tag.warn{background:var(--warn);color:var(--onwarn)}.tag.n{background:var(--s4);color:var(--t1)}.tag.ac{background:var(--ac);color:var(--onac)}
+.seg{display:inline-flex;background:var(--s2);border:1px solid var(--bd);border-radius:7px;padding:2px;gap:2px}
+.seg>span{height:24px;padding:0 9px;display:flex;align-items:center;gap:4px;border-radius:5px;font:500 12px/1 var(--ui);color:var(--t2);white-space:nowrap}
+.seg>span.on{background:var(--s4);color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.seg.full{display:flex}.seg.full>span{flex:1;justify-content:center;padding:0 4px}
+.field{height:28px;border-radius:6px;background:var(--s2);border:1px solid var(--bd2);display:flex;align-items:center;padding:0 8px;color:var(--t1);gap:6px;font-size:12px;white-space:nowrap;overflow:hidden}
+.field .phd{color:var(--t3)}.field .u{color:var(--t3);margin-left:auto}
+.lbl{font:500 11.5px/16px var(--ui);color:var(--t2)}
+.cb{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cb.on{background:var(--ac);border-color:var(--ac)}
+.cb.on::after{content:"";width:8px;height:4px;border-left:2px solid var(--onac);border-bottom:2px solid var(--onac);transform:translateY(-1px) rotate(-45deg)}
+.rad{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.rad.on{border-color:var(--ac)}.rad.on::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.toggle{width:30px;height:18px;border-radius:9px;background:var(--s4);position:relative;flex:none;display:inline-block}
+.toggle::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--t2)}
+.toggle.on{background:var(--ac)}.toggle.on::after{left:14px;background:var(--onac)}
+.prog{height:4px;border-radius:2px;background:var(--s4);overflow:hidden}.prog>i{display:block;height:100%;background:var(--ac)}
+.note{font-size:11.5px;line-height:16px;color:var(--t3)}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:8px}
+.pop{background:var(--s2);border-radius:8px;box-shadow:var(--sh)}
+.sp{flex:1}
+.vsep{width:1px;height:20px;background:var(--bd);margin:0 4px}
+.r2{display:flex;align-items:center;gap:8px;min-width:0}
+.r2 .lbl{width:72px;flex:none}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sec2{padding:10px 12px;display:flex;flex-direction:column;gap:7px;border-bottom:1px solid var(--bd)}
+.sl{flex:1;height:4px;border-radius:2px;background:var(--s4);position:relative;min-width:40px}
+.sl i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--ac)}
+.sl b{position:absolute;top:-5px;width:14px;height:14px;border-radius:50%;background:var(--t1);margin-left:-7px;box-shadow:0 0 0 2px var(--s1)}
+.sw{width:20px;height:20px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(127,127,127,.55);flex:none}
+.sw.on{box-shadow:inset 0 0 0 1px rgba(127,127,127,.55),0 0 0 2px var(--s1),0 0 0 4px var(--ac)}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;font-size:12px;line-height:17px}
+.banner.w{background:color-mix(in srgb,var(--warn) 12%,var(--s1));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 40%,transparent)}
+.banner.i{background:var(--s2);color:var(--t2)}
+/* ===== thumbnail mini-canvas (tỉ lệ theo container) ===== */
+.tn{position:relative;overflow:hidden;container-type:inline-size;background:#111;aspect-ratio:16/9}
+.tn.v916{aspect-ratio:9/16}
+.tn>*{position:absolute}
+.big{background:radial-gradient(ellipse 13% 8% at 50% 68%,#5a1f24 0 60%,transparent 62%),radial-gradient(circle at 42% 47%,#1d1d1d 0 1.8%,transparent 2.1%),radial-gradient(circle at 58% 47%,#1d1d1d 0 1.8%,transparent 2.1%),radial-gradient(ellipse 30% 40% at 50% 56%,#e2b08f 0 60%,transparent 61%),radial-gradient(ellipse 55% 30% at 50% 112%,#3b3f6b 0 70%,transparent 71%),linear-gradient(180deg,#5a4670,#2a2338)}
+.big2{background:radial-gradient(ellipse 16% 6% at 50% 66%,#5a1f24 0 60%,transparent 62%),radial-gradient(circle at 42% 46%,#1d1d1d 0 1.8%,transparent 2.1%),radial-gradient(circle at 58% 46%,#1d1d1d 0 1.8%,transparent 2.1%),radial-gradient(ellipse 30% 40% at 50% 56%,#c89a7a 0 60%,transparent 61%),radial-gradient(ellipse 55% 30% at 50% 112%,#6b3b3b 0 70%,transparent 71%),linear-gradient(180deg,#36506b,#1d2a3a)}
+.tx{font-family:var(--ui);font-weight:800;line-height:1.05;color:#FFE14D;text-shadow:.35cqw .35cqw 0 #000,-.35cqw -.35cqw 0 #000,.35cqw -.35cqw 0 #000,-.35cqw .35cqw 0 #000,0 .5cqw 0 #000,.45cqw 0 0 #000,-.45cqw 0 0 #000;letter-spacing:-.01em}
+.tx.w{color:#fff}
+.lg{right:2.5%;top:4.4%;font:800 2.2cqw/1 var(--ui);color:#fff;background:#d23a2a;padding:.6cqw .9cqw;border-radius:.5cqw}
+.slot{display:flex;align-items:center;justify-content:center;text-align:center;border:.25cqw dashed rgba(255,255,255,.5);color:rgba(255,255,255,.75);font:500 2cqw/1.3 var(--ui);background:repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 1cqw,transparent 1cqw 2cqw)}
+/* selection */
+.bbox{position:absolute;border:1.5px solid var(--ac);z-index:4}
+.bbox i{position:absolute;width:9px;height:9px;background:#fff;border:1.5px solid var(--ac);border-radius:2px}
+.bbox .h1{left:-5px;top:-5px}.bbox .h2{left:50%;top:-5px;margin-left:-4.5px}.bbox .h3{right:-5px;top:-5px}.bbox .h4{right:-5px;top:50%;margin-top:-4.5px}.bbox .h5{right:-5px;bottom:-5px}.bbox .h6{left:50%;bottom:-5px;margin-left:-4.5px}.bbox .h7{left:-5px;bottom:-5px}.bbox .h8{left:-5px;top:50%;margin-top:-4.5px}
+.bbox .rot{position:absolute;left:50%;top:-24px;width:1.5px;height:19px;background:var(--ac);margin-left:-.75px}
+.bbox .rot::before{content:"";position:absolute;left:-5px;top:-10px;width:9px;height:9px;border-radius:50%;background:#fff;border:1.5px solid var(--ac)}
+.bbox.touch i{width:14px;height:14px;border-radius:50%}
+.bbox.touch .h1{left:-8px;top:-8px}.bbox.touch .h3{right:-8px;top:-8px}.bbox.touch .h5{right:-8px;bottom:-8px}.bbox.touch .h7{left:-8px;bottom:-8px}
+.guide{position:absolute;height:1px;background:var(--ac);z-index:5}
+.hint{position:absolute;z-index:25;background:var(--s2);box-shadow:var(--sh);border-radius:6px;padding:5px 8px;font-size:11.5px;color:var(--t2);white-space:nowrap}
+/* shell */
+.te{display:grid;grid-template-rows:44px 660px 196px}
+.tb{display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--s1);border-bottom:1px solid var(--bd)}
+.tb .name{font:600 13px/1 var(--ui)}
+.tb .sv{display:flex;align-items:center;gap:5px;color:var(--t3);font-size:11.5px}.tb .sv i{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.mid{display:grid;grid-template-columns:280px 1fr 300px;min-height:0}
+.lp{background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 12px 8px}.ph h3{font:600 14px/20px var(--ui);flex:1}
+.tabs{display:flex;gap:16px;padding:0 12px;border-bottom:1px solid var(--bd)}
+.tabs span{padding:6px 0 7px;font:500 12px/16px var(--ui);color:var(--t2);white-space:nowrap}
+.tabs span.on{color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.vg{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 10px}
+.vt .tn{border-radius:4px}
+.vt .nm{display:flex;align-items:center;gap:4px;font:500 11.5px/16px var(--ui);margin-top:3px;white-space:nowrap;overflow:hidden}
+.vt.sel .tn{box-shadow:0 0 0 2px var(--ac)}
+.ntile{border:1.5px dashed var(--bd2);border-radius:4px;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:var(--t3);font-size:12px}
+.tg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 12px 10px}
+.tt{border-radius:4px;background:var(--s2);aspect-ratio:16/9;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px var(--bd)}
+.tt i{position:absolute;background:var(--s4);border-radius:1px}
+.tt b{position:absolute;background:var(--t3);height:3px;border-radius:2px}
+.tt.sel{box-shadow:0 0 0 2px var(--ac)}
+.soonbox{margin:0 12px 12px;border:1.5px dashed var(--bd2);border-radius:8px;padding:10px;opacity:.6}
+.work{position:relative;background:var(--page);overflow:hidden}
+.rp{background:var(--s1);border-left:1px solid var(--bd);overflow:hidden;display:flex;flex-direction:column}
+.ly{display:grid;grid-template-columns:20px minmax(0,1fr) 22px 22px;gap:6px;align-items:center;height:30px;padding:0 12px;font-size:12px}
+.ly.sel{background:var(--acs)}
+.ly .k{color:var(--t3);text-align:center}
+.src{background:var(--s1);border-top:1px solid var(--bd);display:grid;grid-template-rows:38px 18px 62px 28px;padding-bottom:6px}
+.srow{display:flex;align-items:center;gap:6px;padding:0 10px}
+.strip{position:relative;margin-left:168px;margin-right:10px;border-radius:4px;overflow:hidden;background:linear-gradient(90deg,rgba(0,0,0,.6) 1px,transparent 1px) 0 0/62px 100%,radial-gradient(circle at 70% 40%,#e0ae8c 0 7px,#4b3730 8px 13px,transparent 14px) 0 0/124px 100%,linear-gradient(165deg,#25493a 0%,#4f7a45 38%,#8c9a5e 55%,#2c4470 100%) 0 0/62px 100%}
+.ruler{position:relative;height:100%;overflow:hidden;margin-left:168px;margin-right:10px}
+.ruler i{position:absolute;bottom:0;width:1px;background:var(--bd2)}
+.ruler b{position:absolute;top:2px;font:400 11px/1 var(--mono);color:var(--t3)}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--ac);z-index:20}
+.playhead::before{content:"";position:absolute;left:-5px;top:0;width:12px;height:12px;background:var(--ac);clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)}
+/* compare */
+.cmp{display:grid;grid-template-columns:repeat(3,392px);gap:24px;padding:16px 24px;justify-content:center}
+.cc{background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:16px}
+.cc.sel{box-shadow:0 0 0 2px var(--ac)}
+.cc .tn{width:360px;border-radius:8px}
+.meta{display:grid;grid-template-columns:28px 1fr;gap:4px 8px;margin-top:8px}
+.meta .av{width:28px;height:28px;border-radius:50%;background:var(--s4);grid-row:span 3}
+.meta i{display:block;height:8px;border-radius:4px;background:var(--s4)}
+/* mobile */
+.m{position:relative;width:390px;height:844px;background:var(--bg);overflow:hidden}
+.sbar{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font:600 15px/1 var(--ui)}
+.mtop{height:44px;display:flex;align-items:center;gap:4px;padding:0 4px}
+.ic44{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--t1);z-index:60}
+.mtools{position:absolute;left:0;right:0;bottom:34px;height:64px;background:var(--s1);border-top:1px solid var(--bd);display:flex;gap:2px;padding:4px 6px;overflow:hidden}
+.mtools a{width:62px;flex:none;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 12px/16px var(--ui);color:var(--t2)}
+.mtools a b{font-size:18px;line-height:22px;font-weight:500;color:var(--t1)}
+.mtools a.on{background:var(--acs);color:var(--ac)}.mtools a.on b{color:var(--ac)}
+.mchips{display:flex;gap:8px;overflow:hidden;padding:0 12px}
+.mchips span{height:40px;padding:0 14px;border-radius:20px;background:var(--s3);display:flex;align-items:center;gap:6px;font:500 13px/1 var(--ui);color:var(--t2);white-space:nowrap;flex:none}
+.mchips span.on{background:var(--acs);color:var(--ac);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 45%,transparent)}
+.mbtn{height:44px;border-radius:10px;background:var(--s3);display:flex;align-items:center;justify-content:center;gap:6px;font:500 13px/1 var(--ui);color:var(--t1);white-space:nowrap}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.35);padding:6px 16px 40px;z-index:30}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--bd2);margin:2px auto 8px}
+.cards{display:grid;grid-template-columns:repeat(4,340px);gap:24px;align-items:start}
+.cards .card{padding:12px}
+.cards h4{font:600 13px/20px var(--ui);margin-bottom:8px}
+.dlg h3{font:600 17px/24px var(--ui);margin-bottom:6px}
+.snack{background:var(--s4);color:var(--t1);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:var(--sh);font-size:12.5px;margin-bottom:8px}
+.snack a{color:var(--ac);font-weight:600;margin-left:auto;white-space:nowrap}
+.menu{padding:4px}.menu div{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:5px;font-size:12.5px;white-space:nowrap}.menu div.hl{background:var(--s4)}.menu .sepm{height:1px;background:var(--bd);margin:4px 2px;padding:0}.menu div .kbd{margin-left:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:11.5px}
+.tbl th,.tbl td{text-align:left;padding:4px 3px;border-bottom:1px solid var(--bd);vertical-align:top}
+.tbl th{font-weight:600;color:var(--t2)}
+/* Cột flex chiều cao cố định: không cho hàng co nhỏ hơn nội dung (tránh chồng chữ) */
+.lp>*,.rp>*,.sec2>*,[style*="flex-direction:column"]>*{flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="doc">
+<div class="top-ctl"><span class="cap" style="margin:0">Theme:</span><button class="btn" onclick="document.documentElement.dataset.theme='dark'">Tối (mặc định)</button><button class="btn" onclick="document.documentElement.dataset.theme='light'">Sáng</button><span class="note">Chấm tím có số = chú thích. Ảnh người nói vẽ giả bằng CSS.</span></div>
+<div class="doc-h"><h1>Trình sửa thumbnail</h1><span class="chip">F-066 (thủ công, M3) · chỗ chừa mờ cho F-067 / F-068 / F-069 (v2) · dùng F-013, F-015, F-052</span></div>
+<p class="lead">Chế độ toàn cửa sổ gắn với dự án (bộ thumbnail lưu cùng dự án, tự lưu, undo riêng). Mở từ: nút "Thumbnail" trên thanh tiêu đề màn hình dựng; menu chuột phải video trong kho media; mục đã tải xong ở hàng đợi tải (F-062) → "Làm thumbnail". Bố cục: trái = phương án + mẫu, giữa = canvas, phải = lớp + thuộc tính, đáy = thanh lấy khung hình từ dự án. Phong cách/màu/mẫu theo creator <b>chờ skill thumbnail của chủ dự án</b> — mockup dùng khung mẫu trung tính do Designer chốt kích thước.</p>
+
+<div>
+<p class="cap">A1. Desktop 1440 × 900 — sửa phương án 1 (mẫu "Người nói lớn một bên"), đang chọn lớp chữ</p>
+<div class="frame desk te">
+  <header class="tb">
+    <button class="btn ghost">‹ Màn hình dựng</button><div class="vsep"></div>
+    <span class="name">Thumbnail · Pha clutch 1 vs 4</span><span class="sv"><i></i>Đã lưu</span>
+    <div class="sp"></div>
+    <div class="seg" title="Kích thước canvas"><span class="on">16:9 · 1280×720</span><span>9:16 · 1080×1920</span><span>1:1 · 1080×1080</span></div>
+    <div class="sp"></div>
+    <button class="btn ghost ic" title="Hoàn tác (Ctrl+Z)">↶</button><button class="btn ghost ic" title="Làm lại (Ctrl+Shift+Z)">↷</button><div class="vsep"></div>
+    <button class="btn">⧉ So sánh (4)</button>
+    <button class="btn pri">Xuất ảnh… <span class="kbd">Ctrl E</span></button>
+  </header>
+  <div class="mid">
+    <aside class="lp">
+      <div class="ph"><h3>Phương án <span class="note" style="font-weight:400">4 / 12</span></h3><button class="btn ghost ic" title="Phương án mới">＋</button></div>
+      <div class="vg">
+        <div class="vt sel"><div class="tn"><div class="big" style="left:0;top:0;width:60%;height:100%"></div><div style="left:60%;top:0;right:0;bottom:0;background:#1d1f4a"></div><div class="tx" style="left:62.5%;top:30%;width:34%;font-size:6.2cqw">ANH ẤY VỪA NÓI GÌ VẬY?</div><div class="lg">CÁO ĐỎ</div></div><div class="nm"><span style="color:var(--ac)">★</span><span class="ell">PA 1 · Người nói lớn</span></div></div>
+        <div class="vt"><div class="tn"><div class="big2" style="inset:0"></div><div style="left:0;right:0;bottom:0;height:28%;background:rgba(210,58,42,.9)"></div><div class="tx w" style="left:4%;right:4%;bottom:6%;font-size:7cqw;text-align:center">CÂU NÀY KHÓ QUÁ!</div><div class="lg" style="left:2.5%;right:auto">CÁO ĐỎ</div></div><div class="nm"><span class="ell">PA 2 · Toàn khung</span></div></div>
+        <div class="vt"><div class="tn"><div class="big" style="left:0;top:0;width:50%;height:72%"></div><div class="big2" style="left:50%;top:0;width:50%;height:72%"></div><div style="left:0;right:0;bottom:0;height:28%;background:#111"></div><div class="tx" style="left:4%;right:4%;bottom:6%;font-size:6.5cqw;text-align:center">AI ĐÚNG AI SAI?</div><div class="lg">CÁO ĐỎ</div></div><div class="nm"><span class="ell">PA 3 · Hai khoảnh khắc</span></div></div>
+        <div class="vt"><div class="tn"><div class="big" style="left:0;top:0;width:60%;height:100%"></div><div style="left:60%;top:0;right:0;bottom:0;background:#FFE14D"></div><div class="tx w" style="left:62.5%;top:30%;width:34%;font-size:6.2cqw">ANH ẤY VỪA NÓI GÌ VẬY?</div><div class="lg">CÁO ĐỎ</div></div><div class="nm"><span class="ell">PA 4 · bản nền vàng</span></div></div>
+        <div class="ntile">＋ Mới</div>
+      </div>
+      <div style="height:1px;background:var(--bd)"></div>
+      <div class="ph"><h3>Mẫu bố cục</h3><button class="btn ghost" style="padding:0 6px">Lưu thành mẫu…</button></div>
+      <div class="tabs"><span class="on">Có sẵn</span><span>Cáo Đỏ (2)</span><span>Creator ▾</span></div>
+      <div class="tg">
+        <div><div class="tt sel"><i style="left:0;top:0;width:60%;height:100%"></i><b style="left:66%;top:35%;width:26%"></b><b style="left:66%;top:50%;width:20%"></b></div><div class="note ell" style="margin-top:2px">Người nói lớn</div></div>
+        <div><div class="tt"><i style="inset:0"></i><b style="left:10%;bottom:14%;width:80%;background:var(--t2)"></b></div><div class="note ell" style="margin-top:2px">Toàn khung + dải</div></div>
+        <div><div class="tt"><i style="left:0;top:0;width:49%;height:70%"></i><i style="left:51%;top:0;width:49%;height:70%"></i><b style="left:20%;bottom:12%;width:60%"></b></div><div class="note ell" style="margin-top:2px">Hai khoảnh khắc</div></div>
+      </div>
+      <div class="soonbox">
+        <div class="r2" style="margin-bottom:4px"><b style="font-size:12.5px">✦ Gợi ý tự động</b><span class="chip soon">Sắp có · v2</span></div>
+        <div class="note">Khoảnh khắc vui (F-067) · Trích câu hỏi từ lời nói để bạn tự viết lại (F-068) · Tự tạo phương án, chữ đánh dấu "cần viết lại" (F-069)</div>
+      </div>
+    </aside>
+    <section class="work">
+      <div style="position:absolute;left:0;right:0;top:0;height:36px;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid var(--bd);background:var(--s1)">
+        <button class="btn ghost">＋ Chữ</button><button class="btn ghost">＋ Logo/ảnh</button><button class="btn ghost">＋ Hình khối</button>
+        <div class="vsep"></div>
+        <button class="btn on">⊹ Hút</button><button class="btn ghost">▦ Lưới</button><button class="btn on" title="Vùng hay bị che">◩ Vùng bị che</button>
+        <div class="sp"></div><span class="note mono">62%</span><button class="btn ghost">Vừa</button><button class="btn ghost">100%</button>
+      </div>
+      <div class="tn" style="left:30px;top:123px;width:800px">
+        <div class="big" style="left:0;top:0;width:60%;height:100%"></div>
+        <div style="left:60%;top:0;right:0;bottom:0;background:#1d1f4a"></div>
+        <div class="tx" style="left:62.5%;top:30.4%;width:34.4%;font-size:6.2cqw">ANH ẤY VỪA NÓI GÌ VẬY?</div>
+        <div class="lg">CÁO ĐỎ</div>
+        <div style="right:1.2%;bottom:2.4%;width:12%;height:8%;border:1.5px dashed var(--warn);display:flex;align-items:center;justify-content:center;font:600 1.4cqw/1 var(--ui);color:#FFB27A;background:rgba(0,0,0,.35)">vùng hay bị che</div>
+      </div>
+      <div class="bbox" style="left:526px;top:258px;width:284px;height:180px"><span class="rot"></span><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h5"></i><i class="h6"></i><i class="h7"></i><i class="h8"></i></div>
+      <div class="guide" style="left:30px;top:348px;width:800px;opacity:.8"></div>
+      <div class="hint" style="left:40px;top:330px;color:var(--ac)">Giữa dọc canvas</div>
+      <div class="hint mono" style="left:526px;top:446px">X 838 · Y 219 · 455 × 288 px · 0°</div>
+      <div class="note" style="position:absolute;left:30px;top:592px;width:800px;text-align:center">Kéo = di chuyển · góc = phóng (10–500%) · tay nắm tròn = xoay · <span class="kbd">Alt</span> tạm tắt hút · <span class="kbd">←→</span> 1 px (<span class="kbd">Shift</span> 10) · nhấp đúp chữ để sửa</div>
+    </section>
+    <aside class="rp">
+      <div class="ph" style="padding-bottom:4px"><h3>Lớp <span class="note" style="font-weight:400">5 / 20</span></h3><button class="btn ghost">＋ ▾</button></div>
+      <div class="ly sel"><span class="k">T</span><span class="ell">ANH ẤY VỪA NÓI GÌ VẬY?</span><span class="k">◉</span><span class="k">⊡</span></div>
+      <div class="ly"><span class="k">▣</span><span class="ell">Logo Cáo Đỏ</span><span class="k">◉</span><span class="k">⊡</span></div>
+      <div class="ly"><span class="k">▭</span><span class="ell">Hình khối · nền chữ</span><span class="k">◉</span><span class="k">⊡</span></div>
+      <div class="ly"><span class="k">▨</span><span class="ell">Khung 00:47:12 · khung gốc</span><span class="k">◉</span><span class="k">⊡</span></div>
+      <div class="ly"><span class="k">■</span><span class="ell" style="color:var(--t2)">Nền canvas · màu đơn</span><span class="k"></span><span class="k" style="color:var(--t1)">⊠</span></div>
+      <div class="tabs" style="margin-top:6px"><span class="on">Chữ</span><span>Biến đổi</span><span>Thứ tự</span></div>
+      <div class="sec2">
+        <div class="r2"><span class="lbl" style="width:auto">Nội dung</span><div class="sp"></div><span class="note mono">21 / 120</span></div>
+        <div class="field" style="height:40px;white-space:normal;align-items:flex-start;padding-top:4px;line-height:16px">ANH ẤY VỪA NÓI GÌ VẬY?</div>
+        <div class="r2"><div class="field" style="flex:1">Be Vietnam Pro · 800<span class="u">▾</span></div><div class="field mono" style="width:60px">80<span class="u">px</span></div></div>
+        <div class="r2"><div class="seg"><span>Trái</span><span class="on">Giữa</span><span>Phải</span></div><div class="sp"></div><div class="seg"><span>Aa</span><span class="on">AA</span></div></div>
+      </div>
+      <div class="sec2">
+        <div class="r2"><span class="lbl">Màu chữ</span><span class="sw" style="background:#fff"></span><span class="sw on" style="background:#FFE14D"></span><span class="sw" style="background:#FF6B8A"></span><span class="sw" style="background:#7CF7C1"></span><div class="field mono" style="width:76px">#FFE14D</div></div>
+        <div class="r2"><span class="lbl"><span class="toggle on" style="vertical-align:-4px"></span> Viền</span><span class="sw" style="background:#000"></span><div class="sl"><i style="width:40%"></i><b style="left:40%"></b></div><div class="field mono" style="width:52px">12<span class="u">px</span></div></div>
+        <div class="r2"><span class="lbl"><span class="toggle on" style="vertical-align:-4px"></span> Bóng</span><span class="sw" style="background:#000"></span><span class="note" style="flex:1">40% · mờ 6 · lệch 0/6</span></div>
+        <div class="r2"><span class="lbl"><span class="toggle" style="vertical-align:-4px"></span> Nền chữ</span><span class="note">tắt</span></div>
+        <div class="note">Tô màu một phần: bôi đen từ trong ô Nội dung → chọn màu/cỡ.</div>
+      </div>
+      <div class="sec2" style="border:0">
+        <div class="r2"><span class="lbl">Khoảng</span><span class="note">chữ</span><div class="field mono" style="width:48px">0</div><span class="note">dòng</span><div class="field mono" style="width:52px">1,05</div></div>
+      </div>
+    </aside>
+  </div>
+  <section class="src">
+    <div class="srow">
+      <b style="width:150px;font-size:12.5px">Lấy khung hình</b>
+      <div class="seg"><span class="on" title="Độ phân giải nguồn, không kèm chữ/phụ đề">Khung gốc</span><span title="Đúng như preview">Khung đã dựng</span></div>
+      <div class="vsep"></div>
+      <button class="btn ghost" title="Lùi 1 giây (Shift+←)">−1 s</button><button class="btn ghost" title="Lùi 1 khung (←)">−1 khung</button>
+      <span class="mono" style="font-size:15px;padding:0 6px">00:47:12</span>
+      <button class="btn ghost" title="Tiến 1 khung (→)">+1 khung</button><button class="btn ghost" title="Tiến 1 giây (Shift+→)">+1 s</button>
+      <div class="vsep"></div>
+      <button class="btn pri">＋ Thêm làm lớp ảnh</button>
+      <button class="btn dis" title="Chọn một lớp ảnh khung hình để đổi khung">↻ Đổi khung cho lớp ảnh</button>
+      <div class="sp"></div>
+      <button class="btn ghost">▣ Ảnh từ máy…</button>
+    </div>
+    <div class="ruler" data-s="0" data-p="0.338" data-step="300" data-lab="600"></div>
+    <div style="position:relative"><div class="strip" style="position:absolute;inset:0 10px 0 168px;margin:0"></div><span class="note" style="position:absolute;left:10px;top:14px;width:150px">Dự án · 01:02:05<br>nhấp/kéo để tua</span><div class="playhead" style="left:1124px"></div></div>
+    <div style="position:relative;margin:4px 10px 0 168px;border:1px dashed var(--bd2);border-radius:4px;display:flex;align-items:center;gap:8px;padding:0 10px;opacity:.55">
+      <span style="font-size:11.5px">✦ Gợi ý khoảnh khắc vui trên dải này</span><span class="chip soon" style="height:18px">Sắp có · v2</span>
+      <span style="position:absolute;left:300px;top:6px;width:8px;height:8px;transform:rotate(45deg);border:1px solid var(--t3)"></span><span style="position:absolute;left:620px;top:6px;width:8px;height:8px;transform:rotate(45deg);border:1px solid var(--t3)"></span><span style="position:absolute;left:910px;top:6px;width:8px;height:8px;transform:rotate(45deg);border:1px solid var(--t3)"></span>
+    </div>
+  </section>
+  <span class="pin" style="left:470px;top:12px">1</span>
+  <span class="pin" style="left:200px;top:54px">2</span>
+  <span class="pin" style="left:120px;top:392px">3</span>
+  <span class="pin" style="left:246px;top:560px">4</span>
+  <span class="pin" style="left:290px;top:90px">5</span>
+  <span class="pin" style="left:828px;top:270px">6</span>
+  <span class="pin" style="left:1112px;top:584px">7</span>
+  <span class="pin" style="left:1116px;top:100px">8</span>
+  <span class="pin" style="left:1116px;top:250px">9</span>
+  <span class="pin" style="left:140px;top:712px">10</span>
+  <span class="pin" style="left:1040px;top:700px">11</span>
+  <span class="pin" style="left:144px;top:830px">12</span>
+</div>
+<ol class="legend">
+  <li><b>Kích thước canvas</b>: 16:9 1280×720 (mặc định), 9:16, 1:1. Đổi giữa chừng: lớp giữ vị trí theo %, lớp ra ngoài có viền cam nét đứt.</li>
+  <li><b>Phương án</b> (≤ 12): ★ = phương án đã chọn; menu chuột phải: Đổi tên (F2), Nhân bản (Ctrl+D, để làm biến thể), Xoá. "＋ Mới": trống / từ mẫu / nhân bản.</li>
+  <li><b>Mẫu bố cục</b>: 3 mẫu 16:9 có sẵn (kích thước ô ở <code>flows/F-066-thumbnail.md</code>), tab theo creator (dùng chung danh sách creator với F-064). "Lưu thành mẫu…" (C3). Áp mẫu = 1 bước undo, lớp hiện có được đưa vào ô.</li>
+  <li><b>Chỗ chừa gợi ý AI</b> (F-067/F-068/F-069, v2): khối nét đứt mờ 60%, không bấm được, nhãn "Sắp có · v2". <b>Đợt 3 (Q-29 đã chốt):</b> app <b>chỉ trích</b> câu hỏi/câu nói (bản gốc và bản rút gọn chỉ bỏ bớt từ) — <b>không</b> tự viết lại; chữ trích luôn mang nhãn "Cần viết lại" tới khi người dùng sửa (xem C9).</li>
+  <li><b>Thanh công cụ canvas</b>: thêm chữ / logo-ảnh / hình khối; Hút (mép, tâm canvas, mép lớp khác); Lưới; Vùng hay bị che (mặc định tắt — đang bật để minh hoạ); zoom.</li>
+  <li><b>Lớp đang chọn</b>: 8 tay nắm + xoay (−180…180°, hút 0/±90° trong 3°); nhãn số nổi khi kéo; vạch hút accent + nhãn.</li>
+  <li><b>Vùng hay bị che</b>: hình nét đứt cam góc dưới-phải (nơi nền tảng hiện thời lượng) — kích thước cụ thể chờ Dev xác nhận.</li>
+  <li><b>Danh sách lớp</b> (≤ 20): kéo để đổi thứ tự, ◉ ẩn/hiện, ⊡ khoá; lớp ảnh khung hình ghi thời điểm + chế độ lấy. Nền canvas luôn dưới cùng (màu đơn / chuyển màu 2 điểm / ảnh / bản mờ của ảnh chính).</li>
+  <li><b>Thuộc tính chữ</b> dùng chung F-015 (viền tới 30 px trên canvas 1280×720, tối đa 120 ký tự, chữ hoa/thường, tô màu một phần chữ — Should). Tab Biến đổi: X/Y/rộng/cao/góc/độ mờ/lật; tab Thứ tự: lên/xuống/trên cùng/dưới cùng, nhân bản, xoá.</li>
+  <li><b>Lấy khung hình</b>: Khung gốc (mặc định, độ phân giải nguồn, không kèm chữ/phụ đề) hoặc Khung đã dựng (như preview). ±1 khung / ±1 giây (←/→, Shift+←/→ khi focus ở thanh này).</li>
+  <li><b>Thêm làm lớp ảnh</b> = lớp mới từ khung tại playhead (≤ 1 s 1080p). <b>Đổi khung cho lớp ảnh</b> giữ nguyên vị trí/kích thước/crop của lớp; vô hiệu khi lớp đang chọn không phải ảnh khung hình. Lớp ảnh crop được (nhấp đúp lớp → chế độ crop như ClipInspector C4).</li>
+  <li><b>Dải khung hình của dự án</b> với playhead riêng (không đổi playhead màn hình dựng); bên dưới là chỗ chừa mờ cho mốc gợi ý khoảnh khắc (F-067).</li>
+</ol>
+</div>
+
+<div style="margin-top:40px">
+<p class="cap">A2. Desktop 1440 × 900 — chế độ So sánh: xem ở cỡ 360 px như trong danh sách video, chọn phương án</p>
+<div class="frame desk" style="display:grid;grid-template-rows:44px 52px 1fr">
+  <header class="tb">
+    <button class="btn ghost">‹ Về sửa</button><div class="vsep"></div><span class="name">So sánh phương án · Pha clutch 1 vs 4</span>
+    <div class="sp"></div><button class="btn pri">Xuất phương án đã chọn… <span class="kbd">Ctrl E</span></button>
+  </header>
+  <div style="display:flex;align-items:center;gap:10px;padding:0 24px;background:var(--s1);border-bottom:1px solid var(--bd)">
+    <span class="note">Cỡ xem</span><div class="seg"><span>168 px</span><span class="on">360 px</span><span>Cỡ thật</span></div>
+    <div class="vsep"></div><span class="note">Nền</span><div class="seg"><span class="on">Tối</span><span>Sáng</span></div>
+    <div class="vsep"></div><span class="note">Đang so sánh 4 / 4 phương án (2–6)</span><span class="chip on">PA 1 ✓</span><span class="chip on">PA 2 ✓</span><span class="chip on">PA 3 ✓</span><span class="chip on">PA 4 ✓</span>
+  </div>
+  <div style="overflow:hidden">
+    <div class="cmp">
+      <div class="cc sel"><div class="tn"><div class="big" style="left:0;top:0;width:60%;height:100%"></div><div style="left:60%;top:0;right:0;bottom:0;background:#1d1f4a"></div><div class="tx" style="left:62.5%;top:30%;width:34%;font-size:6.2cqw">ANH ẤY VỪA NÓI GÌ VẬY?</div><div class="lg">CÁO ĐỎ</div><div style="right:2%;bottom:3%;background:rgba(0,0,0,.8);color:#fff;font:600 3cqw/1 var(--mono);padding:.5cqw 1cqw;border-radius:.6cqw">12:48</div></div>
+        <div class="meta"><span class="av"></span><i style="width:90%"></i><i style="width:60%"></i><i style="width:40%;background:var(--s3)"></i></div>
+        <div class="r2" style="margin-top:12px"><b style="flex:1">PA 1 · Người nói lớn</b><span class="tag ac">★ Đã chọn</span><button class="btn ghost ic">⋯</button></div></div>
+      <div class="cc"><div class="tn"><div class="big2" style="inset:0"></div><div style="left:0;right:0;bottom:0;height:28%;background:rgba(210,58,42,.9)"></div><div class="tx w" style="left:4%;right:4%;bottom:6%;font-size:7cqw;text-align:center">CÂU NÀY KHÓ QUÁ!</div><div class="lg" style="left:2.5%;right:auto">CÁO ĐỎ</div><div style="right:2%;bottom:3%;background:rgba(0,0,0,.8);color:#fff;font:600 3cqw/1 var(--mono);padding:.5cqw 1cqw;border-radius:.6cqw">12:48</div></div>
+        <div class="meta"><span class="av"></span><i style="width:90%"></i><i style="width:60%"></i><i style="width:40%;background:var(--s3)"></i></div>
+        <div class="r2" style="margin-top:12px"><b style="flex:1">PA 2 · Toàn khung</b><button class="btn">☆ Chọn</button><button class="btn ghost ic">⋯</button></div>
+        <div class="banner w" style="margin-top:8px"><span style="color:var(--warn);font-weight:700">!</span><span>Chữ chạm vùng hay bị che (thời lượng).</span></div></div>
+      <div class="cc"><div class="tn"><div class="big" style="left:0;top:0;width:50%;height:72%"></div><div class="big2" style="left:50%;top:0;width:50%;height:72%"></div><div style="left:0;right:0;bottom:0;height:28%;background:#111"></div><div class="tx" style="left:4%;right:4%;bottom:6%;font-size:6.5cqw;text-align:center">AI ĐÚNG AI SAI?</div><div class="lg">CÁO ĐỎ</div><div style="right:2%;bottom:3%;background:rgba(0,0,0,.8);color:#fff;font:600 3cqw/1 var(--mono);padding:.5cqw 1cqw;border-radius:.6cqw">12:48</div></div>
+        <div class="meta"><span class="av"></span><i style="width:90%"></i><i style="width:60%"></i><i style="width:40%;background:var(--s3)"></i></div>
+        <div class="r2" style="margin-top:12px"><b style="flex:1">PA 3 · Hai khoảnh khắc</b><button class="btn">☆ Chọn</button><button class="btn ghost ic">⋯</button></div></div>
+      <div class="cc"><div class="tn"><div class="big" style="left:0;top:0;width:60%;height:100%"></div><div style="left:60%;top:0;right:0;bottom:0;background:#FFE14D"></div><div class="tx w" style="left:62.5%;top:30%;width:34%;font-size:6.2cqw">ANH ẤY VỪA NÓI GÌ VẬY?</div><div class="lg">CÁO ĐỎ</div><div style="right:2%;bottom:3%;background:rgba(0,0,0,.8);color:#fff;font:600 3cqw/1 var(--mono);padding:.5cqw 1cqw;border-radius:.6cqw">12:48</div></div>
+        <div class="meta"><span class="av"></span><i style="width:90%"></i><i style="width:60%"></i><i style="width:40%;background:var(--s3)"></i></div>
+        <div class="r2" style="margin-top:12px"><b style="flex:1">PA 4 · bản nền vàng</b><button class="btn">☆ Chọn</button><button class="btn ghost ic">⋯</button></div></div>
+      <div class="cc" style="grid-column:span 2">
+        <div class="note" style="margin-bottom:8px">Cùng 4 phương án ở cỡ <b>168 px</b> (xem nhanh độ đọc được của chữ):</div>
+        <div style="display:flex;gap:16px">
+          <div style="width:168px"><div class="tn" style="width:168px;border-radius:4px;box-shadow:0 0 0 2px var(--ac)"><div class="big" style="left:0;top:0;width:60%;height:100%"></div><div style="left:60%;top:0;right:0;bottom:0;background:#1d1f4a"></div><div class="tx" style="left:62.5%;top:30%;width:34%;font-size:6.2cqw">ANH ẤY VỪA NÓI GÌ VẬY?</div><div class="lg">CÁO ĐỎ</div></div><div class="note" style="margin-top:3px">PA 1 ★</div></div>
+          <div style="width:168px"><div class="tn" style="width:168px;border-radius:4px"><div class="big2" style="inset:0"></div><div style="left:0;right:0;bottom:0;height:28%;background:rgba(210,58,42,.9)"></div><div class="tx w" style="left:4%;right:4%;bottom:6%;font-size:7cqw;text-align:center">CÂU NÀY KHÓ QUÁ!</div></div><div class="note" style="margin-top:3px">PA 2</div></div>
+          <div style="width:168px"><div class="tn" style="width:168px;border-radius:4px"><div class="big" style="left:0;top:0;width:50%;height:72%"></div><div class="big2" style="left:50%;top:0;width:50%;height:72%"></div><div style="left:0;right:0;bottom:0;height:28%;background:#111"></div><div class="tx" style="left:4%;right:4%;bottom:6%;font-size:6.5cqw;text-align:center">AI ĐÚNG AI SAI?</div></div><div class="note" style="margin-top:3px">PA 3</div></div>
+          <div style="width:168px"><div class="tn" style="width:168px;border-radius:4px"><div class="big" style="left:0;top:0;width:60%;height:100%"></div><div style="left:60%;top:0;right:0;bottom:0;background:#FFE14D"></div><div class="tx w" style="left:62.5%;top:30%;width:34%;font-size:6.2cqw">ANH ẤY VỪA NÓI GÌ VẬY?</div></div><div class="note" style="margin-top:3px">PA 4</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <span class="pin" style="left:232px;top:110px">1</span>
+  <span class="pin" style="left:420px;top:110px">2</span>
+  <span class="pin" style="left:484px;top:120px">3</span>
+  <span class="pin" style="left:900px;top:440px">4</span>
+  <span class="pin" style="left:1340px;top:520px">5</span>
+</div>
+<ol class="legend">
+  <li><b>Cỡ xem</b>: 168 px · 360 px (mô phỏng danh sách video) · cỡ thật. Thẻ mô phỏng chỉ có ảnh + nhãn thời lượng + khối tiêu đề xám trung tính — không bắt chước giao diện nền tảng cụ thể.</li>
+  <li><b>Nền</b> tối/sáng để thử độ nổi của thumbnail trên cả hai kiểu giao diện; chọn 2–6 phương án để so sánh.</li>
+  <li><b>Phương án đã chọn</b>: viền accent + "★ Đã chọn"; chỉ một phương án. Xuất mặc định phương án này.</li>
+  <li><b>Nhắc nhẹ</b> (không chặn, chỉ những điều đặc tả đã có): chữ chạm vùng hay bị che (khi lớp phủ này bật); ô mẫu chưa điền; ảnh có thể vỡ.</li>
+  <li><b>Hàng cỡ 168 px</b> luôn hiện dưới cùng khi xem 360 px để thấy cả hai cỡ cùng lúc.</li>
+</ol>
+</div>
+
+<h2 class="sec">B. Mobile dọc 390 × 844 — giao diện rút gọn, đủ thao tác</h2>
+<div class="row">
+<div>
+<p class="cap">B1. Sửa phương án · lấy khung hình</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 15px/20px var(--ui)">Thumbnail</div><span class="ic44">↶</span><span class="ic44">↷</span><span class="btn pri" style="height:36px;border-radius:18px;padding:0 14px;font-size:14px;margin-right:4px">Xuất</span></div>
+  <div style="padding:8px 16px 0;position:relative">
+    <div class="tn" style="width:358px;border-radius:6px"><div class="big" style="left:0;top:0;width:60%;height:100%"></div><div style="left:60%;top:0;right:0;bottom:0;background:#1d1f4a"></div><div class="tx" style="left:62.5%;top:30%;width:34%;font-size:6.2cqw">ANH ẤY VỪA NÓI GÌ VẬY?</div><div class="lg">CÁO ĐỎ</div></div>
+    <div class="bbox touch" style="left:16px;top:8px;width:215px;height:201px"><i class="h1"></i><i class="h3"></i><i class="h5"></i><i class="h7"></i></div>
+  </div>
+  <div class="note" style="padding:6px 16px 8px">Lớp ảnh khung 00:47:12 · chụm để phóng, kéo để dịch</div>
+  <div class="mchips"><span class="on">PA 1 ★</span><span>PA 2</span><span>PA 3</span><span>PA 4</span><span>＋</span></div>
+  <div style="margin:12px 16px 0;border-top:1px solid var(--bd);padding-top:10px">
+    <div class="r2" style="margin-bottom:8px"><b style="flex:1;font-size:14px">Lấy khung hình</b><div class="seg"><span class="on" style="height:32px">Gốc</span><span style="height:32px">Đã dựng</span></div></div>
+    <div style="position:relative;height:56px;border-radius:6px;overflow:hidden;margin:0" class="strip"><div class="playhead" style="left:178px"></div></div>
+    <div style="display:grid;grid-template-columns:52px 52px 1fr 52px 52px;gap:6px;margin-top:8px"><span class="mbtn" style="font-size:12px">−1 s</span><span class="mbtn" style="font-size:12px">−1 kh</span><span class="mbtn mono" style="background:transparent;font-size:15px">00:47:12</span><span class="mbtn" style="font-size:12px">+1 kh</span><span class="mbtn" style="font-size:12px">+1 s</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><span class="mbtn" style="background:var(--ac);color:var(--onac);font-weight:600">＋ Lớp ảnh mới</span><span class="mbtn">↻ Đổi khung lớp này</span></div>
+  </div>
+  <div class="mtools"><a class="on"><b>▨</b>Khung</a><a><b>T</b>Chữ</a><a><b>▣</b>Logo</a><a><b>▭</b>Hình</a><a><b>▦</b>Mẫu</a><a><b>≡</b>Lớp</a></div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B2. Mẫu bố cục (sheet) · chỗ chừa gợi ý</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 15px/20px var(--ui)">Thumbnail</div><span class="btn pri" style="height:36px;border-radius:18px;padding:0 14px;font-size:14px;margin-right:4px">Xuất</span></div>
+  <div style="padding:8px 16px 0"><div class="tn" style="width:358px;border-radius:6px"><div class="slot" style="left:0;top:0;width:60%;height:100%">Chọn khung hình</div><div style="left:60%;top:0;right:0;bottom:0;background:#1d1f4a"></div><div class="slot" style="left:62.5%;top:25%;width:34%;height:50%;font-size:3cqw">Nhập câu chữ</div><div class="lg">CÁO ĐỎ</div></div></div>
+  <div class="sheet" style="top:330px">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;margin-bottom:8px"><span style="font:600 17px/24px var(--ui);flex:1">Mẫu bố cục</span><span class="ic44">✕</span></div>
+    <div class="mchips" style="padding:0;margin-bottom:12px"><span class="on">Có sẵn</span><span>Cáo Đỏ (2)</span><span>Creator ▾</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div><div class="tt sel"><i style="left:0;top:0;width:60%;height:100%"></i><b style="left:66%;top:35%;width:26%"></b><b style="left:66%;top:50%;width:20%"></b></div><div style="font-size:13px;margin-top:4px">Người nói lớn</div></div>
+      <div><div class="tt"><i style="inset:0"></i><b style="left:10%;bottom:14%;width:80%;background:var(--t2)"></b></div><div style="font-size:13px;margin-top:4px">Toàn khung + dải</div></div>
+      <div><div class="tt"><i style="left:0;top:0;width:49%;height:70%"></i><i style="left:51%;top:0;width:49%;height:70%"></i><b style="left:20%;bottom:12%;width:60%"></b></div><div style="font-size:13px;margin-top:4px">Hai khoảnh khắc</div></div>
+      <div><div class="tt" style="border:1.5px dashed var(--bd2);box-shadow:none;background:transparent;display:flex;align-items:center;justify-content:center;color:var(--t3);font-size:13px">Trống</div><div style="font-size:13px;margin-top:4px;color:var(--t2)">Bắt đầu trống</div></div>
+    </div>
+    <div class="soonbox" style="margin:14px 0 0"><div class="r2"><b style="font-size:13px;flex:1">✦ Gợi ý tự động</b><span class="chip soon">Sắp có · v2</span></div><div class="note">Khoảnh khắc vui · trích câu hỏi để bạn tự viết lại · tự tạo phương án</div></div>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B3. So sánh & xuất</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 17px/22px var(--ui)">So sánh</div></div>
+  <div style="padding:0 16px 10px"><div class="seg full"><span style="height:36px;font-size:13px">168 px</span><span class="on" style="height:36px;font-size:13px">360 px</span><span style="height:36px;font-size:13px">Cỡ thật</span></div></div>
+  <div style="padding:0 15px;display:flex;flex-direction:column;gap:14px">
+    <div><div class="tn" style="width:360px;border-radius:8px;box-shadow:0 0 0 2px var(--ac)"><div class="big" style="left:0;top:0;width:60%;height:100%"></div><div style="left:60%;top:0;right:0;bottom:0;background:#1d1f4a"></div><div class="tx" style="left:62.5%;top:30%;width:34%;font-size:6.2cqw">ANH ẤY VỪA NÓI GÌ VẬY?</div><div class="lg">CÁO ĐỎ</div></div><div class="r2" style="margin-top:6px"><b style="flex:1">PA 1</b><span class="tag ac">★ Đã chọn</span></div></div>
+    <div><div class="tn" style="width:360px;border-radius:8px"><div class="big2" style="inset:0"></div><div style="left:0;right:0;bottom:0;height:28%;background:rgba(210,58,42,.9)"></div><div class="tx w" style="left:4%;right:4%;bottom:6%;font-size:7cqw;text-align:center">CÂU NÀY KHÓ QUÁ!</div><div class="lg" style="left:2.5%;right:auto">CÁO ĐỎ</div></div><div class="r2" style="margin-top:6px"><b style="flex:1">PA 2</b><span class="btn" style="height:36px">☆ Chọn</span></div></div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:40px"><button class="btn lg pri" style="width:100%;justify-content:center">Xuất PA 1 · JPG 1280×720</button></div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div style="max-width:360px">
+<p class="cap">Ghi chú mobile & tablet</p>
+<ul class="legend" style="columns:1">
+  <li>Canvas luôn ở trên, rộng hết màn hình; thanh công cụ đáy: Khung · Chữ · Logo · Hình · Mẫu · Lớp (cuộn ngang thêm Nền, So sánh).</li>
+  <li>Mỗi nút đáy mở sheet nửa màn hình, đỉnh sheet không vượt quá đáy canvas.</li>
+  <li>Chạm lớp để chọn; chạm đúp chữ để sửa; nhấn giữ lớp = menu (Nhân bản, Lên/Xuống, Khoá, Xoá). Tay nắm góc 14 pt, vùng chạm 44 pt; xoay 2 ngón.</li>
+  <li>Xuất: mobile lưu vào Thư viện ảnh; nhiều phương án → lưu lần lượt.</li>
+  <li>Tablet: bố cục như desktop, panel trái thu thành ngăn kéo.</li>
+</ul>
+</div>
+</div>
+
+<h2 class="sec">C. Hộp thoại & trạng thái</h2>
+<div class="cards">
+  <div class="card dlg">
+    <h4>C1. Xuất ảnh</h4>
+    <h3>Xuất thumbnail</h3>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">
+      <label class="r2"><span class="cb on"></span><span style="flex:1">PA 1 · Người nói lớn ★</span><span class="note">1280×720</span></label>
+      <label class="r2"><span class="cb"></span><span style="flex:1">PA 2 · Toàn khung</span><span class="note">1280×720</span></label>
+      <label class="r2"><span class="cb"></span><span style="flex:1">PA 3 · Hai khoảnh khắc</span><span class="note">1280×720</span></label>
+    </div>
+    <div class="r2" style="margin-bottom:8px"><span class="lbl">Định dạng</span><div class="seg"><span class="on">JPG</span><span>PNG</span></div></div>
+    <div class="r2" style="margin-bottom:8px"><span class="lbl">Chất lượng</span><div class="sl"><i style="width:75%"></i><b style="left:75%"></b></div><div class="field mono" style="width:44px">90</div></div>
+    <div class="r2" style="margin-bottom:8px"><span class="lbl">Giới hạn</span><span class="mono">≤ 2 MB</span><span class="note">tự giảm chất lượng (≥ 70)</span></div>
+    <div class="r2" style="margin-bottom:8px"><span class="lbl">Thư mục</span><div class="field mono" style="flex:1">D:\Thumbnail\Cao Do</div></div>
+    <div class="note mono" style="margin-bottom:10px">Pha clutch 1 vs 4_thumb_PA 1.jpg · ≈ 380 KB</div>
+    <div class="banner w" style="margin-bottom:10px"><span style="color:var(--warn);font-weight:700">!</span><span>PA 1 còn 0 ô chưa điền · lớp ảnh phóng 230% có thể bị vỡ.</span></div>
+    <div class="r2" style="justify-content:flex-end"><button class="btn ghost">Huỷ</button><button class="btn pri">Xuất 1 ảnh <span class="kbd">Enter</span></button></div>
+  </div>
+  <div class="card">
+    <h4>C2. Kết quả xuất</h4>
+    <div class="snack">Đã xuất PA 1 · 1,6 MB<a>Mở thư mục</a></div>
+    <div class="snack"><span style="color:var(--warn)">!</span>Đã giảm chất lượng xuống 82 để dưới 2 MB</div>
+    <div class="banner w" style="margin-bottom:8px"><span style="color:var(--warn);font-weight:700">!</span><span>PA 3 vẫn 2,4 MB ở chất lượng 70. Giảm chi tiết hoặc đổi kích thước. <a style="color:var(--ac)">Vẫn lưu</a></span></div>
+    <div class="banner w"><span style="color:var(--warn);font-weight:700">!</span><span>PNG 3,1 MB vượt giới hạn. <a style="color:var(--ac)">Chuyển sang JPG</a></span></div>
+    <p class="note" style="margin-top:8px">Nhiều phương án: xuất lần lượt, phương án lỗi được liệt kê, không tạo tệp hỏng; không ghi đè tên trùng (thêm "(2)").</p>
+  </div>
+  <div class="card dlg">
+    <h4>C3. Lưu thành mẫu</h4>
+    <h3>Lưu mẫu thumbnail</h3>
+    <div class="note" style="margin-bottom:4px">Tên (1–50 ký tự)</div><div class="field" style="margin-bottom:8px">Người nói lớn · nền xanh đậm</div>
+    <div class="note" style="margin-bottom:4px">Creator</div><div class="field" style="margin-bottom:8px">Cáo Đỏ<span class="u">▾</span></div>
+    <div class="note" style="margin-bottom:6px">Ô ảnh và chữ lưu thành chỗ trống. Giữ cố định:</div>
+    <label class="r2" style="margin-bottom:4px"><span class="cb on"></span>Logo Cáo Đỏ</label>
+    <label class="r2" style="margin-bottom:10px"><span class="cb"></span>Chữ "ANH ẤY VỪA NÓI GÌ VẬY?"</label>
+    <div class="r2" style="justify-content:flex-end"><button class="btn ghost">Huỷ</button><button class="btn pri">Lưu mẫu</button></div>
+    <p class="note" style="margin-top:8px">Trùng tên trong cùng creator → lỗi dưới ô tên. Nhập/xuất mẫu (Should) ở menu ⋯ của tab creator.</p>
+  </div>
+  <div class="card dlg">
+    <h4>C4. Mở từ video đã tải / kho media</h4>
+    <h3>Làm thumbnail cho video này?</h3>
+    <div style="font-size:12.5px;color:var(--t2);margin-bottom:10px">"Cáo Đỏ | Stream tối 03/12 phần 3" đang có trong dự án <b>Pha clutch 1 vs 4</b>.</div>
+    <label class="r2" style="margin-bottom:6px"><span class="rad on"></span>Dùng dự án đang mở</label>
+    <label class="r2" style="margin-bottom:12px"><span class="rad"></span>Tạo dự án mới (tỉ lệ theo video)</label>
+    <div class="r2" style="justify-content:flex-end"><button class="btn ghost">Huỷ</button><button class="btn pri">Mở trình sửa</button></div>
+    <p class="note" style="margin-top:8px">Video chưa thuộc dự án nào → tạo dự án mới luôn, không hỏi.</p>
+  </div>
+  <div class="card">
+    <h4>C5. Chữ khớp danh sách từ cấm</h4>
+    <div class="field" style="height:40px;white-space:normal;line-height:18px;align-items:flex-start;padding-top:4px">ANH ẤY VỪA <u style="text-decoration:underline dotted var(--warn) 2px">từ cấm 3</u> GÌ VẬY?</div>
+    <div class="banner w" style="margin-top:8px"><span style="color:var(--warn);font-weight:700">?</span><span>Có 1 từ trong danh sách từ cấm. <a style="color:var(--ac)">Che → "piu"</a> · <a style="color:var(--ac)">Bỏ qua</a></span></div>
+    <p class="note" style="margin-top:8px">Không tự che, không chặn xuất (F-066 mục 5). Che = mỗi âm tiết thành chữ thay thế (Cài đặt, mặc định "piu").</p>
+  </div>
+  <div class="card">
+    <h4>C6. Cảnh báo & giới hạn</h4>
+    <div class="banner w" style="margin-bottom:6px"><span style="color:var(--warn);font-weight:700">!</span><span>Ảnh có thể bị vỡ (1 pixel nguồn &gt; 2 pixel canvas).</span></div>
+    <div class="banner w" style="margin-bottom:6px"><span style="color:var(--warn);font-weight:700">!</span><span>Đã đủ 20 lớp. Xoá bớt lớp để thêm.</span></div>
+    <div class="banner w" style="margin-bottom:6px"><span style="color:var(--warn);font-weight:700">!</span><span>Không tìm thấy tệp nguồn — lớp giữ ảnh đã lưu, không đổi khung được.</span></div>
+    <div class="banner w"><span style="color:var(--warn);font-weight:700">!</span><span>Còn 1 ô chưa điền. Vẫn xuất được.</span></div>
+  </div>
+  <div class="card">
+    <h4>C7. Thêm lớp & menu lớp</h4>
+    <div class="pop menu"><div class="hl">T Chữ</div><div>▣ Logo của creator ▸</div><div>▣ Ảnh từ máy…</div><div>▭ Hình khối (chữ nhật / bo góc)</div><div>▨ Khung hình tại playhead</div><div class="sepm"></div><div>Nhân bản<span class="kbd">Ctrl D</span></div><div>Lên / xuống<span class="kbd">Ctrl ] [</span></div><div>Ẩn / hiện<span class="kbd">H</span></div><div>Xoá<span class="kbd">Del</span></div></div>
+    <p class="note" style="margin-top:8px">Phím trong trình sửa dùng lại bộ phím chế độ Bố cục (F-064) cho thống nhất. Logo creator: lấy từ mẫu của creator (F-046 v2 sẽ thay).</p>
+  </div>
+  <div class="card">
+    <h4>C8. Bộ thumbnail rỗng</h4>
+    <div style="border:1.5px dashed var(--bd2);border-radius:8px;padding:14px;text-align:center"><div style="font-weight:600">Chưa có phương án nào</div><div class="note" style="margin:4px 0 10px">Chọn một mẫu bố cục rồi lấy khung hình từ dự án, hoặc bắt đầu trống.</div><button class="btn pri">Chọn mẫu</button> <button class="btn">Bắt đầu trống</button></div>
+    <p class="note" style="margin-top:8px">Mẫu theo creator trống: "Chưa có mẫu cho Cáo Đỏ. Lưu phương án hiện tại thành mẫu."</p>
+  </div>
+  <div class="card" style="grid-column:span 2">
+    <h4>C9. Đợt 3 — chữ trích từ lời nói: "Cần viết lại" (trình bày cho F-068/F-069 khi làm ở v2)</h4>
+    <div style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start">
+      <div>
+        <div class="tn" style="width:200px;border-radius:4px"><div class="big" style="left:0;top:0;width:60%;height:100%"></div><div style="left:60%;top:0;right:0;bottom:0;background:#1d1f4a"></div><div class="tx" style="left:62.5%;top:24%;width:34%;font-size:5.6cqw">ANH CÓ NÊN NUÔI MÈO KHÔNG?</div><div class="lg">TB</div></div>
+        <div class="r2" style="margin-top:4px;gap:4px"><span class="ell" style="font-size:11.5px;flex:1">PA 5 · tự tạo</span><span class="tag warn">✎ Cần viết lại</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="ly sel" style="padding:0 6px;border-radius:5px"><span class="k">T</span><span class="ell">ANH CÓ NÊN NUÔI MÈO KHÔNG?</span><span class="tag warn" style="justify-self:end">✎</span><span class="k">◉</span></div>
+        <div class="banner w"><span style="color:var(--warn);font-weight:700">✎</span><span>Chữ trích từ lời nói (00:47:12) — hãy tự viết lại thành chủ đề ngắn. App không viết lại thay bạn.</span></div>
+        <div class="note">Chọn câu trích: <b style="color:var(--t2)">Bản gốc</b> "anh ơi anh có nên nuôi mèo không ạ" · <b style="color:var(--t2)">Bản rút gọn</b> (chỉ bỏ bớt từ) "ANH CÓ NÊN NUÔI MÈO KHÔNG?". Không có lựa chọn thứ ba.</div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:8px">Nhãn cam "✎ Cần viết lại" trên ô phương án, trên hàng lớp chữ và banner trong tab Chữ; chọn câu trích → con trỏ đặt sẵn trong ô Nội dung. Nhãn mất khi người dùng sửa chữ lớp đó. Xuất ảnh khi còn nhãn: nhắc trong hộp thoại Xuất ("1 phương án còn chữ chưa viết lại"), không chặn. Hiện tại (M3) khối gợi ý vẫn là "Sắp có · v2".</p>
+  </div>
+</div>
+</div>
+<script>
+function fmt(t){var h=Math.floor(t/3600),m=Math.floor(t%3600/60);return h+':'+(m<10?'0':'')+m}
+window.addEventListener('load',function(){document.querySelectorAll('.ruler').forEach(function(el){var s=+el.dataset.s,p=+el.dataset.p,w=el.clientWidth,st=+el.dataset.step,lab=+el.dataset.lab,h='';for(var t=Math.ceil(s/st)*st;(t-s)*p<w;t+=st){var x=(t-s)*p,L=Math.abs(t/lab-Math.round(t/lab))<1e-6;h+='<i style="left:'+x+'px;height:'+(L?8:4)+'px"></i>'+(L?'<b style="left:'+(x+3)+'px">'+fmt(t)+'</b>':'')}el.innerHTML=h})});
+</script>
+</body>
+</html>

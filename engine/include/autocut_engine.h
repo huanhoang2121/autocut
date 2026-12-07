@@ -1,0 +1,785 @@
+/*
+ * autocut_engine.h — Public C API of the Autocut video engine.
+ *
+ * STATUS: DRAFT v0.5 (2026-12-07). Not implemented yet. See
+ * docs/03-architecture/engine-api.md for the contract, stability levels and
+ * the JSON schemas referenced below.
+ *
+ * Stability markers used in comments:
+ *   [STABLE-M1]  Intended to be frozen for M1 after spike S2; changes need an
+ *                engine-api.md change log entry and FE sign-off.
+ *   [DRAFT]      Shape may still change during M1.
+ *   [SKETCH]     M2/M3 outline only; will change.
+ *
+ * General rules (details in engine-api.md):
+ *   - Pure C, no C++ types, no exceptions cross this boundary.
+ *   - All strings are UTF-8, NUL-terminated. Input strings are borrowed for the
+ *     duration of the call only (the engine copies what it keeps).
+ *   - Strings/buffers returned by the engine are owned by the caller and must
+ *     be released with ac_string_free / ac_buffer_free / ac_event_dispose.
+ *   - Every function returning ac_result never blocks on I/O, GPU or decoding
+ *     unless documented ("BLOCKING"). Long work runs as tasks.
+ *   - All functions are thread-safe unless documented otherwise.
+ *   - Time is int64 "flicks": 1 second = 705,600,000 flicks (AC_FLICKS_PER_SECOND).
+ */
+#ifndef AUTOCUT_ENGINE_H
+#define AUTOCUT_ENGINE_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ------------------------------------------------------------------------- */
+/* Export macro                                                              */
+/* ------------------------------------------------------------------------- */
+#if defined(_WIN32)
+#  if defined(AC_ENGINE_BUILD)
+#    define AC_API __declspec(dllexport)
+#  else
+#    define AC_API __declspec(dllimport)
+#  endif
+#else
+#  define AC_API __attribute__((visibility("default")))
+#endif
+
+/* ------------------------------------------------------------------------- */
+/* Versioning [STABLE-M1]                                                    */
+/* ------------------------------------------------------------------------- */
+/* ABI major changes break binary compatibility; minor changes only add. */
+#define AC_ABI_VERSION_MAJOR 0
+#define AC_ABI_VERSION_MINOR 5
+
+#define AC_FLICKS_PER_SECOND 705600000LL
+
+/* Returns (major << 16) | minor of the loaded library. The Dart side must
+ * compare with the header it was generated from and refuse to run on a major
+ * mismatch. */
+AC_API uint32_t ac_get_abi_version(void);
+/* Human readable engine version, e.g. "0.1.0+abc123". Static storage; do not free. */
+AC_API const char* ac_get_version_string(void);
+
+/* ------------------------------------------------------------------------- */
+/* Result codes [STABLE-M1]                                                  */
+/* ------------------------------------------------------------------------- */
+typedef int32_t ac_result;
+
+enum {
+  AC_OK = 0,
+  AC_ERR_INVALID_ARGUMENT = 1,   /* null pointer, out of range value, bad JSON */
+  AC_ERR_INVALID_STATE = 2,      /* call not allowed now (e.g. edit during export commit) */
+  AC_ERR_NOT_FOUND = 3,          /* unknown id / file does not exist */
+  AC_ERR_IO = 4,                 /* read/write failure */
+  AC_ERR_DISK_FULL = 5,
+  AC_ERR_NO_MEMORY = 6,
+  AC_ERR_UNSUPPORTED_FORMAT = 7, /* container/codec not supported (F-002) */
+  AC_ERR_CORRUPT_FILE = 8,       /* damaged media or project file */
+  AC_ERR_DRM_PROTECTED = 9,      /* F-002 "file duoc bao ve" */
+  AC_ERR_MEDIA_OFFLINE = 10,     /* referenced media missing (F-001 relink) */
+  AC_ERR_VERSION_TOO_NEW = 11,   /* project written by a newer app (F-001) */
+  AC_ERR_PROJECT_LOCKED = 12,    /* project already open elsewhere (F-001) */
+  AC_ERR_CANCELLED = 13,
+  AC_ERR_BUSY = 14,              /* e.g. another export already running (F-023) */
+  AC_ERR_DECODER = 15,
+  AC_ERR_ENCODER = 16,
+  AC_ERR_GPU = 17,
+  AC_ERR_UNSUPPORTED_ON_DEVICE = 18, /* e.g. 4K60 export, AI on low-end device */
+  AC_ERR_MODEL_MISSING = 19,     /* AI model not installed / checksum mismatch */
+  AC_ERR_ABI_MISMATCH = 20,
+  AC_ERR_NOT_IMPLEMENTED = 21,
+  AC_ERR_FILE_TOO_LARGE = 22,    /* [0.3] destination file system cannot hold a file
+                                    this large (e.g. FAT32 4 GiB limit) — F-073 */
+  AC_ERR_INTERNAL = 99
+};
+
+/* Detailed message for the last error that occurred on the CALLING THREAD.
+ * Valid until the next ac_* call on the same thread. Do not free. Never NULL
+ * (empty string when no detail). Intended for logs, not for end-user text. */
+AC_API const char* ac_last_error_message(void);
+
+/* ------------------------------------------------------------------------- */
+/* Memory helpers [STABLE-M1]                                                */
+/* ------------------------------------------------------------------------- */
+/* Free a string returned through a `char** out_*` parameter. NULL is a no-op. */
+AC_API void ac_string_free(char* s);
+
+typedef struct ac_buffer {
+  uint8_t* data;
+  size_t size;
+} ac_buffer;
+
+/* Free buffer->data allocated by the engine and zero the struct. NULL-safe. */
+AC_API void ac_buffer_free(ac_buffer* buffer);
+
+/* ------------------------------------------------------------------------- */
+/* Opaque handles                                                            */
+/* ------------------------------------------------------------------------- */
+typedef struct ac_engine ac_engine;     /* one per process */
+typedef struct ac_project ac_project;   /* an open project document */
+typedef struct ac_preview ac_preview;   /* a preview player bound to a project */
+typedef struct ac_waveform ac_waveform; /* read access to a media waveform cache */
+
+typedef uint64_t ac_task_id;            /* 0 is never a valid task id */
+
+/* ------------------------------------------------------------------------- */
+/* Logging [STABLE-M1]                                                       */
+/* ------------------------------------------------------------------------- */
+enum { AC_LOG_ERROR = 0, AC_LOG_WARN = 1, AC_LOG_INFO = 2, AC_LOG_DEBUG = 3, AC_LOG_TRACE = 4 };
+
+/* Called from ANY engine thread. Must be fast and thread-safe; `message` is
+ * valid only during the call. Use a native sink (file/os_log/logcat); do not
+ * route to Dart synchronously. */
+typedef void (*ac_log_fn)(void* user_data, int32_t level, const char* tag, const char* message);
+
+/* ------------------------------------------------------------------------- */
+/* Platform file access [DRAFT]                                              */
+/* ------------------------------------------------------------------------- */
+/* Optional resolver for non-file locators (Android content:// URIs, iOS
+ * bookmarks). Implemented by the native platform plugin, NOT by Dart.
+ * Must be callable from any engine thread.
+ * open_fn returns a readable file descriptor (POSIX) / HANDLE cast to intptr_t
+ * (Windows) or -1 on failure; the engine calls close_fn when done. */
+typedef intptr_t (*ac_platform_open_fn)(void* user_data, const char* locator_utf8);
+typedef void (*ac_platform_close_fn)(void* user_data, intptr_t fd);
+
+/* ------------------------------------------------------------------------- */
+/* Engine lifecycle [STABLE-M1]                                              */
+/* ------------------------------------------------------------------------- */
+typedef struct ac_engine_config {
+  uint32_t struct_size;          /* = sizeof(ac_engine_config); for forward compat */
+  const char* app_data_dir;      /* projects, userdata, downloads state (UTF-8, absolute) */
+  const char* cache_dir;         /* waveform/thumbnail/proxy/asr/stem cache */
+  const char* temp_dir;          /* task temp files; cleaned on start */
+  int64_t cache_quota_bytes;     /* 0 = engine default for the platform */
+  int32_t max_worker_threads;    /* 0 = auto */
+  int32_t log_level;             /* AC_LOG_* */
+  ac_log_fn log_fn;              /* may be NULL */
+  void* log_user_data;
+  ac_platform_open_fn platform_open_fn;   /* may be NULL on desktop */
+  ac_platform_close_fn platform_close_fn;
+  void* platform_user_data;
+  void* android_java_vm;         /* JavaVM* (Android only, for MediaCodec); else NULL */
+} ac_engine_config;
+
+/* Creates the engine. BLOCKING (short: creates threads, probes GPU). Call once. */
+AC_API ac_result ac_engine_create(const ac_engine_config* config, ac_engine** out_engine);
+/* Cancels all tasks, closes projects/previews still open, joins threads.
+ * BLOCKING (bounded, target < 2 s). Handles derived from the engine become invalid. */
+AC_API void ac_engine_destroy(ac_engine* engine);
+
+/* JSON describing device capabilities: GPU backend, hw decoders, available
+ * encoders per codec ("system" hw/OS encoder, "x264"/"x265" only in the GPL
+ * FFmpeg flavor), FFmpeg build flavor, max export resolution/fps, AI
+ * availability. Schema: engine-api.md §4.4. */
+AC_API ac_result ac_engine_get_capabilities(ac_engine* engine, char** out_json);
+
+enum {
+  AC_APP_STATE_FOREGROUND = 0,
+  AC_APP_STATE_BACKGROUND = 1,
+  AC_APP_STATE_BACKGROUND_GRANTED = 2 /* [0.4] in background WITH an OS execution grant (Android FGS) */
+};
+/* Mobile lifecycle:
+ * - BACKGROUND: pauses GPU work (preview, export render), pauses AI tasks at the
+ *   next checkpoint and [0.4] pauses export jobs at the next checkpoint
+ *   (reason "app_background"; they resume automatically on FOREGROUND).
+ *   iOS always uses this state when the app leaves the foreground (no background
+ *   export on iPhone, ADR-011 decision 2026-12-05).
+ * - BACKGROUND_GRANTED [0.4]: the host holds an execution grant (today: Android
+ *   foreground service only). Preview and AI stay paused; export jobs keep
+ *   running on the normal GPU/HW path. If that path fails in background (EGL /
+ *   MediaCodec errors) the engine pauses the job with reason "resources_lost"
+ *   at a segment boundary (there is no CPU render path). Desktop hosts never
+ *   need to call this (they stay FOREGROUND). */
+AC_API ac_result ac_engine_set_app_state(ac_engine* engine, int32_t state);
+
+/* OS low-memory signal: engine drops frame caches and unloads idle models. */
+AC_API void ac_engine_on_memory_warning(ac_engine* engine);
+
+/* ------------------------------------------------------------------------- */
+/* Events: wakeup + poll [STABLE-M1]                                         */
+/* ------------------------------------------------------------------------- */
+/* Called from ANY engine thread when the event queue becomes non-empty.
+ * It carries no data; the receiver must call ac_engine_poll_event until it
+ * returns 0. Designed for Dart NativeCallable.listener. */
+typedef void (*ac_wakeup_fn)(void* user_data);
+AC_API ac_result ac_engine_set_wakeup_callback(ac_engine* engine, ac_wakeup_fn fn, void* user_data);
+
+enum {
+  AC_EVENT_NONE = 0,
+  /* tasks */
+  AC_EVENT_TASK_PROGRESS = 1,     /* task_id, progress, eta_ms, json: optional detail */
+  AC_EVENT_TASK_COMPLETED = 2,    /* task_id, json: result (schema per task kind) */
+  AC_EVENT_TASK_FAILED = 3,       /* task_id, error, json: {"message":..} */
+  AC_EVENT_TASK_CANCELLED = 4,    /* task_id */
+  /* project */
+  AC_EVENT_PROJECT_CHANGED = 10,  /* object_id = project id, value_i64 = revision, json: changed ids */
+  AC_EVENT_PROJECT_SAVED = 11,    /* value_i64 = revision saved */
+  AC_EVENT_PROJECT_SAVE_FAILED = 12, /* error (e.g. AC_ERR_DISK_FULL) */
+  AC_EVENT_MEDIA_STATUS = 13,     /* json: {"mediaId":..,"status":"online|offline|probing"} */
+  /* preview */
+  AC_EVENT_PLAYBACK_STATE = 20,   /* value_i64: AC_PLAYBACK_*; position in value2_i64 */
+  AC_EVENT_PREVIEW_ERROR = 21,    /* error */
+  /* caches */
+  AC_EVENT_WAVEFORM_UPDATED = 30, /* json: {"fingerprint":..,"level":..,"tiles":[..]} */
+  AC_EVENT_THUMBNAIL_READY = 31,  /* task_id, value_i64 = index in request, image in `buffer` */
+  /* AI (M2/M3) */
+  AC_EVENT_STEM_READY = 40,       /* [SKETCH] json: {"clipId":..,"range":[..]} */
+  AC_EVENT_MODEL_STATE = 41,      /* [SKETCH] json: {"modelId":..,"state":..} */
+  /* export jobs [0.4 DRAFT] — object_id = job id */
+  AC_EVENT_EXPORT_JOB_STATE = 50,    /* json: job status (engine-api.md §16.4) */
+  AC_EVENT_EXPORT_JOB_PROGRESS = 51, /* progress (whole job), eta_ms, value_i64 = items done,
+                                        json: {"itemId":..,"itemProgress":..} */
+  AC_EVENT_EXPORT_ITEM_DONE = 52,    /* error, json: item result (engine-api.md §16.4) */
+  /* [0.5] The engine switched from the requested encoder to the software
+   * fallback (allowFallback=true, F-023). Emitted ONCE per output file, at the
+   * moment of the switch, for ac_export_start (task_id set, object_id NULL) and
+   * for export jobs (task_id 0, object_id = job id). error = the encoder error
+   * that triggered it (usually AC_ERR_ENCODER). json (engine-api.md §7.2):
+   * {"itemId":"hl05"|null,"requested":"system","failed":"h264_mediacodec",
+   *  "used":"x264"|"openh264","stage":"init"|"runtime","restartedFromFl":0,
+   *  "reasonCode":"session_invalid"|"init_failed"|"encode_error"|..}
+   * The same facts are repeated in the result ("encoder.fallback*"), so a UI
+   * that missed the event (e.g. app restarted) can still tell the user. */
+  AC_EVENT_EXPORT_ENCODER_FALLBACK = 53
+};
+
+typedef struct ac_event {
+  int32_t type;          /* AC_EVENT_* */
+  ac_result error;       /* AC_OK unless the event reports a failure */
+  ac_task_id task_id;    /* 0 if not task-related */
+  double progress;       /* 0..1 for TASK_PROGRESS, else 0 */
+  int64_t eta_ms;        /* -1 if unknown */
+  int64_t value_i64;
+  int64_t value2_i64;
+  char* object_id;       /* engine-owned until ac_event_dispose; may be NULL */
+  char* json;            /* engine-owned until ac_event_dispose; may be NULL */
+  ac_buffer buffer;      /* engine-owned until ac_event_dispose; may be empty */
+} ac_event;
+
+/* Pops one event into *out_event. Returns 1 if an event was written, 0 if the
+ * queue is empty, negative ac_result on error. Every written event MUST be
+ * released with ac_event_dispose. */
+AC_API int32_t ac_engine_poll_event(ac_engine* engine, ac_event* out_event);
+AC_API void ac_event_dispose(ac_event* event);
+
+/* ------------------------------------------------------------------------- */
+/* Tasks [STABLE-M1]                                                         */
+/* ------------------------------------------------------------------------- */
+/* Request cancellation. Completion is reported by AC_EVENT_TASK_CANCELLED (or
+ * COMPLETED/FAILED if it finished first). Unknown/finished id -> AC_ERR_NOT_FOUND. */
+AC_API ac_result ac_task_cancel(ac_engine* engine, ac_task_id task);
+
+enum { AC_PRIORITY_INTERACTIVE = 0, AC_PRIORITY_USER = 1, AC_PRIORITY_BACKGROUND = 2 };
+AC_API ac_result ac_task_set_priority(ac_engine* engine, ac_task_id task, int32_t priority);
+
+/* ------------------------------------------------------------------------- */
+/* Media probe, thumbnails [STABLE-M1 / DRAFT]                               */
+/* ------------------------------------------------------------------------- */
+/* Async probe of a file path or platform locator. Result JSON (engine-api.md
+ * §7.1): duration, streams, codecs, size, rotation, fps, vfr, audio, fingerprint.
+ * Failure codes: AC_ERR_UNSUPPORTED_FORMAT, AC_ERR_CORRUPT_FILE, AC_ERR_DRM_PROTECTED,
+ * AC_ERR_NOT_FOUND. [STABLE-M1] */
+AC_API ac_result ac_media_probe_start(ac_engine* engine, const char* locator, ac_task_id* out_task);
+
+enum { AC_PIXEL_RGBA8 = 0, AC_PIXEL_BGRA8 = 1 };
+
+typedef struct ac_thumbnail_request {
+  uint32_t struct_size;
+  const char* locator;        /* media file / locator */
+  const int64_t* times;       /* source times in flicks, borrowed during the call */
+  int32_t time_count;
+  int32_t max_width;          /* thumbnail fits within max_width x max_height */
+  int32_t max_height;
+  int32_t pixel_format;       /* AC_PIXEL_* */
+  int32_t accurate;           /* 0 = nearest keyframe (fast, filmstrip), 1 = exact frame */
+} ac_thumbnail_request;
+
+/* Each thumbnail arrives as AC_EVENT_THUMBNAIL_READY with a tightly packed
+ * image in event.buffer; event.json = {"width":..,"height":..,"stride":..,"time":..}.
+ * Engine also stores them in the disk cache. [DRAFT] */
+AC_API ac_result ac_thumbnails_start(ac_engine* engine, const ac_thumbnail_request* request,
+                                     ac_task_id* out_task);
+
+/* ------------------------------------------------------------------------- */
+/* Waveform (ADR-008) [DRAFT]                                                */
+/* ------------------------------------------------------------------------- */
+/* Opens (and starts generating in background if missing) the waveform cache of
+ * a media's first audio stream. Progress arrives as AC_EVENT_WAVEFORM_UPDATED. */
+AC_API ac_result ac_waveform_open(ac_engine* engine, const char* locator, ac_waveform** out_waveform);
+AC_API void ac_waveform_close(ac_waveform* waveform);
+
+typedef struct ac_waveform_info {
+  uint32_t struct_size;
+  int32_t sample_rate;          /* analysis rate, 48000 */
+  int32_t level_count;          /* number of pyramid levels */
+  int32_t base_samples_per_bucket; /* 64 at level 0; level k = base * 4^k */
+  int64_t bucket_count_level0;
+  int64_t duration;             /* flicks */
+  double ready_fraction;        /* 0..1 of level 0 generated */
+} ac_waveform_info;
+
+AC_API ac_result ac_waveform_get_info(ac_waveform* waveform, ac_waveform_info* out_info);
+/* Generate [start, end) (source flicks) first. */
+AC_API ac_result ac_waveform_prioritize(ac_waveform* waveform, int64_t start, int64_t end);
+/* Copies `count` buckets of `level` starting at `first_bucket` into caller
+ * buffers. peaks_out: uint16 linear peak (0..65535). ready_out (optional, may be
+ * NULL): 1 if the bucket is generated, else 0 (peak then 0). Non-blocking, safe
+ * to call as a Dart leaf call. */
+AC_API ac_result ac_waveform_read(ac_waveform* waveform, int32_t level, int64_t first_bucket,
+                                  int32_t count, uint16_t* peaks_out, uint8_t* ready_out);
+
+/* ------------------------------------------------------------------------- */
+/* Project lifecycle [STABLE-M1]                                             */
+/* ------------------------------------------------------------------------- */
+/* Creates a new project folder at project_dir (must not exist) using
+ * init_json = {"name":..,"aspect":"9:16","fps":{"num":30,"den":1}}. */
+AC_API ac_result ac_project_create(ac_engine* engine, const char* project_dir, const char* init_json,
+                                   ac_project** out_project);
+/* Opens an existing project. BLOCKING: parses the file (target < 300 ms for a
+ * 100-clip project); media checks continue in background (AC_EVENT_MEDIA_STATUS).
+ * Errors: AC_ERR_VERSION_TOO_NEW, AC_ERR_PROJECT_LOCKED, AC_ERR_CORRUPT_FILE
+ * (only if both main and backup copies are unreadable). out_warnings_json (may
+ * be NULL) lists recoveries/migrations performed. */
+AC_API ac_result ac_project_open(ac_engine* engine, const char* project_dir, ac_project** out_project,
+                                 char** out_warnings_json);
+/* Saves if dirty (BLOCKING, bounded) and releases the project and its lock.
+ * Previews bound to it must be destroyed first. */
+AC_API ac_result ac_project_close(ac_project* project);
+/* Forces an immediate save, e.g. when the app goes to background (F-001).
+ * BLOCKING, target < 100 ms for typical projects. */
+AC_API ac_result ac_project_save_now(ac_project* project);
+/* Autosave debounce in ms (default 1500, max 5000). */
+AC_API ac_result ac_project_set_autosave_delay(ac_project* project, int32_t delay_ms);
+
+/* Project list helpers; do not open the full document. */
+AC_API ac_result ac_project_read_summary(ac_engine* engine, const char* project_dir, char** out_json);
+/* Copies a closed (or open, using its last saved state) project into new_dir with new_name. */
+AC_API ac_result ac_project_duplicate(ac_engine* engine, const char* src_dir, const char* new_dir,
+                                      const char* new_name);
+
+/* ------------------------------------------------------------------------- */
+/* Project editing: commands, transactions, undo [DRAFT]                     */
+/* ------------------------------------------------------------------------- */
+/* Executes one edit command. command_json = {"cmd":"clip.split", ...}; command
+ * catalogue and schemas in engine-api.md §6. Fast (in-memory), never blocks.
+ * out_result_json (may be NULL) receives e.g. ids of created objects.
+ * Outside a transaction each successful command is one undo step. */
+AC_API ac_result ac_project_execute(ac_project* project, const char* command_json, char** out_result_json);
+
+/* Groups commands into ONE undo step (F-006). For continuous gestures pass
+ * coalesce=1: each subsequent command of the same "cmd"+target REPLACES the
+ * previous one inside the transaction (preview still updates live). */
+AC_API ac_result ac_project_begin_transaction(ac_project* project, const char* label, int32_t coalesce);
+AC_API ac_result ac_project_commit_transaction(ac_project* project);
+AC_API ac_result ac_project_rollback_transaction(ac_project* project);
+
+AC_API ac_result ac_project_undo(ac_project* project);
+AC_API ac_result ac_project_redo(ac_project* project);
+/* {"canUndo":true,"canRedo":false,"undoLabel":"...","redoLabel":null,"depth":42} */
+AC_API ac_result ac_project_get_history(ac_project* project, char** out_json);
+
+/* Current document revision (increments on every change, including undo). */
+AC_API int64_t ac_project_get_revision(ac_project* project);
+/* Read model as JSON. query: "project" (whole document), "summary",
+ * "object:<id>", "track:<id>", "media". engine-api.md §6.1. */
+AC_API ac_result ac_project_get_json(ac_project* project, const char* query, char** out_json);
+
+/* ------------------------------------------------------------------------- */
+/* Preview (ADR-003) [DRAFT until spike S2]                                  */
+/* ------------------------------------------------------------------------- */
+typedef struct ac_preview_config {
+  uint32_t struct_size;
+  int32_t max_width;      /* render size cap; engine may render lower when dropping frames */
+  int32_t max_height;
+  int32_t enable_audio;   /* 1 = open the audio output device */
+} ac_preview_config;
+
+AC_API ac_result ac_preview_create(ac_project* project, const ac_preview_config* config,
+                                   ac_preview** out_preview);
+/* BLOCKING (bounded): stops playback, releases GPU resources. */
+AC_API void ac_preview_destroy(ac_preview* preview);
+
+enum {
+  AC_OUTPUT_NONE = 0,
+  AC_OUTPUT_ANDROID_NATIVE_WINDOW = 1, /* push: engine renders into ANativeWindow* */
+  AC_OUTPUT_APPLE_PIXEL_BUFFER = 2,    /* pull: CVPixelBufferRef via ac_preview_acquire_frame */
+  AC_OUTPUT_WIN_DXGI_SHARED = 3,       /* pull: DXGI shared HANDLE via ac_preview_acquire_frame */
+  AC_OUTPUT_CPU_RGBA = 4               /* fallback/tests: ac_preview_read_pixels */
+};
+
+typedef struct ac_output_target {
+  uint32_t struct_size;
+  int32_t kind;              /* AC_OUTPUT_* */
+  int32_t width;             /* output size in pixels */
+  int32_t height;
+  void* native_window;       /* ANativeWindow* for AC_OUTPUT_ANDROID_NATIVE_WINDOW, else NULL */
+  int64_t adapter_luid;      /* Windows: LUID of Flutter's D3D adapter (0 = default) */
+} ac_output_target;
+
+/* Called on the render thread after a new frame is ready (native code only,
+ * e.g. to call textureFrameAvailable / MarkTextureFrameAvailable). Must not
+ * call back into ac_preview_* synchronously except ac_preview_acquire_frame. */
+typedef void (*ac_frame_ready_fn)(void* user_data, int64_t frame_time);
+
+AC_API ac_result ac_preview_set_output(ac_preview* preview, const ac_output_target* target);
+AC_API ac_result ac_preview_set_frame_ready_callback(ac_preview* preview, ac_frame_ready_fn fn,
+                                                     void* user_data);
+
+typedef struct ac_native_frame {
+  uint32_t struct_size;
+  uint64_t frame_id;         /* pass back to ac_preview_release_frame */
+  int64_t frame_time;        /* timeline flicks */
+  int32_t width;
+  int32_t height;
+  void* handle;              /* CVPixelBufferRef (retained for caller) or DXGI shared HANDLE */
+} ac_native_frame;
+
+/* Pull model (Apple, Windows): latest completed frame. Returns AC_ERR_NOT_FOUND
+ * if no frame yet. Caller must release each acquired frame. */
+AC_API ac_result ac_preview_acquire_frame(ac_preview* preview, ac_native_frame* out_frame);
+AC_API ac_result ac_preview_release_frame(ac_preview* preview, uint64_t frame_id);
+/* CPU fallback: copies the latest frame (RGBA8) into dst (stride bytes per row). */
+AC_API ac_result ac_preview_read_pixels(ac_preview* preview, uint8_t* dst, int32_t dst_stride,
+                                        int32_t width, int32_t height);
+
+enum { AC_PLAYBACK_STOPPED = 0, AC_PLAYBACK_PLAYING = 1, AC_PLAYBACK_PAUSED = 2, AC_PLAYBACK_BUFFERING = 3 };
+enum { AC_SEEK_EXACT = 0, AC_SEEK_SCRUB = 1 }; /* SCRUB: nearest available frame first, then exact */
+
+AC_API ac_result ac_preview_play(ac_preview* preview);
+AC_API ac_result ac_preview_pause(ac_preview* preview);
+AC_API ac_result ac_preview_seek(ac_preview* preview, int64_t timeline_time, int32_t seek_mode);
+/* Moves by +/- n frames at project fps (F-007 step). */
+AC_API ac_result ac_preview_step(ac_preview* preview, int32_t frames);
+/* Current playhead position in flicks. Lock-free; safe as Dart leaf call every vsync. */
+AC_API int64_t ac_preview_get_position(ac_preview* preview);
+AC_API int32_t ac_preview_get_state(ac_preview* preview);
+/* 1.0 normal. [DRAFT] 0.5/1.5/2.0 for Q-F007-2. */
+AC_API ac_result ac_preview_set_rate(ac_preview* preview, double rate);
+
+typedef struct ac_preview_stats {
+  uint32_t struct_size;
+  double fps_actual;
+  int64_t frames_presented;
+  int64_t frames_dropped;
+  double decode_ms_p95;
+  double render_ms_p95;
+  double av_offset_ms;        /* video - audio */
+  int32_t render_scale_pct;   /* 100, 50, 25 when degraded */
+  int32_t hw_decode_active;   /* 1 if all active decoders are hardware */
+} ac_preview_stats;
+
+AC_API ac_result ac_preview_get_stats(ac_preview* preview, ac_preview_stats* out_stats);
+AC_API ac_result ac_preview_reset_stats(ac_preview* preview);
+
+/* ------------------------------------------------------------------------- */
+/* Export (F-023) [DRAFT]                                                    */
+/* ------------------------------------------------------------------------- */
+/* settings_json (engine-api.md §7.2):
+ *   {"shortSide":1080,"fps":{"num":30,"den":1},"videoCodec":"h264"|"hevc",
+ *    "encoder":"system"|"x264"|"x265",          (default "system" = hw/OS encoder)
+ *    "encoderPreset":"fast"|"balanced"|"best",   (default "balanced")
+ *    "quality":"low"|"recommended"|"high",       (bitrate for system, CRF+VBV for x264/x265)
+ *    "allowFallback":true,                        (default true: system failure -> x264 / OpenH264)
+ *    "audio":{"codec":"aac","sampleRate":48000,"channels":2}}
+ * Fallback (decided 2026-12-07, F-023): allowed by default but NEVER silent —
+ * AC_EVENT_EXPORT_ENCODER_FALLBACK is emitted when it happens and the result
+ * carries encoder.fallback=true + fallbackReason. A runtime failure restarts
+ * the output (single export: from the start; job item: the item from its start)
+ * because SPS/PPS change. allowFallback=false -> task fails with AC_ERR_ENCODER.
+ * Validation errors: AC_ERR_INVALID_ARGUMENT "encoder_codec_mismatch";
+ * AC_ERR_UNSUPPORTED_ON_DEVICE "encoder_not_in_build" (LGPL flavor) / "desktop_only".
+ * Result: {"supported":true,"reason":null,"estimatedBytes":..,"width":..,"height":..,
+ *          "encoder":"x264","rateControl":"bitrate"|"crf_capped",
+ *          "estimateConfidence":"high"|"medium","relativeSpeed":"fast"|"slow"|"very_slow"} */
+AC_API ac_result ac_export_estimate(ac_project* project, const char* settings_json, char** out_json);
+/* Snapshots the document and starts exporting to output_path (written to a temp
+ * file next to it, renamed on success, deleted on cancel/failure).
+ * AC_ERR_BUSY if another export is running. Result JSON:
+ * {"path":..,"bytes":..,"durationFl":..,"elapsedMs":..,
+ *  "encoder":{"requested":"system","used":"h264_videotoolbox","fallback":false}}
+ * [0.5] when fallback happened:
+ *  "encoder":{"requested":"system","used":"x264","fallback":true,
+ *             "failed":"h264_mediacodec","fallbackStage":"init"|"runtime",
+ *             "fallbackReason":"encode_error"} */
+AC_API ac_result ac_export_start(ac_project* project, const char* settings_json, const char* output_path,
+                                 ac_task_id* out_task);
+
+/* ------------------------------------------------------------------------- */
+/* Export jobs: persistent, resumable queue (F-023, F-063 item 15) [DRAFT, 0.4] */
+/* ------------------------------------------------------------------------- */
+/* A job = one user "Export" action with 1..N items (one output file each, e.g.
+ * one highlight = one timeline range). Jobs live in <app_data_dir>/jobs/export/,
+ * survive process death and resume from a per-segment checkpoint (ADR-011).
+ * Job ids are engine-generated strings, stable across restarts.
+ *
+ * job_json (engine-api.md §16.2):
+ *   {"label":"Highlight 28/11",
+ *    "settings":{...export settings §7.2...},
+ *    "items":[{"itemId":"hl05","rangeFl":[start,end]|null,"name":"11282026_HL05.mp4"}],
+ *    "destination":{"kind":"path","dir":"D:/Videos/11282026"} | {"kind":"staging"},
+ *    "ifExists":"skip"|"fail",            (never overwrites; default "skip")
+ *    "segmentSeconds":10}                  (0 = engine default)
+ * Snapshots the document at the current revision (in memory, O(1)); persisting
+ * happens on a worker, then AC_EVENT_EXPORT_JOB_STATE "queued" is emitted.
+ * Validation errors as ac_export_start (+ AC_ERR_INVALID_ARGUMENT for bad ranges
+ * / duplicate item ids / names invalid on any OS). */
+AC_API ac_result ac_export_job_submit(ac_project* project, const char* job_json, char** out_job_id);
+
+/* JSON array of all known jobs with status (§16.4). After engine start the job
+ * index is loaded asynchronously; this call waits for it (BLOCKING, bounded,
+ * typically < 50 ms). Jobs found "running" OR "paused" (any reason, e.g. iOS
+ * app_background) from a dead process are reported as "paused" with reason
+ * "interrupted" and "awaitingDecision":true.
+ * [0.5, decided 2026-12-07] Awaiting decision: the engine NEVER resumes such a
+ * job by itself (not even on FOREGROUND). The FE asks the user
+ * Resume / Cancel and calls ac_export_job_resume or ac_export_job_cancel;
+ * until then the job stays paused and blocks nothing (other jobs may run).
+ * Finished items of the job stay listed with their result.path (staging on
+ * mobile) so the host can (re)publish them before ac_export_job_remove. */
+AC_API ac_result ac_export_job_list(ac_engine* engine, char** out_json);
+AC_API ac_result ac_export_job_get(ac_engine* engine, const char* job_id, char** out_json);
+
+/* Pause at the next frame boundary: flush the current segment if possible,
+ * write the checkpoint, emit STATE "paused" (reason "user", or "system_expired"
+ * when reason_system=1) within 2 s. */
+AC_API ac_result ac_export_job_pause(ac_engine* engine, const char* job_id, int32_t reason_system);
+/* paused -> queued. AC_ERR_INVALID_STATE if the app state is BACKGROUND (no grant).
+ * Jobs paused with reason "app_background" resume by themselves on FOREGROUND. */
+AC_API ac_result ac_export_job_resume(ac_engine* engine, const char* job_id);
+/* Cancel the whole job: stops within 2 s, deletes temp segments and the current
+ * item's partial output; finished items are kept. STATE "cancelled". */
+AC_API ac_result ac_export_job_cancel(ac_engine* engine, const char* job_id);
+/* Skip one pending/running item (ITEM_DONE with status "cancelled"); job continues. */
+AC_API ac_result ac_export_job_cancel_item(ac_engine* engine, const char* job_id, const char* item_id);
+/* Forget a finished/cancelled/failed job and delete its temp directory
+ * (staging outputs included: the host must have published them first).
+ * AC_ERR_INVALID_STATE if queued/running/paused. */
+AC_API ac_result ac_export_job_remove(ac_engine* engine, const char* job_id);
+
+enum {
+  AC_JOB_QUEUED = 0, AC_JOB_RUNNING = 1, AC_JOB_PAUSED = 2,
+  AC_JOB_COMPLETED = 3, AC_JOB_FAILED = 4, AC_JOB_CANCELLED = 5
+};
+enum {
+  AC_JOB_REASON_NONE = 0,
+  AC_JOB_REASON_USER = 1,            /* ac_export_job_pause(…, 0) */
+  AC_JOB_REASON_APP_BACKGROUND = 2,  /* BACKGROUND without grant; auto-resumes on FOREGROUND */
+  AC_JOB_REASON_SYSTEM_EXPIRED = 3,  /* grant revoked (Android FGS onTimeout) */
+  AC_JOB_REASON_INTERRUPTED = 4,     /* process died (incl. iOS killing a paused app); found at
+                                        next start; awaits user decision, never auto-resumes */
+  AC_JOB_REASON_RESOURCES_LOST = 5   /* GPU/HW path failed in background (Android) */
+};
+
+/* Status snapshot for the NATIVE platform plugin (not Dart): drives the Android
+ * FGS notification and the iOS "export paused" local notification text.
+ * All pointers are valid during the callback only. */
+typedef struct ac_job_status {
+  uint32_t struct_size;          /* = sizeof(ac_job_status) as compiled into the engine */
+  const char* job_id;
+  const char* label;             /* job_json "label" */
+  const char* current_item_name; /* may be NULL */
+  int32_t state;                 /* AC_JOB_* */
+  int32_t reason;                /* AC_JOB_REASON_* */
+  int32_t items_total;
+  int32_t items_done;            /* completed */
+  int32_t items_failed;
+  int32_t items_skipped;         /* cancelled or skipped (exists) */
+  double progress;               /* whole job 0..1, monotonic */
+  int64_t eta_ms;                /* -1 if unknown */
+  int32_t queue_active;          /* 1 while any job is queued/running after this change */
+  /* [0.5] fields below exist only if struct_size covers them */
+  int32_t awaiting_decision;     /* 1: paused/interrupted, waiting for the user's Resume/Cancel choice */
+  int32_t items_fallback;        /* items exported with the fallback encoder so far */
+} ac_job_status;
+
+/* Called from an engine thread on every state change and at most ~2x/s for
+ * progress. Must be fast and thread-safe. One observer per engine (NULL clears).
+ * Independent from the Dart event queue (which still gets AC_EVENT_EXPORT_*). */
+typedef void (*ac_job_observer_fn)(void* user_data, const ac_job_status* status);
+AC_API ac_result ac_export_job_set_observer(ac_engine* engine, ac_job_observer_fn fn, void* user_data);
+
+/* ------------------------------------------------------------------------- */
+/* M2/M3 sketches [SKETCH] — signatures will change                          */
+/* ------------------------------------------------------------------------- */
+/* F-054: find word bounds around a click on a clip (source-time analysis).
+ * Result: {"start":..,"end":..,"flags":["estimated"],"noSpeech":false} */
+AC_API ac_result ac_audio_find_word_bounds_start(ac_project* project, const char* clip_id,
+                                                 int64_t timeline_time, const char* params_json,
+                                                 ac_task_id* out_task);
+
+/* F-051 preview listen: play [start,end) once; bypass=1 plays unprocessed audio. */
+AC_API ac_result ac_preview_play_range(ac_preview* preview, int64_t start, int64_t end, int32_t bypass);
+
+/* Replacement sound library (F-051 4a): import a short sound (copied into app data). */
+AC_API ac_result ac_sound_import(ac_engine* engine, const char* locator, const char* name, char** out_json);
+
+/* AI models are bundled inside the app package (no download). Register a
+ * bundled model: model_locator is an absolute path, or on Android
+ * "fd:<fd>?offset=<o>&length=<n>" for an uncompressed APK asset (the engine
+ * dup()s the fd and memory-maps the range; no copy). manifest_json is the
+ * model's entry from models/manifest.json plus "verify":"quick"|"full"
+ * (quick = size + header check; full = SHA-256 and BLOCKING: call it from a
+ * background isolate/thread). Missing/corrupt ->
+ * AC_ERR_MODEL_MISSING. */
+AC_API ac_result ac_model_verify(ac_engine* engine, const char* model_locator, const char* manifest_json,
+                                 char** out_json);
+
+/* F-056 / F-051 4b: separate stems for clips/ranges (scope_json). */
+AC_API ac_result ac_separation_start(ac_project* project, const char* scope_json, ac_task_id* out_task);
+
+/* F-036 / F-053 / F-065: transcribe scope (clips/ranges) with word timestamps. */
+AC_API ac_result ac_asr_start(ac_project* project, const char* scope_json, ac_task_id* out_task);
+/* F-052/F-053 matching of a transcript against the forbidden word list (pure, fast). */
+AC_API ac_result ac_profanity_match(ac_engine* engine, const char* transcript_json, const char* wordlist_json,
+                                    char** out_matches_json);
+
+/* F-062 post-processing: mux separate video/audio files into an F-002-compatible
+ * MP4 without re-encoding (inputs_json = ["v.mp4","a.m4a"]), or transcode. */
+AC_API ac_result ac_media_remux_start(ac_engine* engine, const char* inputs_json, const char* output_path,
+                                      ac_task_id* out_task);
+AC_API ac_result ac_media_transcode_start(ac_engine* engine, const char* input_locator,
+                                          const char* settings_json, const char* output_path,
+                                          ac_task_id* out_task);
+
+/* ------------------------------------------------------------------------- */
+/* Project package .acpkg (F-073, ADR-010) [DRAFT, added in 0.3]             */
+/* ------------------------------------------------------------------------- */
+/* All package functions work on a project DIRECTORY (closed, or open — then the
+ * last SAVED state is used, like ac_project_duplicate). If the project is open
+ * with unsaved changes, call ac_project_save_now first (F-073 item 1).
+ * Package tasks are pure I/O: they keep running when the app state is
+ * BACKGROUND (mobile keep-alive is the platform plugin's job, ADR-010 §9).
+ * Locators: absolute path, or "fd:<n>" (Android SAF ParcelFileDescriptor; the
+ * engine dup()s it; the caller owns naming/deleting the SAF document).
+ * JSON schemas: engine-api.md §13. */
+
+/* Estimates both package kinds and checks the destination.
+ * options_json: {"destination":"<dir or fd: locator>"|null, "paddingFl":1411200000,
+ *                "includeStems":false}
+ * May build packet indexes for "used_ranges" (progress events).
+ * Result: {"project":{..,"missingMedia":[..]},"partialMedia":false,
+ *          "kinds":{"full":{"bytes":..,"confidence":"high"},
+ *                   "used_ranges":{"bytes":..,"confidence":"high|medium","reencodeMedia":[..]}},
+ *          "destination":{"freeBytes":..,"fsType":"ntfs|exfat|fat32|apfs|..|unknown",
+ *                         "maxFileBytes":4294967295|null,"seekable":true,
+ *                         "fits":{"full":true,"used_ranges":true},
+ *                         "fileTooLarge":{"full":true,"used_ranges":false}},
+ *          "defaultFileName":"Talkshow 01-12_20261205-1030.acpkg"} */
+AC_API ac_result ac_package_export_estimate_start(ac_engine* engine, const char* project_dir,
+                                                  const char* options_json, ac_task_id* out_task);
+
+/* Writes the package. options_json:
+ *   {"kind":"full"|"used_ranges", "paddingFl":1411200000, "includeStems":false,
+ *    "missingMedia":"fail"|"mark_missing",   (default "fail" -> AC_ERR_MEDIA_OFFLINE)
+ *    "uniqueName":true,                       (path output: add " (2)", " (3)"... atomically)
+ *    "verify":"structure"|"full"}             (default "structure" — decided 2026-12-07: no full
+ *                                             re-read; "full" = user option "kiểm kỹ", re-reads
+ *                                             the whole package and compares hashes, ~2x slower)
+ * Path output: writes "<output>.part", fsync, renames on success; deleted on
+ * cancel/failure. fd output: written from offset 0, must be seekable
+ * (else AC_ERR_UNSUPPORTED_ON_DEVICE "output_not_seekable"); truncated to 0 on
+ * cancel/failure.
+ * Progress json: {"phase":"copy|remux|reencode|finalize|verify","bytesDone":..,"bytesTotal":..,"entry":".."}
+ *   ("verify" only with verify:"full"; bytesTotal then counts the re-read too)
+ * Result: {"path":..,"bytes":..,"kind":..,"partialMedia":..,"entries":..,"elapsedMs":..,
+ *          "reencodedMedia":[..],"missingMedia":[..],"verified":"structure"|"full"}
+ * verify:"full" mismatch -> AC_ERR_CORRUPT_FILE "verify_mismatch" (json lists
+ * entries), the output is deleted like any failure.
+ * Failures: AC_ERR_DISK_FULL, AC_ERR_FILE_TOO_LARGE (json {"bytesWritten":..}),
+ * AC_ERR_MEDIA_OFFLINE, AC_ERR_IO, AC_ERR_BUSY (another package task writes the
+ * same output). */
+AC_API ac_result ac_package_export_start(ac_engine* engine, const char* project_dir,
+                                         const char* options_json, const char* output_locator,
+                                         ac_task_id* out_task);
+
+/* Reads header/manifest only (target <= 5 s, no media hashing).
+ * options_json: {"reserveBytes":1073741824, "mediaStoreDir":null}
+ * Result: {"valid":true,"formatVersion":1,"minReaderVersion":1,"kind":"full",
+ *          "partialMedia":false,"writer":{"app":..,"engine":..,"platform":..},
+ *          "createdAt":..,"project":{"name":..,"lineageId":..,"formatVersion":1},
+ *          "mediaCount":..,"packageBytes":..,"requiredBytes":..,"dedupBytes":..,
+ *          "freeBytes":..,"fits":true,"existingProjects":[{"dir":..,"name":..}],
+ *          "unsupportedFeatures":["f063"],"missingMedia":..,
+ *          "integrity":"structure_ok"|"truncated"}
+ * Failures: AC_ERR_UNSUPPORTED_FORMAT "not_a_package", AC_ERR_VERSION_TOO_NEW
+ * (json carries writer.app), AC_ERR_CORRUPT_FILE "truncated"|"bad_manifest"
+ * (json lists intact/damaged entries when the project part is readable). */
+AC_API ac_result ac_package_inspect_start(ac_engine* engine, const char* package_locator,
+                                          const char* options_json, ac_task_id* out_task);
+
+/* Imports into a NEW project (never overwrites — Q-F073-2).
+ * options_json: {"name":"<name> (nhập 05-12-2026 10:30)"|null, "reserveBytes":1073741824,
+ *                "mediaStoreDir":null, "onDamagedMedia":"ask"|"import_rest"|"fail"}
+ * Result: {"state":"done","projectDir":..,"projectId":..,"importedBytes":..,
+ *          "reusedMedia":[..],"warnings":[..],"creatorConflicts":[{"creator":..}],
+ *          "unsupportedFeatures":[..],
+ *          "packageBytes":..,"packageReleased":true}          [0.5]
+ * [0.5] Before TASK_COMPLETED (also for "awaiting_confirmation") the engine has
+ * closed every handle to the package and never reads it again (finish works
+ * from staging), so the host may delete the package file right away — the FE
+ * offers this on phones after a successful import (decided 2026-12-07);
+ * packageBytes = space it frees. Deleting is done by the host (Files/SAF/Inbox
+ * ownership), not by the engine.
+ *   or, with "ask" and damaged media:
+ *         {"state":"awaiting_confirmation","stagingId":"..","damaged":[{"mediaId":..,
+ *          "name":..,"clipCount":..}]}  -> call ac_package_import_finish.
+ * Cancel/failure removes everything written (staging is in app_data).
+ * Failures: AC_ERR_DISK_FULL, AC_ERR_CORRUPT_FILE (project part damaged),
+ * AC_ERR_VERSION_TOO_NEW, AC_ERR_IO (source drive disconnected). */
+AC_API ac_result ac_package_import_start(ac_engine* engine, const char* package_locator,
+                                         const char* options_json, ac_task_id* out_task);
+
+/* Completes (accept=1: import the rest, damaged media become "missing file")
+ * or discards (accept=0) an import waiting for confirmation. Fast (renames).
+ * out_json (may be NULL) = the "done" result above. Staging areas not finished
+ * are discarded at the next ac_engine_create. */
+AC_API ac_result ac_package_import_finish(ac_engine* engine, const char* staging_id, int32_t accept,
+                                          char** out_json);
+
+/* F-073 item 12: media in the app-managed store used ONLY by this project.
+ * {"exclusiveBytes":..,"items":[{"mediaId":..,"name":..,"bytes":..}]} */
+AC_API ac_result ac_project_query_owned_media(ac_engine* engine, const char* project_dir,
+                                              char** out_json);
+/* Deletes a CLOSED project directory (AC_ERR_PROJECT_LOCKED if open) and, when
+ * delete_owned_media=1, the store media no other project references. BLOCKING
+ * (bounded; file deletions only). */
+AC_API ac_result ac_project_delete(ac_engine* engine, const char* project_dir, int32_t delete_owned_media);
+
+/* ------------------------------------------------------------------------- */
+/* Volume keyframes + music level by scene (F-071, M3) [SKETCH, added in 0.3]*/
+/* ------------------------------------------------------------------------- */
+/* Volume keyframes live in the document (clip.audio.volumeKeyframes) and are
+ * edited with commands (engine-api.md §6.5): clip.volume_kf.set|add|update|
+ * move|delete|clear, scene.set_kind|clear_kind, music.auto_volume.apply.
+ * Keyframe gain is linear (0..2), multiplied after the clip volume (F-014),
+ * evaluated per sample in preview and export (same audio graph). */
+
+/* Detects scene kinds over the timeline for music leveling.
+ * params_json: {"musicTrackIds":[..]|null, "rangeFl":[start,end]|null,
+ *               "useAsr":"cached_only"|"run_if_missing", "speedTimelapse":1.5,
+ *               "mergeShortSpeechMs":1000, "mergeGapMs":2000}
+ * Speech = ASR words (F-036, minus hallucination and filler-only segments) with
+ * edges refined by VAD/energy (ADR-008) on all NON-music audio; timelapse =
+ * clip speed > speedTimelapse; user overrides (scene.set_kind) win; rest = b-roll.
+ * Cut points = clip boundaries of the main track.
+ * Result: {"revision":..,"scenes":[{"startFl":..,"endFl":..,"kind":"speech|timelapse|broll|
+ *          teaser|montage|magic|film","source":"auto|user","confidence":0.9}],
+ *          "cutsFl":[..],"speechSource":"asr|vad_only"} */
+AC_API ac_result ac_music_scene_analyze_start(ac_project* project, const char* params_json,
+                                              ac_task_id* out_task);
+
+/* Samples the effective keyframe gain (linear, keyframes only — excludes clip
+ * volume/mute/fades) of a clip at `count` evenly spaced TIMELINE times in
+ * [t0, t1] into gains_out (caller-allocated). Non-blocking; Dart leaf call OK.
+ * Used by the FE to draw the volume line exactly as the engine plays it. */
+AC_API ac_result ac_clip_sample_volume_keyframes(ac_project* project, const char* clip_id,
+                                                 int64_t t0, int64_t t1, int32_t count,
+                                                 float* gains_out);
+
+#ifdef __cplusplus
+} /* extern "C" */
+#endif
+
+#endif /* AUTOCUT_ENGINE_H */

@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Autocut — Xuất / nhập gói dự án (F-073) · mockup đợt 3</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ui:"Be Vietnam Pro","Segoe UI","SF Pro Text",-apple-system,system-ui,Roboto,"Noto Sans",Arial,sans-serif;--mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace;--pin:#D946EF}
+[data-theme=dark]{--page:#08090B;--bg:#0E1013;--s1:#15181D;--s2:#1C2027;--s3:#242932;--s4:#2C323C;--bd:#2E343E;--bd2:#3D4552;--t1:#ECEFF3;--t2:#A6AEBB;--t3:#7E8796;--ac:#C8F03C;--onac:#141C05;--acs:rgba(200,240,60,.14);--danger:#F2555A;--warn:#FF9B42;--onwarn:#1F1200;--ok:#3FB57A;--info:#5AA9F0;--scrim:rgba(0,0,0,.6);--sh:0 8px 24px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.05);--shd:0 16px 48px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06)}
+[data-theme=light]{--page:#E9ECF0;--bg:#F4F5F7;--s1:#FFFFFF;--s2:#F0F2F5;--s3:#E6E9EE;--s4:#DCE0E6;--bd:#D5DAE1;--bd2:#BAC1CB;--t1:#14171C;--t2:#4A5260;--t3:#687180;--ac:#4D6A00;--onac:#FFFFFF;--acs:rgba(77,106,0,.12);--danger:#C8323A;--warn:#B35A00;--onwarn:#FFFFFF;--ok:#1F7A4A;--info:#1F6FB8;--scrim:rgba(0,0,0,.4);--sh:0 8px 24px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.06);--shd:0 16px 48px rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.06)}
+body{background:var(--page);color:var(--t1);font:13px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.doc{padding:24px 32px 80px;min-width:1500px}
+.doc-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}.doc-h h1{font-size:22px;line-height:30px}
+.lead{color:var(--t2);max-width:1200px;margin-bottom:18px}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+.cap{font:600 12px/18px var(--ui);color:var(--t2);margin:0 0 8px}
+h2.sec{font-size:17px;margin:40px 0 12px}
+.frame{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--bd);box-shadow:0 20px 60px rgba(0,0,0,.35);flex:none}
+.desk{width:1440px;height:900px;border-radius:10px}
+.phone{box-sizing:content-box;width:390px;height:844px;border-radius:52px;border:10px solid #000;outline:1px solid var(--bd2)}
+.legend{max-width:1440px;margin-top:12px;columns:2;column-gap:32px;color:var(--t2);font-size:12.5px}.legend li{margin:0 0 6px 18px;break-inside:avoid}
+.pin{position:absolute;z-index:80;width:20px;height:20px;border-radius:50%;background:var(--pin);color:#fff;font:700 11px/20px var(--ui);text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.top-ctl{position:sticky;top:0;z-index:100;display:flex;gap:8px;align-items:center;padding:8px 0;background:var(--page)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;background:var(--s3);color:var(--t1);font:500 12px/1 var(--ui);border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--ac);color:var(--onac);font-weight:600}.btn.ghost{background:transparent;color:var(--t2)}
+.btn.ic{width:28px;padding:0;justify-content:center}
+.btn.md{height:34px;padding:0 14px;font-size:13px}.btn.lg{height:44px;padding:0 16px;font-size:15px;border-radius:10px}
+.btn.dis{opacity:.42}.btn.dng{color:var(--danger)}
+.kbd{display:inline-block;font:500 11px/14px var(--mono);padding:0 4px;border-radius:3px;border:1px solid var(--bd2);color:var(--t3);background:var(--s2);white-space:nowrap}
+.btn.pri .kbd{background:transparent;border-color:color-mix(in srgb,var(--onac) 35%,transparent);color:var(--onac)}
+.chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:11px;background:var(--s3);color:var(--t2);font:500 11.5px/1 var(--ui);white-space:nowrap}
+.tag{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:4px;font:600 11px/1 var(--ui);white-space:nowrap}
+.tag.warn{background:var(--warn);color:var(--onwarn)}.tag.n{background:var(--s4);color:var(--t1)}.tag.ok{background:var(--ok);color:#04140B}.tag.dng{background:var(--danger);color:#fff}
+.tag.o{background:transparent;box-shadow:inset 0 0 0 1px var(--bd2);color:var(--t2)}
+.field{height:28px;border-radius:6px;background:var(--s2);border:1px solid var(--bd2);display:flex;align-items:center;padding:0 8px;color:var(--t1);gap:6px;font-size:12.5px;white-space:nowrap;overflow:hidden;min-width:0}
+.field .u{color:var(--t3);margin-left:auto}
+.rad{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+.rad.on{border-color:var(--ac)}.rad.on::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.cb{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cb.on{background:var(--ac);border-color:var(--ac)}.cb.on::after{content:"";width:8px;height:4px;border-left:2px solid var(--onac);border-bottom:2px solid var(--onac);transform:translateY(-1px) rotate(-45deg)}
+.prog{height:6px;border-radius:3px;background:var(--s4);overflow:hidden}.prog>i{display:block;height:100%;background:var(--ac)}
+.note{font-size:11.5px;line-height:16px;color:var(--t3)}
+.lbl{font:600 12px/16px var(--ui);color:var(--t2)}
+.sp{flex:1}
+.r2{display:flex;align-items:center;gap:8px;min-width:0}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;font-size:12px;line-height:17px}
+.banner.w{background:color-mix(in srgb,var(--warn) 12%,var(--s1));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 40%,transparent)}
+.banner.d{background:color-mix(in srgb,var(--danger) 10%,var(--s1));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--danger) 45%,transparent)}
+.banner.i{background:var(--s2);color:var(--t2)}
+.banner b.ic{font-weight:700;width:12px;flex:none;text-align:center}
+/* ghost home */
+.gh{position:absolute;inset:0;display:grid;grid-template-columns:220px 1fr 340px}
+.gh>div:nth-child(1),.gh>div:nth-child(3){background:var(--s1);border-right:1px solid var(--bd)}
+.gh>div:nth-child(2){padding:20px 24px;display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:150px;gap:14px;align-content:start}
+.gh>div:nth-child(2) i{display:block;border-radius:10px;background:var(--s1);border:1px solid var(--bd)}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+/* dialog */
+.dlg{position:absolute;background:var(--s1);border-radius:12px;box-shadow:var(--shd);display:flex;flex-direction:column;overflow:hidden}
+.dlg-h{padding:14px 20px 12px;display:flex;gap:12px;align-items:flex-start;border-bottom:1px solid var(--bd)}
+.dlg-h h3{font:600 20px/28px var(--ui)}
+.dlg-b{padding:14px 20px;display:flex;flex-direction:column;gap:12px}
+.dlg-f{padding:12px 20px;border-top:1px solid var(--bd);display:flex;gap:8px;align-items:center}
+.pj{display:flex;gap:12px;align-items:center}
+.pj .th{width:40px;height:71px;border-radius:4px;flex:none;background:linear-gradient(165deg,#3b2a20,#7a5a3e 45%,#20304a)}
+.pj .th.w{width:96px;height:54px}
+/* PackageTypeOption */
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{display:grid;grid-template-columns:16px minmax(0,1fr);gap:3px 8px;padding:10px 12px;border:1px solid var(--bd2);border-radius:8px;background:var(--s2);min-width:0;align-content:start}
+.opt.on{border-color:var(--ac);background:var(--acs)}
+.opt .ot{font:600 13px/18px var(--ui)}
+.opt .od{grid-column:2;font-size:11.5px;line-height:16px;color:var(--t2)}
+.opt .sz{grid-column:2;font:600 15px/22px var(--mono);margin-top:2px}
+.opt.dis{opacity:.45}
+/* checks */
+.ck{border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.ck>div{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:start;padding:8px 10px;border-bottom:1px solid var(--bd);font-size:12.5px;line-height:18px}
+.ck>div:last-child{border-bottom:0}
+.ck .i{font-weight:700;text-align:center}
+.ck .ok{color:var(--ok)}.ck .w{color:var(--warn)}.ck .d{color:var(--danger)}.ck .n{color:var(--info)}
+.ck .sub{color:var(--t3);font-size:11.5px;line-height:16px}
+.facts{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px;font-size:12.5px}
+.facts>span:nth-child(odd){color:var(--t2)}
+.steps{display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.steps div{display:flex;gap:8px;align-items:center}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(4,330px);gap:24px;align-items:start}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:14px}
+.card h4{font:600 13px/20px var(--ui);margin-bottom:10px;color:var(--t2)}
+.card h3{font:600 16px/22px var(--ui);margin-bottom:6px}
+.snack{background:var(--s4);color:var(--t1);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:var(--sh);font-size:12.5px;margin-bottom:8px}
+.snack a{color:var(--ac);font-weight:600;margin-left:auto;white-space:nowrap}
+.pop{background:var(--s2);border-radius:8px;box-shadow:var(--sh)}
+.menu{padding:4px}.menu div{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:5px;font-size:12.5px;white-space:nowrap}.menu div.hl{background:var(--s4)}.menu .sepm{height:1px;background:var(--bd);margin:4px 2px;padding:0}.menu .dng{color:var(--danger)}.menu div .kbd{margin-left:auto}
+/* mobile */
+.m{position:relative;width:390px;height:844px;background:var(--bg);overflow:hidden}
+.sbar{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font:600 15px/1 var(--ui)}
+.mtop{height:44px;display:flex;align-items:center;gap:4px;padding:0 4px}
+.ic44{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--t1);z-index:60}
+.mscrim{position:absolute;inset:0;background:var(--scrim);z-index:20}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.35);padding:6px 16px 40px;z-index:30;display:flex;flex-direction:column;gap:10px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--bd2);margin:2px auto 0}
+.mopt{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 10px;align-items:start;padding:12px;border:1px solid var(--bd2);border-radius:12px;background:var(--s2);min-height:64px}
+.mopt.on{border-color:var(--ac);background:var(--acs)}
+.mopt .rad{width:22px;height:22px}.mopt .rad.on::after{width:11px;height:11px}
+.mopt .ot{font:600 15px/22px var(--ui)}.mopt .od{grid-column:2/4;font-size:13px;line-height:18px;color:var(--t2)}
+.mopt .sz{font:600 15px/22px var(--mono)}
+.mck{border:1px solid var(--bd);border-radius:12px;overflow:hidden;background:var(--s1)}
+.mck>div{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-bottom:1px solid var(--bd);font-size:14px;line-height:20px}
+.mck>div:last-child{border-bottom:0}
+.mck .i{font-weight:700;text-align:center}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px}
+.pc{border-radius:10px;overflow:hidden;background:var(--s1);border:1px solid var(--bd);position:relative}
+.pc .im{height:150px;background:var(--s2);display:flex;align-items:center;justify-content:center;position:relative}
+.pc .im .tag{position:absolute}
+.pc .mt{padding:8px 10px}.pc .nm{font:600 13px/18px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc .sub{font-size:11.5px;color:var(--t3)}
+.cv{position:relative;overflow:hidden;background:#000}
+.face{position:absolute;left:0;right:0;top:0;height:100%;background:radial-gradient(ellipse 24% 22% at 50% 40%,#e2b08f 0 60%,transparent 61%),radial-gradient(ellipse 46% 26% at 50% 78%,#3b3f6b 0 70%,transparent 71%),linear-gradient(180deg,#4a3a5c,#2a2338)}
+.qtxt{position:absolute;left:8%;right:8%;top:10%;text-align:center;font:800 13px/1.3 var(--ui);color:#fff;text-shadow:0 0 3px #000,0 2px 0 #000}
+/* Cột flex: không cho phần tử co nhỏ hơn nội dung (tránh chồng chữ) */
+.dlg>*,.dlg-b>*,.sheet>*,[style*="flex-direction:column"]>*{flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="doc">
+<div class="top-ctl"><span class="cap" style="margin:0">Theme:</span><button class="btn" onclick="document.documentElement.dataset.theme='dark'">Tối (mặc định)</button><button class="btn" onclick="document.documentElement.dataset.theme='light'">Sáng</button><span class="note">Chấm tím có số = chú thích. Tên dự án/creator hư cấu; dung lượng là số giả.</span></div>
+<div class="doc-h"><h1>Gói dự án — xuất & nhập</h1><span class="chip">F-073 (Must, M3, cả 4 nền tảng) · F-001 · F-063 mục 19 · F-051 mục 4c</span></div>
+<p class="lead">Chuyển một dự án (kèm media) sang máy khác bằng <b>một tệp</b>; người dùng tự chép tệp (cáp, ổ ngoài, AirDrop, ổ mạng, chia sẻ của hệ điều hành). Không cần mạng, không máy chủ. Xuất: từ menu dự án ở màn hình Dự án hoặc từ "Thông tin dự án" trong màn hình dựng. Nhập: nút "Nhập gói…" ở màn hình Dự án, kéo thả tệp gói vào cửa sổ (máy tính), mở/chia sẻ tệp gói tới app (điện thoại). Nhập <b>luôn tạo dự án mới</b>. Luồng: <code>../flows/F-073-goi-du-an.md</code>.</p>
+
+<div>
+<p class="cap">A1. Desktop 1440 × 900 — hộp thoại Xuất gói dự án (mở từ menu ⋯ của thẻ dự án), loại "Đầy đủ" chọn sẵn</p>
+<div class="frame desk">
+  <div class="gh"><div></div><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div></div></div>
+  <div class="scrim"></div>
+  <div class="dlg" style="left:400px;top:28px;width:640px">
+    <div class="dlg-h"><div style="flex:1"><h3>Xuất gói dự án</h3><div class="note" style="font-size:12.5px">Một tệp chứa dự án và media để mở trên máy khác</div></div><button class="btn ghost ic" style="width:32px;height:32px">✕</button></div>
+    <div class="dlg-b">
+      <div class="pj"><div class="th"></div><div style="min-width:0;flex:1"><div style="font:600 14px/20px var(--ui)" class="ell">Kênh Talkshow B · Live 03-12 · Highlight</div><div class="note">9:16 · 15 clip · 22 tệp media · creator <b style="color:var(--t2)">Kênh Talkshow B</b> · dựng bằng Tự dựng talkshow</div></div></div>
+      <div>
+        <div class="lbl" style="margin-bottom:6px">Loại gói</div>
+        <div class="opts" role="radiogroup" aria-label="Loại gói">
+          <div class="opt on" role="radio" aria-checked="true"><span class="rad on"></span><span class="ot">Đầy đủ · mặc định</span><span class="od">Media gốc nguyên vẹn. Ở máy kia sửa và xuất được như máy này.</span><span class="sz">≈ 10,2 GB</span></div>
+          <div class="opt" role="radio" aria-checked="false"><span class="rad"></span><span class="ot">Chỉ đoạn được dùng</span><span class="od">Chỉ phần timeline dùng + 2 giây đệm mỗi bên. Không trim vượt đệm, không chạy lại tự dựng.</span><span class="sz">≈ 1,6 GB</span></div>
+        </div>
+      </div>
+      <div class="r2"><span class="lbl" style="width:70px">Lưu vào</span><div class="field mono" style="flex:1">D:\Chuyen may</div><span class="note" style="white-space:nowrap">còn 120 GB</span><button class="btn">Đổi…</button></div>
+      <div class="r2"><span class="lbl" style="width:70px">Tên tệp</span><div class="field" style="flex:1">Kênh Talkshow B · Live 03-12 · Highlight_20261205-2140<span class="u mono">.acpkg</span></div></div>
+      <label class="r2" style="align-items:flex-start;padding-left:78px"><span class="cb" style="margin-top:1px"></span><span style="font-size:12.5px;line-height:18px">Kiểm kỹ gói sau khi xuất <span class="note">— đọc lại toàn bộ gói để chắc không hỏng · thêm ~4 phút</span></span></label>
+      <div>
+        <div class="lbl" style="margin-bottom:6px">Kiểm tra trước khi xuất</div>
+        <div class="ck">
+          <div><span class="i w">!</span><div>1 clip thiếu tệp: <span class="mono">intro-kenh.mp4</span><div class="sub">Tiếp tục thì gói ghi clip này là "thiếu tệp"; máy nhận liên kết lại được.</div></div><button class="btn">Liên kết lại…</button></div>
+          <div><span class="i ok">✓</span><div>Đủ chỗ: cần 10,7 GB (gồm 5% dự phòng), ổ D: còn 120 GB</div><span></span></div>
+          <div><span class="i n">ⓘ</span><div>Dự án đang mở — sẽ lưu trước khi đóng gói</div><span></span></div>
+          <div><span class="i n">ⓘ</span><div>Kèm theo: 3 âm thay thế tự thêm · hồ sơ creator (preset từ tục, bố cục, mẫu thumbnail) · dữ liệu tự dựng talkshow<div class="sub">Không kèm: dữ liệu đã học, hồ sơ giọng, danh sách từ cấm, danh sách nhạc bị cấm (chia sẻ riêng), mô hình AI, bộ nhớ đệm.</div></div><span></span></div>
+        </div>
+      </div>
+      <div class="note">Gói chứa toàn bộ media và phụ đề của dự án — cân nhắc nơi bạn gửi tệp. Gói không đặt mật khẩu.</div>
+    </div>
+    <div class="dlg-f"><span class="note">Ước tính ~6 phút</span><div class="sp"></div><button class="btn md ghost">Huỷ <span class="kbd">Esc</span></button><button class="btn md pri">Xuất gói <span class="kbd">Enter</span></button></div>
+  </div>
+  <span class="pin" style="left:1052px;top:130px">1</span>
+  <span class="pin" style="left:1052px;top:210px">2</span>
+  <span class="pin" style="left:1052px;top:346px">3</span>
+  <span class="pin" style="left:1052px;top:386px">4</span>
+  <span class="pin" style="left:1052px;top:426px">8</span>
+  <span class="pin" style="left:1052px;top:480px">5</span>
+  <span class="pin" style="left:1052px;top:640px">6</span>
+  <span class="pin" style="left:1052px;top:732px">7</span>
+</div>
+<ol class="legend">
+  <li><b>Thông tin dự án</b>: tên, số clip, số tệp media sẽ đóng gói, creator gắn với dự án, nguồn (dự án tự dựng talkshow). Dự án đang mở hoặc đang ở cửa sổ khác: dùng bản đã lưu gần nhất (tự lưu trước).</li>
+  <li><b>Loại gói</b> — <code>PackageTypeOption</code> (thẻ radio, cùng hình thức <code>EncoderOption</code>): "Đầy đủ" chọn sẵn; "Chỉ đoạn được dùng" (Should M3). Mỗi thẻ có dung lượng ước tính (sai lệch ≤ 10%) để so sánh. <span class="kbd">←</span>/<span class="kbd">→</span> đổi lựa chọn. Không có "Bản nhẹ" (v2).</li>
+  <li><b>Lưu vào</b>: thư mục bất kỳ (gồm ổ ngoài, ổ mạng); hiển thị dung lượng trống của nơi lưu, cập nhật khi đổi thư mục.</li>
+  <li><b>Tên tệp</b> mặc định <span class="mono">&lt;tên dự án&gt;_yyyyMMdd-HHmm</span>, ký tự không hợp lệ trên bất kỳ nền tảng nào thay bằng "_" khi gõ; đuôi tệp <span class="mono">.acpkg</span> (chốt 2026-12-07), không sửa được. Trùng tên: không ghi đè, tự thêm " (2)" và báo ở màn hình xong.</li>
+  <li><b>Kiểm tra trước khi xuất</b> (cùng kiểu <code>PreflightItem</code> của Export): thiếu tệp (cảnh báo, không chặn — bấm Xuất gói = Tiếp tục), dung lượng (chặn nếu &lt; ước tính + 5%), giới hạn 4 GB/tệp của ổ (chặn), dự án đang mở. Tính lại khi đổi loại gói hoặc nơi lưu.</li>
+  <li><b>Kèm / không kèm</b>: một dòng tóm tắt để người dùng biết gói mang theo gì (F-073 mục 2); không có tuỳ chọn bỏ bớt.</li>
+  <li><b>Lưu ý riêng tư</b> một dòng (quy tắc nghiệp vụ). Có mục chặn → nút "Xuất gói" vô hiệu, tooltip nêu lý do. Enter = Xuất gói, Esc = Huỷ.</li>
+  <li><b>Kiểm kỹ gói sau khi xuất</b> (chốt 2026-12-07): mặc định <b>tắt</b> — xuất xong chỉ kiểm tra nhanh (mục lục, kích thước từng phần), không đọc lại toàn bộ gói. Bật thì thêm bước "Kiểm kỹ gói" ở tiến độ (C3) và cộng thời gian vào ước tính ở chân hộp thoại. Không nhớ giữa các lần xuất (mỗi lần mở hộp thoại là tắt). Điện thoại: hàng có ô chọn 44 pt trong sheet B1.</li>
+</ol>
+</div>
+
+<div style="margin-top:40px">
+<p class="cap">A2. Desktop 1440 × 900 — xác nhận Nhập gói dự án (sau khi chọn tệp / thả tệp vào cửa sổ; kiểm tra gói ≤ 5 giây)</p>
+<div class="frame desk">
+  <div class="gh"><div></div><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div></div></div>
+  <div class="scrim"></div>
+  <div class="dlg" style="left:420px;top:110px;width:600px">
+    <div class="dlg-h"><div style="flex:1"><h3>Nhập gói dự án</h3><div class="note mono" style="font-size:12px">E:\Live 03-12 · Highlight_20261205-2140.acpkg</div></div><button class="btn ghost ic" style="width:32px;height:32px">✕</button></div>
+    <div class="dlg-b">
+      <div class="pj"><div class="th"></div><div style="min-width:0;flex:1"><div style="font:600 14px/20px var(--ui)" class="ell">Kênh Talkshow B · Live 03-12 · Highlight</div><div class="r2" style="margin-top:4px"><span class="tag o">◐ Chỉ đoạn được dùng</span><span class="tag o">Có dữ liệu tự dựng talkshow</span></div></div></div>
+      <div class="facts">
+        <span>Xuất từ</span><span>Autocut 0.3.0 · Windows · 05/12/2026 21:40</span>
+        <span>Media</span><span>22 tệp</span>
+        <span>Cần sau khi nhập</span><span class="mono">1,6 GB</span>
+        <span>Creator</span><span>Kênh Talkshow B <span class="note">· đã có trên máy</span></span>
+      </div>
+      <div class="r2"><span class="lbl" style="width:110px">Lưu media vào</span><div class="field mono" style="flex:1">D:\Autocut\Du an nhap</div><button class="btn">Đổi…</button></div>
+      <div class="ck">
+        <div><span class="i ok">✓</span><div>Đủ chỗ: cần 1,6 GB + 1 GB dự phòng, ổ D: còn 120 GB</div><span></span></div>
+        <div><span class="i n">ⓘ</span><div>Máy này đã có dự án này (nhập 04/12). Sẽ tạo dự án <b>mới</b>:<div class="mono" style="font-size:12px">Kênh Talkshow B · Live 03-12 · Highlight (nhập 05-12-2026 21:52)</div><div class="sub">Dự án đang có giữ nguyên. App không gộp hai bản.</div></div><span></span></div>
+        <div><span class="i n">ⓘ</span><div>Gói chỉ chứa phần media được dùng: trim trong 2 giây đệm; thao tác cần toàn bộ nguồn sẽ báo cần media gốc.</div><span></span></div>
+      </div>
+    </div>
+    <div class="dlg-f"><span class="note">Không cần mạng · ước tính ~1 phút</span><div class="sp"></div><button class="btn md ghost">Huỷ <span class="kbd">Esc</span></button><button class="btn md pri">Nhập <span class="kbd">Enter</span></button></div>
+  </div>
+  <span class="pin" style="left:1032px;top:170px">1</span>
+  <span class="pin" style="left:1032px;top:290px">2</span>
+  <span class="pin" style="left:1032px;top:388px">3</span>
+  <span class="pin" style="left:1032px;top:430px">4</span>
+  <span class="pin" style="left:1032px;top:490px">5</span>
+</div>
+<ol class="legend">
+  <li><b>Gói</b>: tên dự án trong gói, loại gói (◐ = media một phần), nhãn dữ liệu đặc biệt (tự dựng talkshow). Đường dẫn tệp dưới tiêu đề.</li>
+  <li><b>Thông tin kiểm tra</b>: phiên bản app + nền tảng + thời điểm xuất, số media, <b>dung lượng cần</b>, creator (đã có / mới). Gói cũ hơn: nhập bình thường, không cần báo.</li>
+  <li><b>Lưu media vào</b>: chỉ máy tính, mặc định thư mục do app quản lý; điện thoại không có hàng này.</li>
+  <li><b>Dung lượng</b>: chặn nếu trống &lt; cần + 1 GB (C8). Đủ thì dòng ✓.</li>
+  <li><b>Dự án đã có trên máy</b> (cùng mã nhận dạng): luôn tạo bản mới tên <span class="mono">&lt;tên&gt; (nhập dd-MM-yyyy HH:mm)</span>; không có lựa chọn ghi đè. Sau khi bấm Nhập: tiến độ trong cùng hộp thoại (C9), xong → tổng kết (C10).</li>
+</ol>
+</div>
+
+<h2 class="sec">B. Mobile dọc 390 × 844</h2>
+<div class="row">
+<div>
+<p class="cap">B1. Xuất gói (sheet, mở bằng nhấn giữ thẻ dự án › Xuất gói)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div style="display:flex;align-items:center;padding:6px 16px 12px"><b style="font-size:28px;line-height:36px;flex:1">Dự án</b></div>
+  <div class="mscrim"></div>
+  <div class="sheet" style="top:150px">
+    <div class="grab"></div>
+    <div class="r2"><div style="flex:1;min-width:0"><div style="font:600 20px/28px var(--ui)">Xuất gói dự án</div><div class="note ell" style="font-size:13px">Live 03-12 · Highlight · 22 tệp media</div></div><span class="ic44">✕</span></div>
+    <div class="mopt on"><span class="rad on"></span><span class="ot">Đầy đủ</span><span class="sz">10,2 GB</span><span class="od">Media gốc nguyên vẹn · mặc định</span></div>
+    <div class="mopt"><span class="rad"></span><span class="ot">Chỉ đoạn được dùng</span><span class="sz">1,6 GB</span><span class="od">Phần timeline dùng + 2 giây đệm; không trim vượt đệm</span></div>
+    <div><div class="note" style="margin-bottom:4px">Tên tệp (đuôi <span class="mono">.acpkg</span>)</div><div class="field" style="height:44px;font-size:15px">Live 03-12 · Highlight_20261205-2140</div></div>
+    <label style="display:flex;align-items:center;gap:10px;min-height:44px"><span style="width:44px;height:44px;margin:0 -10px 0 -12px;display:flex;align-items:center;justify-content:center;flex:none"><span class="cb" style="width:22px;height:22px;border-radius:6px"></span></span><span style="font-size:14px;line-height:20px">Kiểm kỹ gói sau khi xuất<br><span class="note" style="font-size:12px">Đọc lại toàn bộ gói · lâu hơn</span></span></label>
+    <div class="mck">
+      <div><span class="i" style="color:var(--warn)">!</span><span>Máy còn 9,8 GB — gói Đầy đủ cần 10,7 GB. Chọn "Chỉ đoạn được dùng" hoặc giải phóng bộ nhớ.</span></div>
+      <div><span class="i" style="color:var(--info)">ⓘ</span><span>Chọn nơi lưu trong ứng dụng Tệp sau khi bấm Tạo gói; xong có thể chia sẻ tệp.</span></div>
+    </div>
+    <div class="note" style="font-size:12px">Gói chứa toàn bộ media và phụ đề của dự án — cân nhắc nơi gửi.</div>
+    <button class="btn lg pri dis" style="justify-content:center;height:48px">Tạo gói · 10,2 GB</button>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B2. Xuất xong — chia sẻ tệp (tiến độ ở C3)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44" style="font-size:15px;width:auto;padding:0 12px;color:var(--ac)">Xong</span></div>
+  <div style="padding:40px 24px 0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px">
+    <div style="width:72px;height:72px;border-radius:36px;background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);display:flex;align-items:center;justify-content:center;font-size:34px">✓</div>
+    <div style="font:600 22px/28px var(--ui)">Đã tạo gói</div>
+    <div style="font-size:15px;color:var(--t2)">Live 03-12 · Highlight_20261205-2140</div>
+    <div class="mono" style="font-size:15px">1,6 GB · Chỉ đoạn được dùng</div>
+    <div class="note" style="font-size:13px">Tệp › Trên iPhone › Autocut</div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:44px;display:flex;flex-direction:column;gap:10px">
+    <div class="note" style="font-size:13px;text-align:center">Gửi tệp sang máy tính bằng AirDrop, ổ đám mây, cáp… rồi mở bằng "Nhập gói" trên máy đó.</div>
+    <button class="btn lg pri" style="justify-content:center;height:48px">⇪ Chia sẻ tệp…</button>
+    <button class="btn lg" style="justify-content:center;height:48px">Hiện trong Tệp</button>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B3. Nhập gói (mở tệp gói từ ứng dụng khác / Nhập gói…)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div style="display:flex;align-items:center;padding:6px 16px 12px"><b style="font-size:28px;line-height:36px;flex:1">Dự án</b></div>
+  <div class="mscrim"></div>
+  <div class="sheet" style="top:170px">
+    <div class="grab"></div>
+    <div class="r2"><div style="flex:1;font:600 20px/28px var(--ui)">Nhập gói dự án</div><span class="ic44">✕</span></div>
+    <div class="r2" style="gap:12px;align-items:flex-start"><div style="width:44px;height:78px;border-radius:6px;flex:none;background:linear-gradient(165deg,#3b2a20,#7a5a3e 45%,#20304a)"></div><div style="min-width:0"><div style="font:600 15px/22px var(--ui)">Kênh Talkshow B · Live 03-12 · Highlight</div><div class="note" style="font-size:13px">Từ Windows · Autocut 0.3.0 · 05/12 21:40</div><div class="note" style="font-size:13px">22 tệp · cần <b class="mono" style="color:var(--t2)">1,6 GB</b> · ◐ Chỉ đoạn được dùng</div></div></div>
+    <div class="mck">
+      <div><span class="i" style="color:var(--ok)">✓</span><span>Máy còn 41,2 GB (cần 1,6 GB + 1 GB dự phòng)</span></div>
+      <div><span class="i" style="color:var(--info)">ⓘ</span><span>Dự án có dữ liệu tự dựng talkshow — trên điện thoại vẫn sửa clip, chữ, vùng tắt tiếng; chạy lại/duyệt đề xuất chỉ có trên máy tính.</span></div>
+      <div><span class="i" style="color:var(--info)">ⓘ</span><span>Creator "Kênh Talkshow B" chưa có trên máy — sẽ được thêm.</span></div>
+    </div>
+    <button class="btn lg pri" style="justify-content:center;height:48px;margin-top:4px">Nhập · tạo dự án mới</button>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B4. Mở dự án vừa nhập trên điện thoại — thông báo một lần</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;min-width:0"><div class="ell" style="font:600 15px/20px var(--ui)">Live 03-12 · Highlight</div><div class="note">◐ Media một phần</div></div><span class="ic44">↶</span><span class="ic44">ⓘ</span></div>
+  <div style="height:280px;background:var(--page);display:flex;justify-content:center"><div class="cv" style="width:158px;height:280px"><div class="face"></div><div class="qtxt">CÓ NÊN NUÔI MÈO KHÔNG?</div></div></div>
+  <div class="mscrim"></div>
+  <div class="sheet" style="top:300px">
+    <div class="grab"></div>
+    <div style="font:600 20px/28px var(--ui)">Phần chỉ có trên máy tính</div>
+    <div style="font-size:14px;line-height:20px;color:var(--t2)">Dự án có dữ liệu tự dựng talkshow — chỉ chạy lại/duyệt được trên máy tính (Windows, macOS). Dữ liệu được <b style="color:var(--t1)">giữ nguyên</b>; xuất gói về máy tính để dùng tiếp.</div>
+    <div class="mck">
+      <div><span class="i" style="color:var(--t3)">–</span><span>Chạy lại bộ quy tắc, duyệt đề xuất highlight</span></div>
+      <div><span class="i" style="color:var(--t3)">–</span><span>Xuất hàng loạt HL, phát hiện nguồn bị thay</span></div>
+      <div><span class="i" style="color:var(--ok)">✓</span><span>Clip, chữ câu hỏi, vùng tắt tiếng, quét từ cấm, xuất từng video: dùng bình thường</span></div>
+    </div>
+    <div class="note" style="font-size:13px">Xem lại: nút ⓘ › Thông tin dự án.</div>
+    <button class="btn lg pri" style="justify-content:center;height:48px">Đã hiểu</button>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B5. Nhập xong trên điện thoại — gợi ý xoá tệp gói (chốt 2026-12-07)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:44</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">✕</span></div>
+  <div style="padding:8px 16px 0;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;gap:12px;align-items:center">
+      <div style="width:56px;height:56px;border-radius:28px;background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none">✓</div>
+      <div style="min-width:0"><div style="font:600 20px/28px var(--ui)">Đã nhập dự án</div><div style="font-size:14px;line-height:20px;color:var(--t2)">Kênh Talkshow B · Live 03-12 · Highlight</div></div>
+    </div>
+    <div class="mck">
+      <div><span class="i" style="color:var(--ok)">✓</span><span>22 tệp media · 1,6 GB</span></div>
+      <div><span class="i" style="color:var(--ok)">✓</span><span>Creator "Kênh Talkshow B" đã được thêm</span></div>
+    </div>
+    <div style="border-radius:12px;background:var(--s2);border:1px solid var(--bd2);padding:12px;display:flex;flex-direction:column;gap:8px">
+      <div style="font:600 16px/22px var(--ui)">Xoá tệp gói để giải phóng 1,6 GB?</div>
+      <div style="font-size:14px;line-height:20px;color:var(--t2)">Dự án đã có đủ dữ liệu trong app, tệp gói không còn cần trên máy này.</div>
+      <div class="mono" style="font-size:12px;line-height:17px;color:var(--t3);word-break:break-all">Tệp › Trên iPhone › Tải về › Live 03-12 · Highlight_20261205-2140.acpkg</div>
+      <div style="display:flex;gap:10px;margin-top:2px"><button class="btn lg" style="flex:1;justify-content:center;height:48px">Giữ lại</button><button class="btn lg dng" style="flex:1;justify-content:center;height:48px">Xoá tệp gói</button></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:44px"><button class="btn lg pri" style="width:100%;justify-content:center;height:48px">Mở dự án</button></div>
+  <div class="home"></div>
+  <span class="pin" style="left:4px;top:322px">1</span>
+</div></div>
+</div>
+</div>
+<ul class="legend" style="margin-top:12px">
+  <li><b>B1</b>: hai thẻ chọn cao ≥ 64 pt; điện thoại kiểm tra dung lượng bộ nhớ máy ngay trong sheet (nơi lưu thật chọn bằng trình chọn tệp hệ thống sau khi bấm; nơi chọn thiếu chỗ → báo như C1, chưa ghi gì). Nút đáy ghi dung lượng của loại đang chọn; vô hiệu khi có mục chặn.</li>
+  <li><b>Tiến độ trên điện thoại</b> là trang toàn màn hình (C3), nhắc giữ app mở. Chuyển app sang nền mà hệ điều hành dừng tác vụ: xoá tệp dở, quay lại thấy "Bị gián đoạn khi chạy nền · Xuất lại".</li>
+  <li><b>B2</b>: "Chia sẻ tệp…" mở bảng chia sẻ của hệ điều hành (AirDrop, ổ đám mây…); "Hiện trong Tệp" mở thư mục đã lưu. Android: nhãn "Mở thư mục".</li>
+  <li><b>B3</b>: nhận tệp khi người dùng mở/chia sẻ tệp gói tới app, hoặc nút "Nhập gói" ở màn hình Dự án (trình chọn tệp hệ thống). Điện thoại không chọn nơi lưu media (app quản lý).</li>
+  <li><b>B4</b>: thông báo hiện <b>một lần</b> khi mở lần đầu trên thiết bị không hỗ trợ một phần dữ liệu; xem lại ở ⓘ Thông tin dự án (C11). Chip "◐ Media một phần" dưới tên dự án khi gói là "Chỉ đoạn được dùng".</li>
+  <li>Trên điện thoại, mọi lối vào Tự dựng talkshow (nếu hiện) đều vô hiệu kèm "Chỉ có trên máy tính (Windows, macOS)" — xem <code>home.html</code> C3.</li>
+  <li><b>B5 Gợi ý xoá tệp gói</b> (chốt 2026-12-07, chỉ điện thoại): hiện trong màn tổng kết nhập, sau khi nhập thành công (nhập lỗi/huỷ thì không hỏi). Hai nút ngang nhau 48 pt: "Giữ lại" (không xoá) và "Xoá tệp gói" (chữ <code>danger</code>, không phải mặc định); xoá xong thay khung bằng "Đã xoá tệp gói · giải phóng 1,6 GB". Chỉ xoá đúng tệp gói đã nhập, không đụng media của dự án. App không có quyền xoá tệp đó (ví dụ tệp nằm ở ổ đám mây / ứng dụng khác) → thay "Xoá tệp gói" bằng "Mở trong Tệp" để người dùng tự xoá. Máy tính không gợi ý. Có preset creator khác máy thì phần chọn preset (C10) đứng trước khung này.</li>
+</ul>
+
+<h2 class="sec">C. Trạng thái, lỗi & component liên quan</h2>
+<div class="cards">
+  <div class="card">
+    <h4>C1. Xuất — không đủ chỗ (chặn)</h4>
+    <div class="ck" style="margin-bottom:8px">
+      <div><span class="i d">✕</span><div>Không đủ chỗ ở <span class="mono">E:\ (USB)</span><div class="sub">Cần 10,7 GB (gồm 5% dự phòng), còn 7,4 GB.</div></div><span></span></div>
+    </div>
+    <div class="r2"><button class="btn">Chọn nơi khác…</button><button class="btn">Dùng "Chỉ đoạn được dùng"</button></div>
+    <p class="note" style="margin-top:8px">Nút Xuất gói vô hiệu; chưa ghi gì xuống ổ.</p>
+  </div>
+  <div class="card">
+    <h4>C2. Xuất — ổ giới hạn 4 GB mỗi tệp (chặn)</h4>
+    <div class="ck" style="margin-bottom:8px">
+      <div><span class="i d">✕</span><div>Ổ <span class="mono">E:\</span> chỉ chứa tệp tối đa 4 GB (định dạng ổ cũ); gói nặng 10,2 GB.<div class="sub">App không chia gói thành nhiều tệp.</div></div><span></span></div>
+    </div>
+    <div class="r2"><button class="btn">Chọn nơi khác…</button><button class="btn">Dùng "Chỉ đoạn được dùng" (1,6 GB)</button></div>
+    <p class="note" style="margin-top:8px">Chỉ hiện khi phát hiện được giới hạn của ổ; nếu "Chỉ đoạn được dùng" cũng &gt; 4 GB thì chỉ còn "Chọn nơi khác".</p>
+  </div>
+  <div class="card">
+    <h4>C3. Đang xuất (cùng hộp thoại / trang toàn màn hình)</h4>
+    <div class="r2" style="margin-bottom:6px"><b style="font-size:15px">Đang đóng gói… 46%</b><div class="sp"></div><span class="note mono">còn ~3 phút</span></div>
+    <div class="prog" style="margin-bottom:6px"><i style="width:46%"></i></div>
+    <div class="note mono" style="margin-bottom:10px">4,7 / 10,2 GB · 31 MB/s</div>
+    <div class="steps" style="margin-bottom:10px">
+      <div><span style="color:var(--ok)">✓</span>Lưu dự án</div>
+      <div><span style="color:var(--ok)">✓</span>Dữ liệu dự án, preset, âm thay thế</div>
+      <div><span style="color:var(--ac)">●</span>Media 9 / 22</div>
+      <div style="color:var(--t3)"><span>○</span>Kiểm tra nhanh (mục lục, kích thước)</div>
+      <div style="color:var(--t3)"><span>○</span>Kiểm kỹ gói — chỉ khi bật tuỳ chọn</div>
+    </div>
+    <div class="r2"><button class="btn">Chạy nền</button><div class="sp"></div><button class="btn dng">Huỷ</button></div>
+    <p class="note" style="margin-top:8px">Cập nhật ≥ 1 lần/giây. Huỷ: dừng ≤ 2 giây, xoá tệp dở, dự án không đổi (không cần xác nhận vì không mất gì). Desktop: "Chạy nền" thu về Trung tâm tác vụ, vẫn dùng app bình thường.</p>
+  </div>
+  <div class="card">
+    <h4>C4. Xuất xong / lỗi</h4>
+    <div class="banner i" style="margin-bottom:8px;background:color-mix(in srgb,var(--ok) 12%,var(--s1));color:var(--t1)"><b class="ic" style="color:var(--ok)">✓</b><span>Đã xuất gói · <b class="mono">10,18 GB</b><br><span class="mono" style="font-size:11.5px">D:\Chuyen may\Kênh Talkshow B · Live 03-12 · Highlight_20261205-2140 (2).acpkg</span><br><span class="note">Trùng tên nên đã thêm " (2)".</span></span></div>
+    <div class="r2" style="margin-bottom:10px"><button class="btn pri">Mở thư mục</button><button class="btn ghost">Xong</button></div>
+    <div class="banner d"><b class="ic" style="color:var(--danger)">!</b><span>Hết dung lượng giữa chừng — đã dừng và xoá tệp dở. Dự án không bị ảnh hưởng. <a style="color:var(--ac)">Thử lại</a></span></div>
+    <p class="note" style="margin-top:8px">Tệp chỉ mang tên cuối cùng khi đã ghi xong và kiểm tra nhanh đạt (bật "Kiểm kỹ" thì sau khi đọc lại toàn bộ gói đạt). Kiểm kỹ phát hiện lỗi → xoá tệp, báo "Gói vừa xuất bị lỗi khi đọc lại · Xuất lại".</p>
+  </div>
+
+  <div class="card">
+    <h4>C5. Xuất lại từ dự án "media một phần"</h4>
+    <div class="opts" style="grid-template-columns:1fr;gap:8px">
+      <div class="opt dis"><span class="rad"></span><span class="ot">Đầy đủ</span><span class="od">Máy này không có media gốc đầy đủ</span></div>
+      <div class="opt on"><span class="rad on"></span><span class="ot">Chỉ đoạn được dùng</span><span class="od">Phần media đang có trên máy</span><span class="sz">≈ 1,6 GB</span></div>
+    </div>
+    <div class="banner w" style="margin-top:8px"><b class="ic" style="color:var(--warn)">!</b><span>Dự án đang dùng media một phần — gói vẫn ghi loại "media một phần". Liên kết lại về media gốc ở máy có tệp gốc để bỏ giới hạn.</span></div>
+  </div>
+  <div class="card">
+    <h4>C6. Nhập — đang kiểm tra / không hợp lệ / hỏng</h4>
+    <div class="r2" style="margin-bottom:10px"><span style="width:14px;height:14px;border-radius:50%;border:2px solid var(--s4);border-top-color:var(--ac);display:inline-block"></span><span>Đang kiểm tra gói…</span><span class="note">≤ 5 giây</span></div>
+    <div class="banner d" style="margin-bottom:8px"><b class="ic" style="color:var(--danger)">!</b><span><b>Tệp không phải gói dự án hợp lệ.</b> Hãy chọn tệp gói được xuất từ Autocut.</span></div>
+    <div class="banner d"><b class="ic" style="color:var(--danger)">!</b><span><b>Gói bị hỏng hoặc chưa chép xong</b> — phần dữ liệu dự án bị hỏng. Không tạo dự án. Hãy chép lại tệp từ máy nguồn.</span></div>
+  </div>
+  <div class="card">
+    <h4>C7. Nhập — gói do bản app mới hơn tạo</h4>
+    <div class="banner d" style="margin-bottom:8px"><b class="ic" style="color:var(--danger)">!</b><span><b>Gói được tạo bằng phiên bản app mới hơn — cần cập nhật app để mở.</b><br>Gói xuất từ Autocut 0.4.0 · máy này đang dùng 0.3.0.</span></div>
+    <div class="r2"><div class="sp"></div><button class="btn md pri">Đã hiểu</button></div>
+    <p class="note" style="margin-top:8px">Câu chữ thống nhất với thẻ dự án "Cần cập nhật app" (F-001). Không ghi gì xuống máy.</p>
+  </div>
+  <div class="card">
+    <h4>C8. Nhập — máy không đủ chỗ (chặn)</h4>
+    <div class="banner d" style="margin-bottom:8px"><b class="ic" style="color:var(--danger)">!</b><span><b>Cần 11,2 GB, máy còn 6,2 GB.</b><br>(gồm 1 GB dự phòng cho tự lưu và dữ liệu tạm) Giải phóng bộ nhớ rồi thử lại.</span></div>
+    <div class="r2"><button class="btn">Mở Lưu trữ</button><div class="sp"></div><button class="btn ghost">Đóng</button></div>
+    <p class="note" style="margin-top:8px">Không bắt đầu nhập, không ghi gì. Điện thoại thiếu quyền truy cập tệp: "Autocut cần quyền đọc tệp này" + "Mở cài đặt".</p>
+  </div>
+
+  <div class="card">
+    <h4>C9. Đang nhập · hỏng một số media</h4>
+    <div class="r2" style="margin-bottom:6px"><b>Đang nhập… 72%</b><div class="sp"></div><button class="btn dng">Huỷ</button></div>
+    <div class="prog" style="margin-bottom:10px"><i style="width:72%"></i></div>
+    <div class="pop" style="padding:12px">
+      <div style="font:600 15px/22px var(--ui);margin-bottom:4px">2 tệp media trong gói bị hỏng</div>
+      <div class="note" style="margin-bottom:6px"><span class="mono">vod-03-12_p2.mp4</span>, <span class="mono">nhac-intro.m4a</span> · 3 clip bị ảnh hưởng sẽ là "thiếu tệp" (liên kết lại sau được).</div>
+      <div class="r2"><div class="sp"></div><button class="btn ghost">Huỷ nhập</button><button class="btn pri">Nhập phần còn lại</button></div>
+    </div>
+    <p class="note" style="margin-top:8px">Huỷ: dừng ≤ 2 giây, xoá mọi thứ đã ghi, không để dự án dở trong danh sách.</p>
+  </div>
+  <div class="card">
+    <h4>C10. Tổng kết nhập · preset creator khác máy</h4>
+    <div style="font:600 15px/22px var(--ui);margin-bottom:6px">Đã nhập "Live 03-12 · Highlight"</div>
+    <div class="facts" style="grid-template-columns:150px 1fr;margin-bottom:8px">
+      <span>Media</span><span>22 tệp · 1,6 GB</span>
+      <span>Âm thay thế mới</span><span>1 (2 đã có, dùng lại)</span>
+      <span>Font thiếu</span><span>0</span>
+    </div>
+    <div class="banner w" style="margin-bottom:8px"><b class="ic" style="color:var(--warn)">!</b><span>Preset của creator <b>Kênh Talkshow B</b> trong gói khác preset trên máy — đang giữ preset của máy. Dự án vừa nhập vẫn dùng preset đi kèm gói.</span></div>
+    <div class="r2" style="flex-wrap:wrap;margin-bottom:10px"><button class="btn">Thay bằng preset trong gói</button><button class="btn">Lưu thành "Kênh Talkshow B (nhập 05-12)"</button></div>
+    <div class="r2"><button class="btn ghost">Để sau</button><div class="sp"></div><button class="btn md pri">Mở dự án</button></div>
+  </div>
+  <div class="card">
+    <h4>C11. Thông tin dự án (popover từ tên dự án ▾ / ⓘ)</h4>
+    <div class="pop" style="padding:12px;display:flex;flex-direction:column;gap:8px">
+      <div class="r2"><span class="lbl" style="width:70px">Tên</span><div class="field" style="flex:1">Live 03-12 · Highlight</div></div>
+      <div class="r2"><span class="lbl" style="width:70px">Creator</span><div class="field" style="flex:1">Kênh Talkshow B<span class="u">▾</span></div></div>
+      <div class="note" style="padding-left:78px">Preset từ tục: Tắt hẳn. Đổi creator chỉ áp cho vùng tạo sau.</div>
+      <div class="r2"><span class="lbl" style="width:70px">Khung</span><span>9:16 · 30 fps</span></div>
+      <div class="r2" style="align-items:flex-start"><span class="lbl" style="width:70px">Nguồn gốc</span><span style="font-size:12.5px">Nhập từ gói 05/12 21:52 · <b>◐ media một phần</b></span></div>
+      <div class="r2"><span class="lbl" style="width:70px"></span><a style="color:var(--ac);font-size:12.5px">Phần không hỗ trợ trên máy này (1) ›</a></div>
+      <div style="height:1px;background:var(--bd)"></div>
+      <div class="r2"><button class="btn">⇪ Xuất gói dự án…</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <h4>C12. Xoá dự án đã nhập</h4>
+    <div class="pop" style="padding:12px">
+      <div style="font-weight:600;margin-bottom:4px">Xoá dự án "Live 03-12 · Highlight"?</div>
+      <label class="r2" style="align-items:flex-start;margin:8px 0"><span class="cb on" style="margin-top:2px"></span><span style="font-size:12.5px">Xoá luôn media đã nhập cùng gói <span class="note">— giải phóng 1,5 GB. Đây là bản sao app tạo khi nhập, không phải tệp gốc.</span></span></label>
+      <div class="note" style="margin-bottom:10px">1 tệp còn dự án khác dùng sẽ được giữ.</div>
+      <div class="r2" style="justify-content:flex-end"><button class="btn pri">Giữ lại</button><button class="btn dng">Xoá dự án</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4>C13. Giới hạn của "media một phần" khi dựng</h4>
+    <div style="position:relative;height:56px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);margin-bottom:8px;overflow:hidden">
+      <div style="position:absolute;left:40px;width:150px;top:8px;bottom:8px;border-radius:3px;background:color-mix(in srgb,#5577E8 30%,var(--s1));box-shadow:inset 0 2px 0 #5577E8"></div>
+      <div style="position:absolute;left:190px;width:40px;top:8px;bottom:8px;border-radius:0 3px 3px 0;background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--t3) 35%,transparent) 5px 7px);box-shadow:inset 0 0 0 1px var(--bd2)"></div>
+      <div style="position:absolute;left:229px;top:4px;bottom:4px;width:3px;background:var(--warn)"></div>
+      <span class="note" style="position:absolute;left:240px;top:18px">hết media trong gói</span>
+    </div>
+    <div class="snack"><span style="color:var(--warn)">!</span>Gói chỉ chứa một phần media — cần media gốc để làm thao tác này</div>
+    <p class="note">Khi trim, phần đệm còn lại vẽ sọc chéo mờ; chạm giới hạn → vạch cam + rung nhẹ (mobile) + snackbar. Cùng câu chữ khi thêm clip từ phần nguồn không có, hoặc chạy lại phân tích.</p>
+  </div>
+  <div class="card">
+    <h4>C14. Máy tính — thả tệp gói vào cửa sổ Dự án</h4>
+    <div style="height:120px;border:2px dashed var(--ac);border-radius:12px;background:var(--acs);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin-bottom:8px">
+      <div style="font:600 15px/22px var(--ui);color:var(--ac)">Thả để nhập gói dự án</div>
+      <div class="note">Tạo dự án mới từ gói · không ghi đè dự án đang có</div>
+    </div>
+    <p class="note">Thả tệp video/ảnh vẫn là "Thả để tạo dự án mới" như cũ; app nhận biết tệp gói theo nội dung. Mở tệp gói từ hệ điều hành (nhấp đúp) cũng vào A2.</p>
+  </div>
+  <div class="card">
+    <h4>C15. Menu dự án (thẻ / chuột phải / nhấn giữ)</h4>
+    <div class="pop menu" style="width:240px"><div>Mở<span class="kbd">Enter</span></div><div>Đổi tên<span class="kbd">F2</span></div><div>Nhân bản<span class="kbd">Ctrl D</span></div><div>Liên kết lại tệp…</div><div class="hl">⇪ Xuất gói dự án…</div><div class="sepm"></div><div class="dng">Xoá…<span class="kbd">Del</span></div></div>
+    <p class="note" style="margin-top:8px">Không gán phím tắt mới cho Xuất gói (bộ phím đã duyệt không đổi).</p>
+  </div>
+  <div class="card">
+    <h4>C16. Phản hồi ngắn</h4>
+    <div class="snack">Đang xuất gói "Live 03-12" · 46%<a>Xem</a></div>
+    <div class="snack">Đã nhập "Live 03-12 · Highlight"<a>Mở</a></div>
+    <div class="snack"><span style="color:var(--warn)">!</span>Bị gián đoạn khi chạy nền — đã xoá tệp dở<a>Xuất lại</a></div>
+  </div>
+</div>
+</div>
+</body>
+</html>

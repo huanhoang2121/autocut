@@ -1,0 +1,27 @@
+# Flutter / Dart
+app/.dart_tool/
+app/build/
+app/.flutter-plugins*
+app/**/Pods/
+app/**/ephemeral/
+# C++ engine
+engine/build*/
+engine/third_party/ffmpeg-build/
+# Large binaries / samples
+*.mp4
+*.mov
+*.mkv
+*.flv
+!engine/tests/fixtures/**
+models/
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Secrets
+*.keystore
+*.jks
+*.p12
+.env
+.claude/settings.local.json

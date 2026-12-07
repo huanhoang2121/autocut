@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Autocut — Duyệt kết quả quét từ tục · mockup đợt 1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ui:"Be Vietnam Pro","Segoe UI","SF Pro Text",-apple-system,system-ui,Roboto,"Noto Sans",Arial,sans-serif;--mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace;--pin:#D946EF}
+[data-theme=dark]{--page:#08090B;--bg:#0E1013;--s1:#15181D;--s2:#1C2027;--s3:#242932;--s4:#2C323C;--bd:#2E343E;--bd2:#3D4552;--t1:#ECEFF3;--t2:#A6AEBB;--t3:#7E8796;--ac:#C8F03C;--onac:#141C05;--acs:rgba(200,240,60,.14);--danger:#F2555A;--warn:#FF9B42;--onwarn:#1F1200;--ok:#3FB57A;--v:#5577E8;--sb:#C2AEFA;--mute:#FF4F7B;--onmute:#1A0610;--music:#F2C94C;--onmusic:#1F1700;--wf:#C9D1DD;--sh:0 8px 24px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.05);--mix:30%}
+[data-theme=light]{--page:#E9ECF0;--bg:#F4F5F7;--s1:#FFFFFF;--s2:#F0F2F5;--s3:#E6E9EE;--s4:#DCE0E6;--bd:#D5DAE1;--bd2:#BAC1CB;--t1:#14171C;--t2:#4A5260;--t3:#687180;--ac:#4D6A00;--onac:#FFFFFF;--acs:rgba(77,106,0,.12);--danger:#C8323A;--warn:#B35A00;--onwarn:#FFFFFF;--ok:#1F7A4A;--v:#3456C9;--sb:#8B6FE0;--mute:#D61F55;--onmute:#FFFFFF;--music:#A77A00;--onmusic:#000;--wf:#3B4350;--sh:0 8px 24px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.06);--mix:22%}
+body{background:var(--page);color:var(--t1);font:13px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.doc{padding:24px 32px 80px;min-width:1500px}
+.doc-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}.doc-h h1{font-size:22px;line-height:30px}
+.lead{color:var(--t2);max-width:1200px;margin-bottom:18px}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+.cap{font:600 12px/18px var(--ui);color:var(--t2);margin:0 0 8px}
+h2.sec{font-size:17px;margin:40px 0 12px}
+.frame{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--bd);box-shadow:0 20px 60px rgba(0,0,0,.35);flex:none}
+.desk{width:1440px;height:900px;border-radius:10px}
+.phone{box-sizing:content-box;width:390px;height:844px;border-radius:52px;border:10px solid #000;outline:1px solid var(--bd2)}
+.legend{max-width:1440px;margin-top:12px;columns:2;column-gap:32px;color:var(--t2);font-size:12.5px}.legend li{margin:0 0 6px 18px;break-inside:avoid}
+.pin{position:absolute;z-index:50;width:20px;height:20px;border-radius:50%;background:var(--pin);color:#fff;font:700 11px/20px var(--ui);text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;background:var(--s3);color:var(--t1);font:500 12px/1 var(--ui);border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--s4)}.btn.pri{background:var(--ac);color:var(--onac);font-weight:600}
+.btn.ghost{background:transparent;color:var(--t2)}.btn.ghost:hover{background:var(--s3);color:var(--t1)}
+.btn.ic{width:28px;padding:0;justify-content:center;font-size:13px}
+.btn.on{background:var(--acs);color:var(--ac);border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
+.btn.lg{height:44px;padding:0 16px;font-size:15px;border-radius:10px}.btn.dng{color:var(--danger)}
+.kbd{display:inline-block;font:500 11px/14px var(--mono);padding:0 4px;border-radius:3px;border:1px solid var(--bd2);color:var(--t3);background:var(--s2)}
+.btn.pri .kbd{background:transparent;border-color:color-mix(in srgb,var(--onac) 35%,transparent);color:var(--onac)}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:12px;background:var(--s3);color:var(--t2);font:500 12px/1 var(--ui);white-space:nowrap}
+.chip.on{background:var(--acs);color:var(--ac);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 45%,transparent)}
+.chip b{font-weight:700;color:var(--t1)}.chip.on b{color:var(--ac)}
+.tag{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:4px;font:600 11px/1 var(--ui);white-space:nowrap}
+.tag.mute{background:var(--mute);color:var(--onmute)}.tag.warn{background:var(--warn);color:var(--onwarn)}.tag.n{background:var(--s4);color:var(--t1)}.tag.ok{background:var(--ok);color:#04140B}
+.tag.o{background:transparent;box-shadow:inset 0 0 0 1px var(--bd2);color:var(--t2)}
+.seg{display:inline-flex;background:var(--s2);border:1px solid var(--bd);border-radius:7px;padding:2px;gap:2px}
+.seg>span{height:24px;padding:0 9px;display:flex;align-items:center;border-radius:5px;font:500 12px/1 var(--ui);color:var(--t2);white-space:nowrap}
+.seg>span.on{background:var(--s4);color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.field{height:28px;border-radius:6px;background:var(--s2);border:1px solid var(--bd2);display:flex;align-items:center;padding:0 8px;color:var(--t1);gap:6px;font-size:12px}
+.phd{color:var(--t3)}
+.cb{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cb.on{background:var(--ac);border-color:var(--ac)}
+.cb.on::after{content:"";width:8px;height:4px;border-left:2px solid var(--onac);border-bottom:2px solid var(--onac);transform:translateY(-1px) rotate(-45deg)}
+.cb.ind{background:var(--ac);border-color:var(--ac)}.cb.ind::after{content:"";width:8px;height:2px;background:var(--onac)}
+.cb.lock{border-style:dashed;opacity:.5}
+.toggle{width:30px;height:18px;border-radius:9px;background:var(--s4);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--t2)}
+.toggle.on{background:var(--ac)}.toggle.on::after{left:14px;background:var(--onac)}
+.prog{height:4px;border-radius:2px;background:var(--s4);overflow:hidden}.prog>i{display:block;height:100%;background:var(--ac)}
+.note{font-size:11.5px;line-height:16px;color:var(--t3)}
+.sp{flex:1}.vsep{width:1px;height:20px;background:var(--bd);margin:0 4px}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:10px}
+.pop{background:var(--s1);border-radius:12px;box-shadow:var(--sh)}
+canvas.wf{display:block;width:100%;height:100%}
+.ruler{position:relative;height:100%;overflow:hidden}.ruler i{position:absolute;bottom:0;width:1px;background:var(--bd2)}.ruler b{position:absolute;top:4px;font:400 11px/1 var(--mono);color:var(--t3)}
+.clip{position:absolute;top:2px;bottom:2px;border-radius:3px;overflow:hidden}
+.clip .cl{position:absolute;left:6px;top:3px;display:flex;gap:4px;align-items:center;font:500 11px/16px var(--ui);white-space:nowrap;z-index:3;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.c-main{background:color-mix(in srgb,var(--v) var(--mix),var(--s1));box-shadow:inset 0 2px 0 var(--v)}
+.c-sb{background:color-mix(in srgb,var(--sb) 24%,var(--s1));box-shadow:inset 0 2px 0 var(--sb)}
+.thumbs{position:absolute;left:0;right:0;top:0;background:linear-gradient(90deg,rgba(0,0,0,.6) 1px,transparent 1px) 0 0/62px 100%,radial-gradient(circle at 80% 32%,#e0ae8c 0 4px,#4b3730 5px 9px,transparent 10px) 0 0/62px 100%,linear-gradient(165deg,#25493a 0%,#4f7a45 38%,#8c9a5e 55%,#2c4470 100%) 0 0/62px 100%;opacity:.9}
+.wavebox{position:absolute;left:0;right:0;bottom:0}
+.rg{position:absolute;top:0;bottom:0;border-radius:2px}
+.rg .gl{position:absolute;left:1px;top:4px;font:700 11px/12px var(--ui);text-shadow:0 0 3px var(--bg);white-space:nowrap}
+.rg.mute{background:color-mix(in srgb,var(--mute) 28%,transparent);box-shadow:inset 0 0 0 1px var(--mute)}
+.rg.mute::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--mute)}
+.rg.prop{background:color-mix(in srgb,var(--mute) 12%,transparent);outline:1.5px dashed var(--mute);outline-offset:-1.5px}
+.rg.rev{outline:1.5px dashed var(--warn);outline-offset:-1.5px}
+.rg.focus{box-shadow:0 0 0 2px var(--ac)}
+.rg .qb{position:absolute;left:50%;top:3px;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;background:var(--warn);color:var(--onwarn);font:700 11px/14px var(--ui);text-align:center}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--ac);z-index:20}
+.playhead::before{content:"";position:absolute;left:-5px;top:0;width:12px;height:14px;background:var(--ac);clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)}
+.cv{position:relative;overflow:hidden;background:#000}
+.face{position:absolute;left:0;right:0;top:0;height:42%;background:radial-gradient(ellipse 30% 38% at 50% 58%,#e2b08f 0 60%,transparent 61%),radial-gradient(ellipse 48% 30% at 50% 108%,#3b3f6b 0 70%,transparent 71%),linear-gradient(180deg,#4a3a5c,#2a2338)}
+.game{position:absolute;left:0;right:0;bottom:0;height:58%;background:radial-gradient(circle at 70% 40%,#c9d36b 0 6%,transparent 7%),linear-gradient(170deg,#2d5a3c,#6f8f4a 45%,#a19b5f 60%,#2b3f68)}
+.subt{position:absolute;left:0;right:0;bottom:15%;text-align:center;font:800 15px/1.35 var(--ui);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 2px 0 #000;padding:0 8px}
+/* editor shell */
+#mr{display:grid;grid-template-columns:60px 1fr 420px;grid-template-rows:44px 476px 380px}
+.tb{grid-column:1/4;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--s1);border-bottom:1px solid var(--bd)}
+.rail{grid-row:2/4;background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:2px}
+.rail a{position:relative;width:56px;height:52px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--t2);font:500 11px/14px var(--ui)}
+.rail a b{font-size:17px;line-height:20px;font-weight:500}.rail a.on{background:var(--acs);color:var(--ac)}
+.badge{position:absolute;top:2px;right:6px;min-width:16px;height:16px;border-radius:8px;padding:0 4px;font:700 11px/16px var(--ui);text-align:center}
+.pv{background:var(--page);display:flex;flex-direction:column}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+.tp{height:44px;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--s1);border-top:1px solid var(--bd)}
+.tl{display:grid;grid-template-rows:36px 24px 1fr;border-top:1px solid var(--bd);position:relative;overflow:hidden}
+.tt{display:flex;align-items:center;gap:4px;padding:0 8px;background:var(--s1);border-bottom:1px solid var(--bd)}
+.rrow{display:flex}.sp168{width:168px;flex:none;border-right:1px solid var(--bd);background:var(--s1)}
+.trk{display:flex;border-bottom:1px solid var(--bd)}
+.th{width:168px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:var(--s2);border-right:1px solid var(--bd);font:500 11.5px/16px var(--ui)}
+.th .dot{width:8px;height:8px;border-radius:2px}
+.tcn{position:relative;flex:1;overflow:hidden}
+/* review panel */
+.rv{grid-column:3;grid-row:2/4;background:var(--s1);border-left:1px solid var(--bd);display:flex;flex-direction:column;min-height:0}
+.rv-h{padding:10px 12px 8px;border-bottom:1px solid var(--bd);display:flex;flex-direction:column;gap:6px}
+.ban{margin:8px 12px 0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--warn) 13%,var(--s1));display:flex;align-items:center;gap:8px;font-size:12px}
+.ban a{color:var(--ac);font-weight:600;margin-left:auto;white-space:nowrap}
+.flt{padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--bd)}
+.bulk{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--bd);font-size:12px;color:var(--t2)}
+.lst{flex:1;overflow:hidden}
+.rr{display:grid;grid-template-columns:20px 70px 1fr auto;gap:2px 8px;align-items:start;padding:8px 12px 8px 10px;border-bottom:1px solid var(--bd);border-left:2px solid transparent}
+.rr:hover{background:var(--s2)}
+.rr.focus{background:var(--acs);border-left-color:var(--ac)}
+.rr .t{font:500 12px/18px var(--mono);color:var(--t2)}
+.rr .hw{font:600 13px/18px var(--ui)}
+.rr .ctx{grid-column:3/5;font-size:12px;line-height:17px;color:var(--t2)}
+.rr .ctx mark{background:color-mix(in srgb,var(--mute) 30%,transparent);color:var(--t1);border-radius:2px;padding:0 2px}
+.rr .meta{grid-column:3/5;display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
+.rr .act{display:flex;gap:2px}
+.rr.done{opacity:.72}.rr.done .hw{text-decoration:none}
+.rr.review .ctx mark{background:color-mix(in srgb,var(--warn) 30%,transparent)}
+.rv-f{border-top:1px solid var(--bd);padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:var(--s1)}
+.keys{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--t3)}
+/* mobile */
+.m{position:relative;width:390px;height:844px;background:var(--bg);overflow:hidden}
+.sbar{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font:600 15px/1 var(--ui)}
+.mtop{height:48px;display:flex;align-items:center;gap:4px;padding:0 8px}
+.mtop .ic44{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--t1);z-index:60}
+.mrr{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;min-height:68px;padding:4px 8px 4px 4px;border-bottom:1px solid var(--bd)}
+.mrr .cbw{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.mrr .cbw .cb{width:22px;height:22px;border-radius:6px}
+.mrr .pl{width:44px;height:44px;border-radius:22px;background:var(--s3);display:flex;align-items:center;justify-content:center}
+.mrr.focus{background:var(--acs)}
+.mfoot{position:absolute;left:0;right:0;bottom:0;padding:10px 16px 40px;background:var(--s1);border-top:1px solid var(--bd)}
+.cards{display:grid;grid-template-columns:480px 420px 420px;gap:24px;align-items:start}
+.cards .card{padding:14px}.cards h4{font:600 13px/20px var(--ui);margin-bottom:10px}
+.dlg{padding:16px}.dlg h3{font:600 18px/26px var(--ui);margin-bottom:4px}
+.li{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 4px;border-radius:5px;font-size:12.5px}
+.top-ctl{position:sticky;top:0;z-index:100;display:flex;gap:8px;align-items:center;padding:8px 0;background:var(--page)}
+</style>
+</head>
+<body>
+<div class="doc">
+<div class="top-ctl"><span class="cap" style="margin:0">Theme:</span><button class="btn" onclick="setTheme('dark')">Tối</button><button class="btn" onclick="setTheme('light')">Sáng</button><span class="note">Ví dụ từ tục là dữ liệu nghiệp vụ (theo F-052) để minh hoạ.</span></div>
+<div class="doc-h"><h1>Duyệt kết quả quét từ tục</h1><span class="chip">F-053 · F-052 · F-051 · F-065 · F-054 · F-036 (che "piu")</span></div>
+<p class="lead">Panel duyệt mở ở cột phải màn hình dựng sau khi quét. Panel trái tự thu về rail để timeline và preview vẫn đủ rộng. Mọi thao tác đều làm được bằng bàn phím; danh sách và timeline đồng bộ hai chiều.</p>
+
+<div>
+<p class="cap">A. Desktop 1440 × 900 — kết quả quét toàn dự án, đang focus mục thứ 2</p>
+<div class="frame desk" id="mr">
+  <header class="tb">
+    <button class="btn ghost">‹ Dự án</button><div class="vsep"></div><b style="font-size:13px">Cáo Đỏ · Pha clutch 1 vs 4</b><span class="note">Đã lưu · vừa xong</span>
+    <div class="sp"></div><button class="btn ghost ic">↶</button><button class="btn ghost ic">↷</button><div class="vsep"></div><button class="btn">▦ Bố cục</button><button class="btn pri">Xuất <span class="kbd">Ctrl E</span></button>
+  </header>
+  <nav class="rail">
+    <a><b>▤</b>Media</a><a><b>♫</b>Nhạc</a><a><b>T</b>Chữ</a><a><b>≡</b>Phụ đề</a>
+    <a class="on"><b>∿</b>Vùng</a>
+    <a><b>⚑</b>Từ cấm<span class="badge" style="background:var(--warn);color:var(--onwarn)">3</span></a>
+  </nav>
+  <section class="pv">
+    <div class="stage">
+      <span class="tag mute" style="position:absolute;left:12px;top:10px;height:22px;padding:0 8px">Đang nghe bản gốc · 00:41:09 → 00:43:19</span>
+      <div class="cv" style="width:225px;height:400px"><div class="face"></div><div class="game"></div><div class="subt"><u style="text-decoration:underline dotted var(--warn) 2px">đm</u> bắn kiểu gì vậy</div></div>
+    </div>
+    <div class="tp"><span class="mono" style="font-size:18px">00:42:09</span><span class="mono note">/ 01:02:05</span><div class="sp"></div><button class="btn ghost ic">◂</button><button class="btn ic" style="width:36px;height:32px;border-radius:16px">❚❚</button><button class="btn ghost ic">▸</button><div class="sp"></div><button class="btn ghost">A-B</button><button class="btn ghost ic">⤢</button></div>
+  </section>
+  <section class="tl" style="grid-column:2">
+    <div class="tt"><button class="btn ghost">↖ Chọn <span class="kbd">V</span></button><button class="btn ghost">∿ Tắt tiếng từ <span class="kbd">B</span></button><button class="btn ghost">♫ Vùng nhạc</button><div class="vsep"></div><button class="btn on">⚑ Quét từ tục</button><div class="sp"></div><span class="note">Hiện chỗ đã bỏ qua</span><span class="toggle"></span><div class="vsep"></div><button class="btn ghost">Vừa</button></div>
+    <div class="rrow"><div class="sp168"></div><div class="ruler" style="flex:1" data-s="36" data-p="40" data-step="1" data-lab="2"></div></div>
+    <div style="position:relative">
+      <div class="trk" style="height:28px"><div class="th"><span class="dot" style="background:var(--sb)"></span>Phụ đề</div><div class="tcn">
+        <div class="clip c-sb" style="left:88px;width:68px"><div class="cl"><u style="text-decoration-color:var(--mute);text-decoration-thickness:2px">piu piu piu</u></div></div>
+        <div class="clip c-sb" style="left:248px;width:88px"><div class="cl"><u style="text-decoration:underline dotted var(--warn) 2px">đm</u> bắn kiểu gì</div></div>
+        <div class="clip c-sb" style="left:344px;width:80px"><div class="cl"><u style="text-decoration:underline dotted var(--warn) 2px">má</u> ơi nó lên</div></div>
+        <div class="clip c-sb" style="left:552px;width:88px"><div class="cl"><u style="text-decoration-color:var(--mute);text-decoration-thickness:2px">piu piu</u>, quá đỉnh</div></div>
+        <div class="clip c-sb" style="left:646px;width:110px"><div class="cl">chơi như <u style="text-decoration:underline dotted var(--warn) 2px">cứt</u> vậy</div></div>
+      </div></div>
+      <div class="trk" style="height:112px"><div class="th" style="background:var(--s3)"><span class="dot" style="background:var(--v)"></span>Chính</div><div class="tcn">
+        <div class="clip c-main" style="left:0;width:367px"><div class="thumbs" style="height:38px"></div><div class="cl">VOD 03-12 phần 2 · 1:12:40 <span class="tag mute">∿ 1</span><span class="tag n">3 đề xuất</span></div>
+          <div class="wavebox" style="height:70px"><canvas class="wf" data-seed="17" data-att="96-117:0.35"></canvas>
+            <div class="rg mute" style="left:96px;width:21px"><span class="gl">∿3</span></div>
+            <div class="rg prop focus" style="left:252px;width:13px"></div>
+            <div class="rg rev" style="left:300px;width:12px"><span class="qb">?</span></div>
+          </div></div>
+        <div class="clip c-main" style="left:369px;width:423px"><div class="thumbs" style="height:38px"></div><div class="cl">VOD 03-12 phần 2 · 1:13:05 <span class="tag mute">∿ 1</span><span class="tag n">3 đề xuất</span></div>
+          <div class="wavebox" style="height:70px"><canvas class="wf" data-seed="29" data-att="191-205:0.35"></canvas>
+            <div class="rg mute" style="left:191px;width:14px"><span class="gl">∿2</span></div>
+            <div class="rg prop" style="left:337px;width:12px"></div>
+            <div class="rg prop" style="left:393px;width:16px"></div>
+          </div></div>
+      </div></div>
+      <div class="trk" style="height:56px"><div class="th"><span class="dot" style="background:var(--ok)"></span>Âm 1</div><div class="tcn"></div></div>
+      <div class="playhead" style="left:422px;top:-24px"></div>
+    </div>
+  </section>
+
+  <aside class="rv">
+    <div class="rv-h">
+      <div style="display:flex;align-items:center;gap:8px"><span style="font:600 15px/22px var(--ui)">Duyệt từ tục</span><span class="tag n">27 chỗ</span><div class="sp"></div><button class="btn ghost ic" title="Tự nghe khi chọn mục">◖</button><button class="btn ghost ic">⋯</button><button class="btn ghost ic">✕</button></div>
+      <div class="note">Toàn bộ dự án · 2 clip · quét lúc 14:32 · dùng danh sách 214 mục</div>
+      <div style="display:flex;gap:6px"><button class="btn">↻ So khớp lại</button><button class="btn ghost">Quét lại</button><button class="btn ghost">Danh sách từ cấm</button></div>
+    </div>
+    <div class="ban"><span class="tag warn">3</span>từ mới học được từ lần tắt tay của bạn<a>Xem gợi ý</a></div>
+    <div class="flt">
+      <span class="chip on">Tất cả <b>27</b></span><span class="chip">Đã chọn <b>19</b></span><span class="chip">Cần xem <b>6</b></span><span class="chip">Đã áp dụng <b>2</b></span><span class="chip">Bỏ qua <b>0</b></span>
+      <span style="width:100%;height:0"></span>
+      <span class="note" style="align-self:center">Khớp theo:</span><span class="chip on">Chữ</span><span class="chip on">Phát âm (học được)</span>
+    </div>
+    <div class="bulk"><span class="cb ind"></span>19/25 chưa áp dụng đang chọn<div class="sp"></div><button class="btn ghost" style="height:24px">Chọn tất cả</button><button class="btn ghost" style="height:24px">Bỏ chọn</button></div>
+    <div class="lst">
+      <div class="rr done">
+        <span class="cb lock" title="Đã áp dụng"></span><span class="t">00:38:12</span><span class="hw">địt mẹ mày</span><span class="tag ok">✓ Đã áp dụng</span>
+        <div class="ctx">ơi trời ơi <mark>piu piu piu</mark> sao lại thế</div>
+      </div>
+      <div class="rr focus">
+        <span class="cb on"></span><span class="t">00:42:09</span><span class="hw">đm</span><span class="act"><button class="btn ic" title="Nghe gốc (Enter)">▶</button><button class="btn ic" title="Nghe đã xử lý (Shift+Enter)">∿</button></span>
+        <div class="ctx">đứng yên đó <mark>đm</mark> bắn kiểu gì vậy</div>
+        <div class="meta"><span class="tag o">mục: địt mẹ · biến thể "đm"</span><span class="tag o">1 tiếng piu</span></div>
+      </div>
+      <div class="rr review">
+        <span class="cb"></span><span class="t">00:43:15</span><span class="hw">má</span><span class="act"><button class="btn ic">▶</button><button class="btn ic">∿</button></span>
+        <div class="ctx"><mark>má</mark> ơi nó lên rồi kìa</div>
+        <div class="meta"><span class="tag warn">? Cần xem</span><span class="tag o">Từ dễ bắt nhầm</span></div>
+      </div>
+      <div class="rr done">
+        <span class="cb lock"></span><span class="t">00:50:00</span><span class="hw">vãi lồn</span><span class="tag ok">✓ Đã áp dụng</span>
+        <div class="ctx">ối giời ơi <mark>piu piu</mark> quá đỉnh</div>
+      </div>
+      <div class="rr">
+        <span class="cb on"></span><span class="t">00:53:20</span><span class="hw">cứt</span><span class="act"><button class="btn ic">▶</button><button class="btn ic">∿</button></span>
+        <div class="ctx">chơi như <mark>cứt</mark> vậy mà cũng</div>
+        <div class="meta"><span class="tag o">mục: cứt</span></div>
+      </div>
+      <div class="rr">
+        <span class="cb on"></span><span class="t">00:55:02</span><span class="hw">đê mờ</span><span class="act"><button class="btn ic">▶</button><button class="btn ic">∿</button></span>
+        <div class="ctx"><mark>đê mờ</mark> luôn anh em ạ</div>
+        <div class="meta"><span class="tag o">đê mờ → địt mẹ</span><span class="tag o">2 tiếng piu</span></div>
+      </div>
+      <div class="rr review">
+        <span class="cb"></span><span class="t">00:58:24</span><span class="hw">đù</span><span class="act"><button class="btn ic">▶</button><button class="btn ic">∿</button></span>
+        <div class="ctx">ơ <mark>đù</mark> má căng quá</div>
+        <div class="meta"><span class="tag warn">? Cần xem</span><span class="tag o">Khớp theo phát âm (học được)</span></div>
+      </div>
+      <div class="rr review">
+        <span class="cb"></span><span class="t">01:00:03</span><span class="hw">đái</span><span class="act"><button class="btn ic">▶</button><button class="btn ic">∿</button></span>
+        <div class="ctx">đi <mark>đái</mark> cái đã anh em</div>
+        <div class="meta"><span class="tag warn">? Cần xem</span><span class="tag o">Nghe chưa chắc chắn</span></div>
+      </div>
+    </div>
+    <div class="rv-f">
+      <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t2)">Áp dụng với: <span class="tag n">∿ Âm thay thế "Piu"</span><span class="tag n">Chỉ giọng</span><div class="sp"></div><button class="btn ghost" style="height:24px">Đổi cho đợt này</button></div>
+      <div class="note" style="margin-top:-4px">Theo <b style="color:var(--t2)">mặc định chung</b> — creator Cáo Đỏ chưa đặt preset từ tục</div>
+      <button class="btn pri lg" style="justify-content:center;height:40px">Áp dụng 19 chỗ <span class="kbd">Ctrl Enter</span></button>
+      <div class="keys"><span><span class="kbd">↑</span><span class="kbd">↓</span> đi mục</span><span><span class="kbd">Enter</span> nghe gốc</span><span><span class="kbd">Shift Enter</span> nghe đã xử lý</span><span><span class="kbd">X</span> chọn/bỏ</span><span><span class="kbd">Shift X</span> chọn cùng mục</span></div>
+    </div>
+  </aside>
+  <span class="pin" style="left:1046px;top:52px">1</span>
+  <span class="pin" style="left:1400px;top:150px">2</span>
+  <span class="pin" style="left:1046px;top:196px">3</span>
+  <span class="pin" style="left:1030px;top:356px">4</span>
+  <span class="pin" style="left:1030px;top:440px">5</span>
+  <span class="pin" style="left:410px;top:640px">6</span>
+  <span class="pin" style="left:1046px;top:800px">7</span>
+  <span class="pin" style="left:76px;top:530px">8</span>
+</div>
+<ol class="legend">
+  <li><b>Đầu panel</b>: tổng số chỗ, phạm vi, thời điểm quét. "So khớp lại" ≤ 3 s khi đã sửa danh sách từ cấm (F-053 mục 3); nút loa bật/tắt tự nghe khi chọn mục.</li>
+  <li><b>Gợi ý tự học</b> (F-065): banner không chặn, dẫn tới danh sách gợi ý (mục C3).</li>
+  <li><b>Bộ lọc</b>: Tất cả / Đã chọn / Cần xem / Đã áp dụng / Bỏ qua; lọc phụ theo cách khớp (chữ / phát âm học được — F-053 mục 11).</li>
+  <li><b>Hàng focus</b>: viền trái accent; playhead nhảy, timeline cuộn, tự phát bản gốc 1 s trước → 1 s sau. Ngữ cảnh 3 từ trước/sau, từ khớp tô màu; nhãn mục và biến thể; số tiếng "piu" sẽ phát.</li>
+  <li><b>"Cần xem"</b> luôn kèm lý do bằng lời (dễ bắt nhầm / nghe chưa chắc / khớp phát âm), không chọn sẵn, không hiện số độ tin cậy.</li>
+  <li><b>Timeline đồng bộ</b>: đề xuất nét đứt (hồng = đã chọn, cam + ? = cần xem), đề xuất đang focus có viền accent; kéo mép đề xuất trước khi áp dụng (≤ 10 ms). Phụ đề hiện chữ chưa che với gạch chấm cam.</li>
+  <li><b>Chân panel cố định</b>: thiết lập của đợt áp dụng (đổi riêng cho đợt này — F-053 mục 6) + nút Áp dụng (1 bước undo). <b>Đợt 3 (F-051 mục 4c):</b> dòng nhỏ dưới thiết lập luôn nói kiểu xử lý lấy từ đâu theo thứ tự ưu tiên <b>lựa chọn cho đợt này → preset của creator gắn với dự án → mặc định chung</b> (xem C4). Sau khi áp dụng: snackbar "Đã áp dụng 19 vùng · Hoàn tác", hàng chuyển "Đã áp dụng", phụ đề đổi "piu" ≤ 1 s.</li>
+  <li><b>Rail</b>: mục "Vùng" đang mở panel này; mở lại kết quả bất cứ lúc nào tới khi quét lại hoặc xoá kết quả (⋯).</li>
+</ol>
+</div>
+
+<h2 class="sec">B. Mobile dọc 390 × 844</h2>
+<div class="row">
+<div>
+<p class="cap">B1. Duyệt từ tục (trang toàn màn hình, preview thu nhỏ dính trên)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1"><div style="font:600 16px/22px var(--ui)">Duyệt từ tục</div><div class="note">27 chỗ · toàn dự án</div></div><span class="ic44" style="font-size:16px">◖</span><span class="ic44">⋯</span></div>
+  <div style="display:flex;gap:10px;padding:6px 12px;background:var(--page)">
+    <div class="cv" style="width:68px;height:120px;border-radius:6px"><div class="face"></div><div class="game"></div></div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+      <div class="mono" style="font-size:15px">00:42:09</div>
+      <div style="position:relative;height:56px;background:color-mix(in srgb,var(--v) 12%,var(--bg));border-radius:6px;overflow:hidden"><canvas class="wf" data-seed="44"></canvas><div class="rg prop focus" style="left:112px;width:30px"></div><div class="playhead" style="left:126px"></div></div>
+      <div style="display:flex;gap:6px"><span class="btn" style="height:36px;flex:1;justify-content:center">▶ Gốc</span><span class="btn" style="height:36px;flex:1;justify-content:center">∿ Đã xử lý</span></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:6px;padding:8px 12px;overflow:hidden;border-bottom:1px solid var(--bd)"><span class="chip on" style="height:32px;border-radius:16px">Tất cả <b>27</b></span><span class="chip" style="height:32px;border-radius:16px">Đã chọn <b>19</b></span><span class="chip" style="height:32px;border-radius:16px">Cần xem <b>6</b></span><span class="chip" style="height:32px;border-radius:16px">Đã áp dụng</span></div>
+  <div class="ban" style="margin:8px 12px"><span class="tag warn">3</span>từ mới học được<a>Xem</a></div>
+  <div>
+    <div class="mrr focus"><span class="cbw"><span class="cb on"></span></span><div><div style="display:flex;gap:6px;align-items:center"><span class="mono note" style="color:var(--t2)">00:42:09</span><b>đm</b><span class="tag o">→ địt mẹ</span></div><div style="font-size:13px;color:var(--t2)">đứng yên đó <mark style="background:color-mix(in srgb,var(--mute) 30%,transparent);color:var(--t1)">đm</mark> bắn kiểu gì</div></div><span class="pl">▶</span></div>
+    <div class="mrr"><span class="cbw"><span class="cb"></span></span><div><div style="display:flex;gap:6px;align-items:center"><span class="mono note" style="color:var(--t2)">00:43:15</span><b>má</b><span class="tag warn">? Dễ bắt nhầm</span></div><div style="font-size:13px;color:var(--t2)"><mark style="background:color-mix(in srgb,var(--warn) 30%,transparent);color:var(--t1)">má</mark> ơi nó lên rồi kìa</div></div><span class="pl">▶</span></div>
+    <div class="mrr"><span class="cbw"><span class="cb on"></span></span><div><div style="display:flex;gap:6px;align-items:center"><span class="mono note" style="color:var(--t2)">00:53:20</span><b>cứt</b></div><div style="font-size:13px;color:var(--t2)">chơi như <mark style="background:color-mix(in srgb,var(--mute) 30%,transparent);color:var(--t1)">cứt</mark> vậy mà cũng</div></div><span class="pl">▶</span></div>
+    <div class="mrr"><span class="cbw"><span class="cb"></span></span><div><div style="display:flex;gap:6px;align-items:center"><span class="mono note" style="color:var(--t2)">00:58:24</span><b>đù</b><span class="tag warn">? Phát âm</span></div><div style="font-size:13px;color:var(--t2)">ơ <mark style="background:color-mix(in srgb,var(--warn) 30%,transparent);color:var(--t1)">đù</mark> má căng quá</div></div><span class="pl">▶</span></div>
+  </div>
+  <div class="mfoot"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--t2);margin-bottom:8px"><span>Piu · Chỉ giọng <span class="note">· mặc định chung</span></span><a style="color:var(--ac)">Đổi</a></div><button class="btn pri lg" style="width:100%;justify-content:center;height:48px">Áp dụng 19 chỗ</button></div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B2. Gợi ý học từ mới (F-065) trên mobile</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 16px/22px var(--ui)">Gợi ý học từ mới</div><span class="ic44" style="font-size:15px;width:auto;padding:0 8px;color:var(--ac)">Chọn</span></div>
+  <p class="note" style="padding:0 16px 10px">Từ bạn đã tắt tay mà danh sách chưa có. Duyệt trước khi thêm — không có gì tự thêm.</p>
+  <div class="card" style="margin:0 12px 10px;padding:12px">
+    <div style="display:flex;align-items:center;gap:8px"><div class="field" style="flex:1;height:40px;font-size:15px;font-weight:600">vãi chưởng</div><span class="tag n">gặp 4 lần</span></div>
+    <div style="display:flex;gap:6px;margin:10px 0;overflow:hidden"><span class="btn" style="height:36px">▶ Mẫu 1</span><span class="btn" style="height:36px">▶ Mẫu 2</span><span class="btn" style="height:36px">▶ Mẫu 3</span><span class="btn ghost" style="height:36px">+1</span></div>
+    <div class="note">Gần nhất: "Pha clutch 1 vs 4" · 00:47:20 · hôm nay</div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" style="height:44px;flex:1;justify-content:center">Thêm mục mới</button><button class="btn" style="height:44px;flex:1;justify-content:center">Làm biến thể…</button></div>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="height:40px;flex:1;justify-content:center">Để sau</button><button class="btn ghost dng" style="height:40px;flex:1;justify-content:center">Bỏ qua</button></div>
+  </div>
+  <div class="card" style="margin:0 12px 10px;padding:12px">
+    <div style="display:flex;align-items:center;gap:8px"><div class="field" style="flex:1;height:40px;font-size:15px;box-shadow:0 0 0 1px var(--warn)"><span class="phd">Chưa nhận ra chữ — hãy nhập</span></div><span class="tag n">gặp 2 lần</span></div>
+    <div style="display:flex;gap:6px;margin:10px 0"><span class="btn" style="height:36px">▶ Mẫu 1</span><span class="btn" style="height:36px">▶ Mẫu 2</span></div>
+    <div style="display:flex;gap:8px"><button class="btn pri" style="height:44px;flex:1;justify-content:center;opacity:.45">Thêm mục mới</button><button class="btn ghost dng" style="height:44px;flex:1;justify-content:center">Bỏ qua</button></div>
+  </div>
+  <div class="card" style="margin:0 12px;padding:12px;opacity:.8">
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Tùng Lâm</b><span class="tag n">gặp 1 lần</span></div>
+    <div class="note" style="margin-top:4px">Có thể là tên riêng — bỏ qua nếu không phải từ cần tắt.</div>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+</div>
+
+<h2 class="sec">C. Trạng thái khác & component liên quan</h2>
+<div class="cards">
+  <div class="card pop dlg">
+    <h4 style="margin:0">C1. Hộp thoại bắt đầu quét (ScanSetupDialog)</h4>
+    <h3 style="margin-top:8px">Quét từ tục</h3>
+    <p class="note" style="margin-bottom:12px">Nhận dạng giọng nói chạy trên máy, không cần mạng.</p>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><span style="width:70px" class="note">Phạm vi</span><div class="seg"><span>Clip đang chọn</span><span class="on">Toàn bộ dự án</span></div></div>
+    <div class="li"><span class="cb on"></span><span style="flex:1">VOD 03-12 phần 2 · 1:12:40</span><span class="tag ok">đã nhận dạng</span><span class="mono note">0:17</span></div>
+    <div class="li"><span class="cb on"></span><span style="flex:1">VOD 03-12 phần 2 · 1:13:05</span><span class="mono note">0:45</span></div>
+    <div class="li"><span class="cb"></span><span style="flex:1;color:var(--t2)">lofi-chill-02.mp3</span><span class="note">nhạc thay thế · bỏ qua</span></div>
+    <div class="note" style="margin:10px 0">Ước tính ~ 12 giây. Phần đã nhận dạng (từ phụ đề) chỉ so khớp lại. Danh sách từ cấm: 214 mục bật.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost">Huỷ</button><button class="btn pri">Bắt đầu quét</button></div>
+  </div>
+  <div class="card">
+    <h4>C2. Panel duyệt: đang quét / rỗng / lỗi</h4>
+    <div style="border:1px solid var(--bd);border-radius:8px;padding:10px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12.5px"><b>Đang quét… 64%</b><span class="note">còn ~6 giây</span></div>
+      <div class="prog" style="margin:6px 0"><i style="width:64%"></i></div>
+      <div class="note">Clip 1/2 xong — 9 chỗ đã hiện bên dưới. Bạn vẫn dựng được.</div>
+      <div style="margin-top:6px"><button class="btn ghost dng">Huỷ quét</button></div>
+    </div>
+    <div style="border:1px solid var(--bd);border-radius:8px;padding:14px;text-align:center;margin-bottom:10px">
+      <b>Không tìm thấy từ tục</b><div class="note" style="margin:4px 0 8px">trong phạm vi đã quét. Từ bị sót? Dùng Tắt tiếng từ.</div><button class="btn">∿ Tắt tiếng từ <span class="kbd">B</span></button>
+    </div>
+    <div style="border:1px solid color-mix(in srgb,var(--warn) 50%,transparent);border-radius:8px;padding:10px;margin-bottom:10px;font-size:12.5px">
+      <b>Danh sách từ cấm đang trống</b><div class="note" style="margin:4px 0 8px">Thêm hoặc bật ít nhất một mục để quét.</div><button class="btn">Mở danh sách từ cấm</button>
+    </div>
+    <div style="border:1px solid var(--bd);border-radius:8px;padding:10px;font-size:12.5px">
+      <b>Cần tải mô hình nhận dạng</b><div class="note" style="margin:4px 0 8px">Dung lượng: — GB (Dev cung cấp). Chỉ cần mạng lần này; sau đó chạy offline.</div><button class="btn pri">Tải mô hình</button> <button class="btn ghost">Để sau</button>
+    </div>
+  </div>
+  <div class="card">
+    <h4>C3. Danh sách từ cấm (F-052) — bản rút gọn, màn hình đầy đủ ở đợt 2</h4>
+    <div style="display:flex;gap:6px;margin-bottom:8px"><div class="field" style="flex:1"><span class="phd">⌕ Tìm hoặc thêm mục…</span></div><button class="btn">＋ Thêm</button><button class="btn ghost ic">⋯</button></div>
+    <div style="display:flex;gap:6px;margin-bottom:6px"><span class="chip on">Tất cả 214</span><span class="chip">Học được 6</span><span class="chip">Gợi ý <b style="color:var(--warn)">3</b></span></div>
+    <div class="li"><span class="toggle on"></span><b style="flex:1">địt mẹ mày</b><span class="note">mặc định</span></div>
+    <div class="li"><span class="toggle on"></span><span style="flex:1"><b>địt mẹ</b> <span class="note">· đm, dm, đê mờ</span></span><span class="note">mặc định</span></div>
+    <div class="li"><span class="toggle on"></span><b style="flex:1">má</b><span class="tag warn">dễ bắt nhầm</span></div>
+    <div class="li"><span class="toggle on"></span><b style="flex:1">mẹ</b><span class="tag warn">dễ bắt nhầm</span></div>
+    <div class="li"><span class="toggle on"></span><span style="flex:1"><b>đù</b> <span class="note">· 3 mẫu âm</span></span><span class="tag n">◆ học được</span></div>
+    <div class="li"><span class="toggle"></span><span style="flex:1;color:var(--t3)">đái <span class="note">(đang tắt)</span></span><span class="tag warn">dễ bắt nhầm</span></div>
+    <p class="note" style="margin-top:8px">Sửa lưu ngay (không có nút Lưu). Xoá có snackbar "Hoàn tác" 8 s. Khớp không dấu bật → cảnh báo tăng bắt nhầm. Nhập/Xuất ở menu ⋯.</p>
+  </div>
+  <div class="card">
+    <h4>C4. Đợt 3 — "Đổi cho đợt này" & nguồn kiểu xử lý (F-051 mục 4c, F-053 mục 6)</h4>
+    <div class="pop" style="padding:12px;margin-bottom:10px">
+      <div style="font:600 14px/20px var(--ui);margin-bottom:8px">Thiết lập cho đợt áp dụng này</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="note" style="width:64px">Kiểu</span><div class="seg"><span>∿ Âm thay thế</span><span class="on">∅ Tắt hẳn</span><span>↓ Giảm</span></div></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="note" style="width:64px">Phạm vi</span><div class="seg"><span class="on">Chỉ giọng</span><span>Toàn bộ âm clip</span></div></div>
+      <div class="note" style="margin-bottom:10px">Chỉ áp cho đợt này. Không đổi preset của creator hay mặc định chung.</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost">Về như đề xuất</button><button class="btn pri">Dùng cho đợt này</button></div>
+    </div>
+    <div class="note" style="margin-bottom:6px">Dòng nguồn dưới "Áp dụng với" — 3 trường hợp:</div>
+    <div class="li" style="flex-wrap:wrap"><span class="tag n">∅ Tắt hẳn</span><span class="note">Đổi cho đợt này</span><span class="tag o" style="margin-left:auto">1 · đợt này</span></div>
+    <div class="li" style="flex-wrap:wrap"><span class="tag n">∅ Tắt hẳn</span><span class="note">Theo preset creator Kênh Talkshow B</span><span class="tag o" style="margin-left:auto">2 · creator</span></div>
+    <div class="li" style="flex-wrap:wrap"><span class="tag n">∿ Âm thay thế "Piu"</span><span class="note">Theo mặc định chung</span><span class="tag o" style="margin-left:auto">3 · chung</span></div>
+    <p class="note" style="margin-top:8px">"Về như đề xuất" bỏ lựa chọn riêng, quay về preset creator (nếu có) hoặc mặc định chung. Phụ đề vẫn che chữ "piu" kể cả khi kiểu là Tắt hẳn. Cùng quy tắc nguồn hiển thị ở RegionInspector khi tạo vùng bằng click (F-054) — dòng "Theo preset creator …" dưới ô Kiểu xử lý.</p>
+  </div>
+</div>
+</div>
+<script>
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function rnd(s){return function(){s=(s*16807)%2147483647;return s/2147483647}}
+function drawWave(c){var w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;var d=window.devicePixelRatio||1;c.width=w*d;c.height=h*d;var g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);var r=rnd(+c.dataset.seed||11),att=(c.dataset.att||'').split(' ').filter(Boolean).map(function(s){return s.split(/[-:]/).map(Number)});var base=css('--wf'),dim=css('--t3'),mid=h/2,env=.5;for(var x=0;x<w;x+=2){env+=(r()-.5)*.3;env=Math.min(1,Math.max(.15,env));var a=env*(.2+.8*Math.abs(Math.sin(x*.11+r()*.5)))*(.6+.4*r());var k=1;for(var i=0;i<att.length;i++){if(x>=att[i][0]&&x<=att[i][1])k=att[i][2]}var hh=Math.max(.5,a*k*(mid-2));g.fillStyle=k<1?dim:base;g.fillRect(x,mid-hh,1.4,hh*2)}}
+function fmt(t){var m=Math.floor(t/60),s=Math.floor(t%60+1e-6);return (m<10?'0':'')+m+':'+(s<10?'0':'')+s}
+function ruler(el){var s=+el.dataset.s,p=+el.dataset.p,w=el.clientWidth,st=+(el.dataset.step||1),lab=+(el.dataset.lab||2),h='';for(var t=Math.ceil(s/st)*st;(t-s)*p<w;t+=st){var x=(t-s)*p,L=Math.abs(t/lab-Math.round(t/lab))<1e-6;h+='<i style="left:'+x+'px;height:'+(L?10:5)+'px"></i>'+(L?'<b style="left:'+(x+3)+'px">'+fmt(t)+'</b>':'')}el.innerHTML=h}
+function drawAll(){document.querySelectorAll('canvas.wf').forEach(drawWave)}
+function setTheme(t){document.documentElement.dataset.theme=t;drawAll()}
+window.addEventListener('load',function(){document.querySelectorAll('.ruler').forEach(ruler);drawAll()});
+</script>
+</body>
+</html>

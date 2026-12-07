@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Autocut — Màn hình Dự án (home) · mockup đợt 1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ui:"Be Vietnam Pro","Segoe UI","SF Pro Text",-apple-system,system-ui,Roboto,"Noto Sans",Arial,sans-serif;--mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace;--pin:#D946EF}
+[data-theme=dark]{--page:#08090B;--bg:#0E1013;--s1:#15181D;--s2:#1C2027;--s3:#242932;--s4:#2C323C;--bd:#2E343E;--bd2:#3D4552;--t1:#ECEFF3;--t2:#A6AEBB;--t3:#7E8796;--ac:#C8F03C;--onac:#141C05;--acs:rgba(200,240,60,.14);--danger:#F2555A;--warn:#FF9B42;--onwarn:#1F1200;--ok:#3FB57A;--info:#5AA9F0;--scrim:rgba(0,0,0,.6);--sh:0 16px 48px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06)}
+[data-theme=light]{--page:#E9ECF0;--bg:#F4F5F7;--s1:#FFFFFF;--s2:#F0F2F5;--s3:#E6E9EE;--s4:#DCE0E6;--bd:#D5DAE1;--bd2:#BAC1CB;--t1:#14171C;--t2:#4A5260;--t3:#687180;--ac:#4D6A00;--onac:#FFFFFF;--acs:rgba(77,106,0,.12);--danger:#C8323A;--warn:#B35A00;--onwarn:#FFFFFF;--ok:#1F7A4A;--info:#1F6FB8;--scrim:rgba(0,0,0,.4);--sh:0 16px 48px rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.06)}
+body{background:var(--page);color:var(--t1);font:13px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.doc{padding:24px 32px 80px;min-width:1500px}
+.doc-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}.doc-h h1{font-size:22px;line-height:30px}
+.lead{color:var(--t2);max-width:1200px;margin-bottom:18px}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+.cap{font:600 12px/18px var(--ui);color:var(--t2);margin:0 0 8px}
+h2.sec{font-size:17px;margin:40px 0 12px}
+.frame{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--bd);box-shadow:0 20px 60px rgba(0,0,0,.35);flex:none}
+.desk{width:1440px;height:900px;border-radius:10px}
+.phone{box-sizing:content-box;width:390px;height:844px;border-radius:52px;border:10px solid #000;outline:1px solid var(--bd2)}
+.legend{max-width:1440px;margin-top:12px;columns:2;column-gap:32px;color:var(--t2);font-size:12.5px}.legend li{margin:0 0 6px 18px;break-inside:avoid}
+.pin{position:absolute;z-index:50;width:20px;height:20px;border-radius:50%;background:var(--pin);color:#fff;font:700 11px/20px var(--ui);text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;background:var(--s3);color:var(--t1);font:500 12px/1 var(--ui);border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--ac);color:var(--onac);font-weight:600}.btn.ghost{background:transparent;color:var(--t2)}
+.btn.ic{width:28px;padding:0;justify-content:center}
+.btn.md{height:34px;padding:0 14px;font-size:13px}.btn.lg{height:44px;padding:0 16px;font-size:15px;border-radius:10px}
+.btn.on{background:var(--acs);color:var(--ac);border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
+.kbd{display:inline-block;font:500 11px/14px var(--mono);padding:0 4px;border-radius:3px;border:1px solid var(--bd2);color:var(--t3);background:var(--s2)}
+.btn.pri .kbd{background:transparent;border-color:color-mix(in srgb,var(--onac) 35%,transparent);color:var(--onac)}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:12px;background:var(--s3);color:var(--t2);font:500 12px/1 var(--ui);white-space:nowrap}
+.tag{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:4px;font:600 11px/1 var(--ui);white-space:nowrap}
+.tag.warn{background:var(--warn);color:var(--onwarn)}.tag.n{background:rgba(0,0,0,.65);color:#fff}.tag.ok{background:var(--ok);color:#04140B}.tag.dng{background:var(--danger);color:#fff}
+.field{height:32px;border-radius:6px;background:var(--s2);border:1px solid var(--bd2);display:flex;align-items:center;padding:0 10px;color:var(--t1);gap:6px;font-size:12.5px}
+.phd{color:var(--t3)}
+.cb{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cb.on{background:var(--ac);border-color:var(--ac)}.cb.on::after{content:"";width:8px;height:4px;border-left:2px solid var(--onac);border-bottom:2px solid var(--onac);transform:translateY(-1px) rotate(-45deg)}
+.rad{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.rad.on{border-color:var(--ac)}.rad.on::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.prog{height:4px;border-radius:2px;background:var(--s4);overflow:hidden}.prog>i{display:block;height:100%;background:var(--ac)}
+.note{font-size:11.5px;line-height:16px;color:var(--t3)}
+.sp{flex:1}
+/* layout */
+#hm{display:grid;grid-template-columns:220px 1fr 340px}
+.side{background:var(--s1);border-right:1px solid var(--bd);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.brand{font:800 18px/24px var(--ui);padding:4px 10px 16px;display:flex;align-items:center;gap:8px}
+.brand i{width:22px;height:22px;border-radius:6px;background:var(--ac);display:inline-block;clip-path:polygon(0 0,100% 50%,0 100%)}
+.nav{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;color:var(--t2);font:500 13px/1 var(--ui)}
+.nav.on{background:var(--acs);color:var(--ac)}
+.nav b{width:18px;text-align:center;font-weight:500}
+.nav .c{margin-left:auto;font:600 11px/16px var(--ui);padding:0 6px;border-radius:8px;background:var(--s4);color:var(--t1)}
+.main{padding:20px 24px;overflow:hidden;display:flex;flex-direction:column;gap:16px}
+.hdr{display:flex;align-items:center;gap:10px}.hdr h2{font:700 28px/36px var(--ui);flex:1}
+.acts{display:grid;grid-template-columns:1.1fr 1.3fr .8fr;gap:12px}
+.ac{background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.ac h3{font:600 15px/22px var(--ui);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.ratios{display:flex;gap:8px}
+.ratio{flex:1;height:96px;border-radius:10px;background:var(--s2);border:1.5px solid var(--bd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:600 12.5px/1 var(--ui);color:var(--t2)}
+.ratio i{display:block;border:2px solid currentColor;border-radius:3px}
+.ratio.on{border-color:var(--ac);color:var(--ac);background:var(--acs)}
+.ta{height:62px;border-radius:8px;background:var(--s2);border:1px solid var(--bd2);padding:8px 10px;font-size:12.5px;color:var(--t3)}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.pc{border-radius:10px;overflow:hidden;background:var(--s1);border:1px solid var(--bd);position:relative}
+.pc .im{height:118px;background:var(--s2);display:flex;align-items:center;justify-content:center;position:relative}
+.pc .th{background:linear-gradient(165deg,#25493a,#4f7a45 40%,#8c9a5e 55%,#2c4470);border-radius:3px}
+.pc .im .tag{position:absolute}
+.pc .mt{padding:8px 10px}
+.pc .nm{font:600 13px/18px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .sub{display:flex;gap:6px;font-size:11.5px;color:var(--t3)}
+.pc.sel{box-shadow:0 0 0 2px var(--ac)}
+.pc.locked .im{opacity:.45}
+.q{background:var(--s1);border-left:1px solid var(--bd);display:flex;flex-direction:column}
+.q-h{padding:16px 14px 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--bd)}
+.di{padding:10px 14px;border-bottom:1px solid var(--bd);display:grid;grid-template-columns:64px 1fr;gap:4px 10px}
+.di .th{grid-row:span 3;width:64px;height:36px;border-radius:4px;background:linear-gradient(165deg,#25493a,#4f7a45 40%,#2c4470)}
+.di .tt{font:500 12.5px/17px var(--ui);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.di .st{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--t2)}
+.di .a{grid-column:2;display:flex;gap:6px;margin-top:2px}
+.menu{position:absolute;background:var(--s2);border-radius:8px;box-shadow:var(--sh);padding:4px;min-width:200px;z-index:30}
+.menu div{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:5px;font-size:12.5px}
+.menu div.hl{background:var(--s4)}.menu div .kbd{margin-left:auto}.menu .dng{color:var(--danger)}
+.menu .sepm{height:1px;background:var(--bd);margin:4px 2px;padding:0}
+/* mobile */
+.m{position:relative;width:390px;height:844px;background:var(--bg);overflow:hidden}
+.sbar{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font:600 15px/1 var(--ui)}
+.home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--t1);z-index:60}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:84px;padding-bottom:34px;background:var(--s1);border-top:1px solid var(--bd);display:flex}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 11px/14px var(--ui);color:var(--t3);position:relative}
+.tabbar a b{font-size:19px;line-height:22px;font-weight:500}
+.tabbar a.on{color:var(--ac)}
+.tabbar .c{position:absolute;top:4px;left:56%;font:700 11px/16px var(--ui);padding:0 5px;border-radius:8px;background:var(--warn);color:var(--onwarn)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.35);padding:0 16px 44px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--bd2);margin:8px auto 12px}
+.dlg{background:var(--s1);border-radius:12px;box-shadow:var(--sh)}
+.top-ctl{position:sticky;top:0;z-index:100;display:flex;gap:8px;align-items:center;padding:8px 0;background:var(--page)}
+</style>
+</head>
+<body>
+<div class="doc">
+<div class="top-ctl"><span class="cap" style="margin:0">Theme:</span><button class="btn" onclick="document.documentElement.dataset.theme='dark'">Tối</button><button class="btn" onclick="document.documentElement.dataset.theme='light'">Sáng</button></div>
+<div class="doc-h"><h1>Màn hình Dự án — home</h1><span class="chip">F-001 · F-003 · F-002 · F-062 · đợt 3: F-073 (lối vào gói dự án) · F-051 4c (creator) · F-063 mục 19</span></div>
+<p class="lead">Mở app là vào thẳng đây. Ba lối bắt đầu luôn hiển thị phía trên (Dự án mới · Nhập từ link · Mở tệp), danh sách dự án sắp theo lần sửa gần nhất, hàng đợi tải ở cột phải để theo dõi trong lúc chọn dự án. Tên kênh/creator trong mockup là hư cấu.</p>
+
+<div>
+<p class="cap">A. Desktop 1440 × 900</p>
+<div class="frame desk" id="hm">
+  <aside class="side">
+    <div class="brand"><i></i>Autocut</div>
+    <div class="nav on"><b>▦</b>Dự án<span class="c">24</span></div>
+    <div class="nav"><b>↓</b>Tải về<span class="c" style="background:var(--ac);color:var(--onac)">2</span></div>
+    <div class="nav"><b>♫</b>Nhạc của tôi</div>
+    <div class="nav"><b>⚑</b>Từ cấm & dữ liệu học<span class="c" style="background:var(--warn);color:var(--onwarn)">3</span></div>
+    <div class="nav" title="Chỉ có trên máy tính (F-063) — talkshow-auto.html"><b>◧</b>Tự dựng talkshow<span class="c" style="background:var(--ok);color:#04140B">1</span></div>
+    <div class="sp"></div>
+    <div class="nav"><b>⚙</b>Cài đặt</div>
+    <div class="note" style="padding:6px 10px">Bản nội bộ 0.1 · thành phần tải: mới nhất</div>
+  </aside>
+  <main class="main">
+    <div class="hdr"><h2>Dự án</h2><div class="field" style="width:280px"><span class="phd">⌕ Tìm dự án (không dấu được)</span><span class="sp"></span><span class="kbd">Ctrl F</span></div><button class="btn md ghost">Sửa gần nhất ▾</button><button class="btn ic on" title="Lưới">▦</button><button class="btn ic ghost" title="Danh sách">☰</button><button class="btn md" title="Nhập gói dự án từ máy khác (F-073)">⇩ Nhập gói…</button></div>
+    <div class="acts">
+      <div class="ac">
+        <h3>＋ Dự án mới <span class="kbd">Ctrl N</span></h3>
+        <div class="ratios">
+          <div class="ratio on"><i style="width:18px;height:32px"></i>9:16</div>
+          <div class="ratio"><i style="width:34px;height:19px"></i>16:9</div>
+          <div class="ratio"><i style="width:26px;height:26px"></i>1:1</div>
+          <div class="ratio"><i style="width:24px;height:30px"></i>4:5</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span class="note" style="white-space:nowrap">Creator</span><div class="field" style="flex:1;height:28px;min-width:0;justify-content:space-between" title="Nhớ lựa chọn lần trước · đổi sau trong Thông tin dự án"><span>Không gắn</span><span>▾</span></div></div>
+      </div>
+      <div class="ac">
+        <h3>↓ Nhập từ link <span class="kbd">Ctrl L</span><span class="sp"></span><span class="note" style="font-weight:400">tối đa 20 link, mỗi dòng một link</span></h3>
+        <div class="ta">Dán link video YouTube của kênh team…<br>https://youtu.be/…</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span class="note">Chỉ video thuộc kênh creator team đang edit hoặc team có quyền dùng.</span><div class="sp"></div><button class="btn md pri">Phân tích</button></div>
+      </div>
+      <div class="ac" style="border-style:dashed;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px">
+        <div style="font:600 15px/22px var(--ui)">Kéo tệp vào đây</div>
+        <div class="note">Tạo dự án 9:16 và nhập luôn<br>Thả tệp gói dự án = nhập gói</div>
+        <button class="btn md">Chọn tệp… <span class="kbd">Ctrl O</span></button>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px"><b style="font-size:14px">Gần đây</b><span class="note">24 dự án</span></div>
+    <div class="grid">
+      <div class="pc sel"><div class="im"><div class="th" style="width:52px;height:92px"></div><span class="tag n" style="right:6px;bottom:6px">01:02</span><span class="tag n" style="left:6px;top:6px">9:16</span></div><div class="mt"><div class="nm">Cáo Đỏ · Pha clutch 1 vs 4</div><div class="sub"><span>Vừa xong</span></div></div></div>
+      <div class="pc"><div class="im"><div class="th" style="width:150px;height:84px;background:linear-gradient(160deg,#3b2a20,#7a5a3e 50%,#20304a)"></div><span class="tag n" style="right:6px;bottom:6px">48:20</span><span class="tag n" style="left:6px;top:6px">16:9</span></div><div class="mt"><div class="nm">Talkshow Tối Thứ Sáu · tập 12</div><div class="sub"><span>2 giờ trước</span></div></div></div>
+      <div class="pc"><div class="im"><div class="th" style="width:52px;height:92px"></div><span class="tag n" style="right:6px;bottom:6px">00:58</span><span class="tag n" style="left:6px;top:6px">9:16</span></div><div class="mt"><div class="nm">Cáo Đỏ · Highlight 02-12 #3</div><div class="sub"><span>Hôm qua 21:40</span></div></div></div>
+      <div class="pc"><div class="im"><div class="th" style="width:150px;height:84px;background:linear-gradient(160deg,#2f6b8a,#9ac1c9 50%,#5d7a3a)"></div><span class="tag n" style="right:6px;bottom:6px">12:44</span><span class="tag n" style="left:6px;top:6px">16:9</span></div><div class="mt"><div class="nm">Vlog Đà Lạt ngày 2</div><div class="sub"><span>Hôm qua 17:05</span></div></div></div>
+      <div class="pc"><div class="im"><div class="th" style="width:150px;height:84px;background:linear-gradient(160deg,#30243f,#6a4f7d 50%,#2a3348)"></div><span class="tag warn" style="left:6px;top:6px">! Thiếu 2 tệp</span><span class="tag n" style="right:6px;bottom:6px">1:12:05</span></div><div class="mt"><div class="nm">Podcast Chuyện Nghề · ep 7</div><div class="sub"><span>02/12/2026</span></div></div></div>
+      <div class="pc"><div class="im"><div class="th" style="width:52px;height:92px"></div><span class="tag n" style="right:6px;bottom:6px">01:15</span><span class="tag n" style="left:6px;top:6px">9:16</span></div><div class="mt"><div class="nm">Cáo Đỏ · Highlight 02-12 #2 (bản sao)</div><div class="sub"><span>02/12/2026</span></div></div></div>
+      <div class="pc"><div class="im"><div class="th" style="width:76px;height:76px;background:linear-gradient(160deg,#7a2c2c,#d0884a)"></div><span class="tag n" style="right:6px;bottom:6px">00:30</span><span class="tag n" style="left:6px;top:6px">1:1</span></div><div class="mt"><div class="nm">Teaser tháng 12</div><div class="sub"><span>01/12/2026</span></div></div></div>
+      <div class="pc"><div class="im"><div class="th" style="width:70px;height:88px;background:linear-gradient(160deg,#21523f,#8fd0a6)"></div><span class="tag n" style="right:6px;bottom:6px">00:20</span><span class="tag n" style="left:6px;top:6px">4:5</span></div><div class="mt"><div class="nm">Bài đăng 4:5 ra mắt kênh</div><div class="sub"><span>30/11/2026</span></div></div></div>
+      <div class="pc locked"><div class="im"><div class="th" style="width:150px;height:84px"></div><span class="tag dng" style="left:6px;top:6px">Cần cập nhật app</span></div><div class="mt"><div class="nm">Vlog Đà Lạt ngày 1</div><div class="sub"><span>Tạo bởi bản app mới hơn</span></div></div></div>
+      <div class="pc"><div class="im"><div class="th" style="width:52px;height:92px;background:linear-gradient(165deg,#3b2a20,#7a5a3e 45%,#20304a)"></div><span class="tag n" style="right:6px;bottom:6px">28:40</span><span class="tag n" style="left:6px;top:6px" title="Nhập từ gói Chỉ đoạn được dùng">◐ Từ gói</span></div><div class="mt"><div class="nm">Live 03-12 · Highlight</div><div class="sub"><span>Kênh Talkshow B · 29/11</span></div></div></div>
+    </div>
+  </main>
+  <div class="menu" style="left:872px;top:370px;min-width:200px"><div>Mở<span class="kbd">Enter</span></div><div>Đổi tên<span class="kbd">F2</span></div><div>Nhân bản<span class="kbd">Ctrl D</span></div><div>Liên kết lại tệp…</div><div class="hl">⇪ Xuất gói dự án…</div><div class="sepm"></div><div class="dng">Xoá…<span class="kbd">Del</span></div></div>
+  <aside class="q">
+    <div class="q-h"><b style="font-size:15px;flex:1">Tải về</b><span class="note">2 đang tải · tối đa 2</span><button class="btn ic ghost">⋯</button></div>
+    <div class="di"><div class="th"></div><div class="tt">Cáo Đỏ | Stream tối 03/12 phần 3</div><div class="prog"><i style="width:43%"></i></div><div class="st mono">43% · 1,2/2,8 GB · 8,4 MB/s · còn ~3 ph</div><div class="a"><button class="btn">❚❚ Tạm dừng</button><button class="btn ghost">Huỷ</button></div></div>
+    <div class="di"><div class="th" style="background:linear-gradient(160deg,#3b2a20,#7a5a3e 50%,#20304a)"></div><div class="tt">Talkshow Tối Thứ Sáu — tập 13 (bản đầy đủ)</div><div class="prog"><i style="width:8%"></i></div><div class="st mono">8% · 0,1/1,6 GB · 5,1 MB/s</div></div>
+    <div class="di"><div class="th"></div><div class="tt">Cáo Đỏ | Stream 02/12</div><div class="st"><span class="tag warn">Chờ mạng</span>Thử lại sau 15 giây (lần 2/3)</div><div class="a"><button class="btn">Thử ngay</button></div></div>
+    <div class="di"><div class="th" style="background:#333"></div><div class="tt">Kênh Bếp Nhà Mây | Vlog chợ quê</div><div class="st" style="color:var(--danger)">Nguồn đã thay đổi — cần cập nhật thành phần tải</div><div class="a"><button class="btn pri">Cập nhật</button><button class="btn ghost">Chi tiết</button></div></div>
+    <div class="di"><div class="th" style="background:var(--s3)"></div><div class="tt mono" style="font-size:12px">youtube.com/playlist?list=…</div><div class="st" style="color:var(--danger)">Chưa hỗ trợ danh sách phát</div><div class="a"><button class="btn ghost">Xoá</button></div></div>
+    <div class="di"><div class="th"></div><div class="tt">Cáo Đỏ | Stream 01/12 phần 1</div><div class="st"><span class="tag ok">✓ Xong</span>3,1 GB · 1080p60</div><div class="a"><button class="btn">Tạo dự án</button><button class="btn ghost">Mở thư mục</button></div></div>
+    <div class="sp"></div>
+    <div style="padding:10px 14px;border-top:1px solid var(--bd);display:flex"><button class="btn ghost">Lịch sử tải</button><div class="sp"></div><button class="btn ghost">Kênh của team (5)</button></div>
+  </aside>
+  <span class="pin" style="left:232px;top:150px">1</span>
+  <span class="pin" style="left:610px;top:150px">2</span>
+  <span class="pin" style="left:1080px;top:150px">3</span>
+  <span class="pin" style="left:232px;top:330px">4</span>
+  <span class="pin" style="left:848px;top:372px">5</span>
+  <span class="pin" style="left:1082px;top:60px">6</span>
+  <span class="pin" style="left:1082px;top:300px">7</span>
+  <span class="pin" style="left:1062px;top:4px">8</span>
+</div>
+<ol class="legend">
+  <li><b>Dự án mới</b> (F-001, F-003): 4 nút tỉ lệ, 9:16 được tô sẵn; bấm = tạo + mở màn hình dựng ≤ 1 s. Ctrl+N tạo 9:16 ngay. <b>Creator</b> (đợt 3, F-051 mục 4c): chọn trước khi bấm tỉ lệ — "Không gắn" hoặc một creator trong danh sách chung; nhớ lựa chọn lần trước; Ctrl+N dùng giá trị đang hiện. Đổi sau ở Thông tin dự án (<code>project-package.html</code> C11).</li>
+  <li><b>Nhập từ link</b> (F-062): dán nhiều dòng → Phân tích → hộp thoại B1. Câu nhắc quyền sử dụng hiển thị sẵn.</li>
+  <li><b>Kéo tệp</b> (F-002): kéo thả vào bất cứ đâu trên cửa sổ cũng được (lớp phủ "Thả để tạo dự án mới"). Thả <b>tệp gói dự án</b> → lớp phủ "Thả để nhập gói dự án" → hộp thoại nhập (F-073).</li>
+  <li><b>Lưới dự án</b>: ảnh theo đúng tỉ lệ, thời lượng, tỉ lệ, sửa cuối. Trạng thái: thiếu tệp (cam), cần cập nhật app (khoá), <b>◐ Từ gói</b> (nhập từ gói "Chỉ đoạn được dùng" — media một phần; gói Đầy đủ không cần nhãn). Dòng phụ hiện creator nếu dự án gắn creator. Danh sách 200 dự án ≤ 2 s, cuộn ảo.</li>
+  <li><b>Menu chuột phải / ⋯</b>: Mở, Đổi tên (F2), Nhân bản (Ctrl+D — "(bản sao)"), Liên kết lại, <b>Xuất gói dự án…</b> (F-073), Xoá (hỏi xác nhận; không xoá tệp gốc; dự án nhập từ gói hỏi xoá kèm media đã nhập).</li>
+  <li><b>Hàng đợi tải</b>: tối đa 2 mục song song (cài đặt 1–3), kéo để đổi thứ tự, mỗi mục hiện %, đã/tổng, tốc độ, còn lại.</li>
+  <li><b>Trạng thái lỗi</b> có lý do cụ thể và hành động: chờ mạng (đếm ngược), nguồn đã thay đổi (Cập nhật ≤ 2 thao tác), danh sách phát chưa hỗ trợ; mục xong có "Tạo dự án".</li>
+  <li><b>Nhập gói…</b> (F-073, đợt 3): mở trình chọn tệp hệ thống → kiểm tra gói → hộp thoại xác nhận (<code>project-package.html</code> A2). Không có phím tắt riêng.</li>
+</ol>
+</div>
+
+<h2 class="sec">B. Hộp thoại phân tích link & trạng thái rỗng</h2>
+<div class="row">
+<div class="dlg" style="width:600px">
+  <div style="padding:16px 20px;border-bottom:1px solid var(--bd);display:flex;align-items:center"><b style="font-size:18px;flex:1">Tải video từ link</b><span class="note">1/3 link</span></div>
+  <div style="padding:16px 20px;display:flex;gap:14px">
+    <div style="width:176px;height:99px;border-radius:6px;background:linear-gradient(165deg,#25493a,#4f7a45 40%,#8c9a5e 55%,#2c4470);flex:none;position:relative"><span class="tag n" style="position:absolute;right:4px;bottom:4px">3:58:12</span></div>
+    <div><div style="font:600 14px/20px var(--ui)">Cáo Đỏ | Stream tối 03/12 phần 3 — leo rank cùng anh em</div><div class="note" style="margin-top:4px">Kênh Cáo Đỏ · đăng 03/12/2026 · VOD livestream</div><div style="margin-top:6px"><span class="tag" style="background:var(--s3);color:var(--t2)">Kênh chưa đánh dấu là kênh của team</span></div></div>
+  </div>
+  <div style="padding:0 20px 12px;display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center">
+    <span class="note" style="font-size:12.5px;color:var(--t2)">Chất lượng</span><div class="field" style="justify-content:space-between">1080p60 · ≈ 2,8 GB <span>▾</span></div>
+    <span></span><label style="display:flex;gap:8px;align-items:center;font-size:12.5px"><span class="cb"></span>Chỉ âm thanh (cho talkshow/podcast)</label>
+    <span></span><label style="display:flex;gap:8px;align-items:center;font-size:12.5px"><span class="cb on"></span>Tải kèm phụ đề tiếng Việt có sẵn</label>
+    <span class="note" style="font-size:12.5px;color:var(--t2)">Sau khi tải xong</span>
+    <div style="display:flex;flex-direction:column;gap:6px;font-size:12.5px">
+      <label style="display:flex;gap:8px;align-items:center"><span class="rad on"></span>Tạo dự án mới (9:16)</label>
+      <label style="display:flex;gap:8px;align-items:center"><span class="rad"></span>Thêm vào dự án đang mở</label>
+      <label style="display:flex;gap:8px;align-items:center"><span class="rad"></span>Chỉ lưu</label>
+      <label style="display:flex;gap:8px;align-items:center"><span class="rad"></span>Tự dựng talkshow (chọn hồ sơ creator ở bước sau)</label>
+    </div>
+  </div>
+  <div style="margin:0 20px 12px;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--warn) 10%,var(--s1));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 35%,transparent);font-size:12.5px">
+    <label style="display:flex;gap:8px;align-items:flex-start"><span class="cb" style="margin-top:2px;border-color:var(--warn)"></span><span>Tôi xác nhận video này thuộc kênh của creator mà team đang edit hoặc team có quyền sử dụng. Autocut là công cụ nội bộ, không dùng để tải video của người khác.</span></label>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--t2)"><span class="cb"></span>Đánh dấu "Kênh Cáo Đỏ" là kênh của team (không hỏi lại)</label>
+  </div>
+  <div style="padding:12px 20px;border-top:1px solid var(--bd);display:flex;gap:8px;align-items:center"><span class="note">Ổ D: còn 120 GB</span><div class="sp"></div><button class="btn md ghost">Huỷ</button><button class="btn md pri" style="opacity:.45" title="Tick xác nhận để tải">Tải</button></div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px;width:420px">
+  <div class="dlg" style="padding:24px;text-align:center">
+    <div style="width:64px;height:64px;border-radius:16px;background:var(--acs);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;color:var(--ac);font-size:26px">▦</div>
+    <b style="font-size:16px">Chưa có dự án nào</b>
+    <p class="note" style="margin:6px 0 14px;font-size:12.5px">Tạo dự án mới hoặc dán link video của kênh team để bắt đầu.</p>
+    <button class="btn md pri">＋ Dự án mới</button> <button class="btn md">↓ Nhập từ link</button>
+  </div>
+  <div class="dlg" style="padding:16px">
+    <b>Xoá dự án "Teaser tháng 12"?</b>
+    <p class="note" style="margin:6px 0 12px;font-size:12.5px">Tệp video, ảnh, nhạc gốc trên máy <b>không</b> bị xoá.</p>
+    <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn md pri">Giữ lại</button><button class="btn md" style="color:var(--danger)">Xoá dự án</button></div>
+  </div>
+  <div class="dlg" style="padding:16px">
+    <b>Dùng lại tệp đã tải?</b>
+    <p class="note" style="margin:6px 0 12px;font-size:12.5px">Link này đã tải ở 1080p60 hôm qua (3,1 GB), tệp vẫn còn.</p>
+    <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn md ghost">Tải lại</button><button class="btn md pri">Dùng tệp đã có</button></div>
+  </div>
+</div>
+</div>
+
+<h2 class="sec">C. Mobile dọc 390 × 844</h2>
+<div class="row">
+<div>
+<p class="cap">C1. Danh sách dự án</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div style="display:flex;align-items:center;padding:6px 16px 12px"><b style="font-size:28px;line-height:36px;flex:1">Dự án</b><span style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:18px">⌕</span><span style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:18px" title="Nhập gói dự án…">⋯</span></div>
+  <div style="display:flex;gap:10px;padding:0 16px 14px"><button class="btn lg pri" style="flex:1;justify-content:center">＋ Dự án mới</button><button class="btn lg" style="flex:1;justify-content:center">↓ Dán link</button></div>
+  <div style="margin:0 16px 14px;padding:10px 12px;border-radius:10px;background:var(--s1);border:1px solid var(--bd);display:flex;gap:10px;align-items:center"><div style="flex:1"><div style="font-size:13px;font-weight:600">Đang tải 2 video</div><div class="prog" style="margin-top:6px"><i style="width:43%"></i></div></div><span class="note">43%</span><span style="font-size:16px">›</span></div>
+  <div class="mgrid">
+    <div class="pc sel"><div class="im" style="height:150px"><div class="th" style="width:70px;height:124px"></div><span class="tag n" style="right:6px;bottom:6px">01:02</span></div><div class="mt"><div class="nm">Pha clutch 1 vs 4</div><div class="sub">Vừa xong · 9:16</div></div></div>
+    <div class="pc"><div class="im" style="height:150px"><div class="th" style="width:150px;height:84px;background:linear-gradient(160deg,#3b2a20,#7a5a3e 50%,#20304a)"></div><span class="tag n" style="right:6px;bottom:6px">48:20</span></div><div class="mt"><div class="nm">Talkshow tập 12</div><div class="sub">2 giờ trước · 16:9</div></div></div>
+    <div class="pc"><div class="im" style="height:150px"><div class="th" style="width:70px;height:124px"></div><span class="tag n" style="right:6px;bottom:6px">00:58</span></div><div class="mt"><div class="nm">Highlight 02-12 #3</div><div class="sub">Hôm qua · 9:16</div></div></div>
+    <div class="pc"><div class="im" style="height:150px"><div class="th" style="width:150px;height:84px;background:linear-gradient(160deg,#30243f,#6a4f7d 50%,#2a3348)"></div><span class="tag warn" style="left:6px;top:6px">! Thiếu tệp</span></div><div class="mt"><div class="nm">Podcast ep 7</div><div class="sub">02/12 · 16:9</div></div></div>
+  </div>
+  <div class="tabbar"><a class="on"><b>▦</b>Dự án</a><a><b>↓</b>Tải về<span class="c">2</span></a><a><b>♫</b>Nhạc</a><a><b>⚑</b>Từ cấm</a><a><b>⚙</b>Cài đặt</a></div>
+  <div class="home"></div>
+</div></div>
+</div>
+<div>
+<p class="cap">C2. "Dự án mới" — sheet chọn tỉ lệ & nguồn</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div style="position:absolute;inset:0;background:var(--scrim)"></div>
+  <div class="sheet" style="top:262px">
+    <div class="grab"></div>
+    <b style="font-size:20px;line-height:28px">Dự án mới</b>
+    <div class="note" style="margin:2px 0 12px">Tỉ lệ khung (đổi sau được)</div>
+    <div class="ratios" style="margin-bottom:12px">
+      <div class="ratio on" style="height:88px"><i style="width:18px;height:32px"></i>9:16</div>
+      <div class="ratio" style="height:88px"><i style="width:34px;height:19px"></i>16:9</div>
+      <div class="ratio" style="height:88px"><i style="width:26px;height:26px"></i>1:1</div>
+      <div class="ratio" style="height:88px"><i style="width:24px;height:30px"></i>4:5</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;height:52px;margin:0 -16px 12px;padding:0 16px;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);font-size:15px"><span style="flex:1">Creator</span><span style="color:var(--t3)">Không gắn</span><span style="color:var(--t3)">›</span></div>
+    <div class="note" style="margin-bottom:8px">Thêm media từ</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn lg pri" style="justify-content:center">Thư viện ảnh</button>
+      <button class="btn lg" style="justify-content:center">Tệp</button>
+      <button class="btn lg" style="justify-content:center">Dán link</button>
+      <button class="btn lg ghost" style="justify-content:center">Tạo dự án trống</button>
+    </div>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+<div>
+<p class="cap">C3. Tải video từ link (sheet, rút gọn — chất lượng & xác nhận quyền như B1) — Tự dựng talkshow vô hiệu</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div style="position:absolute;inset:0;background:var(--scrim)"></div>
+  <div class="sheet" style="top:120px;display:flex;flex-direction:column;gap:10px">
+    <div class="grab" style="margin-bottom:0"></div>
+    <b style="font-size:20px;line-height:28px">Tải video từ link</b>
+    <div style="display:flex;gap:12px;align-items:center"><div style="width:120px;height:68px;border-radius:6px;flex:none;background:linear-gradient(160deg,#3b2a20,#7a5a3e 50%,#20304a)"></div><div style="min-width:0"><div style="font:600 14px/20px var(--ui)">Kênh Talkshow B | Live 03/12</div><div class="note">3:12:40 · 1080p · ≈ 3,1 GB</div></div></div>
+    <div class="note">Sau khi tải xong</div>
+    <div style="display:flex;flex-direction:column;border:1px solid var(--bd);border-radius:12px;overflow:hidden">
+      <label style="display:flex;gap:12px;align-items:center;min-height:52px;padding:0 14px;border-bottom:1px solid var(--bd);font-size:15px"><span class="rad on"></span>Tạo dự án mới (9:16)</label>
+      <label style="display:flex;gap:12px;align-items:center;min-height:52px;padding:0 14px;border-bottom:1px solid var(--bd);font-size:15px"><span class="rad"></span>Chỉ lưu</label>
+      <div style="display:flex;gap:12px;align-items:flex-start;min-height:64px;padding:10px 14px;font-size:15px;color:var(--t3)" aria-disabled="true"><span class="rad" style="opacity:.5;margin-top:3px"></span><span><span>Tự dựng talkshow</span><br><span style="font-size:13px;line-height:18px">Tự dựng talkshow chỉ có trên máy tính (Windows, macOS)</span></span></div>
+    </div>
+    <div style="padding:10px 12px;border-radius:10px;background:var(--s2);font-size:13px;line-height:18px;color:var(--t2)">Điện thoại chỉ tải khi có Wi-Fi. Muốn tự dựng: tải trên máy tính, dựng xong rồi xuất gói dự án sang điện thoại để sửa tiếp.</div>
+    <div style="position:absolute;left:16px;right:16px;bottom:44px"><button class="btn lg pri" style="width:100%;justify-content:center;height:48px">Tải</button></div>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+<div>
+<p class="cap">C4. iPhone — nhắc cài lại khi app sắp hết hạn (chốt 2026-12-07)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div style="display:flex;align-items:center;padding:6px 16px 12px"><b style="font-size:28px;line-height:36px;flex:1">Dự án</b><span style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:18px">⌕</span><span style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:18px">⋯</span></div>
+  <div role="status" style="margin:0 16px 14px;padding:10px 4px 10px 12px;border-radius:10px;background:color-mix(in srgb,var(--warn) 14%,var(--s1));box-shadow:inset 3px 0 0 var(--warn);display:grid;grid-template-columns:20px minmax(0,1fr) 44px;gap:0 8px;align-items:start">
+    <b style="color:var(--warn);font-size:16px;line-height:22px;text-align:center">!</b>
+    <div style="min-width:0">
+      <div style="font:600 15px/22px var(--ui)">App sắp hết hạn — cài lại trong 2 ngày</div>
+      <div style="font-size:13px;line-height:18px;color:var(--t2);margin-top:2px">Bản cài trên iPhone này hết hạn lúc 09:30 ngày 11/12. Cài lại từ Mac trước thời điểm đó; dự án và media vẫn giữ nguyên.</div>
+      <a style="display:inline-flex;align-items:center;min-height:44px;color:var(--ac);font:600 14px/20px var(--ui)">Cách cài lại ›</a>
+    </div>
+    <span style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--t2)" title="Ẩn đến ngày mai">✕</span>
+  </div>
+  <div style="display:flex;gap:10px;padding:0 16px 14px"><button class="btn lg pri" style="flex:1;justify-content:center">＋ Dự án mới</button><button class="btn lg" style="flex:1;justify-content:center">↓ Dán link</button></div>
+  <div class="mgrid">
+    <div class="pc"><div class="im" style="height:150px"><div class="th" style="width:70px;height:124px"></div><span class="tag n" style="right:6px;bottom:6px">01:02</span></div><div class="mt"><div class="nm">Pha clutch 1 vs 4</div><div class="sub">Vừa xong · 9:16</div></div></div>
+    <div class="pc"><div class="im" style="height:150px"><div class="th" style="width:150px;height:84px;background:linear-gradient(160deg,#3b2a20,#7a5a3e 50%,#20304a)"></div><span class="tag n" style="right:6px;bottom:6px">48:20</span></div><div class="mt"><div class="nm">Talkshow tập 12</div><div class="sub">2 giờ trước · 16:9</div></div></div>
+  </div>
+  <div style="margin:14px 16px 0;padding:10px 12px;border-radius:10px;background:var(--s1);border:1px solid var(--bd)">
+    <div class="note" style="font-size:12px;margin-bottom:6px">Ngày cuối (còn &lt; 24 giờ) — banner đổi sang đỏ, không ẩn được:</div>
+    <div style="display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:18px"><b style="color:var(--danger)">!</b><span><b>App hết hạn hôm nay lúc 09:30</b> — cài lại ngay để tiếp tục dùng. <a style="color:var(--ac);font-weight:600">Cách cài lại ›</a></span></div>
+  </div>
+  <div class="tabbar"><a class="on"><b>▦</b>Dự án</a><a><b>↓</b>Tải về</a><a><b>♫</b>Nhạc</a><a><b>⚑</b>Từ cấm</a><a><b>⚙</b>Cài đặt</a></div>
+  <div class="home"></div>
+  <span class="pin" style="left:4px;top:118px">1</span>
+  <span class="pin" style="left:4px;top:566px">2</span>
+</div></div>
+<ol class="legend" style="columns:1;max-width:410px">
+  <li><b>Banner hết hạn</b> (chỉ iPhone cài bằng tài khoản Apple miễn phí — hạn 7 ngày): hiện ở đầu màn hình Dự án khi còn <b>≤ 2 ngày</b> (chốt 2026-12-07). Màu <code>warning</code>, không chặn thao tác. "✕" (vùng chạm 44 pt) ẩn đến ngày hôm sau. "Cách cài lại ›" mở sheet hướng dẫn ngắn (cắm iPhone vào Mac → mở dự án app trong Xcode → chạy lại lên máy) + "Đã hiểu". Ngày hết hạn đọc từ hồ sơ ký kèm app (Dev FE/DevOps xác định cách lấy).</li>
+  <li><b>Ngày cuối</b> (&lt; 24 giờ): banner chuyển <code>danger</code>, không có ✕. Đang xuất/đang nhập gói không bị ngắt. Bản cài qua TestFlight / Apple Developer (sau này) không hiện banner này. Máy tính và Android không có.</li>
+</ol>
+</div>
+<div style="max-width:420px">
+<p class="cap">Ghi chú mobile</p>
+<ul class="legend" style="columns:1">
+  <li>Hai nút lớn trên cùng thay cho 3 thẻ của desktop; kéo thả tệp không có trên mobile.</li>
+  <li>Thẻ tiến độ tải gọn, chạm để mở tab "Tải về" (cùng nội dung cột phải desktop, mỗi mục cao 72 pt, vuốt trái để Huỷ/Xoá).</li>
+  <li>Nhấn giữ thẻ dự án → menu: Đổi tên, Nhân bản, Liên kết lại, Xoá.</li>
+  <li>Tab bar: Dự án · Tải về · Nhạc · Từ cấm · Cài đặt. Tablet ngang dùng bố cục desktop (sidebar thu thành rail).</li>
+  <li>Hộp thoại phân tích link trên mobile là sheet toàn màn hình, cùng nội dung B1; nút "Tải" nằm cố định ở đáy.</li>
+  <li><b>Đợt 3 — Tự dựng talkshow (F-063 mục 19):</b> chỉ có trên máy tính. Trên điện thoại vẫn hiện lối vào ở "Sau khi tải xong" để người dùng biết có tính năng, nhưng vô hiệu kèm câu "Tự dựng talkshow chỉ có trên máy tính (Windows, macOS)"; video tải về không tự đưa vào tự dựng. Desktop: lựa chọn bật bình thường; thêm mục sidebar "◧ Tự dựng talkshow" (số = buổi sẵn sàng duyệt) — màn hình tự dựng: <code>talkshow-auto.html</code> (đợt 4).</li>
+  <li><b>Đợt 3 — Gói dự án (F-073):</b> ⋯ trên đầu trang → "Nhập gói dự án…"; nhấn giữ thẻ → thêm "Xuất gói dự án"; mở/chia sẻ tệp gói tới app từ ứng dụng khác → sheet nhập (<code>project-package.html</code> B1–B4).</li>
+  <li><b>Đợt 3 — Creator</b> trong sheet Dự án mới: hàng 52 pt mở danh sách creator (Không gắn · các creator · "＋ Thêm creator…").</li>
+</ul>
+</div>
+</div>
+</div>
+</body>
+</html>

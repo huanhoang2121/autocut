@@ -1,0 +1,601 @@
+# Đặc tả API engine (hợp đồng Dev BE ↔ Dev FE)
+
+> Phiên bản: **0.5 — BẢN NHÁP** · Ngày: 2026-12-07 · Người viết: Dev BE
+> Header: `engine/include/autocut_engine.h` (ABI 0.5). Chưa có cài đặt, **chưa biên dịch thử** (máy Windows chưa có toolchain).
+> Mọi thay đổi API phải cập nhật tài liệu này (mục 12 "Nhật ký thay đổi") và báo trong báo cáo cho PM/Dev FE.
+
+## 1. Mức ổn định
+
+| Nhãn | Ý nghĩa | Phạm vi hiện tại |
+|---|---|---|
+| **STABLE-M1** | Dự định đóng băng cho M1 sau spike S2; đổi phải có nhật ký + Dev FE đồng ý | Phiên bản/ABI, mã lỗi, quy tắc bộ nhớ, vòng đời engine, sự kiện wakeup+poll, task, probe, vòng đời dự án |
+| **DRAFT** | Hình dạng có thể đổi trong M1 | Lệnh sửa tài liệu (JSON), thumbnail, waveform, preview (đợi S2), export, **gói dự án F-073 (§13)**, **hàng đợi job xuất + xuất nền mobile (§16, ADR-011)** |
+| **SKETCH** | Phác thảo M2/M3, chắc chắn đổi | Biên từ, nghe thử vùng, âm thay thế, mô hình AI, tách nguồn, ASR, khớp từ cấm, remux/transcode, **keyframe âm lượng + nhận loại cảnh F-071 (§6.5, §14)** |
+
+Dev FE nên bắt đầu với **engine giả (mock)** phía Dart cài đặt cùng giao diện lớp bọc (§11) để làm UI song song.
+
+## 2. Nguyên tắc chung
+
+1. **C thuần**: `extern "C"`, số nguyên cố định độ rộng, struct có `struct_size` ở đầu (FE gán `sizeof`), không union/bitfield → `ffigen` sinh được.
+2. **Handle mờ**: `ac_engine*`, `ac_project*`, `ac_preview*`, `ac_waveform*`. Handle hết hạn khi đóng/huỷ; dùng sau khi huỷ là lỗi lập trình (engine cố gắng trả `AC_ERR_INVALID_ARGUMENT` nhưng không đảm bảo).
+3. **Không exception qua FFI**: mọi hàm bắt exception C++ → `AC_ERR_INTERNAL` + log.
+4. **Không chặn UI**: hàm trả về nhanh (< 2 ms mục tiêu). Ngoại lệ ghi "BLOCKING" trong header: `ac_engine_create/destroy`, `ac_project_open/close/save_now`, `ac_preview_destroy` — đều có giới hạn thời gian.
+5. **Việc dài là task** (`ac_task_id`), báo tiến độ/kết quả qua sự kiện, huỷ bằng `ac_task_cancel`.
+6. **Engine không truy cập mạng** (overview A4).
+7. **Dữ liệu có cấu trúc qua JSON UTF-8** (lệnh, kết quả, đọc model); dữ liệu khối lớn/nóng qua buffer nhị phân (thumbnail, waveform).
+
+## 3. Quy tắc bộ nhớ khi truyền chuỗi/buffer qua FFI
+
+| Chiều | Loại | Ai cấp phát | Ai giải phóng | Thời hạn |
+|---|---|---|---|---|
+| Dart → C | `const char*` (UTF-8) | Dart (`toNativeUtf8()` / arena) | Dart, **sau khi hàm trả về** | Chỉ trong lúc gọi; engine tự sao chép nếu cần giữ |
+| Dart → C | mảng (`const int64_t* times`) | Dart | Dart sau khi gọi | Chỉ trong lúc gọi |
+| C → Dart | `char** out_json` | Engine | **Dart gọi `ac_string_free`** | Tới khi giải phóng |
+| C → Dart | `ac_event` (`object_id`, `json`, `buffer`) | Engine | **Dart gọi `ac_event_dispose`** cho mỗi sự kiện đã poll | Tới khi dispose |
+| C → Dart | `ac_buffer` ngoài sự kiện | Engine | `ac_buffer_free` | |
+| Dart cấp buffer cho C ghi vào | `ac_waveform_read`, `ac_preview_read_pixels` | Dart (`malloc`/`calloc`, hoặc `Uint16List` truyền bằng `.address` cho lệnh leaf nếu phiên bản Dart hỗ trợ) | Dart | Engine chỉ ghi trong lúc gọi |
+| Chuỗi tĩnh | `ac_get_version_string`, `ac_last_error_message` | Engine | **Không giải phóng** | `ac_last_error_message`: tới lần gọi API kế tiếp trên cùng luồng |
+
+Khuyến nghị phía Dart: dùng `using((arena) {...})` cho chuỗi vào; bọc mọi `char**` ra bằng hàm `takeString(Pointer<Pointer<Char>>)` đọc rồi `ac_string_free` ngay; không giữ `Pointer` của engine trong state Riverpod.
+
+**Lỗi chi tiết**: `ac_last_error_message()` là thread-local → gọi **ngay sau** hàm lỗi, trong cùng đoạn mã đồng bộ (không `await` ở giữa) để chắc cùng luồng OS.
+
+## 4. Luồng, callback, sự kiện
+
+### 4.1 Thread-safety
+- Mọi hàm an toàn khi gọi từ nhiều luồng, **nhưng** khuyến nghị FE gọi từ **một isolate** (UI isolate) để thứ tự lệnh rõ ràng.
+- Lệnh sửa một `ac_project` được tuần tự hoá bên trong engine.
+- Callback engine → bên ngoài:
+
+| Callback | Gọi từ luồng | Bên nhận | Quy tắc |
+|---|---|---|---|
+| `ac_wakeup_fn` | Bất kỳ | Dart (`NativeCallable.listener`) | Không mang dữ liệu; nhận xong thì poll |
+| `ac_log_fn` | Bất kỳ | Native (plugin) hoặc Dart listener | `message` chỉ hợp lệ trong lúc gọi → nếu chuyển cho Dart phải sao chép; khuyến nghị ghi file native |
+| `ac_frame_ready_fn` | Render thread | **Plugin native** (không phải Dart) | Nhanh; chỉ báo Flutter có khung mới |
+| `ac_platform_open_fn/close_fn` | Worker/decoder thread | Plugin native | Thread-safe; trả fd |
+| `ac_job_observer_fn` (**0.4**) | Luồng điều phối job | **Plugin native** (Swift/Kotlin) | Nhanh; con trỏ trong `ac_job_status` chỉ hợp lệ trong lúc gọi; dùng cập nhật thông báo FGS Android / nội dung thông báo "đã tạm dừng" trên iOS (§16.5) |
+
+### 4.2 Mẫu xử lý sự kiện phía Dart
+
+```dart
+// Pseudo-code, minh hoạ
+final wake = NativeCallable<AcWakeupFn>.listener((Pointer<Void> _) => _drain());
+lib.ac_engine_set_wakeup_callback(engine, wake.nativeFunction, nullptr);
+
+void _drain() {
+  final ev = calloc<ac_event>();
+  try {
+    while (lib.ac_engine_poll_event(engine, ev) == 1) {
+      _dispatch(ev.ref);            // đọc object_id/json/buffer, sao chép sang Dart
+      lib.ac_event_dispose(ev);     // BẮT BUỘC
+    }
+  } finally { calloc.free(ev); }
+}
+```
+
+Engine gộp tiến độ (≤ ~10 sự kiện/giây/task) và chỉ gọi wakeup khi hàng đợi chuyển từ rỗng sang có.
+
+### 4.3 Truy cập file trên mobile
+- Đường dẫn trong API là **locator**: đường dẫn tuyệt đối, hoặc `content://…` (Android), hoặc `bookmark:<base64>` (iOS), hoặc `fd:<n>` (fd đã mở do plugin truyền, engine `dup` — dùng cho gói F-073 qua SAF, 0.3) — DRAFT.
+- Locator không phải file → engine gọi `platform_open_fn` (plugin native mở bằng ContentResolver / security-scoped URL) lấy fd, FFmpeg đọc qua AVIO tuỳ biến. Chốt trong spike S2.
+
+### 4.4 Capabilities (`ac_engine_get_capabilities`) — DRAFT
+
+```json
+{
+  "platform": "windows",
+  "gpu": { "backend": "d3d11", "adapter": "Intel(R) Iris(R) Xe Graphics" },
+  "decode": { "h264": "hw", "hevc": "hw", "vp9": "hw", "av1": "hw" },
+  "build": { "ffmpegFlavor": "gpl" },
+  "encode": {
+    "h264": {
+      "encoders": {
+        "system": { "available": true, "hw": true, "name": "h264_mf", "maxShortSide": 2160, "maxFpsAt": { "2160": 30, "1080": 60 } },
+        "x264":   { "available": true, "hw": false, "speedHint": "slow" }
+      }
+    },
+    "hevc": {
+      "encoders": {
+        "system": { "available": true, "hw": true, "name": "hevc_mf" },
+        "x265":   { "available": true, "hw": false, "speedHint": "very_slow" }
+      }
+    }
+  },
+  "ai": { "asr": "available|model_missing|unsupported", "separation": "available|model_missing|unsupported" },
+  "export": { "background": { "mode": "continue", "segmentSeconds": 10 } }
+}
+```
+FE dùng để vô hiệu lựa chọn export không hỗ trợ kèm lý do (F-023 mục 1).
+- `build.ffmpegFlavor`: `"lgpl"` hoặc `"gpl"` (ADR-002 §1.4). Flavor `lgpl` không có `x264`/`x265` (khoá vắng mặt hoặc `available:false`, `reason:"encoder_not_in_build"`); x265 trên mobile có thể `available:false`, `reason:"desktop_only"` ở MVP.
+- `ai.*`: `model_missing` nay nghĩa là gói app thiếu/hỏng mô hình (mô hình đóng gói sẵn — không còn tải về).
+- `export.background` (**0.4**, ADR-011, sửa 2026-12-05): `mode` = `"continue"` (Android có FGS, macOS, Windows — rời app vẫn xuất) hoặc `"pause_resume"` (iOS mọi phiên bản — vào nền thì tạm dừng ở checkpoint, quay lại tự chạy tiếp); `segmentSeconds` = độ dài đoạn checkpoint mặc định. (Bỏ `cpuCompositor`/`cpuEncoders` của bản nháp đầu — không còn đường render CPU.)
+
+## 5. Vòng đời & tích hợp preview với Flutter
+
+```mermaid
+sequenceDiagram
+  participant D as Dart
+  participant P as Plugin native
+  participant E as Engine
+  D->>E: ac_engine_create(config)
+  D->>E: ac_project_open(dir) → project
+  D->>E: ac_preview_create(project) → preview (địa chỉ con trỏ gửi xuống plugin)
+  D->>P: MethodChannel createTexture(preview_ptr, w, h)
+  P->>E: ac_preview_set_output(...) + ac_preview_set_frame_ready_callback
+  P-->>D: textureId → Texture(textureId)
+  D->>E: ac_preview_seek / play / pause; đọc ac_preview_get_position mỗi vsync
+  E-->>P: frame_ready → markFrameAvailable
+  P->>E: ac_preview_acquire_frame / release_frame (Apple, Windows)
+  D->>P: disposeTexture
+  P->>E: ac_preview_set_output(NONE)
+  D->>E: ac_preview_destroy → ac_project_close → ac_engine_destroy
+```
+
+Chi tiết từng nền tảng: ADR-003 §"Hiển thị trong Flutter". Khi cửa sổ preview đổi kích thước: plugin gọi lại `ac_preview_set_output` với kích thước mới. Android: khi `SurfaceProducer` báo huỷ surface (app vào nền) → `ac_preview_set_output(NONE)`; tạo lại → set lại.
+
+Thứ tự huỷ bắt buộc: output (plugin) → preview → project → engine.
+
+## 6. Tài liệu dự án: đọc và lệnh sửa (DRAFT)
+
+### 6.1 Đọc
+- `ac_project_get_json(project, "project")`: toàn bộ tài liệu (cùng schema file `.acproj`, overview §5.2) — dùng khi mở.
+- Sau mỗi `AC_EVENT_PROJECT_CHANGED` (`value_i64` = revision, `json` = `{"changed":["c_01","t_main"],"removed":["c_09"],"structure":false}`): FE đọc lại `object:<id>` cho từng ID đổi, hoặc đọc lại cả `project` nếu `structure=true` hoặc đổi nhiều (> ~50 ID). Dự án 3000 đoạn phụ đề: chỉ đọc đối tượng đổi.
+- Thời gian trong JSON: flick `int64` (hậu tố `Fl`).
+
+### 6.2 Định dạng lệnh
+
+```json
+{ "cmd": "clip.trim", "clipId": "c_01", "edge": "start", "deltaFl": 1411200000 }
+```
+Kết quả (`out_result_json`): `{"ok":true,"created":[],"revision":57}`; lỗi nghiệp vụ trả `AC_ERR_INVALID_ARGUMENT`/`AC_ERR_INVALID_STATE` với `ac_last_error_message` mô tả (ví dụ `"clip_too_short"`) — FE ánh xạ sang câu tiếng Việt.
+
+### 6.3 Danh mục lệnh M1
+
+| Lệnh | Tham số chính | Tính năng | Ghi chú nghiệp vụ trong engine |
+|---|---|---|---|
+| `project.set_name` | `name` | F-001 | 1–100 ký tự, NFC |
+| `project.set_aspect` | `aspect` (`9:16`,`16:9`,`1:1`,`4:5`) | F-003 | Giữ vị trí tương đối, 1 bước undo |
+| `project.set_fps` | `fps{num,den}` | F-001 | |
+| `project.set_ui_state` | `playheadFl`, `zoom` | F-001 mục 4 | **Không** vào undo |
+| `media.add` | `locator`, `probe` (kết quả probe) | F-002 | Trùng vân tay → trả `mediaId` cũ |
+| `media.relink` | `mediaId`, `locator` | F-001 mục 6 | Kiểm thời lượng ±0,1 s |
+| `clip.insert` | `mediaId`, `trackId?`, `atFl`, `kind` | F-002, F-005 | Track chính: chèn và dồn; ảnh mặc định 3,0 s; audio-only → track audio |
+| `clip.insert_many` | danh sách như trên | F-002 | Giữ thứ tự chọn |
+| `clip.move` | `clipId`, `toTrackId`, `atFl` | F-005 | Không chồng trên track phụ → track mới |
+| `clip.move_many` | `clipIds[]`, `deltaFl`, `trackDelta` | F-005 | Giữ khoảng cách tương đối |
+| `clip.trim` | `clipId`, `edge` (`start`/`end`), `deltaFl` | F-008 | Kẹp theo nguồn, ≥ 0,1 s, dồn track chính |
+| `clip.split` | `clipId?`, `atFl` | F-008 | Không chọn → clip track chính tại playhead; vùng/phụ đề chia theo |
+| `clip.delete` | `clipIds[]` | F-008 | Track chính dồn; track phụ để trống |
+| `clip.duplicate` | `clipId` | F-008 | |
+| `clip.set_transform` | `clipId(s)`, `x,y,scale,rotationDeg,flipH,flipV` | F-013 | Dùng với giao dịch coalesce khi kéo |
+| `clip.set_crop` | `clipId`, `rect` (tỉ lệ nguồn) hoặc `null` | F-013 | ≥ 5% |
+| `clip.set_fit` | `clipId(s)`, `fit|fill` | F-003 | |
+| `clip.apply_transform_to_track` | `fromClipId` | F-013 mục 8 | Không áp crop |
+| `clip.set_volume` | `clipIds[]`, `volume` (0–2) | F-014 | |
+| `clip.set_muted` | `clipIds[]`, `muted` | F-014 | |
+| `clip.detach_audio` | `clipId` | F-014 | Tạo clip audio, chuyển vùng tắt tiếng |
+| `track.set_muted` / `track.set_hidden` | `trackId`, bool | F-014, Q-F005-3 | |
+
+Lệnh M2 (phác thảo): `clip.set_speed`, `region.add|update|delete|set_kind|set_scope|set_sound|set_syllables|add_batch` (F-051/F-053/F-054/F-055), `layout.set|apply_preset` (F-064), `text.*` (F-015), `background.set` (F-004). M3: `subtitle.*` (F-036), `stem.set` (F-056), `clip.volume_kf.*`, `scene.*`, `music.auto_volume.apply` (F-071 — §6.5).
+
+Lỗi chung khi clip dùng **media một phần** (dự án nhập từ gói "Chỉ đoạn được dùng" — F-073 7b): `clip.trim` kéo vượt phần media có trong gói → engine **kẹp** tại giới hạn (như kẹp theo đầu/cuối nguồn), trả `AC_OK` với `out_result_json` có `"clamped":"partial_media_range"` → FE hiện *"Gói chỉ chứa một phần media — cần media gốc để làm thao tác này"*. Lệnh không thể kẹp (`clip.insert` từ phần nguồn không có) → `AC_ERR_MEDIA_OFFLINE` + `"partial_media_range"`. Đọc `media` (`ac_project_get_json(.., "media")`) có thêm `"storage":{"mode":"whole|segments","availableFl":[[s,e],..]}` để FE vẽ giới hạn và hiển thị trạng thái "media một phần".
+
+### 6.4 Giao dịch & undo
+- `ac_project_begin_transaction(label, coalesce)` … `commit` = 1 bước undo (F-006 mục 5–6). `rollback` trả về trạng thái trước giao dịch (kéo bị ngắt — F-005 "clip quay về vị trí trước khi kéo").
+- Undo/redo không áp dụng cho `project.set_ui_state`, lưu file, chạy tác vụ AI.
+- Độ sâu ≥ 100 bước; khi thiếu bộ nhớ giảm nhưng ≥ 30 (F-006).
+- Export lấy snapshot → undo trong lúc export không ảnh hưởng file xuất.
+
+### 6.5 Lệnh keyframe âm lượng và loại cảnh (F-071, M3 — SKETCH, thêm ở 0.3)
+
+**Mô hình dữ liệu** (trong clip, chủ yếu clip nhạc nhưng áp được mọi clip có âm thanh):
+```json
+"audio": { "volume": 1.0, "muted": false, "detached": false,
+  "volumeKeyframes": {
+    "enabled": true,
+    "points": [
+      { "id": "k_01", "srcFl": 0,           "gain": 0.0, "curve": "smooth", "origin": "auto" },
+      { "id": "k_02", "srcFl": 423360000,   "gain": 0.7, "curve": "smooth", "origin": "auto" },
+      { "id": "k_03", "srcFl": 7056000000,  "gain": 0.2, "curve": "linear", "origin": "user" }
+    ] } }
+```
+- **Thời gian điểm lưu theo thời gian nguồn** (`srcFl`, như vùng tắt tiếng) → điểm đi theo nội dung nhạc khi di chuyển/trim/split clip; khi đọc JSON engine trả thêm `timelineFl` tính sẵn. Lệnh nhận `timelineFl` (FE làm việc theo trục timeline), engine tự đổi.
+- `gain`: hệ số tuyến tính 0–2, **nhân sau** âm lượng clip (F-014) — đúng F-071 mục 8 "mức theo bảng nhân lên âm lượng hiện có". Vị trí trong audio graph: sau "Âm lượng clip", trước co giãn tốc độ (overview §3.6).
+- `curve` của đoạn **từ điểm này tới điểm sau**: `smooth` (mặc định; smoothstep `3u²−2u³` trên hệ số tuyến tính — không gấp khúc ở hai đầu), `linear`, `hold`. Trước điểm đầu/sau điểm cuối: giữ giá trị điểm gần nhất. Không có điểm → 1,0.
+- Đánh giá **theo từng mẫu** (khối 32 mẫu nội suy tuyến tính bên trong — bước giữa hai mẫu rất nhỏ) ở cả preview và export (cùng audio graph) → lệch ≤ 0,5 dB (F-071 mục 7). Kiểm "bước nhảy ≤ 1 dB" (F-071 mục 3) phải bỏ qua mẫu có hệ số < −60 dB (gần 0 thì dB tiến tới −∞) — **ghi chú cho Tester**.
+- `origin`: `auto` (do `music.auto_volume.apply` tạo) / `user` (người dùng tạo hoặc sửa — sửa điểm `auto` chuyển nó thành `user`).
+- Split clip: chia điểm theo hai clip và chèn điểm tại mép để giữ nguyên đường cong.
+
+| Lệnh | Tham số chính | Ghi chú |
+|---|---|---|
+| `clip.volume_kf.set` | `clipId`, `points[]` (`timelineFl`, `gain`, `curve`) | Thay toàn bộ; 1 bước undo |
+| `clip.volume_kf.add` | `clipId`, `timelineFl`, `gain?`, `curve?` | Thiếu `gain` → lấy giá trị đường cong hiện tại tại điểm đó |
+| `clip.volume_kf.update` | `clipId`, `pointId`, `gain?`, `curve?` | Kéo dọc: dùng giao dịch coalesce |
+| `clip.volume_kf.move` | `clipId`, `pointId`, `timelineFl` | Không vượt điểm kề; kẹp trong clip |
+| `clip.volume_kf.delete` | `clipId`, `pointIds[]` | |
+| `clip.volume_kf.clear` | `clipId`, `origin?` (`auto`/`user`/tất cả) | |
+| `clip.volume_kf.set_enabled` | `clipId`, `enabled` | Tắt tạm không xoá điểm |
+| `scene.set_kind` | `startFl`, `endFl` (timeline), `kind` (`speech`,`broll`,`timelapse`,`teaser`,`montage`,`magic`,`film`) | Loại cảnh **đặt tay** (F-071 mục 8), lưu ở `project.sceneOverrides[]`; ưu tiên hơn tự nhận |
+| `scene.clear_kind` | `startFl`, `endFl` | |
+| `music.auto_volume.apply` | `musicClipIds[]`, `scenes` (kết quả `ac_music_scene_analyze_start`) hoặc `analysisRevision`, `levels`, `timing`, `userPoints` (`keep`\|`overwrite`) | Dựng keyframe `auto` theo quy tắc F-071 mục 3, 1 bước undo (§14) |
+
+## 7. Task: kết quả theo loại (DRAFT)
+
+### 7.1 `ac_media_probe_start` → `TASK_COMPLETED.json`
+```json
+{
+  "locator": "D:/Videos/a.mkv",
+  "fingerprint": "xxh3:9f2c…",
+  "container": "matroska",
+  "durationFl": 10160640000000,
+  "video": { "codec": "h264", "width": 1920, "height": 1080, "rotation": 0, "fps": { "num": 60, "den": 1 }, "vfr": false, "hdr": false, "hwDecodable": true },
+  "audio": { "codec": "aac", "channels": 2, "sampleRate": 48000, "streamCount": 2 },
+  "image": null,
+  "warnings": ["multiple_audio_streams_using_first"]
+}
+```
+Lỗi: `TASK_FAILED.error` ∈ {`UNSUPPORTED_FORMAT`, `CORRUPT_FILE`, `DRM_PROTECTED`, `NOT_FOUND`, `IO`}.
+
+### 7.2 Export
+Cài đặt (`settings_json` của `ac_export_estimate` / `ac_export_start`) — DRAFT, **đổi ở 0.2**:
+```json
+{
+  "shortSide": 1080,
+  "fps": { "num": 30, "den": 1 },
+  "videoCodec": "h264",
+  "encoder": "system",
+  "encoderPreset": "balanced",
+  "quality": "recommended",
+  "allowFallback": true,
+  "audio": { "codec": "aac", "sampleRate": 48000, "channels": 2 }
+}
+```
+| Trường | Giá trị | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `videoCodec` | `h264` \| `hevc` | `h264` | Codec đầu ra |
+| `encoder` (**mới**) | `system` \| `x264` \| `x265` | `system` | `system` = bộ mã hoá phần cứng/hệ điều hành (VideoToolbox / MediaCodec / Media Foundation…). `x264` chỉ với `h264`, `x265` chỉ với `hevc`; chỉ có trong flavor `gpl` (ADR-002) |
+| `encoderPreset` (**mới**) | `fast` \| `balanced` \| `best` | `balanced` | Đánh đổi tốc độ ↔ chất lượng. x264: `veryfast`/`medium`/`slow`; x265: `fast`/`medium`/`slow`; system: thuộc tính "chất lượng vs tốc độ" của encoder HĐH nếu có (MF `CODECAPI_AVEncCommonQualityVsSpeed`, VideoToolbox `PrioritizeEncodingSpeedOverQuality`), MediaCodec có thể bỏ qua |
+| `quality` | `low` \| `recommended` \| `high` | `recommended` | system: bitrate mục tiêu (VBR); x264/x265: CRF + trần VBV. Bảng số chốt sau S1 |
+| `allowFallback` (**mới**) | bool | `true` | Encoder `system` lỗi khởi tạo/giữa chừng → tự chuyển x264 (`gpl`) hoặc OpenH264 (`lgpl`). `false` → task thất bại `AC_ERR_ENCODER`. **Đã chốt 2026-12-07:** mặc định `true` nhưng **không bao giờ chuyển im lặng** — xem "Báo chuyển encoder" dưới đây |
+
+Lỗi kiểm tra cài đặt (trả ngay từ `ac_export_estimate`/`ac_export_start`): `AC_ERR_INVALID_ARGUMENT` + `ac_last_error_message` = `"encoder_codec_mismatch"` (ví dụ `x265` với `h264`); `AC_ERR_UNSUPPORTED_ON_DEVICE` + `"encoder_not_in_build"` (flavor `lgpl`) hoặc `"desktop_only"` (x265 trên mobile).
+
+Kết quả `ac_export_estimate`:
+```json
+{ "supported": true, "reason": null, "estimatedBytes": 123456789, "width": 1920, "height": 1080,
+  "encoder": "x264", "rateControl": "crf_capped", "estimateConfidence": "medium", "relativeSpeed": "slow" }
+```
+`estimateConfidence`: `high` (bitrate cố định) / `medium` (CRF có trần VBV). `relativeSpeed`: gợi ý cho UI hiện cảnh báo "chậm hơn" — thời gian thực tế xem `eta_ms` lúc chạy.
+
+Kết quả `TASK_COMPLETED` của export:
+```json
+{ "path": "...", "bytes": 123, "durationFl": 0, "elapsedMs": 0,
+  "encoder": { "requested": "system", "used": "h264_mediacodec", "fallback": false } }
+```
+**Báo chuyển encoder (0.5 — Đã chốt 2026-12-07, khớp F-023):** encoder phần cứng lỗi → tự chuyển encoder phần mềm nhưng **phải báo rõ cho người dùng**. Engine cung cấp hai nguồn, FE dùng cả hai:
+1. **Sự kiện tức thời** `AC_EVENT_EXPORT_ENCODER_FALLBACK = 53` — phát **một lần cho mỗi file đầu ra**, ngay lúc chuyển. Với `ac_export_start`: `task_id` = task; với job (§16): `task_id = 0`, `object_id` = jobId. `error` = lỗi gốc (thường `AC_ERR_ENCODER`). `json`:
+   ```json
+   { "itemId": null, "requested": "system", "failed": "h264_mediacodec", "used": "x264",
+     "stage": "runtime", "reasonCode": "encode_error", "restartedFromFl": 0 }
+   ```
+   `stage`: `init` (lỗi khi mở encoder — chưa mất gì) / `runtime` (lỗi giữa chừng → **làm lại file từ đầu** vì SPS/PPS đổi; với job: làm lại item đó từ đầu, `restarts`+1). `reasonCode`: `init_failed` \| `session_invalid` \| `encode_error` \| `unsupported_params` \| `resource_limit`. FE hiện ngay thông báo kiểu "Bộ mã hoá phần cứng lỗi — đã chuyển sang bộ mã hoá phần mềm (chậm hơn)"; `progress` có thể tụt về 0 khi `stage:"runtime"` (ETA tính lại).
+2. **Trường kết quả** (để báo lại ở màn tổng kết, kể cả khi FE lỡ sự kiện — ví dụ app khởi động lại giữa job): `encoder` trong `TASK_COMPLETED` / `items[].result`:
+   ```json
+   "encoder": { "requested": "system", "used": "x264", "fallback": true,
+                "failed": "h264_mediacodec", "fallbackStage": "runtime", "fallbackReason": "encode_error" }
+   ```
+   Khi `fallback:false` không có `failed/fallbackStage/fallbackReason`. Job còn có tổng `encoderFallbackItems` (§16.4) và `ac_job_status.items_fallback` cho thông báo của plugin native.
+- Trong một job, sau lần chuyển đầu engine **dùng luôn encoder phần mềm cho các item còn lại** của job (tránh lỗi lặp lại và làm lại nhiều lần); mỗi item vẫn được đánh dấu `fallback:true` và có sự kiện riêng.
+- `allowFallback:false` → không chuyển, task/item thất bại `AC_ERR_ENCODER` (dành cho Tester/đo hiệu năng).
+
+- Tiến độ: `progress` 0–1, `eta_ms` (sau 5% — F-023), `json` `{"frame":1234,"frames":1800}`.
+- Huỷ: `ac_task_cancel` → dừng ≤ 2 s, xoá file tạm → `TASK_CANCELLED` (x264/x265 kiểm tra huỷ giữa các khung, như encoder HĐH).
+- Chỉ tiêu F-023 (60 s ≤ 60 s) áp cho `encoder:"system"`; x264/x265 chậm hơn — BA chốt chỉ tiêu riêng.
+- (**0.4**) `ac_export_start` giữ nguyên (một file, không bền vững qua kill, dừng khi app vào nền không có grant). **Trên mobile và cho xuất hàng loạt, FE dùng hàng đợi job §16** (khôi phục được, chạy nền).
+
+### 7.3 Thumbnail
+Mỗi ảnh một `AC_EVENT_THUMBNAIL_READY` (buffer RGBA/BGRA, `json` có `width,height,stride,time`), cuối cùng `TASK_COMPLETED`. FE dựng `ui.Image` bằng `decodeImageFromPixels`.
+
+## 8. Waveform (DRAFT — ADR-008)
+- `ac_waveform_open(locator)` → handle; nếu chưa có cache, engine tạo ở nền; `AC_EVENT_WAVEFORM_UPDATED` báo ô (tile) mới.
+- `ac_waveform_get_info` → số mức, mẫu/bucket (64 × 4^k @48 kHz).
+- `ac_waveform_prioritize(start,end)` khi timeline cuộn tới vùng mới.
+- `ac_waveform_read(level, first, count, peaks, ready)` — leaf call, FE cấp buffer.
+- FE tự áp âm lượng/tắt tiếng/trim/tốc độ/vùng khi vẽ (design-system §12).
+
+## 9. Phác thảo M2/M3 (SKETCH)
+
+| Nhóm | Hàm | Tính năng | Ghi chú |
+|---|---|---|---|
+| Biên từ | `ac_audio_find_word_bounds_start(project, clipId, t, params)` | F-054 | Ưu tiên INTERACTIVE, mục tiêu ≤ 300 ms; kết quả ở thời gian nguồn; FE tạo vùng bằng `region.add` |
+| Nghe thử | `ac_preview_play_range(start, end, bypass)` | F-051 mục 6 | `bypass=1` = nghe bản gốc |
+| Âm thay thế | `ac_sound_import`, (sau) `ac_sound_list/delete` | F-051 4a | Sao chép vào app data, 0,05–2,0 s |
+| Mô hình AI | `ac_model_verify(locator, manifest)` | F-036, F-056 | **Mô hình đóng gói sẵn trong app** (không tải). Dart/plugin định vị file trong gói và gọi lúc khởi động/khi cần: locator là đường dẫn tuyệt đối (Windows/macOS/iOS) hoặc `fd:<fd>?offset=<o>&length=<n>` (Android asset không nén; engine `dup` fd và mmap đoạn đó). `manifest_json` = mục tương ứng trong `models/manifest.json` + `"verify":"quick"\|"full"` (`quick`: kích thước + header; `full`: SHA-256, **BLOCKING** — FE gọi từ isolate nền; dùng lần đầu sau cài/cập nhật trên Windows và ở bản QA) |
+| Tách nguồn | `ac_separation_start(scope)` | F-056, F-051 4b | Engine cũng tự tách vùng "Chỉ giọng" ở nền, báo `AC_EVENT_STEM_READY` |
+| ASR | `ac_asr_start(scope)` | F-036, F-053, F-065 | Kết quả: transcript có mốc từ (cache), JSON `{"segments":[{"words":[{"t0":..,"t1":..,"text":".."}]}]}` |
+| Khớp từ cấm | `ac_profanity_match(transcript, wordlist)` | F-052, F-053 | Thuần, nhanh (≤ 3 s cho 10 phút — F-053) |
+| Downloader hậu kỳ | `ac_media_remux_start`, `ac_media_transcode_start` | F-062 | Downloader ở Dart (ADR-007) |
+| Phụ đề | lệnh `subtitle.*`, `ac_subtitle_export_srt` (dự kiến) | F-036 | |
+| Gói dự án | `ac_package_export_estimate_start`, `ac_package_export_start`, `ac_package_inspect_start`, `ac_package_import_start`, `ac_package_import_finish`, `ac_project_query_owned_media`, `ac_project_delete` | F-073 | **DRAFT** — chi tiết §13, ADR-010 |
+| Âm lượng nhạc theo cảnh | `ac_music_scene_analyze_start`, `ac_clip_sample_volume_keyframes`, lệnh §6.5 | F-071 | Chi tiết §14 |
+
+## 10. Mã lỗi → hành vi FE (gợi ý)
+
+| Mã | Gợi ý hiển thị (Designer quyết câu chữ) |
+|---|---|
+| `AC_ERR_UNSUPPORTED_FORMAT` | "định dạng không hỗ trợ" (F-002) |
+| `AC_ERR_CORRUPT_FILE` | "file hỏng" |
+| `AC_ERR_DRM_PROTECTED` | "file được bảo vệ" |
+| `AC_ERR_MEDIA_OFFLINE` | khung "thiếu file", mở relink |
+| `AC_ERR_VERSION_TOO_NEW` | "cần cập nhật app" (F-001) |
+| `AC_ERR_PROJECT_LOCKED` | đưa cửa sổ đang mở lên trước (desktop) |
+| `AC_ERR_DISK_FULL` | "không đủ bộ nhớ để lưu/xuất" |
+| `AC_ERR_UNSUPPORTED_ON_DEVICE` | vô hiệu lựa chọn kèm lý do |
+| `AC_ERR_MODEL_MISSING` | "gói app thiếu/hỏng mô hình AI — cài lại hoặc cập nhật app" (mô hình đóng gói sẵn, không tải về) |
+| `AC_ERR_BUSY` | "đang xuất một video khác" |
+| `AC_ERR_FILE_TOO_LARGE` (**mới 0.3**) | "nơi lưu không chứa được file lớn hơn 4 GB (ví dụ USB định dạng FAT32) — chọn nơi khác hoặc dùng 'Chỉ đoạn được dùng'" (F-073 mục 4) |
+| `AC_ERR_INTERNAL` | lỗi chung + gửi log nội bộ |
+
+## 11. Lớp bọc Dart đề xuất (Dev FE sở hữu)
+
+```
+app/lib/engine/
+  bindings.g.dart        sinh bằng ffigen từ autocut_engine.h
+  engine_api.dart        abstract class EngineApi { Future<ProbeResult> probe(...); Stream<EngineEvent> events; ... }
+  ffi_engine.dart        cài đặt thật (FFI)
+  fake_engine.dart       engine giả cho UI/test khi chưa có engine thật
+```
+- `Future` cho task (hoàn thành khi có `TASK_COMPLETED/FAILED/CANCELLED`), `Stream` cho tiến độ.
+- Kiểm `ac_get_abi_version()` lúc khởi động; lệch major → báo lỗi, không chạy.
+
+## 12. Nhật ký thay đổi
+
+| Phiên bản | Ngày | Thay đổi |
+|---|---|---|
+| 0.1 | 2026-12-04 | Bản nháp đầu: nền tảng chung, M1 (dự án, probe, thumbnail, waveform, lệnh timeline, preview, export), phác thảo M2/M3 |
+| 0.2 | 2026-12-04 | ABI 0.2 (chỉ thêm, không phá vỡ): export thêm `encoder` (`system`/`x264`/`x265`), `encoderPreset`, `allowFallback`; kết quả estimate thêm `encoder`, `rateControl`, `estimateConfidence`, `relativeSpeed`; kết quả export thêm `encoder{requested,used,fallback}`; capabilities thêm `build.ffmpegFlavor` và `encode.<codec>.encoders` (thay cờ `hw` phẳng — FE cập nhật cách đọc); `ac_model_verify` nhận locator (gồm `fd:` cho asset Android) + `verify` quick/full, `AC_ERR_MODEL_MISSING` đổi nghĩa thành "gói app thiếu/hỏng mô hình". Không thêm mã lỗi mới. Lỗi "trình tải lỗi thời" của downloader nằm ở tầng Dart (ADR-007), không qua engine |
+| 0.5 | 2026-12-07 | ABI 0.5 (chỉ thêm, không phá vỡ) — theo quyết định chủ dự án 2026-12-07. **F-023 báo chuyển encoder:** sự kiện mới `AC_EVENT_EXPORT_ENCODER_FALLBACK = 53` (cho `ac_export_start` và job); `encoder` trong kết quả thêm `failed`, `fallbackStage`, `fallbackReason` khi `fallback:true`; job thêm `encoderFallbackItems`; `ac_job_status` thêm `items_fallback` (§7.2). `allowFallback` giữ mặc định `true`. **ADR-011 — job chờ quyết định:** JSON job thêm `awaitingDecision`; job bị gián đoạn (kể cả iPhone bị HĐH tắt khi đang tạm dừng `app_background`) nạp lại là `paused/interrupted` + `awaitingDecision:true`, **không tự chạy tiếp**; FE hỏi Tiếp tục/Huỷ bằng `resume`/`cancel` sẵn có; `ac_job_status` thêm `awaiting_decision` (§16.3–16.4). **ADR-010 — gói:** `verify` mặc định `structure` (chốt, không đọc lại toàn bộ), `full` = "Kiểm kỹ" + `phase:"verify"` + lỗi `"verify_mismatch"`; kết quả xuất thêm `verified`; kết quả nhập thêm `packageBytes`, `packageReleased` (engine đã nhả file gói → host xoá được; không thêm hàm xoá). Sửa chú thích `AC_EVENT_EXPORT_JOB_PROGRESS` (bỏ `"path":"gpu|cpu"` còn sót). Không thêm mã lỗi. Chưa biên dịch thử header (máy chưa có trình biên dịch) |
+| 0.4 (sửa) | 2026-12-05 | Theo quyết định chủ dự án 2026-12-05 (**bỏ xuất chạy ngầm trên iPhone**, ADR-011): **xoá** `ac_engine_set_allowed_resources` và `AC_RESOURCE_GPU/HW_DECODE/HW_ENCODE`, `AC_RESOURCES_ALL` (bản nháp, chưa ai dùng — không còn đường render CPU nên engine chỉ cần tự phát hiện mất tài nguyên); capabilities `export.background` đổi thành `{ "mode": "continue"|"pause_resume", "segmentSeconds" }` (bỏ `cpuCompositor`, `cpuEncoders`); bỏ `foregroundOnly` và `renderPaths` trong JSON trạng thái item (thêm `pauses`). **Giữ** `AC_APP_STATE_BACKGROUND_GRANTED` — nay chỉ Android FGS dùng (cần phân biệt "ở nền nhưng được chạy" với `BACKGROUND` tạm dừng; giữ cũng để không đổi giá trị enum nếu sau này iOS mở lại). Hàng đợi job/checkpoint giữ nguyên. Vẫn ABI 0.4 (chưa có cài đặt) |
+| 0.4 | 2026-12-05 | ABI 0.4 (chỉ thêm, không phá vỡ) — **xuất nền mobile + hàng đợi job (ADR-011, §16)**: `AC_APP_STATE_BACKGROUND_GRANTED = 2` (app ở nền có grant của HĐH); `AC_APP_STATE_BACKGROUND` nay **tạm dừng job xuất ở checkpoint** (tự tiếp tục khi FOREGROUND); `ac_engine_set_allowed_resources` + `AC_RESOURCE_GPU/HW_DECODE/HW_ENCODE`; `ac_export_job_submit/list/get/pause/resume/cancel/cancel_item/remove`; `ac_export_job_set_observer` + `ac_job_status` (callback cho plugin native); `AC_JOB_*`, `AC_JOB_REASON_*`; sự kiện `AC_EVENT_EXPORT_JOB_STATE = 50`, `AC_EVENT_EXPORT_JOB_PROGRESS = 51`, `AC_EVENT_EXPORT_ITEM_DONE = 52`; capabilities thêm `export.background`. Không thêm mã lỗi. `ac_export_start` giữ nguyên. Chưa biên dịch thử header |
+| 0.3 | 2026-12-05 | ABI 0.3 (chỉ thêm, không phá vỡ): **gói dự án F-073** — `ac_package_export_estimate_start`, `ac_package_export_start`, `ac_package_inspect_start`, `ac_package_import_start`, `ac_package_import_finish`, `ac_project_query_owned_media`, `ac_project_delete` (§13, ADR-010); mã lỗi mới **`AC_ERR_FILE_TOO_LARGE` = 22**; lệnh trim với media một phần trả `clamped:"partial_media_range"`; JSON `media` thêm `storage`. **F-071** — dữ liệu `clip.audio.volumeKeyframes`, lệnh `clip.volume_kf.*`, `scene.set_kind/clear_kind`, `music.auto_volume.apply` (§6.5), `ac_music_scene_analyze_start`, `ac_clip_sample_volume_keyframes` (§14). Chưa biên dịch thử header |
+
+## 13. Gói dự án `.acpkg` (F-073) — DRAFT, thêm ở 0.3
+
+Định dạng, lý do và xử lý theo nền tảng: **ADR-010**. Mọi hàm làm việc với **thư mục dự án** (không cần `ac_project*` đang mở); dự án đang mở có thay đổi chưa lưu → FE gọi `ac_project_save_now` trước (F-073 mục 1). Tác vụ gói chỉ là I/O nên **không** bị tạm dừng bởi `ac_engine_set_app_state(BACKGROUND)`; giữ app sống khi ra nền là việc của plugin native (Android foreground service, iOS background task — ADR-010 §9).
+
+### 13.1 Luồng xuất
+
+```mermaid
+sequenceDiagram
+  participant FE as Flutter
+  participant P as Plugin native
+  participant E as Engine
+  FE->>E: ac_project_save_now (nếu dự án đang mở)
+  FE->>P: chọn nơi lưu (desktop: thư mục; iOS: outbox hoặc thư mục; Android: SAF tạo tài liệu)
+  FE->>E: ac_package_export_estimate_start(dir, {"destination":..})
+  E-->>FE: TASK_COMPLETED {kinds.full/used_ranges.bytes, missingMedia, destination{freeBytes,fileTooLarge}}
+  Note over FE: Hiện 2 loại + dung lượng; cảnh báo thiếu file / thiếu chỗ / FAT32
+  FE->>E: ac_package_export_start(dir, {"kind":..,"missingMedia":"mark_missing"}, output)
+  loop
+    E-->>FE: TASK_PROGRESS {progress, eta_ms, json{phase,bytesDone,bytesTotal}}
+  end
+  E-->>FE: TASK_COMPLETED {path, bytes}
+  FE->>P: (iOS cách 1) share sheet / document picker xuất; (Android) đổi tên tài liệu SAF bỏ ".part"
+```
+
+### 13.2 `ac_package_export_estimate_start`
+`options_json`: `{"destination": "<thư mục hoặc fd:>" | null, "paddingFl": 1411200000, "includeStems": false}`.
+Có thể mất vài giây lần đầu (dựng chỉ mục gói tin cho "Chỉ đoạn được dùng"; có `TASK_PROGRESS`); kết quả được cache theo revision dự án → gọi lại khi đổi nơi lưu rất nhanh.
+
+```json
+{
+  "project": { "name": "Talkshow 01-12", "mediaCount": 3, "clipCount": 42,
+               "missingMedia": [ { "mediaId": "m_03", "name": "cam2.mov", "clipCount": 2 } ] },
+  "partialMedia": false,
+  "kinds": {
+    "full":        { "bytes": 10737418240, "confidence": "high" },
+    "used_ranges": { "bytes": 1825361100,  "confidence": "high", "reencodeMedia": [] }
+  },
+  "destination": { "freeBytes": 53687091200, "fsType": "fat32", "maxFileBytes": 4294967295, "seekable": true,
+                   "fits":         { "full": true,  "used_ranges": true },
+                   "fileTooLarge": { "full": true,  "used_ranges": false } },
+  "defaultFileName": "Talkshow 01-12_20261205-1030.acpkg"
+}
+```
+- `fits[k]` = `freeBytes ≥ bytes × 1,05` (F-073 mục 4). `fsType`: `ntfs|refs|exfat|fat32|fat|apfs|hfs|smb|ext4|f2fs|unknown`; `maxFileBytes: null` = không giới hạn hoặc không biết (Android SAF thường `unknown`). iOS: FE nên lấy `volumeAvailableCapacityForImportantUsage` từ plugin thay cho `freeBytes`.
+- `confidence`: `high` (từ bảng mẫu MP4/Cues MKV/chỉ mục cache), `medium` (có media phải mã hoá lại hoặc chỉ mục ước lượng). Mục tiêu sai số ≤ 10%.
+- `defaultFileName` đã thay ký tự không hợp lệ bằng `_` (ADR-010 §2).
+
+### 13.3 `ac_package_export_start`
+| Trường `options_json` | Giá trị | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `kind` | `full` \| `used_ranges` | `full` | F-073 mục 7a/7b |
+| `paddingFl` | flick | 2 s | Đệm mỗi bên cho `used_ranges` |
+| `includeStems` | bool | `false` | Đóng gói stem đã có cho vùng "Chỉ giọng" (F-073 mục 10, Should) |
+| `missingMedia` | `fail` \| `mark_missing` | `fail` | `fail` → `AC_ERR_MEDIA_OFFLINE` nếu có clip thiếu file; FE hỏi người dùng rồi gọi lại với `mark_missing` |
+| `uniqueName` | bool | `true` | Đích là đường dẫn: trùng tên → engine tự thêm ` (2)`, ` (3)`… (tạo file nguyên tử); kết quả trả đường dẫn cuối |
+| `verify` | `structure` \| `full` | `structure` | **Đã chốt 2026-12-07:** mặc định **không đọc lại toàn bộ gói** sau khi xuất (chỉ kiểm cấu trúc: central directory + manifest). `full` = tuỳ chọn **"Kiểm kỹ"** trong UI: đọc lại toàn bộ gói và so băm (chậm ~2×, có `phase:"verify"`); sai lệch → `AC_ERR_CORRUPT_FILE` `"verify_mismatch"`, xoá file như mọi lỗi |
+
+`output_locator`: đường dẫn file đích (desktop, iOS) **hoặc** `fd:<n>` (Android SAF, phải seek được). Đường dẫn → ghi `<output>.part`, đổi tên khi xong; `fd:` → plugin tự đặt/đổi tên/xoá tài liệu.
+
+- Tiến độ: `progress` theo byte, `eta_ms`, `json` = `{"phase":"copy|remux|reencode|finalize","bytesDone":..,"bytesTotal":..,"entry":"media/m_01/source.mkv"}` — ≥ 1 lần/giây (F-073 mục 3).
+- Huỷ: `ac_task_cancel` → dừng ≤ 2 s, xoá `.part` (hoặc `ftruncate` với `fd:`) → `TASK_CANCELLED`.
+- Tiến độ `phase` thêm `verify` (0.5, chỉ khi `verify:"full"`; `bytesTotal` gồm cả lượt đọc lại).
+- Kết quả: `{"path":..,"bytes":..,"kind":"used_ranges","partialMedia":true,"entries":57,"elapsedMs":..,"reencodedMedia":[],"missingMedia":["m_03"],"verified":"structure"}` (`verified` thêm ở 0.5).
+- Lỗi: `AC_ERR_DISK_FULL`, `AC_ERR_FILE_TOO_LARGE` (`json` `{"bytesWritten":..}`), `AC_ERR_MEDIA_OFFLINE`, `AC_ERR_IO`, `AC_ERR_UNSUPPORTED_ON_DEVICE` `"output_not_seekable"`.
+- Không giới hạn một gói tại một thời điểm, nhưng engine chạy tuần tự các tác vụ gói cùng ổ đích (I/O song song làm chậm cả hai).
+
+### 13.4 Nhập: `ac_package_inspect_start` → `ac_package_import_start` (→ `ac_package_import_finish`)
+
+`ac_package_inspect_start(locator, {"reserveBytes":1073741824,"mediaStoreDir":null})` — chỉ đọc header/manifest, mục tiêu ≤ 5 s:
+```json
+{
+  "valid": true, "formatVersion": 1, "minReaderVersion": 1, "kind": "used_ranges", "partialMedia": true,
+  "writer": { "app": "0.3.0", "engine": "0.3.0", "platform": "windows" }, "createdAt": "2026-12-05T10:30:00+07:00",
+  "project": { "name": "Talkshow 01-12", "lineageId": "l_91ab…", "formatVersion": 1 },
+  "mediaCount": 3, "packageBytes": 1825361100, "requiredBytes": 1825000000, "dedupBytes": 0,
+  "freeBytes": 64424509440, "reserveBytes": 1073741824, "fits": true,
+  "existingProjects": [ { "dir": "…/projects/p_…", "name": "Talkshow 01-12" } ],
+  "unsupportedFeatures": ["f063"], "missingMedia": 1, "integrity": "structure_ok"
+}
+```
+- `requiredBytes` đã trừ media trùng nội dung đã có trong kho (`dedupBytes`). `fits = freeBytes ≥ requiredBytes + reserveBytes` (F-073 mục 6; FE truyền 1 GB theo đề xuất BA).
+- `existingProjects` khác rỗng → FE báo và đặt tên `<tên> (nhập <dd-MM-yyyy HH:mm>)` (F-073 mục 11).
+- `unsupportedFeatures` (ví dụ `f063` trên điện thoại) → FE hiện thông báo "phần không hỗ trợ" khi mở lần đầu (F-073 mục 10).
+- Lỗi: `AC_ERR_UNSUPPORTED_FORMAT` + `"not_a_package"`; `AC_ERR_VERSION_TOO_NEW` (`json.writer.app`); `AC_ERR_CORRUPT_FILE` + `"truncated"`/`"bad_manifest"` (`json` liệt kê mục còn nguyên/hỏng nếu đọc được phần dự án).
+
+`ac_package_import_start(locator, options)`:
+
+| Trường | Mặc định | Ý nghĩa |
+|---|---|---|
+| `name` | tên trong gói | Tên dự án mới |
+| `reserveBytes` | 1 GB | Kiểm lại trước khi ghi; thiếu → `AC_ERR_DISK_FULL`, không ghi gì |
+| `mediaStoreDir` | `app_data/media-store` | Desktop có thể chọn thư mục khác |
+| `onDamagedMedia` | `ask` | `ask` \| `import_rest` \| `fail` |
+
+- Luôn tạo **dự án mới** (id mới, giữ `lineageId`); media vào kho định địa chỉ theo nội dung (dùng chung giữa các lần nhập).
+- Tiến độ như xuất (`phase`: `copy|verify|finalize`). Huỷ → xoá mọi thứ đã ghi, không có dự án dở.
+- Kết quả `done`: `{"state":"done","projectDir":..,"projectId":..,"importedBytes":..,"reusedMedia":[..],"warnings":["replacement_sound_damaged_using_default"],"creatorConflicts":[{"creator":"…","packageCopyEmbedded":true}],"unsupportedFeatures":[..],"packageBytes":..,"packageReleased":true}`.
+- **Gợi ý xoá gói sau khi nhập trên điện thoại (0.5 — Đã chốt 2026-12-07):** trước `TASK_COMPLETED` (cả `done` lẫn `awaiting_confirmation`) engine **đã đóng mọi handle tới file gói và không đọc lại nữa** (`ac_package_import_finish` chỉ làm việc trên vùng tạm) → `packageReleased:true`. FE hiện gợi ý "Xoá file gói để lấy lại `packageBytes`?" (UI do FE/Designer); **việc xoá do host làm** (plugin: file trong `Documents/Inbox` hoặc URL security-scoped trên iOS, `DocumentsContract.deleteDocument` với SAF trên Android) — engine không xoá file của người dùng nên **không thêm hàm xoá gói**. Desktop: không gợi ý mặc định (FE tuỳ chọn).
+- Media hỏng + `ask` → `TASK_COMPLETED` với `{"state":"awaiting_confirmation","stagingId":"st_…","damaged":[{"mediaId":..,"name":..,"clipCount":..}]}` → FE hỏi **Huỷ** / **Nhập phần còn lại** → `ac_package_import_finish(engine, stagingId, accept 0|1, &json)` (nhanh, không chép lại).
+- `creatorConflicts`: dự án đã nhúng bản preset của gói (kết quả giống máy nguồn); thao tác "thay bằng preset trong gói"/"lưu thành bản riêng" sẽ dùng API hồ sơ creator của F-063 (**chưa định nghĩa** — bổ sung ở 0.4).
+
+### 13.5 Xoá dự án đã nhập (F-073 mục 12)
+- `ac_project_query_owned_media(dir)` → `{"exclusiveBytes":..,"items":[{"mediaId":..,"name":..,"bytes":..}]}` — media trong kho **chỉ** dự án này dùng (media còn dự án khác dùng không liệt kê).
+- `ac_project_delete(dir, delete_owned_media)` — xoá thư mục dự án đã đóng (+ media riêng nếu `1`). BLOCKING có giới hạn (chỉ xoá file). Dự án đang mở → `AC_ERR_PROJECT_LOCKED`. Hàm này dùng chung cho F-001 (trước đây FE tự xoá thư mục).
+
+## 14. Âm lượng nhạc theo cảnh (F-071, M3) — SKETCH, thêm ở 0.3
+
+### 14.1 Luồng
+1. FE: `ac_music_scene_analyze_start(project, params)` → task (nếu cần chạy ASR thì là task dài, ưu tiên USER).
+2. FE hiển thị loại cảnh (tuỳ Designer) → người dùng có thể sửa bằng `scene.set_kind`.
+3. FE: `ac_project_execute({"cmd":"music.auto_volume.apply", ...})` → engine dựng keyframe `auto` (hàm thuần, nhanh), **1 bước undo** (F-071 mục 4).
+4. "Áp lại" (F-071 mục 5) = chạy lại bước 1 (cache ASR làm nhanh) + 3. Có điểm `origin:"user"` trong phạm vi mà không truyền `userPoints` → lệnh trả `AC_ERR_INVALID_STATE` + `"user_keyframes_exist"` và `out_result_json` `{"userPointCount":n}` → FE hỏi giữ/ghi đè rồi gọi lại với `"userPoints":"keep"|"overwrite"`.
+
+### 14.2 Nhận loại cảnh — nguồn tín hiệu (`ac_music_scene_analyze_start`)
+| Tín hiệu | Dùng để | Ghi chú |
+|---|---|---|
+| **Lời nói từ ASR** (F-036, cache transcript) | Cảnh "dưới lời nói" | Bỏ đoạn F-036 mục 13 đánh dấu ảo giác; bỏ đoạn chỉ gồm từ đệm ("à", "ừ", "ờ", "ừm"… — danh sách cấu hình); chỉ phân tích âm thanh **không phải nhạc** (mọi clip trừ track nhạc đang chỉnh) |
+| **VAD** (Silero, đã có trong bộ ASR — ADR-004) + **năng lượng** (ADR-008) | Tinh chỉnh mép lời nói (ASR lệch ~±200 ms); dự phòng khi `useAsr:"cached_only"` mà chưa có transcript (`speechSource:"vad_only"` — kém hơn: tính cả "à/ừ", tiếng hát) | Năng lượng **không** dùng một mình để phân loại |
+| **Tốc độ clip** (tài liệu) | Timelapse khi > 1,5x (F-071 mục 2) | Thuần |
+| **Điểm cắt** = ranh giới clip trên track chính | Điểm bắt đầu tăng mức (F-071 mục 3: "tại hoặc 0,3 s trước điểm cắt") | Không cần phát hiện chuyển cảnh bằng hình ảnh ở M3 (vlog cắt theo clip) |
+| **Loại đặt tay** (`scene.set_kind`) | teaser/montage/magic/film và sửa nhầm | Ưu tiên cao nhất (F-071 mục 8) |
+
+`params_json`: `{"musicTrackIds":[..]|null, "rangeFl":[s,e]|null, "useAsr":"cached_only"|"run_if_missing", "speedTimelapse":1.5, "mergeShortSpeechMs":1000, "mergeGapMs":2000}` — lời nói < 1 s cách nhau < 2 s được gộp một khối (F-071 trường hợp biên).
+
+Kết quả:
+```json
+{ "revision": 812, "speechSource": "asr",
+  "scenes": [ { "startFl": 0, "endFl": 7056000000, "kind": "broll", "source": "auto", "confidence": 1.0 },
+              { "startFl": 7056000000, "endFl": 21168000000, "kind": "speech", "source": "auto", "confidence": 0.86 } ],
+  "cutsFl": [ 7056000000, 14112000000 ] }
+```
+
+### 14.3 `music.auto_volume.apply`
+```json
+{ "cmd": "music.auto_volume.apply",
+  "musicClipIds": ["c_m1", "c_m2"],
+  "scenes": [ … ],                       // hoặc "analysisRevision": 812 (engine dùng kết quả phân tích gần nhất)
+  "levels": { "speech": 0.2, "broll": 0.7, "timelapse": 1.0, "teaser": 1.0, "montage": 1.0, "magic": 1.0, "film": 0.15 },
+  "timing": { "duckLeadMs": 1000, "riseLeadMs": 0, "riseMs": 1000, "songOutMs": 1000, "songInMs": 600,
+              "videoInMs": 600, "videoOutMs": 3500 },
+  "userPoints": "keep" }
+```
+- `levels` do FE truyền (bảng ở cài đặt mức ứng dụng / hồ sơ creator — engine không lưu cài đặt). Mức tự động < 0,1 bị kẹp 0,1 và trả cảnh báo `"level_clamped_min"` (F-071 mục 6).
+- Quy tắc (hàm thuần, unit test theo F-071 mục 3): giảm bắt đầu `duckLeadMs` trước điểm vào lời nói, đạt mức thấp đúng điểm vào; tăng bắt đầu tại điểm cắt (hoặc `riseLeadMs` = 300 trước), đạt mức sau `riseMs` (700–1500); hai bài nối nhau: bài cũ về 0 trong `songOutMs` cuối, bài mới từ 0 trong `songInMs` đầu; đầu video 0 → mức trong `videoInMs`; cuối video giữ mức tới `videoOutMs` cuối rồi về 0; khoảng giữa hai khối lời nói ngắn hơn `duckLeadMs + riseMs` → giữ mức thấp (không "nhấp nhô").
+- Kết quả: `{"ok":true,"revision":..,"created":["k_…"],"removed":[..],"keptUserPoints":3,"warnings":[]}`.
+
+### 14.4 Vẽ đường âm lượng
+`ac_clip_sample_volume_keyframes(project, clipId, t0, t1, count, float* gains)` — leaf call, FE cấp buffer; trả hệ số keyframe (chưa nhân âm lượng clip/fade) tại `count` điểm đều trên trục timeline → FE vẽ đúng đường engine phát (không tự cài lại công thức smoothstep).
+
+## 15. Câu hỏi mở cho Dev FE
+1. Có chấp nhận mô hình "engine giữ tài liệu, FE đọc JSON theo ID đổi" thay vì FE giữ model trong Riverpod không? (overview A1)
+2. Phiên bản Flutter/Dart ghim cho M1 (ảnh hưởng `SurfaceProducer`, `NativeCallable.listener`, `.address` typed data).
+3. Plugin `autocut_native` — Dev FE dựng khung, Dev BE viết phần interop native trong S2?
+4. (0.3, F-073) Plugin native lo phần nền tảng của gói: chọn nơi lưu/mở, share sheet/AirDrop, SAF `fd:` + đổi tên/xoá tài liệu `.part`, foreground service Android, background task iOS, `volumeAvailableCapacityForImportantUsage` — Dev FE đồng ý nhận phần này (ADR-010 §9)?
+5. (0.3, F-071) FE vẽ đường keyframe âm lượng bằng `ac_clip_sample_volume_keyframes` (mẫu theo px) thay vì tự tính smoothstep — chấp nhận?
+6. (0.4, ADR-011, sửa 2026-12-05) Plugin native nhận phần xuất nền: iOS `beginBackgroundTask` (chốt checkpoint) + thông báo cục bộ + `isIdleTimerDisabled` (không còn `BGContinuedProcessingTask`); Android `ExportService` FGS (`mediaProcessing`/`dataSync`) + wake lock; công bố file từ staging (Photos/MediaStore/SAF) — §16.5. Dev FE đồng ý? Có cần Dev BE viết mẫu Swift/Kotlin trong S7 không?
+
+## 16. Hàng đợi job xuất & xuất nền trên mobile — DRAFT, thêm ở 0.4 (ADR-011)
+
+### 16.1 Mô hình
+- **Job** = một lần bấm "Xuất"/"Xuất hàng loạt": snapshot tài liệu tại revision hiện tại + `settings` (§7.2) + **items** (mỗi item = một file đầu ra; với F-063 mục 15 một item = một clip highlight = một khoảng timeline).
+- Job **bền vững**: lưu ở `<app_data_dir>/jobs/export/<jobId>/`, sống qua kill/crash; checkpoint theo **đoạn** (~10 s video, GOP đóng). Bị kill → mất tối đa một đoạn.
+- Chạy **tuần tự** một item một lúc; nhiều job FIFO. Mỗi item: audio một lượt → các đoạn video → ghép MP4 faststart (một lượt I/O).
+- Chỉ có **một đường render** (GPU + giải mã/mã hoá theo cài đặt, như `ac_export_start`); không có đường CPU. Encoder **cố định trong một item** (SPS/PPS giống hệt giữa các đoạn; phiên encoder bị vô hiệu sau khi về foreground → tạo lại, nếu SPS/PPS khác thì làm lại item). Chi tiết: ADR-011 §5.2.
+- iOS (mọi bản): vào nền → job **tạm dừng ở checkpoint** (`app_background`), quay lại foreground **tự chạy tiếp**. Android: FGS → chạy tiếp ở nền.
+- Desktop: engine tự giữ máy không ngủ / không bị App Nap / EcoQoS khi có job chạy (ADR-011 §4) — FE không làm gì.
+
+### 16.2 `ac_export_job_submit(project, job_json, &jobId)`
+```json
+{
+  "label": "Highlight 28/11",
+  "settings": { "shortSide": 1080, "fps": {"num":30,"den":1}, "videoCodec": "h264", "encoder": "system", "quality": "recommended",
+                "audio": {"codec":"aac","sampleRate":44100,"channels":2} },
+  "items": [
+    { "itemId": "hl05", "rangeFl": [1234560000, 98765400000], "name": "11282026_HL05.mp4" },
+    { "itemId": "hl06", "rangeFl": [ ... ], "name": "11282026_HL06.mp4" }
+  ],
+  "destination": { "kind": "path", "dir": "D:/Videos/11282026" },
+  "ifExists": "skip",
+  "segmentSeconds": 10
+}
+```
+| Trường | Ý nghĩa |
+|---|---|
+| `items[].rangeFl` | Khoảng timeline `[start, end)` (flicks, làm tròn tới khung theo `fps`); `null` = cả timeline |
+| `items[].name` | Tên file; ký tự cấm trên bất kỳ HĐH nào → `AC_ERR_INVALID_ARGUMENT` (FE tự làm sạch trước, cùng quy tắc ADR-010 §2) |
+| `destination.kind` | `path` (desktop: ghi thẳng `dir/name` qua `.part` → đổi tên) hoặc `staging` (**mobile**: ghi vào `jobs/export/<jobId>/out/`, plugin công bố sau `ITEM_DONE`) |
+| `ifExists` | `skip` (mặc định — item kết thúc `skipped_exists`, F-063 mục 15) hoặc `fail`. **Không bao giờ ghi đè** |
+| `segmentSeconds` | 0 = mặc định engine (`capabilities.export.background.segmentSeconds`) |
+
+Kiểm tra cài đặt như `ac_export_start` (§7.2). (Bỏ cờ `foregroundOnly` của bản nháp đầu — không còn đường CPU, 2026-12-05.)
+
+### 16.3 Điều khiển
+| Hàm | Hành vi |
+|---|---|
+| `ac_export_job_pause(e, id, reason_system)` | Dừng ở ranh giới khung, đóng đoạn nếu kịp, ghi checkpoint, `STATE paused` (reason `user` / `system_expired`) ≤ 2 s |
+| `ac_export_job_resume(e, id)` | `paused → queued`. Gọi khi app ở `BACKGROUND` (không grant) → `AC_ERR_INVALID_STATE` |
+| `ac_export_job_cancel(e, id)` | Dừng ≤ 2 s, xoá đoạn tạm + `.part` của item đang chạy; **item đã xong giữ nguyên**; `STATE cancelled` |
+| `ac_export_job_cancel_item(e, id, itemId)` | Bỏ một item (`ITEM_DONE` status `cancelled`), job chạy tiếp |
+| `ac_export_job_remove(e, id)` | Xoá job đã kết thúc + thư mục tạm (gồm staging — plugin phải công bố file trước) |
+| `ac_export_job_list` / `ac_export_job_get` | Đọc trạng thái (§16.4). Gọi lúc khởi động để khôi phục UI |
+| `ac_engine_set_app_state(FOREGROUND / BACKGROUND / BACKGROUND_GRANTED)` | `BACKGROUND` (iOS luôn dùng khi rời app): job tạm dừng (`app_background`), tự chạy lại khi `FOREGROUND`. `BACKGROUND_GRANTED` (chỉ Android có FGS): job chạy tiếp; đường GPU/MediaCodec lỗi ở nền → `paused` reason `resources_lost` |
+
+Tự tiếp tục: chỉ lý do `app_background` **khi process vẫn sống**. Lý do `user`, `system_expired`, `interrupted`, `resources_lost` cần người dùng bấm "Tiếp tục" (Android chỉ được khởi động FGS khi app ở foreground).
+
+**Job chờ quyết định sau khi app bị tắt (0.5 — Đã chốt 2026-12-07, ADR-011 §5.2 bước 12a):** iPhone bị hệ điều hành tắt app khi job đang tạm dừng (`app_background`) — hoặc process chết khi job `running`/`paused` ở bất kỳ nền tảng nào — thì ở lần `ac_engine_create` sau, engine nạp job ở trạng thái `paused` + `reason:"interrupted"` + **`awaitingDecision:true`** và **không bao giờ tự chạy tiếp** (kể cả khi `set_app_state(FOREGROUND)`). Luồng FE:
+1. Khởi động → `ac_export_job_list` → lọc `awaitingDecision:true` → hỏi **"Tiếp tục / Huỷ"** (kèm "3/12 clip đã xong", `label`).
+2. **Tiếp tục** → `ac_export_job_resume` (chạy từ checkpoint, mất ≤ 1 đoạn). **Huỷ** → `ac_export_job_cancel` (item đã xong giữ nguyên, đoạn tạm + `.part` bị xoá) → sau khi plugin công bố xong các item `completed` thì `ac_export_job_remove`.
+3. Chưa trả lời → job nằm yên, không chặn job khác; hỏi lại ở lần mở sau. `awaitingDecision` về `false` ngay khi gọi resume/cancel.
+- Item `completed` của job bị gián đoạn vẫn có `result.path` (staging trên mobile): plugin **công bố lại theo khoá `jobId/itemId` một cách idempotent** (có thể app bị tắt giữa `ITEM_DONE` và lúc công bố xong) — engine không biết file đã vào Photos/SAF hay chưa.
+
+### 16.4 Trạng thái job (JSON của `list`/`get`/`AC_EVENT_EXPORT_JOB_STATE`) và kết quả item
+```json
+{
+  "jobId": "j_7f3a…", "label": "Highlight 28/11", "state": "paused", "reason": "interrupted", "awaitingDecision": true,
+  "encoderFallbackItems": 0,
+  "createdAt": "2026-12-05T21:40:00+07:00", "projectId": "p_…", "revision": 182,
+  "progress": 0.41, "etaMs": -1,
+  "items": [
+    { "itemId": "hl05", "name": "11282026_HL05.mp4", "status": "completed",
+      "result": { "path": ".../out/11282026_HL05.mp4", "bytes": 81234567, "durationFl": 0, "elapsedMs": 41000,
+                  "encoder": {"requested":"system","used":"h264_videotoolbox","fallback":false},
+                  "pauses": 2, "restarts": 0 } },
+    { "itemId": "hl06", "name": "11282026_HL06.mp4", "status": "running", "segmentsDone": 4, "segmentsTotal": 12 },
+    { "itemId": "hl07", "name": "11282026_HL07.mp4", "status": "pending" }
+  ]
+}
+```
+- `state`: `queued|running|paused|completed|failed|cancelled`; `reason` (khi `paused`): `user|app_background|system_expired|interrupted|resources_lost`.
+- (0.5) `awaitingDecision`: `true` chỉ khi `reason:"interrupted"` và người dùng chưa chọn Tiếp tục/Huỷ (§16.3). `encoderFallbackItems`: số item đã phải dùng encoder phần mềm (§7.2 "Báo chuyển encoder"); mỗi item có chi tiết trong `result.encoder`.
+- Item `status`: `pending|running|completed|skipped_exists|failed|cancelled`. `failed` kèm `error` (tên mã lỗi, ví dụ `DISK_FULL`, `MEDIA_OFFLINE`, `ENCODER`) — lỗi một item **không** dừng cả job (trừ `DISK_FULL` → job `paused` reason `resources_lost`).
+- `AC_EVENT_EXPORT_ITEM_DONE`: `object_id` = jobId, `json` = phần tử item ở trên (có `result` khi `completed`). Mobile: plugin công bố `result.path` (Photos/MediaStore/SAF) rồi FE hiện.
+- Job `completed` khi mọi item ở trạng thái kết thúc; tổng kết = đếm theo `status`.
+
+### 16.5 Việc của plugin native (Dev FE sở hữu, Dev BE cung cấp mẫu trong S7)
+| Nền tảng | Khi bấm xuất | Khi vào nền | Tiến độ | Kết thúc |
+|---|---|---|---|---|
+| iOS (mọi bản 15+; **không** `BGContinuedProcessingTask` — chốt 2026-12-05) | FE báo "giữ app mở; rời app sẽ tạm dừng"; `isIdleTimerDisabled = true` khi có job chạy | `beginBackgroundTask` (chỉ để chốt checkpoint) → `set_app_state(BACKGROUND)` → chờ observer `paused(app_background)` (≤ 2 s) → hẹn thông báo cục bộ "Đã tạm dừng xuất (3/12 xong) — mở app để tiếp tục" → `endBackgroundTask` | sự kiện Dart (chỉ foreground) | Quay lại → `set_app_state(FOREGROUND)` (engine tự chạy tiếp), huỷ thông báo đã hẹn |
+| Android | `ExportService` FGS (`mediaProcessing` API 35+ / `dataSync` 29–34) + `PARTIAL_WAKE_LOCK` | `set_app_state(BACKGROUND_GRANTED)` | observer → notification (≤ 1/s), nút Tạm dừng/Huỷ | `stopForeground` + `stopSelf`; `onTimeout` → `ac_export_job_pause(…,1)` → `stopSelf` |
+| Desktop | — | (không gọi) | sự kiện Dart | — |

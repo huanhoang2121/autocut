@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Autocut — Xuất clip con chọn lọc & xuất trên điện thoại (F-074, F-023 8a) · mockup đợt 5</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* ===== Token (đồng bộ với design-system.md) ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ui:"Be Vietnam Pro","Segoe UI","SF Pro Text",-apple-system,system-ui,Roboto,"Noto Sans",Arial,sans-serif;--mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace;--pin:#D946EF}
+[data-theme=dark]{--page:#08090B;--bg:#0E1013;--s1:#15181D;--s2:#1C2027;--s3:#242932;--s4:#2C323C;--bd:#2E343E;--bd2:#3D4552;--t1:#ECEFF3;--t2:#A6AEBB;--t3:#7E8796;--ac:#C8F03C;--onac:#141C05;--acs:rgba(200,240,60,.14);--danger:#F2555A;--warn:#FF9B42;--onwarn:#1F1200;--ok:#3FB57A;--info:#5AA9F0;--v:#5577E8;--tx:#9B7BF2;--mute:#FF4F7B;--scrim:rgba(0,0,0,.6);--sh:0 8px 24px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.05)}
+[data-theme=light]{--page:#E9ECF0;--bg:#F4F5F7;--s1:#FFFFFF;--s2:#F0F2F5;--s3:#E6E9EE;--s4:#DCE0E6;--bd:#D5DAE1;--bd2:#BAC1CB;--t1:#14171C;--t2:#4A5260;--t3:#687180;--ac:#4D6A00;--onac:#FFFFFF;--acs:rgba(77,106,0,.12);--danger:#C8323A;--warn:#B35A00;--onwarn:#FFFFFF;--ok:#1F7A4A;--info:#1F6FB8;--v:#3456C9;--tx:#6B4BD1;--mute:#D61F55;--scrim:rgba(0,0,0,.4);--sh:0 8px 24px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.06)}
+body{background:var(--page);color:var(--t1);font:13px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.doc{padding:24px 32px 80px;min-width:1500px}
+.doc-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.doc-h h1{font-size:22px;line-height:30px}
+.lead{color:var(--t2);max-width:1200px;margin-bottom:18px}
+.row{display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap}
+.cap{font:600 12px/18px var(--ui);color:var(--t2);margin:0 0 8px}
+h2.sec{font-size:17px;margin:40px 0 12px}
+.frame{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--bd);box-shadow:0 20px 60px rgba(0,0,0,.35);flex:none}
+.desk{width:1440px;height:900px;border-radius:10px}
+.phone{box-sizing:content-box;width:390px;height:844px;border-radius:52px;border:10px solid #000;outline:1px solid var(--bd2)}
+.legend{max-width:1440px;margin-top:12px;columns:2;column-gap:32px;color:var(--t2);font-size:12.5px}
+.legend li{margin:0 0 6px 18px;break-inside:avoid}
+.pin{position:absolute;z-index:80;width:20px;height:20px;border-radius:50%;background:var(--pin);color:#fff;font:700 11px/20px var(--ui);text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.top-ctl{position:sticky;top:0;z-index:100;display:flex;gap:8px;align-items:center;padding:8px 0;background:var(--page)}
+/* controls */
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;background:var(--s3);color:var(--t1);font:500 12px/1 var(--ui);border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--s4)}
+.btn.pri{background:var(--ac);color:var(--onac);font-weight:600}
+.btn.ghost{background:transparent;color:var(--t2)}
+.btn.ghost:hover{background:var(--s3);color:var(--t1)}
+.btn.ic{width:28px;padding:0;justify-content:center;font-size:14px}
+.btn.on{background:var(--acs);color:var(--ac);border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
+.btn.dis{opacity:.42;cursor:not-allowed}
+.btn.dng{color:var(--danger)}
+.btn.md{height:34px;padding:0 14px;font-size:13px}
+.btn.lg{height:44px;padding:0 16px;font-size:15px;border-radius:10px;justify-content:center}
+.kbd{display:inline-block;font:500 11px/14px var(--mono);padding:0 4px;border-radius:3px;border:1px solid var(--bd2);color:var(--t3);background:var(--s2)}
+.btn.pri .kbd{background:transparent;border-color:color-mix(in srgb,var(--onac) 35%,transparent);color:var(--onac)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:11px;background:var(--s3);color:var(--t2);font:500 11px/1 var(--ui);white-space:nowrap}
+.seg{display:inline-flex;background:var(--s2);border:1px solid var(--bd);border-radius:7px;padding:2px;gap:2px}
+.seg>span{height:28px;padding:0 10px;display:flex;align-items:center;gap:5px;border-radius:5px;font:500 12.5px/1 var(--ui);color:var(--t2);white-space:nowrap}
+.seg>span.on{background:var(--s4);color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.seg.full{display:flex}.seg.full>span{flex:1;justify-content:center}
+.field{height:28px;border-radius:6px;background:var(--s2);border:1px solid var(--bd2);display:flex;align-items:center;padding:0 8px;color:var(--t1);gap:4px;font-size:12px;min-width:0}
+.tok{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:4px;background:var(--acs);color:var(--ac);font:600 11.5px/1 var(--ui);white-space:nowrap}
+.lbl{font:500 11px/16px var(--ui);color:var(--t2)}
+.cb{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cb.on{background:var(--ac);border-color:var(--ac)}
+.cb.on::after{content:"";width:8px;height:4px;border-left:2px solid var(--onac);border-bottom:2px solid var(--onac);transform:translateY(-1px) rotate(-45deg)}
+.cb.mid{background:var(--ac);border-color:var(--ac)}.cb.mid::after{content:"";width:8px;height:2px;background:var(--onac)}
+.cb.lgc{width:22px;height:22px;border-radius:6px}
+.rad{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.rad.on{border-color:var(--ac)}.rad.on::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.prog{height:4px;border-radius:2px;background:var(--s4);overflow:hidden}.prog>i{display:block;height:100%;background:var(--ac)}
+.note{font-size:11.5px;line-height:16px;color:var(--t3)}
+.sp{flex:1}
+.r2{display:flex;align-items:center;gap:8px;min-width:0}
+.r2>.lbl{width:90px;flex:none}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:8px}
+.pop{background:var(--s2);border-radius:8px;box-shadow:var(--sh)}
+.dlg{background:var(--s1);border-radius:12px;box-shadow:var(--sh);border:1px solid var(--bd);flex:none}
+.dlg-h{display:flex;align-items:center;gap:10px;padding:16px 20px 10px}
+.dlg-h h3{font:600 20px/28px var(--ui)}
+.dlg-b{padding:0 20px;display:flex;flex-direction:column;gap:12px}
+.dlg-f{display:flex;align-items:center;gap:8px;padding:14px 20px 16px;border-top:1px solid var(--bd);margin-top:14px}
+.banner{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:6px;font-size:12.5px;line-height:18px}
+.banner.w{background:color-mix(in srgb,var(--warn) 14%,var(--s1));box-shadow:inset 3px 0 0 var(--warn)}
+.banner.i{background:color-mix(in srgb,var(--info) 12%,var(--s1));box-shadow:inset 3px 0 0 var(--info)}
+.banner.d{background:color-mix(in srgb,var(--danger) 12%,var(--s1));box-shadow:inset 3px 0 0 var(--danger)}
+.pf{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:30px;padding:5px 0;border-bottom:1px solid var(--bd);font-size:12.5px;line-height:18px}
+.pf:last-child{border-bottom:0}
+.pf b.ok{color:var(--ok)}.pf b.w{color:var(--warn)}.pf b.x{color:var(--danger)}.pf b.i{color:var(--info)}
+.snack{background:var(--s4);color:var(--t1);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:var(--sh);font-size:13px}
+.snack a{color:var(--ac);font-weight:600;text-decoration:none;margin-left:auto;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(4,340px);gap:24px;align-items:start}
+.cards .card{padding:12px}
+.cards h4{font:600 13px/20px var(--ui);margin-bottom:8px}
+.circ{width:36px;height:36px;border-radius:50%;font:700 18px/36px var(--ui);text-align:center;flex:none}
+/* ===== Trạng thái xuất của clip con (SubclipStatusTag) ===== */
+.stag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:4px;font:600 11px/1 var(--ui);white-space:nowrap}
+.stag.none{color:var(--t2);box-shadow:inset 0 0 0 1px var(--bd2)}
+.stag.ok{color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.stag.mod{color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+.stag.err{color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger)}
+.flag{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:4px;font:600 11px/1 var(--ui);white-space:nowrap;background:transparent}
+.flag.w{color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+.flag.n{color:var(--t2);box-shadow:inset 0 0 0 1px var(--bd2);font-weight:500}
+/* ===== Danh sách clip con trong hộp thoại xuất ===== */
+.lst{border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.lh,.lr{display:grid;grid-template-columns:20px 44px minmax(0,1fr) 44px 84px 164px;gap:8px;align-items:center;padding:0 12px}
+.lh{height:28px;background:var(--s2);font:500 11px/16px var(--ui);color:var(--t2)}
+.lr{min-height:44px;padding-top:5px;padding-bottom:5px;border-top:1px solid var(--bd);font-size:12.5px}
+.lr.on{background:var(--acs)}
+.lr .hl{font:600 12px/18px var(--mono)}
+.lr .hl.tmp{color:var(--t2);text-decoration:underline dashed var(--t3) 1px;text-underline-offset:3px}
+.lr .t1{font:500 12.5px/18px var(--ui)}
+.lr .t2{font-size:11.5px;line-height:16px;color:var(--t2);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:1px}
+.lr .st{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.qi{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--bd)}
+.qi:first-child{border-top:0}
+.qi .t1{font:500 12.5px/18px var(--ui)}
+.qi .fn{font:400 11px/16px var(--mono);color:var(--t2);word-break:break-all}
+.qi.cur{background:var(--acs)}
+.qi .ico{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 11px/1 var(--ui)}
+.ico.ok{background:var(--ok);color:#04140B}
+.ico.run{border:2px solid var(--s4);border-top-color:var(--ac);border-right-color:var(--ac)}
+.ico.wait{border:1.5px solid var(--bd2)}
+.ico.x{background:var(--danger);color:#fff}
+.sheet4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sheet4>div{aspect-ratio:9/16;border-radius:4px;background:#000;position:relative;overflow:hidden}
+.sheet4>div::before{content:"";position:absolute;left:0;right:0;top:36%;height:28%;background:radial-gradient(ellipse 14% 30% at 50% 50%,#d8a789 0 60%,transparent 61%),#060607}
+.sheet4>div::after{content:"";position:absolute;left:12%;right:12%;top:22%;height:8%;background:#FFD84D;border-radius:1px}
+.sheet4>div span{position:absolute;left:3px;bottom:3px;font:600 11px/1 var(--mono);color:#fff;background:rgba(0,0,0,.6);padding:1px 3px;border-radius:2px}
+.sheet4>div.miss{background:var(--s3)}.sheet4>div.miss::before,.sheet4>div.miss::after{display:none}
+/* ===== Nền màn hình dựng mờ phía sau hộp thoại ===== */
+.ghost{position:absolute;inset:0;display:grid;grid-template-rows:44px 476px 1fr;grid-template-columns:60px 276px 1fr 320px}
+.ghost>div{border-right:1px solid var(--bd);border-bottom:1px solid var(--bd)}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+/* ===== Mobile ===== */
+.m{position:relative;width:390px;height:844px;background:var(--bg);overflow:hidden}
+.sbar{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font:600 15px/1 var(--ui)}
+.home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--t1);z-index:60}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.35);padding:0 16px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--bd2);margin:8px auto}
+.mtop{height:44px;display:flex;align-items:center;gap:4px;padding:0 8px}
+.mtop .btn.ic{width:44px;height:44px;font-size:18px;background:transparent;color:var(--t1)}
+.mtop .tt2{flex:1;font:600 17px/22px var(--ui);text-align:center}
+.mrow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 4px;align-items:center;min-height:56px;padding:6px 0;border-top:1px solid var(--bd)}
+.mrow .cbw{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.mrow .l1{display:flex;align-items:center;gap:6px;min-width:0}
+.mrow .hl{font:600 13px/18px var(--mono)}
+.mrow .t{font:500 14px/20px var(--ui)}
+.mq{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:56px;padding:8px 0;border-top:1px solid var(--bd)}
+.mq .t{font:500 14px/20px var(--ui)}
+.mq .s{font-size:12px;line-height:16px;color:var(--t2)}
+.mq .fn{font:400 11px/16px var(--mono);color:var(--t2);word-break:break-all}
+/* ===== Màn hình khoá iOS (minh hoạ — giao diện hệ thống, không theo theme app) ===== */
+.lock{position:absolute;inset:0;background:radial-gradient(120% 70% at 25% 12%,#3b4170 0,#1c1f33 48%,#0a0b12 100%);color:#fff}
+.lock .lsb{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font:600 15px/1 var(--ui)}
+.lock .dt{position:absolute;left:0;right:0;top:78px;text-align:center;font:600 18px/24px var(--ui);color:rgba(255,255,255,.88)}
+.lock .clk{position:absolute;left:0;right:0;top:104px;text-align:center;font:600 84px/1 var(--ui);letter-spacing:-2px}
+.island{position:absolute;left:50%;top:11px;width:126px;height:37px;margin-left:-63px;border-radius:19px;background:#000;z-index:5}
+.island.act{width:178px;margin-left:-89px;display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+.ring{width:20px;height:20px;border-radius:50%;background:conic-gradient(#C8F03C 0 46%,rgba(255,255,255,.22) 46% 100%);position:relative}
+.ring::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#000}
+.la{position:absolute;left:12px;right:12px;border-radius:22px;background:rgba(24,25,32,.82);padding:14px 16px;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.la .top{display:flex;align-items:center;gap:8px;font:600 13px/18px var(--ui);color:rgba(255,255,255,.75)}
+.la .h{font:600 17px/22px var(--ui);margin-top:6px}
+.la .s{font:400 14px/20px var(--ui);color:rgba(255,255,255,.8)}
+.la .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden;margin:10px 0 6px}
+.la .bar i{display:block;height:100%;background:#C8F03C}
+.appic{width:24px;height:24px;border-radius:6px;background:#C8F03C;display:flex;align-items:center;justify-content:center;flex:none}
+.appic::after{content:"";border-left:8px solid #141C05;border-top:5px solid transparent;border-bottom:5px solid transparent;margin-left:2px}
+.nt{position:absolute;left:12px;right:12px;border-radius:20px;background:rgba(40,42,52,.86);padding:12px 14px;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+.nt .top{display:flex;align-items:center;gap:8px;font:500 12.5px/16px var(--ui);color:rgba(255,255,255,.7)}
+.nt .h{font:600 15px/20px var(--ui);margin-top:4px}
+.nt .s{font:400 14px/19px var(--ui);color:rgba(255,255,255,.85)}
+.lockbtn{position:absolute;bottom:46px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.14)}
+.lockhome{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#fff}
+.sysnote{font:500 11.5px/16px var(--ui);color:var(--t2);margin-top:8px}
+/* ===== Android (minh hoạ) ===== */
+.anb{background:#2A2C33;color:#ECEFF3;border-radius:16px;padding:12px 14px;font-size:13px}
+.anb .top{display:flex;align-items:center;gap:6px;font:500 12px/16px var(--ui);color:#B7BCC6}
+.anb .h{font:600 14px/20px var(--ui);margin-top:4px}
+.anb .bar{height:4px;border-radius:2px;background:#4A4E58;overflow:hidden;margin:8px 0}
+.anb .bar i{display:block;height:100%;background:#C8F03C}
+.anb .act{display:flex;gap:18px;font:600 13px/20px var(--ui);color:#C8F03C;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="doc">
+<div class="top-ctl">
+  <span class="cap" style="margin:0">Theme:</span>
+  <button class="btn" onclick="document.documentElement.dataset.theme='dark'">Tối (mặc định)</button>
+  <button class="btn" onclick="document.documentElement.dataset.theme='light'">Sáng</button>
+  <span class="note">Icon là ký tự tạm. Chấm tím có số = chú thích. Tên dự án, câu hỏi là dữ liệu giả. Màn hình khoá/thông báo của hệ điều hành là <b>minh hoạ</b> (không theo theme app; hình thức thật do iOS/Android quyết định, app chỉ cung cấp chữ).</span>
+</div>
+<div class="doc-h"><h1>Xuất clip con chọn lọc · xuất trên điện thoại (iPhone tạm dừng/tự tiếp tục, Android chạy nền)</h1><span class="chip">F-074 mục 7–11 · F-023 mục 8a (đổi 2026-12-05) · F-063 mục 15 (dùng chung) · F-001 · F-053</span></div>
+<p class="lead">Một hộp thoại Xuất dùng chung (<code>SubclipExportDialog</code>): dự án có clip con thì đầu hộp thoại có seg <b>Cả dự án thành 1 tệp</b> / <b>Các clip con</b>; phần "Cả dự án" chính là hộp thoại F-023 cũ (<code>export.html</code>). Hộp thoại "Xuất hàng loạt" riêng của Tự dựng talkshow (<code>talkshow-auto.html</code> B3/B4 cũ) được <b>thay</b> bằng hộp thoại này. <b>Điện thoại (chủ dự án chốt 2026-12-05):</b> iPhone <b>không xuất chạy ngầm</b> — trong lúc xuất app giữ màn hình không tự khoá; rời app thì <b>tạm dừng an toàn</b>, có thông báo cục bộ nhắc mở app, mở lại app thì <b>tự xuất tiếp</b> từ chỗ dở. Android (phụ) vẫn xuất ngầm với thông báo có tiến trình + Tạm dừng/Huỷ. Luồng: <code>../flows/F-074-clip-con-autocut-highlight-xuat-chon-loc.md</code>. Nút Autocut highlight và panel Clip con: <code>editor.html</code> phần E.</p>
+
+<!-- ================= A1. HỘP THOẠI XUẤT — CLIP CON ================= -->
+<p class="cap">A1. Desktop 1440 × 900 — Xuất › Các clip con (hộp thoại 760, mở bằng nút Xuất / Ctrl+E / "⇪ Xuất…" trong panel Clip con)</p>
+<div class="frame desk">
+  <div class="ghost"><div style="grid-column:1/5;background:var(--s1)"></div><div style="background:var(--s1)"></div><div style="background:var(--s1)"></div><div style="background:var(--page)"></div><div style="background:var(--s1)"></div><div style="grid-column:1/5;background:var(--bg)"></div></div>
+  <div class="scrim"></div>
+  <div class="dlg" style="position:absolute;left:340px;top:16px;width:760px">
+    <div class="dlg-h"><div style="flex:1;min-width:0"><h3>Xuất video</h3><div class="note" style="font-size:12.5px">Phỏng vấn 04-12 · 9:16 · 7 clip con · hồ sơ Kênh Talkshow B</div></div><button class="btn ghost ic">✕</button></div>
+    <div class="dlg-b">
+      <div class="seg full" role="tablist"><span>▭ Cả dự án thành 1 tệp</span><span class="on">◧ Các clip con (7)</span></div>
+      <div class="r2"><span class="lbl" style="width:auto">Chọn nhanh</span><button class="btn on">Cần xuất (4)</button><button class="btn">Tất cả (7)</button><button class="btn ghost">Bỏ chọn</button><div class="sp"></div><span style="font-size:12.5px">Đã chọn <b>4/7</b> · <span class="mono">5:55</span> · ≈ 550 MB</span></div>
+      <div class="lst" role="grid" aria-label="Danh sách clip con">
+        <div class="lh"><span class="cb mid" title="Chọn/bỏ tất cả"></span><span>Mã</span><span>Title</span><span>Dài</span><span>Vị trí</span><span>Trạng thái</span></div>
+        <div class="lr"><span class="cb"></span><span class="hl">HL01</span><div><div class="t1">Bắt đầu làm YouTube từ con số 0</div></div><span class="mono">1:20</span><span class="mono note">00:20–01:40</span><div class="st"><span class="stag ok">✓ Đã xuất</span><span class="note">03/12 21:40</span></div></div>
+        <div class="lr on"><span class="cb on"></span><span class="hl">HL02</span><div><div class="t1">Thu nhập đầu tiên từ YouTube là bao nhiêu?</div><div class="t2">→ lưu bản mới <span class="mono">…_v2.mp4</span> (không ghi đè)</div></div><span class="mono">1:06</span><span class="mono note">01:52–02:58</span><div class="st"><span class="stag mod">↻ Đã sửa sau khi xuất</span><span class="note">xuất 03/12 21:41</span></div></div>
+        <div class="lr on"><span class="cb on"></span><span class="hl tmp" title="Chưa xuất lần nào — mã có thể đổi theo thứ tự timeline">HL03</span><div><div class="t1">Có nên nghỉ việc để làm YouTube toàn thời gian không ạ?</div><div class="t2"><span class="flag w">∿ 3 từ tục chưa duyệt</span></div></div><span class="mono">1:27</span><span class="mono note">03:12–04:39</span><div class="st"><span class="stag none">Chưa xuất</span></div></div>
+        <div class="lr on"><span class="cb on"></span><span class="hl">HL04</span><div><div class="t1">Làm sao giữ động lực khi kênh không lên?</div><div class="t2">Lần trước: bị huỷ giữa chừng</div></div><span class="mono">2:10</span><span class="mono note">05:02–07:12</span><div class="st"><span class="stag err">! Lỗi lần trước</span><span class="note">03/12 22:05</span></div></div>
+        <div class="lr"><span class="cb"></span><span class="hl">HL05</span><div><div class="t1">Thiết bị quay đầu tiên nên mua gì?</div></div><span class="mono">0:58</span><span class="mono note">07:30–08:28</span><div class="st"><span class="stag ok">✓ Đã xuất</span><span class="note">03/12 21:43</span></div></div>
+        <div class="lr on"><span class="cb on"></span><span class="hl tmp">HL06</span><div><div class="t1">Hồi đó mình quay bằng điện thoại thôi</div><div class="t2"><span class="flag w">? Không thấy câu hỏi — kiểm tra chữ</span></div></div><span class="mono">1:12</span><span class="mono note">08:40–09:52</span><div class="st"><span class="stag none">Chưa xuất</span></div></div>
+        <div class="lr"><span class="cb"></span><span class="hl">HL07</span><div><div class="t1">Lời khuyên cho bạn mới bắt đầu</div></div><span class="mono">1:45</span><span class="mono note">10:05–11:50</span><div class="st"><span class="stag ok">✓ Đã xuất</span><span class="note">03/12 21:45</span></div></div>
+      </div>
+      <div class="r2"><span class="lbl">Tên tệp</span><div class="field" style="flex:1"><span class="tok">ngày live</span>_<span class="tok">HL</span>_<span class="tok">title</span><span class="sp"></span><span class="note">.mp4</span></div><button class="btn">＋ Biến ▾</button><span class="lbl" style="width:auto">Số bắt đầu</span><div class="field mono" style="width:44px;justify-content:center">01</div></div>
+      <div class="r2"><span class="lbl"></span><span class="note">Ví dụ: <span class="mono" style="color:var(--t2)">12042026_HL03_Có nên nghỉ việc để làm YouTube toàn thời gian không ạ.mp4</span></span></div>
+      <div class="r2"><span class="lbl">Lưu vào</span><div class="field mono" style="flex:1">D:\Xuat video\Phong van\12042026\</div><button class="btn">Đổi…</button></div>
+      <div class="r2"><span class="lbl">Thiết lập</span><span style="flex:1;font-size:12.5px">1080×1920 · 30 fps · H.264 ~12 Mbps · AAC 192 kbps · Nhanh (phần cứng)</span><button class="btn">Đổi…</button></div>
+      <div>
+        <div class="lbl" style="margin-bottom:2px">Kiểm tra trước khi xuất</div>
+        <div class="pf"><b class="w">!</b><span>HL03: 3 chỗ từ tục đề xuất chưa duyệt</span><a class="note" style="color:var(--ac)">Mở duyệt</a></div>
+        <div class="pf"><b class="ok">✓</b><span>Cần ~0,6 GB · ổ D còn 120 GB · xuất lần lượt từng clip</span><span></span></div>
+      </div>
+    </div>
+    <div class="dlg-f"><span class="note">Esc huỷ</span><div class="sp"></div><button class="btn md ghost">Huỷ</button><button class="btn md pri">Xuất 4 clip <span class="kbd">Enter</span></button></div>
+  </div>
+  <span class="pin" style="left:1110px;top:96px">1</span>
+  <span class="pin" style="left:1110px;top:136px">2</span>
+  <span class="pin" style="left:316px;top:196px">3</span>
+  <span class="pin" style="left:1110px;top:218px">4</span>
+  <span class="pin" style="left:316px;top:300px">5</span>
+  <span class="pin" style="left:1110px;top:610px">6</span>
+  <span class="pin" style="left:1110px;top:676px">7</span>
+  <span class="pin" style="left:1110px;top:760px">8</span>
+  <span class="pin" style="left:1110px;top:822px">9</span>
+</div>
+<ol class="legend">
+  <li><b>Seg chọn đầu ra</b> (F-074 mục 9): chỉ hiện khi dự án có ≥ 1 clip con; mở mặc định ở "Các clip con" nếu lần trước dùng nó trong dự án này, ngược lại "Cả dự án". "Cả dự án thành 1 tệp" = nội dung hộp thoại F-023 (<code>export.html</code> A), giữ nguyên.</li>
+  <li><b>Chọn nhanh</b>: "Cần xuất" = Chưa xuất + Đã sửa sau khi xuất + Lỗi lần trước — <b>chọn sẵn khi mở</b>. Bên phải: số đã chọn, tổng thời lượng, dung lượng ước tính (±30%).</li>
+  <li><b>Hàng clip con</b> theo thứ tự timeline: ô chọn · mã HL · title (xuống dòng, không cắt) + dòng phụ (cờ, ghi chú tên tệp) · thời lượng · vị trí trên timeline · trạng thái. Nhấp hàng = chọn/bỏ; <span class="kbd">↑</span><span class="kbd">↓</span> đi hàng, <span class="kbd">Space</span> chọn/bỏ, <span class="kbd">Ctrl A</span> chọn tất cả. Nhấp đúp title = nhảy tới clip con trên timeline (đóng hộp thoại).</li>
+  <li><b>Trạng thái</b> (<code>SubclipStatusTag</code>, chữ + glyph + viền, không chỉ màu): <span style="color:var(--t2)">Chưa xuất</span> · <span style="color:var(--ok)">✓ Đã xuất</span> (+ thời điểm; di chuột: tên tệp lần gần nhất) · <span style="color:var(--warn)">↻ Đã sửa sau khi xuất</span> · <span style="color:var(--danger)">! Lỗi lần trước</span> (lỗi / huỷ / gián đoạn).</li>
+  <li><b>Mã HL</b>: chữ đậm liền = đã khoá (đã xuất ít nhất một lần); gạch chân nét đứt = tạm, còn đổi theo thứ tự timeline (theo đề xuất BA Q-F074-3). Cờ của clip (<code>SubclipFlag</code>) hiện ở dòng phụ; cờ không chặn xuất.</li>
+  <li><b>Mẫu tên tệp</b>: các biến là "thẻ" (xoá bằng Backspace như một ký tự), "＋ Biến ▾" chèn <code>{ngày live}</code> <code>{HL}</code> <code>{title}</code> <code>{tên dự án}</code>; mặc định theo hồ sơ creator (talkshow mẫu: <code>{ngày live}_{HL}</code>), không có hồ sơ thì <code>{ngày live}_{HL}_{title}</code> (Q-F074-1). Số bắt đầu chỉ áp cho mã chưa khoá. Dòng "Ví dụ" theo clip đầu tiên được chọn có title. <b>Chốt 2026-12-07 (DQ-37):</b> ký tự không hợp lệ ở <b>đầu/cuối</b> title bị bỏ (ví dụ dấu "?" cuối câu hỏi), ở giữa thay bằng "_"; title tạm "HLxx" (chưa đặt) tính là rỗng → tên chỉ còn <code>{ngày live}_{HL}</code>, không lặp <code>_HL06_HL06</code>. Xuất lại clip đã sửa: hậu tố <code>_v2</code>, <code>_v3</code>… nối thẳng sau title (không thành "__v2").</li>
+  <li><b>Lưu vào</b>: mặc định theo hồ sơ creator (talkshow mẫu: thư mục <code>&lt;MMDDYYYY&gt;</code> cạnh tệp nguồn), không có thì thư mục lần trước. <b>Thiết lập</b> chung cho cả lô; "Đổi…" mở phần tuỳ chọn F-023 (độ phân giải, fps, chất lượng, bộ mã hoá) dạng popover trong hộp thoại.</li>
+  <li><b>Kiểm tra trước khi xuất</b> dùng <code>PreflightItem</code> như F-023 (DQ-08): từ tục chưa duyệt, đang tách giọng/nhạc, thiếu media (clip đó lỗi, clip khác vẫn xuất), dung lượng trống &lt; ước tính × 1,5 (cảnh báo).</li>
+  <li><b>Xuất n clip</b> (Enter) — vô hiệu khi chọn 0 (C2). Sau khi bấm, cùng hộp thoại chuyển sang tiến độ (A2).</li>
+</ol>
+
+<!-- ================= A2. TIẾN ĐỘ & TỔNG KẾT ================= -->
+<h2 class="sec">A2. Desktop — đang xuất lô → tổng kết (cùng hộp thoại, vẽ ở kích thước thật 640)</h2>
+<div class="row">
+  <div>
+  <p class="cap">A2a. Đang xuất — tiến độ cả lô + từng clip, huỷ từng clip / cả lô</p>
+  <div class="dlg" style="width:640px">
+    <div class="dlg-h"><div style="flex:1;min-width:0"><h3>Đang xuất clip 2/4</h3><div class="note" style="font-size:12.5px">Phỏng vấn 04-12 · 1080×1920 30 fps · Nhanh (phần cứng)</div></div><button class="btn">Chạy nền</button></div>
+    <div class="dlg-b">
+      <div class="r2"><span class="mono" style="font:600 28px/36px var(--mono)">38%</span><span class="note" style="font-size:12.5px">cả lô · còn ~3 phút</span></div>
+      <div class="prog" style="height:6px"><i style="width:38%"></i></div>
+      <div class="lst">
+        <div class="qi"><span class="ico ok">✓</span><div><div class="t1">HL02 · Thu nhập đầu tiên từ YouTube là bao nhiêu?</div><div class="fn">12042026_HL02_Thu nhập đầu tiên từ YouTube là bao nhiêu_v2.mp4</div></div><span class="note mono">0:41</span></div>
+        <div class="qi cur"><span class="ico run"></span><div><div class="t1">HL03 · Có nên nghỉ việc để làm YouTube toàn thời gian không ạ?</div><div class="r2" style="margin-top:4px"><div class="prog" style="flex:1"><i style="width:62%"></i></div><span class="note mono">62%</span></div></div><button class="btn">Huỷ clip này</button></div>
+        <div class="qi"><span class="ico wait"></span><div><div class="t1" style="color:var(--t2)">HL04 · Làm sao giữ động lực khi kênh không lên?</div><div class="note">Chờ</div></div><button class="btn ghost" title="Bỏ clip này khỏi lô">Bỏ</button></div>
+        <div class="qi"><span class="ico wait"></span><div><div class="t1" style="color:var(--t2)">HL06 · Hồi đó mình quay bằng điện thoại thôi</div><div class="note">Chờ</div></div><button class="btn ghost">Bỏ</button></div>
+      </div>
+      <div class="note">Nội dung xuất là dự án <b>lúc bấm Xuất</b>. Bạn vẫn dựng tiếp được; clip nào bị sửa lúc này sẽ thành "Đã sửa sau khi xuất". Huỷ: dừng trong ≤ 2 giây, xoá tệp dở; clip đã xong giữ tệp.</div>
+    </div>
+    <div class="dlg-f"><button class="btn md ghost dng">Huỷ cả lô</button><div class="sp"></div><span class="note">Máy không ngủ khi đang xuất</span></div>
+  </div>
+  </div>
+  <div>
+  <p class="cap">A2b. Tổng kết lô</p>
+  <div class="dlg" style="width:640px">
+    <div class="dlg-h"><span class="circ" style="background:var(--ok);color:#04140B">✓</span><div style="flex:1;min-width:0"><h3>Đã xuất 3/4 clip</h3><div class="note" style="font-size:12.5px">412 MB · <span class="mono">D:\Xuat video\Phong van\12042026\</span> · mất 2:48</div></div><button class="btn ghost ic">✕</button></div>
+    <div class="dlg-b">
+      <div class="lst">
+        <div class="qi"><span class="ico ok">✓</span><div><div class="t1">HL02 · Thu nhập đầu tiên từ YouTube là bao nhiêu?</div><div class="fn">12042026_HL02_Thu nhập đầu tiên từ YouTube là bao nhiêu_v2.mp4</div></div><span class="note">bản mới _v2</span></div>
+        <div class="qi"><span class="ico ok">✓</span><div><div class="t1">HL03 · Có nên nghỉ việc để làm YouTube toàn thời gian không ạ?</div><div class="fn">12042026_HL03_Có nên nghỉ việc để làm YouTube toàn thời gian không ạ.mp4</div></div><span></span></div>
+        <div class="qi"><span class="ico ok">✓</span><div><div class="t1">HL06 · Hồi đó mình quay bằng điện thoại thôi</div><div class="fn">12042026_HL06_Hồi đó mình quay bằng điện thoại thôi.mp4</div></div><span></span></div>
+        <div class="qi"><span class="ico x">✕</span><div><div class="t1">HL04 · Làm sao giữ động lực khi kênh không lên?</div><div class="note">Đã huỷ (bạn bấm "Huỷ clip này") · trạng thái: Lỗi lần trước</div></div><span></span></div>
+      </div>
+      <div>
+        <div class="r2" style="margin-bottom:6px"><span class="lbl" style="width:auto">Bảng ảnh khung đầu — kiểm nhanh chữ tiêu đề</span><div class="sp"></div><span class="note mono">12042026_HL_contact.jpg</span></div>
+        <div class="sheet4" style="width:300px"><div><span>02</span></div><div><span>03</span></div><div><span>06</span></div><div class="miss"><span>04</span></div></div>
+      </div>
+    </div>
+    <div class="dlg-f"><button class="btn md ghost">Đóng</button><div class="sp"></div><button class="btn md">Xuất lại clip lỗi/huỷ (1)</button><button class="btn md pri">Mở thư mục</button></div>
+  </div>
+  </div>
+</div>
+<ol class="legend">
+  <li><b>Tiến độ</b> (F-074 mục 10): tiêu đề "Đang xuất clip i/n", % cả lô + thời gian còn lại (hiện sau khi đạt 5%); hàng đang xuất nền <code>accentSoft</code> có % riêng. Hàng chờ có "Bỏ" (bỏ khỏi lô trước khi tới lượt — cùng nghĩa với huỷ clip đó).</li>
+  <li><b>Huỷ clip này</b> bỏ qua clip đang xuất, chạy tiếp clip sau; <b>Huỷ cả lô</b> hỏi xác nhận (nút nguy hiểm không là mặc định của Enter). Lỗi ở một clip → hàng ✕ đỏ kèm lý do, lô chạy tiếp; hết bộ nhớ → dừng cả lô (C4).</li>
+  <li><b>Chạy nền</b> đóng hộp thoại; lô hiện ở Trung tâm tác vụ (C7), nút Xuất trên thanh tiêu đề đổi thành "⇪ 2/4". Mở lại = hộp thoại ở trạng thái hiện tại.</li>
+  <li><b>Tổng kết</b>: thành công / bỏ qua (trùng tên) / lỗi / huỷ, mỗi tệp kèm title và tên tệp đầy đủ (mono, xuống dòng — không cắt). "Xuất lại clip lỗi/huỷ (n)" = 1 thao tác mở lại hộp thoại với đúng các clip đó được chọn. Bảng ảnh khung đầu (Should, F-063 mục 15): ô xám = không có tệp. Nhấp ô/hàng = mở tệp.</li>
+</ol>
+
+<!-- ================= B. MOBILE ================= -->
+<h2 class="sec">B. iPhone dọc 390 × 844 — chọn clip để xuất, đang xuất (giữ app mở), rời app → tạm dừng, mở lại → tự xuất tiếp; app bị iOS tắt → hỏi Tiếp tục / Huỷ</h2>
+<div class="row">
+<div>
+<p class="cap">B1. Sheet Xuất › Clip con (kéo lên toàn màn hình)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="scrim"></div>
+  <div class="sheet" style="top:56px;padding-bottom:34px">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><div style="flex:1;min-width:0"><div style="font:600 20px/28px var(--ui)">Xuất video</div><div class="note">Phỏng vấn 04-12 · 9:16</div></div><button class="btn ghost ic" style="width:44px;height:44px">✕</button></div>
+    <div class="seg full" style="margin-bottom:10px"><span style="height:36px;font-size:13px">Cả dự án</span><span class="on" style="height:36px;font-size:13px">Clip con (7)</span></div>
+    <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><button class="btn on" style="height:36px">Cần xuất (4)</button><button class="btn" style="height:36px">Tất cả</button><button class="btn ghost" style="height:36px">Bỏ chọn</button></div>
+    <div class="mrow"><span class="cbw"><span class="cb lgc"></span></span><div><div class="l1"><span class="hl">HL01</span><span class="sp"></span><span class="stag ok">✓ Đã xuất</span></div><div class="t">Bắt đầu làm YouTube từ con số 0</div></div></div>
+    <div class="mrow"><span class="cbw"><span class="cb lgc on"></span></span><div><div class="l1"><span class="hl">HL02</span><span class="sp"></span><span class="stag mod">↻ Đã sửa sau khi xuất</span></div><div class="t">Thu nhập đầu tiên từ YouTube là bao nhiêu?</div></div></div>
+    <div class="mrow"><span class="cbw"><span class="cb lgc on"></span></span><div><div class="l1"><span class="hl">HL03</span><span class="flag w">∿ 3</span><span class="sp"></span><span class="stag none">Chưa xuất</span></div><div class="t">Có nên nghỉ việc để làm YouTube toàn thời gian không ạ?</div></div></div>
+    <div class="mrow"><span class="cbw"><span class="cb lgc on"></span></span><div><div class="l1"><span class="hl">HL04</span><span class="sp"></span><span class="stag err">! Lỗi lần trước</span></div><div class="t">Làm sao giữ động lực khi kênh không lên?</div></div></div>
+    <div class="mrow"><span class="cbw"><span class="cb lgc"></span></span><div><div class="l1"><span class="hl">HL05</span><span class="sp"></span><span class="stag ok">✓ Đã xuất</span></div><div class="t">Thiết bị quay đầu tiên nên mua gì?</div></div></div>
+    <div class="mrow"><span class="cbw"><span class="cb lgc on"></span></span><div><div class="l1"><span class="hl">HL06</span><span class="flag w">? Kiểm tra chữ</span><span class="sp"></span><span class="stag none">Chưa xuất</span></div><div class="t">Hồi đó mình quay bằng điện thoại thôi</div></div></div>
+    <div class="mrow"><span class="cbw"><span class="cb lgc"></span></span><div><div class="l1"><span class="hl">HL07</span><span class="sp"></span><span class="stag ok">✓ Đã xuất</span></div><div class="t">Lời khuyên cho bạn mới bắt đầu</div></div></div>
+    <div style="display:flex;align-items:center;gap:8px;min-height:48px;border-top:1px solid var(--bd)"><div style="flex:1;min-width:0"><div style="font:500 14px/20px var(--ui)">Tên tệp & thiết lập</div><div class="note">{ngày live}_{HL}_{title} · 1080p30 · Nhanh</div></div><span style="color:var(--t3);font-size:18px">›</span></div>
+    <button class="btn lg pri" style="width:100%;height:50px;margin-top:4px">Xuất 4 clip · 5:55 · ≈ 550 MB</button>
+    <div class="note" style="text-align:center;margin-top:6px">Giữ app mở khi xuất · rời app sẽ tạm dừng, mở lại tự xuất tiếp</div>
+  </div>
+  <div class="home"></div>
+  <span class="pin" style="left:330px;top:132px">1</span>
+  <span class="pin" style="left:4px;top:262px">2</span>
+  <span class="pin" style="left:360px;top:720px">3</span>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B2. Đang xuất trong app — hàng đợi (màn hình không tự khoá)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><button class="btn ic">‹</button><span class="tt2">Đang xuất 2/4</span><span style="width:44px"></span></div>
+  <div style="padding:8px 16px 0">
+    <div style="display:flex;align-items:baseline;gap:10px"><span class="mono" style="font:600 40px/48px var(--mono)">38%</span><span style="color:var(--t2)">cả lô · còn ~3 phút</span></div>
+    <div class="prog" style="height:6px;margin:8px 0 12px"><i style="width:38%"></i></div>
+    <div class="banner i" style="margin-bottom:8px"><b style="color:var(--info)">i</b><span>Giữ app mở — màn hình sẽ không tự khoá. Nếu rời app, việc xuất tạm dừng an toàn và tự chạy tiếp khi bạn quay lại.</span></div>
+    <div class="mq" style="border-top:0"><span class="qi" style="padding:0;border:0"><span class="ico ok">✓</span></span><div><div class="t">HL02 · Thu nhập đầu tiên từ YouTube là bao nhiêu?</div><div class="s">Xong · bản mới _v2</div></div><span></span></div>
+    <div class="mq" style="background:var(--acs);margin:0 -16px;padding-left:16px;padding-right:16px"><span class="qi" style="padding:0;border:0;background:transparent"><span class="ico run"></span></span><div><div class="t">HL03 · Có nên nghỉ việc để làm YouTube toàn thời gian không ạ?</div><div style="display:flex;align-items:center;gap:8px;margin-top:6px"><div class="prog" style="flex:1"><i style="width:62%"></i></div><span class="s mono">62%</span></div></div><button class="btn" style="height:44px">Huỷ clip</button></div>
+    <div class="mq"><span class="qi" style="padding:0;border:0"><span class="ico wait"></span></span><div><div class="t" style="color:var(--t2)">HL04 · Làm sao giữ động lực khi kênh không lên?</div><div class="s">Chờ</div></div><button class="btn ghost" style="height:44px">Bỏ</button></div>
+    <div class="mq"><span class="qi" style="padding:0;border:0"><span class="ico wait"></span></span><div><div class="t" style="color:var(--t2)">HL06 · Hồi đó mình quay bằng điện thoại thôi</div><div class="s">Chờ</div></div><button class="btn ghost" style="height:44px">Bỏ</button></div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:44px;display:flex;flex-direction:column;gap:10px">
+    <button class="btn lg" style="width:100%">Về dự án (vẫn xuất khi app mở)</button>
+    <button class="btn lg ghost dng" style="width:100%">Huỷ cả lô</button>
+  </div>
+  <div class="home"></div>
+  <span class="pin" style="left:4px;top:208px">1</span>
+  <span class="pin" style="left:296px;top:400px">2</span>
+  <span class="pin" style="left:4px;top:740px">3</span>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B3. Rời app khi đang xuất → tạm dừng · thông báo cục bộ nhắc mở app (minh hoạ màn hình khoá)</p>
+<div class="frame phone"><div class="m">
+  <div class="lock">
+    <div class="lsb"><span>9:58</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+    <div class="island"></div>
+    <div class="dt">Thứ Sáu, 4 tháng 12</div>
+    <div class="clk">9:58</div>
+    <div class="nt" style="top:500px">
+      <div class="top"><span class="appic" style="width:20px;height:20px;border-radius:5px"></span>AUTOCUT<span class="sp"></span>bây giờ</div>
+      <div class="h">Xuất tạm dừng — mở app để tiếp tục</div>
+      <div class="s">Phỏng vấn 04-12 · 2/4 clip đã xong. Chạm để xuất tiếp.</div>
+    </div>
+    <div class="lockbtn" style="left:46px"></div><div class="lockbtn" style="right:46px"></div>
+    <div class="lockhome"></div>
+  </div>
+  <span class="pin" style="left:350px;top:506px">1</span>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B4. Mở lại app — tự xuất tiếp từ chỗ dở</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>10:00</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><button class="btn ic">‹</button><span class="tt2">Đang xuất 3/4</span><span style="width:44px"></span></div>
+  <div style="padding:8px 16px 0">
+    <div class="banner i" style="margin-bottom:10px"><b style="color:var(--info)">▶</b><span><b>Tiếp tục xuất (2/4 xong)</b> — đã tạm dừng lúc 9:58 khi bạn rời app. HL04 xuất lại từ đầu (phần dở đã xoá).</span></div>
+    <div style="display:flex;align-items:baseline;gap:10px"><span class="mono" style="font:600 40px/48px var(--mono)">51%</span><span style="color:var(--t2)">cả lô · còn ~2 phút</span></div>
+    <div class="prog" style="height:6px;margin:8px 0 12px"><i style="width:51%"></i></div>
+    <div class="mq" style="border-top:0"><span class="qi" style="padding:0;border:0"><span class="ico ok">✓</span></span><div><div class="t">HL02 · Thu nhập đầu tiên từ YouTube là bao nhiêu?</div><div class="s">Xong · bản mới _v2</div></div><span></span></div>
+    <div class="mq"><span class="qi" style="padding:0;border:0"><span class="ico ok">✓</span></span><div><div class="t">HL03 · Có nên nghỉ việc để làm YouTube toàn thời gian không ạ?</div><div class="s">Xong</div></div><span></span></div>
+    <div class="mq" style="background:var(--acs);margin:0 -16px;padding-left:16px;padding-right:16px"><span class="qi" style="padding:0;border:0;background:transparent"><span class="ico run"></span></span><div><div class="t">HL04 · Làm sao giữ động lực khi kênh không lên?</div><div style="display:flex;align-items:center;gap:8px;margin-top:6px"><div class="prog" style="flex:1"><i style="width:3%"></i></div><span class="s mono">3%</span></div></div><button class="btn" style="height:44px">Huỷ clip</button></div>
+    <div class="mq"><span class="qi" style="padding:0;border:0"><span class="ico wait"></span></span><div><div class="t" style="color:var(--t2)">HL06 · Hồi đó mình quay bằng điện thoại thôi</div><div class="s">Chờ</div></div><button class="btn ghost" style="height:44px">Bỏ</button></div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:44px;display:flex;flex-direction:column;gap:10px">
+    <button class="btn lg" style="width:100%">Về dự án (vẫn xuất khi app mở)</button>
+    <button class="btn lg ghost dng" style="width:100%">Huỷ cả lô</button>
+  </div>
+  <div class="home"></div>
+  <span class="pin" style="left:4px;top:150px">1</span>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B5. Tổng kết lô</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>10:02</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><button class="btn ic">✕</button><span class="tt2">Tổng kết xuất</span><span style="width:44px"></span></div>
+  <div style="padding:6px 16px 0">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="circ" style="width:48px;height:48px;line-height:48px;font-size:22px;background:var(--ok);color:#04140B">✓</span><div><div style="font:600 22px/30px var(--ui)">Đã xuất 3/4 clip</div><div class="note" style="font-size:13px">Đã lưu vào Ảnh · 412 MB · mất 21 phút</div></div></div>
+    <div class="mq" style="border-top:0"><span class="qi" style="padding:0;border:0"><span class="ico ok">✓</span></span><div><div class="t">HL02 · Thu nhập đầu tiên từ YouTube là bao nhiêu?</div><div class="fn">12042026_HL02_Thu nhập đầu tiên từ YouTube là bao nhiêu_v2.mp4</div></div><button class="btn ghost ic" style="width:44px;height:44px" title="Xem">▶</button></div>
+    <div class="mq"><span class="qi" style="padding:0;border:0"><span class="ico ok">✓</span></span><div><div class="t">HL03 · Có nên nghỉ việc để làm YouTube toàn thời gian không ạ?</div><div class="fn">12042026_HL03_Có nên nghỉ việc để làm YouTube toàn thời gian không ạ.mp4</div></div><button class="btn ghost ic" style="width:44px;height:44px">▶</button></div>
+    <div class="mq"><span class="qi" style="padding:0;border:0"><span class="ico ok">✓</span></span><div><div class="t">HL06 · Hồi đó mình quay bằng điện thoại thôi</div><div class="fn">12042026_HL06_Hồi đó mình quay bằng điện thoại thôi.mp4</div></div><button class="btn ghost ic" style="width:44px;height:44px">▶</button></div>
+    <div class="mq"><span class="qi" style="padding:0;border:0"><span class="ico x">✕</span></span><div><div class="t">HL04 · Làm sao giữ động lực khi kênh không lên?</div><div class="s" style="color:var(--danger)">Lỗi: bộ mã hoá dừng giữa chừng. Dự án không bị ảnh hưởng.</div></div><span></span></div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:44px;display:flex;flex-direction:column;gap:10px">
+    <button class="btn lg pri" style="width:100%">Xuất lại clip lỗi (1)</button>
+    <div style="display:flex;gap:10px"><button class="btn lg" style="flex:1">Lưu ra Tệp…</button><button class="btn lg" style="flex:1">Chia sẻ…</button></div>
+  </div>
+  <div class="home"></div>
+  <span class="pin" style="left:4px;top:250px">1</span>
+  <span class="pin" style="left:4px;top:690px">2</span>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B6. App bị iOS tắt khi đang tạm dừng xuất → lần mở sau hỏi "Tiếp tục / Huỷ" (chốt 2026-12-07)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>14:05</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div style="display:flex;align-items:center;padding:6px 16px 12px"><b style="font-size:28px;line-height:36px;flex:1">Dự án</b></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px">
+    <div style="height:200px;border-radius:10px;background:var(--s1);border:1px solid var(--bd)"></div>
+    <div style="height:200px;border-radius:10px;background:var(--s1);border:1px solid var(--bd)"></div>
+    <div style="height:200px;border-radius:10px;background:var(--s1);border:1px solid var(--bd)"></div>
+    <div style="height:200px;border-radius:10px;background:var(--s1);border:1px solid var(--bd)"></div>
+  </div>
+  <div class="scrim"></div>
+  <div role="alertdialog" aria-labelledby="b6t" style="position:absolute;left:24px;right:24px;top:200px;background:var(--s1);border-radius:16px;box-shadow:var(--sh);padding:20px 16px 16px;display:flex;flex-direction:column;gap:10px">
+    <div id="b6t" style="font:600 18px/24px var(--ui)">Xuất chưa xong</div>
+    <div style="font-size:14px;line-height:20px;color:var(--t2)">Việc xuất <b style="color:var(--t1)">Phỏng vấn 04-12</b> đang tạm dừng thì iPhone đã đóng Autocut (lúc 9:58). <b style="color:var(--t1)">2/4 clip đã xong</b> và được giữ; còn HL04, HL06.</div>
+    <div style="border:1px solid var(--bd);border-radius:10px;overflow:hidden">
+      <div class="mq" style="border-top:0;min-height:44px;padding:6px 12px"><span class="ico ok" style="width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 11px/1 var(--ui)">✓</span><span class="t" style="font-size:13px">HL02, HL03 · đã lưu vào Ảnh</span><span></span></div>
+      <div class="mq" style="min-height:44px;padding:6px 12px"><span class="ico wait" style="width:18px;height:18px;border-radius:50%"></span><span class="t" style="font-size:13px">HL04, HL06 · chưa xuất</span><span></span></div>
+    </div>
+    <button class="btn lg pri" style="width:100%;height:48px;margin-top:4px">Tiếp tục xuất 2 clip</button>
+    <button class="btn lg" style="width:100%;height:48px">Huỷ</button>
+  </div>
+  <div class="home"></div>
+  <span class="pin" style="left:4px;top:210px">1</span>
+  <span class="pin" style="left:4px;top:456px">2</span>
+</div></div>
+</div>
+</div>
+<ol class="legend">
+  <li><b>B1 Sheet Xuất</b>: seg Cả dự án / Clip con giống desktop; chip "Cần xuất" chọn sẵn; hàng 56+ pt, ô chọn 22 pt trong vùng chạm 44 pt, chạm cả hàng = chọn/bỏ; title xuống dòng. Cờ rút gọn trên điện thoại ("∿ 3", "? Kiểm tra chữ"), chạm giữ hàng xem đủ. "Tên tệp & thiết lập ›" mở trang con (mẫu tên, số bắt đầu, tuỳ chọn F-023, bộ mã hoá). Nút chính ghi luôn số clip, thời lượng, dung lượng.</li>
+  <li><b>iPhone không xuất chạy ngầm</b> (chủ dự án chốt 2026-12-05): dòng nhắc ngay dưới nút Xuất trong sheet; lần xuất đầu tiên hiện trang xin quyền thông báo của app (C9) — để <b>nhắc mở app khi bị tạm dừng</b> — rồi mới gọi hộp xin quyền của hệ điều hành. Không có Live Activity hay tiến trình trên màn hình khoá.</li>
+  <li><b>B2 Hàng đợi trong app</b>: % cả lô, banner "Giữ app mở…" (cùng câu với <code>export.html</code> C2), hàng đang xuất có "Huỷ clip" (44 pt), hàng chờ có "Bỏ". <b>Màn hình không tự khoá</b> suốt lúc xuất. Đi sang màn khác trong app (ví dụ "Về dự án") không dừng xuất; quay lại hàng đợi bằng chip "⇪ 2/4" trên thanh tiêu đề màn hình dựng hoặc banner ở màn hình Dự án (C15).</li>
+  <li><b>B3 Rời app</b> (về màn hình chính, chuyển app, bấm nút nguồn khoá máy, cuộc gọi): app dừng an toàn trong ≤ 2 giây — clip đang xuất bị xoá phần dở, clip đã xong giữ nguyên — rồi đặt <b>một thông báo cục bộ</b> "Xuất tạm dừng — mở app để tiếp tục" kèm tên dự án và số clip đã xong (xuất một dự án: "… · Pha clutch 1 vs 4"). Chạm thông báo = mở app ở hàng đợi (B4). Quyền thông báo bị từ chối: không có nhắc (C11).</li>
+  <li><b>B4 Mở lại app</b>: <b>tự xuất tiếp</b> từ clip dở (không xuất lại clip đã xong) — banner "Tiếp tục xuất (x/n xong)" + một câu giải thích; dự án đã bị sửa (ví dụ trên máy khác qua gói) từ lúc tạm dừng → hỏi trước (C14). Chỉ áp khi app <b>vẫn còn chạy</b> (iOS chưa đóng app) lúc quay lại. <b>App bị iOS tắt hẳn</b> khi đang tạm dừng → <b>không tự chạy</b>, lần mở sau hỏi "Tiếp tục / Huỷ" (B6, chốt 2026-12-07); mất nguồn/treo → hỏi tương tự (C6).</li>
+  <li><b>B6 Hỏi sau khi bị tắt</b> (đóng DQ-35): hộp thoại giữa màn hình (rộng 342, nút 48 pt xếp dọc) hiện <b>ngay khi mở app</b>, ở bất kỳ màn hình nào app mở vào; chặn thao tác khác đến khi chọn. Nội dung: tên dự án, thời điểm tạm dừng, số clip đã xong (giữ nguyên) và clip còn lại. <b>Tiếp tục xuất n clip</b> (mặc định) = mở hàng đợi (B4, không có banner tự tiếp tục), xuất từ clip dở. <b>Huỷ</b> = không xuất tiếp; tệp đã xong giữ nguyên; clip còn lại thành "! Lỗi lần trước" để chọn lại trong hộp thoại Xuất; không hỏi xác nhận lần nữa (không mất gì). Dự án đã bị sửa từ lúc tạm dừng → thêm một dòng cảnh báo như C14 ("… sẽ xuất theo bản hiện tại") vào cùng hộp thoại, không mở hộp thoại thứ hai. Xuất một video (<code>export.html</code>): cùng hộp thoại, nội dung "Xuất 'Pha clutch 1 vs 4' chưa xong", nút "Tiếp tục xuất" / "Huỷ".</li>
+  <li><b>B5 Tổng kết</b>: mỗi tệp có title + <b>tên tệp đầy đủ</b> (vì app Ảnh không hiện tên tệp — Q-F023-4); ▶ xem; "Lưu ra Tệp…" giữ đúng tên tệp; "Chia sẻ…" bảng chia sẻ hệ thống. Clip lỗi nêu lý do + "Xuất lại clip lỗi (n)".</li>
+</ol>
+
+<!-- ================= C. TRẠNG THÁI & COMPONENT PHỤ ================= -->
+<h2 class="sec">C. Trạng thái & component phụ</h2>
+<div class="cards">
+  <div class="card">
+    <h4>C1. Dự án không có clip con</h4>
+    <div class="note" style="margin-bottom:8px">Không có seg — hộp thoại F-023 như cũ, thêm một dòng gợi ý cuối:</div>
+    <div class="banner i"><b style="color:var(--info)">i</b><span>Muốn xuất nhiều đoạn thành tệp riêng? Chọn đoạn trên timeline rồi bấm "＋ Clip con" hoặc "✦ Autocut highlight".</span></div>
+  </div>
+  <div class="card">
+    <h4>C2. Chọn 0 clip</h4>
+    <div class="r2"><span style="font-size:12.5px">Đã chọn <b>0/7</b></span><div class="sp"></div><button class="btn md pri dis">Xuất 0 clip</button></div>
+    <p class="note" style="margin-top:6px">Tooltip / dòng phụ trên điện thoại: "Chọn ít nhất một clip con để xuất". Không cho bấm.</p>
+  </div>
+  <div class="card">
+    <h4>C3. Trùng tên — bỏ qua, không ghi đè</h4>
+    <div class="pf"><b class="w">!</b><span>Bỏ qua HL05: đã xuất và chưa sửa, tệp <span class="mono">12042026_HL05_…mua gì.mp4</span> đã có</span><span></span></div>
+    <div class="pf"><b class="i">i</b><span>2 clip cùng title "Hỏi nhanh" → tệp thứ hai thêm " (2)"</span><span></span></div>
+    <p class="note" style="margin-top:6px">Hiện trước khi xuất (trong dòng phụ của hàng) và trong tổng kết. Clip "Đã sửa sau khi xuất" lưu <code>_v2</code>, <code>_v3</code>… (Q-F074-2).</p>
+  </div>
+  <div class="card">
+    <h4>C4. Hết bộ nhớ giữa lô</h4>
+    <div class="banner d"><b style="color:var(--danger)">!</b><span><b>Dừng cả lô:</b> ổ D hết dung lượng khi đang xuất HL04. Tệp dở đã xoá; 2 clip đã xong được giữ. <a style="color:var(--ac)">Đổi thư mục…</a> · <a style="color:var(--ac)">Thử lại phần còn lại</a></span></div>
+  </div>
+  <div class="card">
+    <h4>C5. Tệp lệch thời lượng</h4>
+    <div class="pf"><b class="x">!</b><span>HL07 lệch 2 khung so với clip con (1:45:02 / 1:45:00)</span><a class="note" style="color:var(--ac)">Xuất lại</a></div>
+    <p class="note" style="margin-top:6px">App tự kiểm thời lượng từng tệp sau khi xuất (±1 khung) và chỉ liệt kê tệp lệch.</p>
+  </div>
+  <div class="card">
+    <h4>C6. Lần xuất trước bị gián đoạn</h4>
+    <div class="pop" style="padding:14px">
+      <div style="font:600 14px/20px var(--ui);margin-bottom:6px">Lần xuất trước chưa xong</div>
+      <div class="note" style="margin-bottom:12px">App đã bị tắt khi đang xuất HL04 (Phỏng vấn 04-12). 2/4 clip đã xong; HL04 được đánh "Lỗi lần trước".</div>
+      <div class="r2" style="justify-content:flex-end"><button class="btn ghost">Để sau</button><button class="btn pri">Tiếp tục xuất 2 clip còn lại</button></div>
+    </div>
+    <p class="note" style="margin-top:6px">Mất nguồn / app treo (mọi nền tảng). Hiện khi mở dự án (desktop: hộp thoại nhỏ; điện thoại: sheet). "Để sau" giữ trạng thái để chọn lại trong hộp thoại Xuất. iPhone bị iOS đóng app lúc đang tạm dừng: dùng B6 (hỏi ngay khi mở app, nút "Tiếp tục / Huỷ").</p>
+  </div>
+  <div class="card">
+    <h4>C7. Desktop — chạy nền & thông báo xong</h4>
+    <div class="pop" style="padding:8px;margin-bottom:8px">
+      <div class="r2" style="height:32px;padding:0 4px"><span style="width:14px;height:14px;border-radius:50%;border:2px solid var(--s4);border-top-color:var(--ac);border-right-color:var(--ac);display:inline-block"></span><span style="font-size:12.5px;flex:1">Xuất clip con 2/4 · Phỏng vấn…</span><span class="mono note">38%</span></div>
+      <div class="prog" style="margin:0 4px 4px"><i style="width:38%"></i></div>
+    </div>
+    <div class="anb" style="background:var(--s3);color:var(--t1)"><div class="top" style="color:var(--t2)">Autocut</div><div class="h">Đã xuất 3/4 clip</div><div style="font-size:12.5px;color:var(--t2)">1 clip lỗi · nhấp để xem tổng kết</div></div>
+    <p class="note" style="margin-top:6px">Trung tâm tác vụ có mục lô; thông báo hệ thống khi xong là Should (F-023 8a). Đóng app khi đang xuất → hỏi xác nhận, đồng ý = huỷ.</p>
+  </div>
+  <div class="card">
+    <h4>C8. Đánh số lại theo timeline</h4>
+    <div class="pop" style="padding:14px">
+      <div style="font:600 14px/20px var(--ui);margin-bottom:6px">Đánh số lại mọi clip con?</div>
+      <div class="note" style="margin-bottom:12px">Mã sẽ theo thứ tự timeline từ HL01. 5 clip đã xuất sẽ có tên tệp mới khác tệp cũ (tệp cũ không bị xoá).</div>
+      <div class="r2" style="justify-content:flex-end"><button class="btn pri">Giữ mã hiện tại</button><button class="btn">Đánh số lại</button></div>
+    </div>
+    <p class="note" style="margin-top:6px">Lối vào: menu ⋯ của panel Clip con (<code>editor.html</code> E3h). Theo đề xuất BA Q-F074-3.</p>
+  </div>
+  <div class="card">
+    <h4>C9. Xin quyền thông báo (điện thoại, lần đầu)</h4>
+    <div class="pop" style="padding:16px;text-align:center">
+      <div style="font-size:26px;line-height:32px">◔</div>
+      <div style="font:600 16px/22px var(--ui);margin:4px 0">Nhắc bạn khi xuất bị tạm dừng</div>
+      <div class="note" style="font-size:12.5px;line-height:18px;margin-bottom:12px">Xuất chỉ chạy khi app đang mở. Cho phép thông báo để được nhắc mở app nếu bạn lỡ rời đi giữa chừng. Không cho phép thì vẫn xuất được.</div>
+      <button class="btn lg pri" style="width:100%;margin-bottom:8px">Tiếp tục</button>
+      <button class="btn lg ghost" style="width:100%">Không cần</button>
+    </div>
+    <p class="note" style="margin-top:6px">"Tiếp tục" → hộp xin quyền của hệ điều hành. Hiện một lần, ngay sau khi bấm Xuất lần đầu.</p>
+  </div>
+  <div class="card">
+    <h4>C10. iPhone — trình tự khi rời app</h4>
+    <div class="pf"><b class="i">1</b><span>Rời app → dừng ≤ 2 s, xoá phần dở của clip đang xuất</span><span></span></div>
+    <div class="pf"><b class="i">2</b><span>Đặt thông báo cục bộ "Xuất tạm dừng — mở app để tiếp tục"</span><span></span></div>
+    <div class="pf"><b class="i">3</b><span>Mở lại app → banner "Tiếp tục xuất (x/n xong)", tự chạy từ clip dở</span><span></span></div>
+    <div class="pf"><b class="i">3'</b><span>iOS đã đóng app trong lúc tạm dừng → mở lại hỏi "Tiếp tục / Huỷ" (B6)</span><span></span></div>
+    <p class="note" style="margin-top:6px">Không có tác vụ nền, không tiến trình trên màn hình khoá. Trong app: màn hình không tự khoá. Không để trạng thái "treo" im lặng.</p>
+  </div>
+  <div class="card">
+    <h4>C11. Thông báo đang tắt</h4>
+    <div class="banner i"><b style="color:var(--info)">i</b><span>Thông báo của Autocut đang tắt — nếu rời app khi đang xuất, việc xuất sẽ tạm dừng và bạn sẽ không được nhắc quay lại. <a style="color:var(--ac)">Mở Cài đặt</a></span></div>
+    <p class="note" style="margin-top:6px">Hiện trong sheet Xuất (B1) và đầu màn hàng đợi (B2) khi quyền bị từ chối.</p>
+  </div>
+  <div class="card">
+    <h4>C12. Android (phụ) — xuất ngầm, thông báo tiến trình</h4>
+    <div class="anb" style="margin-bottom:8px">
+      <div class="top"><span class="appic" style="width:16px;height:16px;border-radius:4px"></span>Autocut · Đang xuất</div>
+      <div class="h">Clip 2/4 — HL03 Có nên nghỉ việc…</div>
+      <div class="bar"><i style="width:38%"></i></div>
+      <div style="font-size:12.5px;color:#B7BCC6">Cả lô 38% · còn ~3 phút</div>
+      <div class="act"><span>Tạm dừng</span><span>Huỷ</span></div>
+    </div>
+    <div class="anb">
+      <div class="top"><span class="appic" style="width:16px;height:16px;border-radius:4px"></span>Autocut · Đã tạm dừng</div>
+      <div class="h">Tạm dừng ở clip 2/4</div>
+      <div class="bar"><i style="width:38%;background:#8A8F99"></i></div>
+      <div class="act"><span>Tiếp tục</span><span>Huỷ</span></div>
+    </div>
+    <p class="note" style="margin-top:6px">Thông báo của tác vụ nền (không vuốt bỏ được khi đang chạy), cập nhật ≥ 5 s/lần. "Huỷ" = huỷ cả lô (hỏi xác nhận trong app nếu đang mở). Chạm thân thông báo = mở hàng đợi. Màn hình được tự khoá như bình thường.</p>
+  </div>
+  <div class="card">
+    <h4>C13. Android — thông báo kết thúc</h4>
+    <div class="anb" style="margin-bottom:8px"><div class="top">Autocut · bây giờ</div><div class="h">Đã xuất 3/4 clip</div><div style="font-size:12.5px;color:#D4D7DD">1 clip lỗi: HL04 · chạm để xem tổng kết</div></div>
+    <div class="anb"><div class="top">Autocut · bây giờ</div><div class="h">Xuất lỗi · Pha clutch 1 vs 4</div><div style="font-size:12.5px;color:#D4D7DD">Bộ nhớ đầy · tệp dở đã xoá</div></div>
+    <p class="note" style="margin-top:6px">Chạm = mở tổng kết (B5) / màn kết quả <code>export.html</code> C3. iPhone không có thông báo này (chỉ xuất khi app mở, kết quả hiện ngay trong app).</p>
+  </div>
+  <div class="card">
+    <h4>C14. Dự án đã sửa khi đang tạm dừng</h4>
+    <div class="pop" style="padding:14px">
+      <div style="font:600 14px/20px var(--ui);margin-bottom:6px">Dự án đã thay đổi</div>
+      <div class="note" style="margin-bottom:12px">HL04 và HL06 đã được sửa sau khi bạn bấm Xuất. Xuất phần còn lại theo bản hiện tại?</div>
+      <div class="r2" style="justify-content:flex-end"><button class="btn ghost">Dừng ở đây</button><button class="btn pri">Xuất theo bản hiện tại</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <h4>C15. Quay lại hàng đợi</h4>
+    <div class="r2" style="margin-bottom:8px"><span style="font:600 15px/20px var(--ui);flex:1">Phỏng vấn 04-12</span><button class="btn on" style="height:36px;border-radius:18px">⇪ 2/4 · 38%</button></div>
+    <div class="banner i"><b style="color:var(--info)">⇪</b><span>Đang xuất 4 clip · 38% <a style="color:var(--ac)">Xem</a></span></div>
+    <p class="note" style="margin-top:6px">Trên: nút Xuất ở thanh tiêu đề màn hình dựng đổi thành chip tiến độ khi có lô đang chạy. Dưới: banner đầu màn hình Dự án. Chạm = mở hàng đợi (B2).</p>
+  </div>
+  <div class="card">
+    <h4>C16. Tự chuyển sang bộ mã hoá phần mềm (chốt 2026-12-07)</h4>
+    <div class="lst" style="margin-bottom:8px">
+      <div class="qi cur"><span class="ico run"></span><div><div class="t1">HL03 · Có nên nghỉ việc…</div><div class="note" style="color:var(--warn)">! Phần cứng lỗi ở 31% — đang xuất lại bằng bộ mã hoá phần mềm</div></div><span class="note mono">8%</span></div>
+    </div>
+    <div class="banner w"><b style="color:var(--warn)">!</b><span>Tổng kết: <b>1 clip</b> (HL03) đã xuất bằng bộ mã hoá phần mềm vì phần cứng lỗi. Các clip sau trong lô vẫn thử phần cứng trước.</span></div>
+    <p class="note" style="margin-top:6px">Cùng quy tắc với <code>export.html</code> (B, C4): không dừng lô, báo rõ ở hàng đang xuất và ở tổng kết. Cài đặt mặc định không đổi.</p>
+  </div>
+</div>
+</div>
+</body>
+</html>

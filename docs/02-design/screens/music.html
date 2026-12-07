@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Autocut — Nhạc của tôi, Trích nhạc, Thay nhạc, Tách nhạc · mockup đợt 2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ui:"Be Vietnam Pro","Segoe UI","SF Pro Text",-apple-system,system-ui,Roboto,"Noto Sans",Arial,sans-serif;--mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace;--pin:#D946EF}
+[data-theme=dark]{--page:#08090B;--bg:#0E1013;--s1:#15181D;--s2:#1C2027;--s3:#242932;--s4:#2C323C;--bd:#2E343E;--bd2:#3D4552;--t1:#ECEFF3;--t2:#A6AEBB;--t3:#7E8796;--ac:#C8F03C;--onac:#141C05;--acs:rgba(200,240,60,.14);--danger:#F2555A;--warn:#FF9B42;--onwarn:#1F1200;--ok:#3FB57A;--info:#5AA9F0;--v:#5577E8;--ov:#2FB4C8;--au:#3FB57A;--tx:#9B7BF2;--mute:#FF4F7B;--onmute:#1A0610;--music:#F2C94C;--onmusic:#1F1700;--stem:#7FD3F7;--wf:#C9D1DD;--scrim:rgba(0,0,0,.6);--sh:0 8px 24px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.05);--shd:0 16px 48px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06);--mix:30%}
+[data-theme=light]{--page:#E9ECF0;--bg:#F4F5F7;--s1:#FFFFFF;--s2:#F0F2F5;--s3:#E6E9EE;--s4:#DCE0E6;--bd:#D5DAE1;--bd2:#BAC1CB;--t1:#14171C;--t2:#4A5260;--t3:#687180;--ac:#4D6A00;--onac:#FFFFFF;--acs:rgba(77,106,0,.12);--danger:#C8323A;--warn:#B35A00;--onwarn:#FFFFFF;--ok:#1F7A4A;--info:#1F6FB8;--v:#3456C9;--ov:#12808F;--au:#23824F;--tx:#6B4BD1;--mute:#D61F55;--onmute:#FFFFFF;--music:#A77A00;--onmusic:#000000;--stem:#1D7FB0;--wf:#3B4350;--scrim:rgba(0,0,0,.4);--sh:0 8px 24px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.06);--shd:0 16px 48px rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.06);--mix:22%}
+body{background:var(--page);color:var(--t1);font:13px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.doc{padding:24px 32px 80px;min-width:1500px}
+.doc-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}.doc-h h1{font-size:22px;line-height:30px}
+.lead{color:var(--t2);max-width:1200px;margin-bottom:18px}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+.cap{font:600 12px/18px var(--ui);color:var(--t2);margin:0 0 8px}
+h2.sec{font-size:17px;margin:40px 0 12px}
+.frame{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--bd);box-shadow:0 20px 60px rgba(0,0,0,.35);flex:none}
+.desk{width:1440px;height:900px;border-radius:10px}
+.phone{box-sizing:content-box;width:390px;height:844px;border-radius:52px;border:10px solid #000;outline:1px solid var(--bd2)}
+.legend{max-width:1440px;margin-top:12px;columns:2;column-gap:32px;color:var(--t2);font-size:12.5px}.legend li{margin:0 0 6px 18px;break-inside:avoid}
+.pin{position:absolute;z-index:80;width:20px;height:20px;border-radius:50%;background:var(--pin);color:#fff;font:700 11px/20px var(--ui);text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.top-ctl{position:sticky;top:0;z-index:100;display:flex;gap:8px;align-items:center;padding:8px 0;background:var(--page)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;background:var(--s3);color:var(--t1);font:500 12px/1 var(--ui);border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--ac);color:var(--onac);font-weight:600}
+.btn.ghost{background:transparent;color:var(--t2)}
+.btn.ic{width:28px;padding:0;justify-content:center;font-size:13px}
+.btn.on{background:var(--acs);color:var(--ac);border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
+.btn.dis{opacity:.42}
+.btn.dng{color:var(--danger)}
+.btn.md{height:34px;padding:0 14px;font-size:13px}
+.btn.lg{height:44px;padding:0 16px;font-size:15px;border-radius:10px}
+.kbd{display:inline-block;font:500 11px/14px var(--mono);padding:0 4px;border-radius:3px;border:1px solid var(--bd2);color:var(--t3);background:var(--s2)}
+.btn.pri .kbd{background:transparent;border-color:color-mix(in srgb,var(--onac) 35%,transparent);color:var(--onac)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:11px;background:var(--s3);color:var(--t2);font:500 11px/1 var(--ui);white-space:nowrap}
+.chip.on{background:var(--acs);color:var(--ac)}
+.chip.soon{background:transparent;border:1px dashed var(--bd2);color:var(--t3)}
+.tag{display:inline-flex;align-items:center;gap:3px;height:16px;padding:0 5px;border-radius:4px;font:700 11px/1 var(--ui);white-space:nowrap}
+.tag.music{background:var(--music);color:var(--onmusic)}.tag.warn{background:var(--warn);color:var(--onwarn)}.tag.n{background:var(--s4);color:var(--t1)}.tag.stem{background:var(--stem);color:#04202C}.tag.ok{background:var(--ok);color:#04140B}
+.seg{display:inline-flex;background:var(--s2);border:1px solid var(--bd);border-radius:7px;padding:2px;gap:2px}
+.seg>span{height:24px;padding:0 9px;display:flex;align-items:center;gap:4px;border-radius:5px;font:500 12px/1 var(--ui);color:var(--t2);white-space:nowrap}
+.seg>span.on{background:var(--s4);color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.seg.full{display:flex}.seg.full>span{flex:1;justify-content:center;padding:0 4px}
+.field{height:28px;border-radius:6px;background:var(--s2);border:1px solid var(--bd2);display:flex;align-items:center;padding:0 8px;color:var(--t1);gap:6px;font-size:12px;white-space:nowrap;overflow:hidden}
+.field .phd{color:var(--t3)}.field .u{color:var(--t3);margin-left:auto}
+.lbl{font:500 11.5px/16px var(--ui);color:var(--t2)}
+.cb{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cb.on{background:var(--ac);border-color:var(--ac)}
+.cb.on::after{content:"";width:8px;height:4px;border-left:2px solid var(--onac);border-bottom:2px solid var(--onac);transform:translateY(-1px) rotate(-45deg)}
+.toggle{width:30px;height:18px;border-radius:9px;background:var(--s4);position:relative;flex:none;display:inline-block}
+.toggle::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--t2)}
+.toggle.on{background:var(--ac)}.toggle.on::after{left:14px;background:var(--onac)}
+.prog{height:4px;border-radius:2px;background:var(--s4);overflow:hidden}.prog>i{display:block;height:100%;background:var(--ac)}
+.note{font-size:11.5px;line-height:16px;color:var(--t3)}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:8px}
+.pop{background:var(--s2);border-radius:8px;box-shadow:var(--sh)}
+.sp{flex:1}
+.vsep{width:1px;height:20px;background:var(--bd);margin:0 4px}
+.r2{display:flex;align-items:center;gap:8px;min-width:0}
+.r2 .lbl{width:76px;flex:none}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sec2{padding:10px 12px;display:flex;flex-direction:column;gap:7px;border-bottom:1px solid var(--bd)}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;font-size:12px;line-height:17px}
+.banner.w{background:color-mix(in srgb,var(--warn) 12%,var(--s1));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 40%,transparent)}
+.banner.i{background:var(--s2);color:var(--t2)}
+.vs{display:flex;align-items:center;gap:8px}
+.sl{flex:1;height:4px;border-radius:2px;background:var(--s4);position:relative;min-width:40px}
+.sl i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--ac)}
+.sl b{position:absolute;top:-5px;width:14px;height:14px;border-radius:50%;background:var(--t1);margin-left:-7px;box-shadow:0 0 0 2px var(--s1)}
+/* editor shell */
+.ed{display:grid;grid-template-rows:44px 476px 380px}
+.tb{display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--s1);border-bottom:1px solid var(--bd)}
+.tb .name{font:600 13px/1 var(--ui)}
+.mainrow{display:grid;grid-template-columns:60px 276px 1fr 320px;min-height:0}
+.rail{background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:2px}
+.rail a{position:relative;width:56px;height:52px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--t2);font:500 11px/14px var(--ui)}
+.rail a b{font-size:17px;line-height:20px;font-weight:500}
+.rail a.on{background:var(--acs);color:var(--ac)}
+.lp{background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 12px 8px}.ph h3{font:600 15px/22px var(--ui);flex:1}
+.tabs{display:flex;gap:16px;padding:0 12px;border-bottom:1px solid var(--bd)}
+.tabs span{padding:6px 0 7px;font:500 12px/16px var(--ui);color:var(--t2);white-space:nowrap}
+.tabs span.on{color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.ml{display:grid;grid-template-columns:28px minmax(0,1fr) 20px;gap:8px;align-items:center;padding:5px 12px;min-height:44px}
+.ml .t{font:500 12.5px/17px var(--ui)}
+.ml.sel{background:var(--acs)}
+.pv{display:flex;flex-direction:column;background:var(--page);min-width:0}
+.stage{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.cv{position:relative;overflow:hidden;background:#000}
+.face{position:absolute;left:0;right:0;top:0;height:42%;background:radial-gradient(ellipse 30% 38% at 50% 58%,#e2b08f 0 60%,transparent 61%),radial-gradient(ellipse 48% 30% at 50% 108%,#3b3f6b 0 70%,transparent 71%),linear-gradient(180deg,#4a3a5c,#2a2338)}
+.game{position:absolute;left:0;right:0;bottom:0;height:58%;background:radial-gradient(circle at 70% 40%,#c9d36b 0 6%,transparent 7%),linear-gradient(170deg,#2d5a3c,#6f8f4a 45%,#a19b5f 60%,#2b3f68)}
+.logo{position:absolute;right:8px;top:8px;font:800 11px/1 var(--ui);color:#fff;background:#d23a2a;padding:4px 6px;border-radius:4px}
+.tp{height:44px;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--s1);border-top:1px solid var(--bd)}
+.rp{background:var(--s1);border-left:1px solid var(--bd);overflow:hidden;display:flex;flex-direction:column}
+.tl{display:grid;grid-template-rows:36px 1fr 20px;background:var(--bg);border-top:1px solid var(--bd);position:relative;min-height:0}
+.tt{display:flex;align-items:center;gap:4px;padding:0 8px;background:var(--s1);border-bottom:1px solid var(--bd)}
+.tbody{position:relative;display:grid;grid-template-rows:24px 300px;overflow:hidden}
+.rrow{display:flex}
+.rrow .sp168{width:168px;flex:none;border-right:1px solid var(--bd);background:var(--s1)}
+.ruler{position:relative;height:100%;overflow:hidden}
+.ruler i{position:absolute;bottom:0;width:1px;background:var(--bd2)}
+.ruler b{position:absolute;top:4px;font:400 11px/1 var(--mono);color:var(--t3)}
+.trk{display:flex;border-bottom:1px solid var(--bd)}
+.th{width:168px;flex:none;display:flex;align-items:center;gap:6px;padding:0 6px 0 8px;background:var(--s2);border-right:1px solid var(--bd);font:500 11.5px/16px var(--ui);color:var(--t2)}
+.th .dot{width:8px;height:8px;border-radius:2px;flex:none}
+.th .nm{flex:1;color:var(--t1)}
+.tcn{position:relative;flex:1;overflow:hidden}
+.trk.main .th{background:var(--s3)}
+.trk.main .tcn{background:color-mix(in srgb,var(--v) 5%,var(--bg))}
+.clip{position:absolute;top:2px;bottom:2px;border-radius:3px;overflow:hidden}
+.clip .cl{position:absolute;left:6px;top:3px;display:flex;gap:4px;align-items:center;font:500 11px/16px var(--ui);color:var(--t1);white-space:nowrap;z-index:3;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.clip.sel{box-shadow:inset 0 2px 0 var(--v),0 0 0 2px var(--ac);z-index:4}
+.c-main{background:color-mix(in srgb,var(--v) var(--mix),var(--s1));box-shadow:inset 0 2px 0 var(--v)}
+.c-au{background:color-mix(in srgb,var(--au) var(--mix),var(--s1));box-shadow:inset 0 2px 0 var(--au)}
+.thumbs{position:absolute;left:0;right:0;top:0;background:linear-gradient(90deg,rgba(0,0,0,.6) 1px,transparent 1px) 0 0/62px 100%,radial-gradient(circle at 80% 32%,#e0ae8c 0 4px,#4b3730 5px 9px,transparent 10px) 0 0/62px 100%,linear-gradient(165deg,#25493a 0%,#4f7a45 38%,#8c9a5e 55%,#2c4470 100%) 0 0/62px 100%;opacity:.9}
+.wavebox{position:absolute;left:0;right:0;bottom:0}
+canvas.wf{display:block;width:100%;height:100%}
+.stem{position:absolute;bottom:0;height:4px;background:var(--stem)}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--ac);z-index:20}
+.playhead::before{content:"";position:absolute;left:-5px;top:0;width:12px;height:14px;background:var(--ac);clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)}
+.ovw{position:relative;background:var(--s1);border-top:1px solid var(--bd);margin-left:168px}
+.ovw .win{position:absolute;top:2px;bottom:2px;border:1.5px solid var(--ac);border-radius:3px}
+/* dialog over editor */
+.ghost-ed{position:absolute;inset:0;display:grid;grid-template-rows:44px 476px 380px}
+.ghost-ed div{border-bottom:1px solid var(--bd)}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.dlg{position:absolute;background:var(--s1);border-radius:12px;box-shadow:var(--shd);display:flex;flex-direction:column;overflow:hidden}
+.dlg-h{padding:14px 20px 12px;display:flex;gap:12px;align-items:flex-start;border-bottom:1px solid var(--bd)}
+.dlg-h h3{font:600 20px/28px var(--ui)}
+.dlg-b{padding:14px 20px;flex:1;min-height:0;overflow:hidden}
+.dlg-f{padding:12px 20px;border-top:1px solid var(--bd);display:flex;gap:8px;align-items:center}
+.wbig{position:relative;height:140px;background:var(--bg);border:1px solid var(--bd);border-radius:6px;overflow:hidden}
+.inout{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--ac) 10%,transparent);border-left:2px solid var(--ac);border-right:2px solid var(--ac)}
+.inout .k{position:absolute;top:0;width:16px;height:18px;background:var(--ac);color:var(--onac);font:700 11px/18px var(--ui);text-align:center}
+.inout .k.a{left:-2px;border-radius:0 0 4px 0}.inout .k.b{right:-2px;border-radius:0 0 0 4px}
+.dim{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.nav a{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-radius:6px;font-size:13px;color:var(--t2)}
+.nav a.on{background:var(--acs);color:var(--ac)}
+.nav a.soon{color:var(--t3);opacity:.7}
+.pk{display:grid;grid-template-columns:28px minmax(0,1fr) 60px 210px;gap:10px;align-items:center;min-height:44px;padding:4px 10px;border-radius:6px;font-size:12.5px}
+.pk.sel{background:var(--acs);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 40%,transparent)}
+.fitbar{position:relative;height:16px;border-radius:3px}
+/* mobile */
+.m{position:relative;width:390px;height:844px;background:var(--bg);overflow:hidden}
+.sbar{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font:600 15px/1 var(--ui)}
+.mtop{height:44px;display:flex;align-items:center;gap:4px;padding:0 4px}
+.ic44{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--t1);z-index:60}
+.mrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 16px;border-bottom:1px solid var(--bd)}
+.pbtn{width:44px;height:44px;border-radius:22px;background:var(--s3);display:flex;align-items:center;justify-content:center;flex:none}
+.mchips{display:flex;gap:8px;overflow:hidden;padding:0 16px 10px}
+.mchips span{height:36px;padding:0 14px;border-radius:18px;background:var(--s3);display:flex;align-items:center;font:500 13px/1 var(--ui);color:var(--t2);white-space:nowrap;flex:none}
+.mchips span.on{background:var(--acs);color:var(--ac)}
+.mchips span.soon{background:transparent;border:1px dashed var(--bd2);color:var(--t3)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.35);padding:6px 16px 40px;z-index:30}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--bd2);margin:2px auto 8px}
+.mscrim{position:absolute;inset:0;background:var(--scrim);z-index:20}
+.cards{display:grid;grid-template-columns:repeat(4,340px);gap:24px;align-items:start}
+.cards .card{padding:12px}
+.cards h4{font:600 13px/20px var(--ui);margin-bottom:8px}
+.snack{background:var(--s4);color:var(--t1);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:var(--sh);font-size:12.5px;margin-bottom:8px}
+.snack a{color:var(--ac);font-weight:600;margin-left:auto;white-space:nowrap}
+.menu{padding:4px}.menu div{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:5px;font-size:12.5px;white-space:nowrap}.menu div.hl{background:var(--s4)}.menu .sepm{height:1px;background:var(--bd);margin:4px 2px;padding:0}.menu div.dng{color:var(--danger)}
+/* đợt 3: nhạc bị cấm dùng chung (F-058 mục 7) + âm lượng theo cảnh (F-071) */
+.tag.dng{background:var(--danger);color:#fff}.tag.o{background:transparent;box-shadow:inset 0 0 0 1px var(--bd2);color:var(--t2)}
+.bt{display:grid;grid-template-columns:118px minmax(0,1fr) 170px 210px 64px;gap:12px;align-items:center;min-height:46px;padding:4px 12px;border-bottom:1px solid var(--bd);font-size:12.5px}
+.bt.h{min-height:32px;font:600 11.5px/16px var(--ui);color:var(--t3);background:var(--s2)}
+.bt.sel{background:var(--acs);box-shadow:inset 2px 0 0 var(--ac)}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:5px 10px;font-size:12.5px;line-height:18px}
+.kv>span:nth-child(odd){color:var(--t2)}
+.hi{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;position:relative;padding-bottom:12px}
+.hi .dt{width:10px;height:10px;border-radius:50%;margin-top:4px;box-shadow:0 0 0 2px var(--s1)}
+.hi::before{content:"";position:absolute;left:4px;top:16px;bottom:0;width:2px;background:var(--bd)}
+.hi:last-child::before{display:none}
+.scn{position:absolute;top:3px;bottom:3px;border-radius:3px;font:600 11px/20px var(--ui);padding:0 6px;white-space:nowrap;overflow:hidden;color:var(--t1);background:var(--s3);box-shadow:inset 0 2px 0 var(--c)}
+.scn.man::after{content:"";position:absolute;right:0;top:0;border-top:8px solid var(--t1);border-left:8px solid transparent}
+.kf{position:absolute;left:0;right:0;top:18px;bottom:0;width:100%;height:calc(100% - 18px);overflow:visible}
+.dlgc{background:var(--s1);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--shd);padding:16px}
+.dlgc h3{font:600 17px/24px var(--ui);margin-bottom:6px}
+.ta{border-radius:6px;background:var(--s2);border:1px solid var(--bd2);padding:6px 8px;font-size:12.5px;line-height:18px;min-height:64px;color:var(--t1)}
+/* Cột flex chiều cao cố định: không cho hàng co nhỏ hơn nội dung (tránh chồng chữ); phần thừa bị cắt ở đáy panel như danh sách cuộn */
+.lp>*,.rp>*,.sec2>*,.pv>*,.dlg>*,[style*="flex-direction:column"]>*{flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="doc">
+<div class="top-ctl"><span class="cap" style="margin:0">Theme:</span><button class="btn" onclick="setTheme('dark')">Tối (mặc định)</button><button class="btn" onclick="setTheme('light')">Sáng</button><span class="note">Chấm tím có số = chú thích. Tên bài nhạc là dữ liệu giả.</span></div>
+<div class="doc-h"><h1>Nhạc: Nhạc của tôi · Trích nhạc · Thay nhạc · Tách nhạc</h1><span class="chip">F-058 · F-055 mục 5 (Thay nhạc) · F-056 (StemMixer) · F-059 chỉ là chỗ chừa "Sắp có" · đợt 3: F-058 mục 6–7c (D) · F-071 (E)</span></div>
+<p class="lead">"Nhạc của tôi" là thư viện mức ứng dụng, mở ở panel trái (rail "Nhạc") của màn hình dựng. Trích nhạc là hộp thoại riêng. "Thay nhạc" mở cùng một bộ chọn (MusicPicker) từ vùng nhạc hoặc khoảng đã tách nhạc. StemMixer là nội dung panel phải khi chọn "Tách nhạc" cho clip. Mọi phần chạy offline; thư viện online (F-059, v2) chỉ hiện mờ "Sắp có".</p>
+
+<div>
+<p class="cap">A1. Desktop 1440 × 900 — panel trái Nhạc của tôi + panel phải Tách nhạc (StemMixer) của clip đang chọn</p>
+<div class="frame desk ed">
+  <header class="tb">
+    <button class="btn ghost">‹ Dự án</button><div class="vsep"></div><span class="name">Cáo Đỏ · Pha clutch 1 vs 4</span>
+    <div class="sp"></div><button class="btn ghost ic">↶</button><button class="btn ghost ic">↷</button><div class="vsep"></div>
+    <button class="btn ghost"><span style="width:14px;height:14px;border-radius:50%;border:2px solid var(--s4);border-top-color:var(--ac);display:inline-block"></span> 1 tác vụ</button>
+    <button class="btn pri">Xuất <span class="kbd">Ctrl E</span></button>
+  </header>
+  <div class="mainrow">
+    <nav class="rail"><a><b>▤</b>Media</a><a class="on"><b>♫</b>Nhạc</a><a><b>T</b>Chữ</a><a><b>≡</b>Phụ đề</a><a><b>∿</b>Vùng</a><a><b>⚑</b>Từ cấm</a><div class="sp"></div><a><b>⚙</b>Cài đặt</a></nav>
+    <aside class="lp">
+      <div class="ph"><h3>Nhạc</h3><span class="note mono">24 bài · 412 MB</span></div>
+      <div class="tabs"><span class="on">Nhạc của tôi</span><span>Gần đây</span><span>Nhật ký & cấm</span></div>
+      <div style="display:flex;gap:6px;padding:8px 12px 0"><button class="btn" style="flex:1;justify-content:center">⇣ Nhập tệp</button><button class="btn" style="flex:1;justify-content:center">✂ Trích từ clip</button></div>
+      <div style="display:flex;gap:6px;padding:8px 12px 0"><div class="field" style="flex:1"><span class="phd">⌕ Tìm bài (không dấu được)</span></div><button class="btn ic" title="Sắp xếp: mới thêm">↕</button></div>
+      <div style="display:flex;gap:4px;padding:8px 12px 4px;flex-wrap:wrap"><span class="chip on">Tất cả</span><span class="chip">★</span><span class="chip">Nhập tệp</span><span class="chip">Trích</span><span class="chip soon">Online · sắp có</span></div>
+      <div class="ml"><button class="btn ic">▶</button><div style="min-width:0"><div class="t ell">beat-vui-nhon-03</div><div class="note ell">1:12 · Nhập tệp · 03/12</div></div><span class="note">☆</span></div>
+      <div class="ml sel" style="align-items:start"><button class="btn ic" style="background:var(--ac);color:var(--onac)">❚❚</button>
+        <div style="min-width:0">
+          <div class="t ell">nhac-nen-cao-do-intro</div><div class="note ell">0:48 · Trích từ clip · 2,1 MB</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:4px" title="Kéo để tua"><div class="prog" style="flex:1"><i style="width:35%"></i></div><span class="note mono" style="white-space:nowrap">0:17 / 0:48</span></div>
+          <div class="field" title="Ghi chú giấy phép (tối đa 500 ký tự)" style="height:44px;display:block;padding-top:4px;white-space:normal;line-height:16px;margin-top:6px;font-size:11.5px;overflow:hidden">Creator cho phép dùng, 11/2026 <span class="note" style="float:right">42/500</span></div>
+          <div style="display:flex;gap:4px;margin-top:6px"><button class="btn pri" style="padding:0 8px">＋ Thêm tại playhead</button><button class="btn ghost ic" title="Đổi tên (F2)">✎</button><button class="btn ghost ic">⋯</button></div>
+        </div><span style="color:var(--music)">★</span></div>
+      <div class="ml"><button class="btn ic">▶</button><div style="min-width:0"><div class="t ell">lofi-chill-02</div><div class="note ell">2:41 · Nhập tệp · ⓘ có giấy phép</div></div><span style="color:var(--music)">★</span></div>
+      <div class="ml"><button class="btn ic">▶</button><div style="min-width:0"><div class="t ell">concert-team.mp4 00:15–01:05</div><div class="note ell">0:50 · Trích từ clip</div></div><span class="note">☆</span></div>
+    </aside>
+    <section class="pv">
+      <div class="stage">
+        <span class="chip" style="position:absolute;left:12px;top:10px">Đang nghe: <b style="color:var(--t1)">&nbsp;bản đã tách</b></span>
+        <span class="chip on" style="position:absolute;right:12px;top:10px">A-B · Shift Q</span>
+        <div class="cv" style="width:225px;height:400px"><div class="face"></div><div class="game"></div><div class="logo">CÁO ĐỎ</div></div>
+      </div>
+      <div class="tp"><span class="mono" style="font-size:18px">00:44:02</span><span class="mono note">/ 01:02:05</span><div class="sp"></div><button class="btn ghost ic">◂</button><button class="btn ic" style="width:36px;height:32px;border-radius:16px">▶</button><button class="btn ghost ic">▸</button><div class="sp"></div><button class="btn on">A-B</button></div>
+    </section>
+    <aside class="rp">
+      <div class="sec2">
+        <div class="r2"><span style="font:600 15px/22px var(--ui)">Tách nhạc</span><span class="tag ok">✓ Đã tách</span><div class="sp"></div><button class="btn ghost ic">⋯</button></div>
+        <div class="note ell">VOD 03-12 phần 2 · 1:13:05 · đệm 38 MB</div>
+      </div>
+      <div class="sec2"><div class="seg full"><span class="on">Bỏ nhạc</span><span>Chỉ giữ giọng</span><span>Giảm nhạc</span></div></div>
+      <div class="sec2">
+        <div class="vs"><span style="width:56px;font-size:12px">Giọng</span><div class="sl"><i style="width:100%"></i><b style="left:100%"></b></div><span class="mono note" style="width:36px;text-align:right">100%</span><button class="btn ghost" style="padding:0 6px">Solo</button></div>
+        <div class="vs"><span style="width:56px;font-size:12px">Nhạc</span><div class="sl"><i style="width:0"></i><b style="left:0"></b></div><span class="mono note" style="width:36px;text-align:right">0%</span><button class="btn on" style="padding:0 6px">Solo</button></div>
+        <div class="vs"><span style="width:56px;font-size:12px">Còn lại</span><div class="sl"><i style="width:100%"></i><b style="left:100%"></b></div><span class="mono note" style="width:36px;text-align:right">100%</span><button class="btn ghost" style="padding:0 6px">Solo</button></div>
+      </div>
+      <div class="sec2">
+        <div class="r2"><span class="lbl">Phạm vi</span><div class="seg"><span>Cả clip</span><span class="on">Vùng (2)</span></div></div>
+        <div class="r2"><span class="mono note" style="flex:1;color:var(--t2)">00:12.100 → 00:31.000</span><button class="btn ghost ic">▶</button><button class="btn ghost ic">✕</button></div>
+        <div class="r2"><span class="mono note" style="flex:1;color:var(--t2)">00:40.000 → 00:52.500</span><button class="btn ghost ic">▶</button><button class="btn ghost ic">✕</button></div>
+        <div class="r2"><span class="lbl">Trộn mép</span><div class="field mono" style="width:76px">200<span class="u">ms</span></div><span class="note">0–1000</span></div>
+      </div>
+      <div class="sec2" style="border:0">
+        <div class="r2"><button class="btn" style="flex:1;justify-content:center">⇄ Thay nhạc <span class="kbd">R</span></button><button class="btn" style="flex:1;justify-content:center">A-B <span class="kbd">Shift Q</span></button></div>
+        <div class="r2"><span class="note" style="flex:1">Lời hát vẫn nằm trong "Giọng" — nghe lại trước khi đăng.</span><button class="btn ghost dng">Gỡ</button></div>
+      </div>
+    </aside>
+  </div>
+  <section class="tl">
+    <div class="tt"><button class="btn on">↖ Chọn <span class="kbd">V</span></button><button class="btn ghost">♫ Vùng nhạc <span class="kbd">G</span></button><div class="vsep"></div><button class="btn on">⫶ Tách nhạc</button><div class="sp"></div><button class="btn on">⊹ Snap</button><button class="btn ghost">Vừa</button></div>
+    <div class="tbody">
+      <div class="rrow"><div class="sp168"></div><div class="ruler" style="flex:1" data-s="0" data-p="20" data-step="5" data-lab="10"></div></div>
+      <div>
+        <div class="trk main" style="height:112px"><div class="th"><span class="dot" style="background:var(--v)"></span><span class="nm">Chính</span></div>
+          <div class="tcn">
+            <div class="clip c-main sel" style="left:0;width:1100px"><div class="thumbs" style="height:38px"></div><div class="cl"><span>VOD 03-12 phần 2 · 1:13:05</span><span class="tag stem">⫶ Tách nhạc · 2 vùng</span></div>
+              <div class="wavebox" style="height:70px"><canvas class="wf" data-seed="29"></canvas><div class="stem" style="left:242px;width:378px"></div><div class="stem" style="left:800px;width:250px"></div></div></div>
+          </div></div>
+        <div class="trk" style="height:56px"><div class="th"><span class="dot" style="background:var(--au)"></span><span class="nm">Âm 1</span></div>
+          <div class="tcn"><div class="clip c-au" style="left:242px;width:378px"><div class="cl"><span class="tag music">⇄</span>Nhạc thay thế · lofi-chill-02</div><div class="wavebox" style="top:22px"><canvas class="wf" data-seed="5" data-kind="music"></canvas></div></div></div></div>
+        <div class="trk" style="height:56px;border:0"><div class="th" style="background:var(--s1)"><span class="nm" style="color:var(--t3)">＋ Thêm track</span></div><div class="tcn"><div style="position:absolute;inset:6px 8px;border:1px dashed var(--bd2);border-radius:4px;display:flex;align-items:center;padding-left:10px;color:var(--t3);font-size:11.5px">Kéo bài từ Nhạc của tôi vào đây</div></div></div>
+      </div>
+      <div class="playhead" style="left:1048px"></div>
+    </div>
+    <div class="ovw"><div class="win" style="left:0;width:1260px"></div></div>
+  </section>
+  <span class="pin" style="left:226px;top:89px">1</span>
+  <span class="pin" style="left:316px;top:122px">2</span>
+  <span class="pin" style="left:316px;top:196px">3</span>
+  <span class="pin" style="left:316px;top:318px">4</span>
+  <span class="pin" style="left:1094px;top:60px">5</span>
+  <span class="pin" style="left:1094px;top:120px">6</span>
+  <span class="pin" style="left:1094px;top:180px">7</span>
+  <span class="pin" style="left:1094px;top:300px">8</span>
+  <span class="pin" style="left:1094px;top:420px">9</span>
+  <span class="pin" style="left:640px;top:660px">10</span>
+</div>
+<ol class="legend">
+  <li><b>Tab</b> Nhạc của tôi / Gần đây (tối đa 20 bài dùng gần đây) / <b>Nhật ký & cấm</b> (đợt 3 — danh sách nhạc bị cấm + nhật ký nguồn dùng chung cả team, bản đầy đủ ở phần D). Tổng số bài và dung lượng thư viện luôn hiện. Sắp xếp (mới thêm / tên / thời lượng) chuyển thành nút ↕ cạnh ô tìm.</li>
+  <li><b>Thêm bài</b>: Nhập tệp (sao chép vào dữ liệu app) · Trích từ clip (hộp thoại A2). Kéo tệp âm thanh thả vào panel cũng thêm được.</li>
+  <li><b>Tìm không dấu</b>, lọc Tất cả / Yêu thích / nguồn; chip "Online · sắp có" nét đứt, không bấm được (F-059 v2). Sắp xếp: mới thêm (mặc định), tên, thời lượng.</li>
+  <li><b>Mục đang chọn mở rộng</b>: nghe thử (bắt đầu ≤ 500 ms, thanh tua), ghi chú giấy phép ≤ 500 ký tự (lưu ngay), Thêm tại playhead, đổi tên F2, menu ⋯ (Yêu thích, Xoá…). Kéo hàng thả vào timeline = thêm tại chỗ thả.</li>
+  <li><b>StemMixer</b> ở panel phải khi chọn clip đã có / đang thêm hiệu ứng Tách nhạc (mở từ nút thanh công cụ, menu clip, tab Âm thanh của ClipInspector).</li>
+  <li><b>Thiết lập sẵn</b>: Bỏ nhạc (mặc định) 100/0/100 · Chỉ giữ giọng 100/0/0 · Giảm nhạc 100/20/100. Kéo thanh → seg tự bỏ chọn (tuỳ chỉnh).</li>
+  <li><b>Mức từng thành phần</b> 0–100% bước 5, nghe thay đổi ≤ 300 ms; Solo từng phần (một lúc một phần).</li>
+  <li><b>Phạm vi</b> cả clip / các vùng (≥ 1,0 s, kéo trên sóng âm như vùng nhạc); trộn mép 200 ms nằm ngoài vùng.</li>
+  <li><b>Thay nhạc</b> cho khoảng đã tách (mở MusicPicker A3) · A-B so sánh tại chỗ đang phát (≤ 150 ms) · lưu ý lời hát · Gỡ hiệu ứng (1 bước undo).</li>
+  <li><b>Timeline</b>: dải xanh băng ở đáy sóng âm = vùng đã tách (StemBand); clip nhạc thay thế ở Âm 1 có chip ⇄.</li>
+</ol>
+</div>
+
+<div style="margin-top:40px">
+<p class="cap">A2. Desktop — hộp thoại Trích nhạc từ clip (F-058), 960 × 660</p>
+<div class="frame desk">
+  <div class="ghost-ed"><div style="background:var(--s1)"></div><div style="background:var(--page)"></div><div></div></div>
+  <div class="scrim"></div>
+  <div class="dlg" style="left:240px;top:110px;width:960px;height:680px">
+    <div class="dlg-h"><div style="flex:1"><h3>Trích nhạc từ clip</h3><div class="note" style="font-size:12.5px">Lấy phần âm thanh của video làm một bài trong Nhạc của tôi</div></div><button class="btn ghost ic" style="width:32px;height:32px">✕</button></div>
+    <div class="dlg-b" style="display:flex;flex-direction:column;gap:12px">
+      <div class="r2"><span class="lbl">Nguồn</span><div class="seg"><span>Clip trong dự án</span><span class="on">Tệp video khác…</span></div><div class="field" style="flex:1"><span>concert-team.mp4</span><span class="u">4:12 · MP4 · 48 kHz stereo</span></div><button class="btn">Đổi tệp…</button></div>
+      <div>
+        <div class="ruler" style="height:18px" data-s="0" data-p="3.6" data-step="10" data-lab="30"></div>
+        <div class="wbig"><canvas class="wf" data-seed="61" data-kind="music"></canvas>
+          <div class="dim" style="left:0;width:54px"></div><div class="dim" style="left:234px;right:0"></div>
+          <div class="inout" style="left:54px;width:180px"><span class="k a">I</span><span class="k b">O</span></div>
+          <div class="playhead" style="left:120px"></div>
+        </div>
+        <div class="r2" style="margin-top:6px"><button class="btn">▶ Nghe đoạn <span class="kbd">Space</span></button><button class="btn ghost">▶ 3 s cuối</button><span class="note">Kéo trên sóng âm để chọn đoạn · kéo cờ I/O · <span class="kbd">Ctrl</span>+cuộn phóng tới 10 ms</span><div class="sp"></div><button class="btn ghost ic">−</button><button class="btn ghost ic">＋</button><button class="btn ghost">Vừa</button></div>
+      </div>
+      <div class="r2"><span class="lbl">Điểm vào</span><div class="field mono" style="width:110px">00:15.000</div><button class="btn">Đặt <span class="kbd">I</span></button><span class="lbl" style="width:auto;margin-left:16px">Điểm ra</span><div class="field mono" style="width:110px">01:05.000</div><button class="btn">Đặt <span class="kbd">O</span></button><div class="sp"></div><span class="note">Dài <b class="mono" style="color:var(--t1)">50,000 s</b> · 1 s – 60 phút</span></div>
+      <div class="r2"><span class="lbl">Fade</span><span class="note">vào</span><div class="field mono" style="width:90px">0<span class="u">ms</span></div><span class="note">ra</span><div class="field mono" style="width:90px">1000<span class="u">ms</span></div><span class="note">0–5000 ms · bước 100</span></div>
+      <div class="r2" style="opacity:.5" title="Có khi tính năng Tách nhạc sẵn sàng"><span class="lbl"></span><span class="cb"></span><span>Chỉ lấy phần nhạc (bỏ giọng nói)</span><span class="chip soon">khi có Tách nhạc</span></div>
+      <div class="r2"><span class="lbl">Tên bài</span><div class="field" style="flex:1">concert-team.mp4 00:15–01:05</div></div>
+      <div class="banner i"><span>ⓘ</span><span>Trích âm <b>gốc</b> ở tốc độ 1x, không gồm vùng tắt tiếng/tách nhạc của dự án. Bài được lưu riêng — xoá video gốc không mất bài.</span></div>
+      <div class="banner w"><span style="color:var(--warn);font-weight:700">!</span><span>Trích xuất nhạc từ video không làm bạn có quyền sử dụng bản nhạc đó. Chỉ dùng nhạc bạn có quyền sử dụng. <label style="white-space:nowrap;margin-left:6px"><span class="cb" style="vertical-align:-3px"></span> Không hiện lại</label></span></div>
+    </div>
+    <div class="dlg-f"><span class="note">Ước tính ~2 giây</span><div class="sp"></div><button class="btn md ghost">Huỷ <span class="kbd">Esc</span></button><button class="btn md">Lưu vào Nhạc của tôi</button><button class="btn md pri">Lưu & thêm vào dự án <span class="kbd">Enter</span></button></div>
+  </div>
+  <span class="pin" style="left:1210px;top:184px">1</span>
+  <span class="pin" style="left:1210px;top:290px">2</span>
+  <span class="pin" style="left:1210px;top:412px">3</span>
+  <span class="pin" style="left:1210px;top:480px">4</span>
+  <span class="pin" style="left:1210px;top:556px">5</span>
+  <span class="pin" style="left:1210px;top:744px">6</span>
+</div>
+<ol class="legend">
+  <li><b>Nguồn</b>: clip/media trong dự án (mặc định phần đang dùng sau trim) hoặc tệp video nhập mới (kể cả nguồn 4 giờ). Nguồn nhiều track âm: dùng track mặc định, ghi trong ô nguồn.</li>
+  <li><b>Sóng âm lớn</b> với cờ I/O kéo được; phần ngoài đoạn phủ tối. Phóng tới ≤ 10 ms/px để đặt điểm chính xác.</li>
+  <li><b>Điểm vào/ra</b> nhập số <span class="mono">mm:ss.mmm</span> hoặc phím I/O (cùng phím đã duyệt); thời lượng hợp lệ 1 s – 60 phút, ngoài khoảng → nút Lưu vô hiệu + lý do.</li>
+  <li><b>Fade vào/ra</b> 0–5000 ms. "Chỉ lấy phần nhạc" chỉ là chỗ chừa (Could, khi có F-056).</li>
+  <li><b>Tên</b> mặc định = tên nguồn + khoảng thời gian; trùng tên tự thêm "(2)". Ghi chú: trích âm gốc 1x, không áp xử lý dự án.</li>
+  <li><b>Lưu ý quyền sử dụng</b> lần đầu (câu chữ F-058 mục 5). Nút chính đổi theo nơi mở: "Lưu & thêm vào dự án" (từ panel Nhạc) hoặc "Lưu & dùng làm nhạc thay thế" (từ Thay nhạc).</li>
+</ol>
+</div>
+
+<div style="margin-top:40px">
+<p class="cap">A3. Desktop — bộ chọn Thay nhạc (MusicPicker, F-055 mục 5), 820 × 600, mở từ vùng nhạc đang chọn</p>
+<div class="frame desk">
+  <div class="ghost-ed"><div style="background:var(--s1)"></div><div style="background:var(--page)"></div><div></div></div>
+  <div class="scrim"></div>
+  <div class="dlg" style="left:310px;top:150px;width:820px;height:600px">
+    <div class="dlg-h"><div style="flex:1"><h3>Thay nhạc</h3><div class="note" style="font-size:12.5px">Vùng nhạc <span class="mono">00:29.000 → 00:36.000</span> · dài <b class="mono" style="color:var(--t1)">7,0 s</b> · fade 300 ms</div></div><button class="btn ghost ic" style="width:32px;height:32px">✕</button></div>
+    <div style="display:grid;grid-template-columns:190px 1fr;flex:1;min-height:0">
+      <nav class="nav" style="padding:10px;border-right:1px solid var(--bd);display:flex;flex-direction:column;gap:2px">
+        <a>◷ Gần đây</a><a class="on">♫ Nhạc của tôi</a><a>✂ Trích từ clip…</a><a class="soon">☁ Online <span class="chip soon" style="height:18px;margin-left:auto">Sắp có</span></a>
+        <div style="height:1px;background:var(--bd);margin:8px 0"></div><a>⇣ Nhập tệp…</a>
+        <div class="sp"></div><div class="note" style="padding:0 4px">Mở bằng nguồn dùng gần nhất.</div>
+      </nav>
+      <div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px;min-width:0">
+        <div class="r2"><div class="field" style="flex:1"><span class="phd">⌕ Tìm bài (không dấu được)</span></div><span class="chip">★ Yêu thích</span></div>
+        <div class="pk sel"><button class="btn ic" style="background:var(--ac);color:var(--onac)">❚❚</button><div style="min-width:0"><div class="ell">lofi-chill-02</div><div class="note ell">Nhập tệp · ⓘ có giấy phép</div></div><span class="mono note">2:41</span><span class="note">Dài hơn vùng → cắt cuối vùng, fade ra</span></div>
+        <div class="pk"><button class="btn ic">▶</button><div style="min-width:0"><div class="ell">nhac-nen-cao-do-intro</div><div class="note ell">Trích từ clip</div></div><span class="mono note">0:48</span><span class="note">Dài hơn vùng</span></div>
+        <div class="pk"><button class="btn ic">▶</button><div style="min-width:0"><div class="ell">nhac-chuyen-canh-01 (2)</div><div class="note ell">Nhập tệp</div></div><span class="mono note">0:06</span><span class="note" style="color:var(--warn)">Ngắn hơn vùng 1,0 s</span></div>
+        <div class="pk"><button class="btn ic">▶</button><div style="min-width:0"><div class="ell">beat-vui-nhon-03</div><div class="note ell">Nhập tệp</div></div><span class="mono note">1:12</span><span class="note">Dài hơn vùng</span></div>
+        <div class="sp"></div>
+        <div style="border:1px solid var(--bd);border-radius:8px;padding:10px">
+          <div class="note" style="margin-bottom:6px">Khớp với vùng</div>
+          <div class="r2" style="margin-bottom:4px"><span class="note" style="width:56px">Vùng</span><div class="fitbar" style="flex:1;background:color-mix(in srgb,var(--music) 25%,transparent);box-shadow:inset 0 0 0 1px var(--music)"></div></div>
+          <div class="r2"><span class="note" style="width:56px">Bài</span><div class="fitbar" style="flex:1;background:color-mix(in srgb,var(--au) 35%,transparent);box-shadow:inset 0 0 0 1px var(--au);clip-path:polygon(0 0,94% 0,100% 100%,0 100%)"></div></div>
+          <div class="r2" style="margin-top:8px"><span class="cb"></span><span style="opacity:.5">Lặp lại để lấp đủ vùng</span><span class="note">(chỉ khi bài ngắn hơn vùng)</span><div class="sp"></div><button class="btn">▶ Nghe thử với vùng <span class="kbd">P</span></button></div>
+        </div>
+      </div>
+    </div>
+    <div class="dlg-f"><span class="note" style="max-width:420px">Tạo clip âm thường trên track âm trống gần nhất, đúng mép vùng, fade 300 ms. Không bám theo vùng khi di chuyển clip nguồn.</span><div class="sp"></div><button class="btn md ghost">Huỷ</button><button class="btn md pri">Dùng bài này <span class="kbd">Enter</span></button></div>
+  </div>
+  <span class="pin" style="left:286px;top:170px">1</span>
+  <span class="pin" style="left:286px;top:280px">2</span>
+  <span class="pin" style="left:1140px;top:262px">3</span>
+  <span class="pin" style="left:1140px;top:400px">4</span>
+  <span class="pin" style="left:1140px;top:600px">5</span>
+  <span class="pin" style="left:1140px;top:716px">6</span>
+</div>
+<ol class="legend">
+  <li><b>Tiêu đề</b> cho biết khoảng cần lấp (vùng nhạc hoặc khoảng đã tách nhạc) và độ dài fade sẽ dùng.</li>
+  <li><b>Nguồn</b>: Gần đây · Nhạc của tôi · Trích từ clip (mở A2, trích xong dùng ngay và lưu vào thư viện) · Thư viện online <i>Sắp có</i> (mờ, F-059 v2) · Nhập tệp (đồng thời thêm vào Nhạc của tôi — tắt được trong Cài đặt).</li>
+  <li><b>Danh sách</b>: nghe thử ngay trong hàng, cột cuối cho biết bài dài/ngắn hơn vùng. ↑/↓ đi hàng, Space nghe, Enter dùng.</li>
+  <li><b>Thanh khớp</b>: so độ dài bài với vùng; phần fade vẽ dốc. "Lặp lại" chỉ bật được khi bài ngắn hơn vùng (nối lặp crossfade 100 ms).</li>
+  <li><b>Nghe thử với vùng</b>: phát 2 s trước → 3 s đầu vùng, rồi 3 s cuối → 2 s sau (vùng &gt; 10 s), có nhạc thay thế.</li>
+  <li><b>Dùng bài này</b>: tạo vùng (nếu chưa có) + chèn clip = 1 bước undo; lần đầu hiện lưu ý bản quyền F-055 mục 8.</li>
+</ol>
+</div>
+
+<h2 class="sec">B. Mobile dọc 390 × 844</h2>
+<div class="row">
+<div>
+<p class="cap">B1. Nhạc của tôi (trang toàn màn hình)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 17px/22px var(--ui)">Nhạc của tôi</div><span class="ic44" style="color:var(--ac)">＋</span></div>
+  <div style="padding:0 16px 10px"><div class="field" style="height:44px;font-size:15px"><span class="phd">⌕ Tìm bài</span></div></div>
+  <div class="mchips"><span class="on">Tất cả 24</span><span>★ 6</span><span>Trích 9</span><span class="soon">Online · sắp có</span></div>
+  <div class="mrow"><span class="pbtn">▶</span><div style="flex:1;min-width:0"><div class="ell" style="font-size:15px">beat-vui-nhon-03</div><div class="note">1:12 · Nhập tệp</div></div><span class="ic44" style="color:var(--t3)">☆</span></div>
+  <div class="mrow" style="background:var(--acs)"><span class="pbtn" style="background:var(--ac);color:var(--onac)">❚❚</span><div style="flex:1;min-width:0"><div class="ell" style="font-size:15px">nhac-nen-cao-do-intro</div><div class="prog" style="margin:6px 0 2px"><i style="width:35%"></i></div><div class="note mono">0:17 / 0:48</div></div><span class="ic44" style="color:var(--music)">★</span></div>
+  <div class="mrow"><span class="pbtn">▶</span><div style="flex:1;min-width:0"><div class="ell" style="font-size:15px">lofi-chill-02</div><div class="note">2:41 · ⓘ có giấy phép</div></div><span class="ic44" style="color:var(--music)">★</span></div>
+  <div class="mrow"><span class="pbtn">▶</span><div style="flex:1;min-width:0"><div class="ell" style="font-size:15px">concert-team.mp4 00:15–01:05</div><div class="note">0:50 · Trích từ clip</div></div><span class="ic44" style="color:var(--t3)">☆</span></div>
+  <div class="mrow"><span class="pbtn">▶</span><div style="flex:1;min-width:0"><div class="ell" style="font-size:15px">nhac-chuyen-canh-01 (2)</div><div class="note">0:06 · Nhập tệp</div></div><span class="ic44" style="color:var(--t3)">☆</span></div>
+  <div style="position:absolute;left:16px;right:16px;bottom:40px;display:flex;gap:8px"><button class="btn lg" style="flex:1;justify-content:center">⇣ Nhập tệp</button><button class="btn lg pri" style="flex:1;justify-content:center">✂ Trích từ clip</button></div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B2. Trích nhạc từ clip</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44" style="font-size:15px;width:auto;padding:0 12px;color:var(--t2)">Huỷ</span><div style="flex:1;text-align:center;font:600 17px/22px var(--ui)">Trích nhạc</div><span style="width:62px"></span></div>
+  <div style="padding:0 16px"><div class="field" style="height:44px;font-size:14px">VOD 03-12 phần 2 · clip 1:13:05<span class="u">Đổi</span></div></div>
+  <div style="position:relative;margin:12px 0;height:120px;background:var(--s1);border-top:1px solid var(--bd);border-bottom:1px solid var(--bd)">
+    <canvas class="wf" data-seed="44" data-kind="music"></canvas>
+    <div class="dim" style="left:0;width:60px"></div><div class="dim" style="left:310px;right:0"></div>
+    <div class="inout" style="left:60px;width:250px"><span class="k a">I</span><span class="k b">O</span></div>
+    <div style="position:absolute;left:52px;bottom:-12px;width:20px;height:20px;border-radius:50%;background:var(--ac);border:3px solid var(--bg)"></div>
+    <div style="position:absolute;left:302px;bottom:-12px;width:20px;height:20px;border-radius:50%;background:var(--ac);border:3px solid var(--bg)"></div>
+  </div>
+  <div style="padding:8px 16px 0;display:flex;flex-direction:column;gap:10px">
+    <div class="r2"><div style="flex:1"><div class="note">Vào</div><div class="field mono" style="height:44px;font-size:15px">00:15.000</div></div><div style="flex:1"><div class="note">Ra</div><div class="field mono" style="height:44px;font-size:15px">01:05.000</div></div></div>
+    <div class="r2"><button class="btn lg" style="flex:1;justify-content:center">▶ Nghe đoạn</button><span class="mono note" style="font-size:13px">50,0 s</span></div>
+    <div class="r2"><span style="font-size:14px;flex:1">Fade vào / ra</span><div class="field mono" style="width:80px;height:44px">0 ms</div><div class="field mono" style="width:90px;height:44px">1000 ms</div></div>
+    <div class="field" style="height:44px;font-size:14px">VOD 03-12 phần 2 00:15–01:05</div>
+    <div class="note">Trích âm gốc ở 1x, không gồm xử lý của dự án.</div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:40px;display:flex;flex-direction:column;gap:8px"><button class="btn lg pri" style="justify-content:center">Lưu & thêm vào dự án</button><button class="btn lg" style="justify-content:center">Chỉ lưu vào Nhạc của tôi</button></div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B3. Thay nhạc (sheet kéo lên)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div style="height:280px;margin-top:44px;background:var(--page);display:flex;justify-content:center"><div class="cv" style="width:158px;height:280px"><div class="face"></div><div class="game"></div></div></div>
+  <div class="mscrim"></div>
+  <div class="sheet" style="top:200px">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;margin-bottom:6px"><div style="flex:1"><div style="font:600 20px/28px var(--ui)">Thay nhạc</div><div class="note">Vùng 7,0 s · fade 300 ms</div></div><span class="ic44">✕</span></div>
+    <div class="mchips" style="padding:0 0 10px"><span>Gần đây</span><span class="on">Nhạc của tôi</span><span>Trích từ clip</span><span class="soon">Online · sắp có</span></div>
+    <div class="mrow" style="margin:0 -16px;background:var(--acs)"><span class="pbtn" style="background:var(--ac);color:var(--onac)">❚❚</span><div style="flex:1;min-width:0"><div class="ell" style="font-size:15px">lofi-chill-02</div><div class="note">2:41 · dài hơn vùng</div></div><span class="ic44" style="color:var(--ac)">✓</span></div>
+    <div class="mrow" style="margin:0 -16px"><span class="pbtn">▶</span><div style="flex:1;min-width:0"><div class="ell" style="font-size:15px">nhac-nen-cao-do-intro</div><div class="note">0:48 · dài hơn vùng</div></div></div>
+    <div class="mrow" style="margin:0 -16px"><span class="pbtn">▶</span><div style="flex:1;min-width:0"><div class="ell" style="font-size:15px">nhac-chuyen-canh-01 (2)</div><div class="note" style="color:var(--warn)">0:06 · ngắn hơn vùng</div></div></div>
+    <div class="mrow" style="margin:0 -16px;border:0"><span class="pbtn">⇣</span><div style="flex:1;font-size:15px">Nhập tệp…</div></div>
+    <div style="position:absolute;left:16px;right:16px;bottom:40px;display:flex;gap:8px"><button class="btn lg" style="justify-content:center;flex:1">▶ Nghe với vùng</button><button class="btn lg pri" style="justify-content:center;flex:1">Dùng bài này</button></div>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">B4. Tách nhạc (sheet trên màn hình dựng)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 15px/20px var(--ui)">Pha clutch 1 vs 4</div><span class="btn on" style="height:36px;margin-right:8px">A-B</span></div>
+  <div style="height:280px;background:var(--page);display:flex;justify-content:center"><div class="cv" style="width:158px;height:280px"><div class="face"></div><div class="game"></div></div></div>
+  <div style="height:40px;display:flex;align-items:center;padding:0 12px"><span class="mono" style="font-size:15px">00:44:02</span><div class="sp"></div><span class="pbtn">▶</span><div class="sp"></div></div>
+  <div style="position:relative;height:90px;border-top:1px solid var(--bd)"><div class="clip c-main sel" style="left:28px;right:-20px;top:6px;bottom:6px"><div class="thumbs" style="height:26px"></div><div class="wavebox" style="height:46px"><canvas class="wf" data-seed="29"></canvas><div class="stem" style="left:40px;width:200px"></div></div></div><div class="playhead" style="left:194px"></div></div>
+  <div class="sheet" style="top:500px">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;margin-bottom:8px"><span style="font:600 16px/22px var(--ui);flex:1">Tách nhạc</span><span class="tag ok">✓ Đã tách</span><span class="ic44">✕</span></div>
+    <div class="seg full" style="margin-bottom:10px"><span class="on" style="height:36px;font-size:13px">Bỏ nhạc</span><span style="height:36px;font-size:13px">Chỉ giọng</span><span style="height:36px;font-size:13px">Giảm nhạc</span></div>
+    <div class="vs" style="height:44px"><span style="width:60px;font-size:14px">Giọng</span><div class="sl"><i style="width:100%"></i><b style="left:100%;width:22px;height:22px;top:-9px;margin-left:-11px"></b></div><span class="btn" style="height:36px">Solo</span></div>
+    <div class="vs" style="height:44px"><span style="width:60px;font-size:14px">Nhạc</span><div class="sl"><i style="width:0"></i><b style="left:0;width:22px;height:22px;top:-9px;margin-left:0"></b></div><span class="btn" style="height:36px">Solo</span></div>
+    <div class="vs" style="height:44px"><span style="width:60px;font-size:14px">Còn lại</span><div class="sl"><i style="width:100%"></i><b style="left:100%;width:22px;height:22px;top:-9px;margin-left:-11px"></b></div><span class="btn" style="height:36px">Solo</span></div>
+    <div style="display:flex;gap:8px;margin-top:6px"><button class="btn lg" style="flex:1;justify-content:center">⇄ Thay nhạc</button><button class="btn lg ghost dng" style="justify-content:center">Gỡ</button></div>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+</div>
+<ul class="legend" style="columns:2;margin-top:12px">
+  <li>Mobile: Nhạc của tôi là trang toàn màn hình (từ thanh công cụ đáy "Âm thanh › Nhạc"); vuốt trái hàng = Xoá; nhấn giữ = Đổi tên / Ghi chú giấy phép / Yêu thích.</li>
+  <li>Trích nhạc mobile: tay nắm I/O dạng kẹo mút 20 pt dưới sóng âm (vùng chạm 44 pt), kính lúp khi kéo; nhập số để chính xác 10 ms.</li>
+  <li>Thay nhạc mobile: sheet toàn màn hình phủ lớp tối; nghe thử trong hàng; hai nút cố định đáy.</li>
+  <li>Tách nhạc mobile: chỉ hiện khi thiết bị hỗ trợ (Q-15b); nếu không: sheet hiện banner "Thiết bị này không hỗ trợ tách nhạc · dùng Vùng nhạc".</li>
+</ul>
+
+<h2 class="sec">C. Trạng thái StemMixer, lưu ý & lỗi</h2>
+<div class="cards">
+  <div class="card">
+    <h4>C1. StemMixer — chưa xử lý (xác nhận)</h4>
+    <div class="seg full" style="margin-bottom:8px"><span class="on">Bỏ nhạc</span><span>Chỉ giữ giọng</span><span>Giảm nhạc</span></div>
+    <div class="r2" style="margin-bottom:8px"><span class="lbl">Phạm vi</span><div class="seg"><span class="on">Cả clip</span><span>Vùng chọn</span></div></div>
+    <div class="banner i" style="margin-bottom:8px"><span>◷</span><span>Ước tính <b>~3 phút 20 giây</b> cho 6:40 âm thanh. Bạn vẫn dựng được trong lúc chờ; clip phát âm gốc tới khi xong.</span></div>
+    <div class="r2"><div class="sp"></div><button class="btn ghost">Huỷ</button><button class="btn pri">Bắt đầu tách</button></div>
+    <p class="note" style="margin-top:8px">Ước tính &gt; 2 phút → bắt buộc bấm "Bắt đầu tách"; ≤ 2 phút → chạy ngay. Lần đầu dùng: lưu ý F-056 mục 12.</p>
+  </div>
+  <div class="card">
+    <h4>C2. Đang xử lý / cần xử lý lại / chưa tách phần mới</h4>
+    <div class="note" style="color:var(--t2)">Đang tách… 41% · còn ~18 giây</div><div class="prog" style="margin:6px 0"><i style="width:41%"></i></div>
+    <div class="r2" style="margin-bottom:10px"><span class="note">Thanh mức đã chỉnh được, áp khi xong</span><div class="sp"></div><button class="btn ghost dng">Huỷ</button></div>
+    <div class="banner w" style="margin-bottom:8px"><span style="color:var(--warn);font-weight:700">!</span><span>Bộ nhớ đệm đã bị dọn — cần xử lý lại. <a style="color:var(--ac)">Xử lý lại</a></span></div>
+    <div class="banner w"><span style="color:var(--warn);font-weight:700">!</span><span>Clip đã kéo dài 6 s chưa tách nhạc (phát âm gốc). <a style="color:var(--ac)">Xử lý phần còn thiếu</a></span></div>
+  </div>
+  <div class="card">
+    <h4>C3. Không hỗ trợ / lỗi</h4>
+    <div class="banner w" style="margin-bottom:8px"><span style="color:var(--warn);font-weight:700">!</span><span>Thiết bị này không hỗ trợ tách nhạc. Dùng <b>Vùng nhạc</b> để tắt/thay đoạn có nhạc.</span></div>
+    <div class="banner w" style="margin-bottom:8px"><span style="color:var(--warn);font-weight:700">!</span><span>Cần tải mô hình tách nhạc (— GB, Dev cung cấp). Chỉ cần mạng lần này. <a style="color:var(--ac)">Tải</a></span></div>
+    <div class="banner w"><span style="color:var(--danger);font-weight:700">!</span><span>Hết dung lượng khi tách. Dự án không bị ảnh hưởng. <a style="color:var(--ac)">Mở Lưu trữ</a></span></div>
+    <p class="note" style="margin-top:8px">Vượt giới hạn một lần (≥ 30 phút desktop / 10 phút mobile): "Quá dài để tách một lần — hãy chọn vùng ngắn hơn".</p>
+  </div>
+  <div class="card">
+    <h4>C4. Lưu ý quyền sử dụng (lần đầu)</h4>
+    <div class="pop" style="padding:12px">
+      <div style="font:600 15px/22px var(--ui);margin-bottom:6px">Trước khi thay nhạc</div>
+      <p style="font-size:12.5px;color:var(--t2);margin-bottom:6px">Tắt hoặc thay nhạc giúp giảm khả năng video bị nền tảng nhận diện nhạc bản quyền, nhưng <b>không đảm bảo</b> video sẽ không bị đánh dấu. Phần nhạc còn sót (kể cả khi đã giảm nhỏ) vẫn có thể bị phát hiện.</p>
+      <p style="font-size:12.5px;color:var(--t2);margin-bottom:10px">Chỉ dùng nhạc thay thế mà bạn có quyền sử dụng. Autocut không kiểm tra bản quyền của file nhạc bạn tự thêm hoặc trích từ clip.</p>
+      <div class="r2"><span class="cb"></span><span style="font-size:12px">Không hiện lại</span><div class="sp"></div><button class="btn pri">Đã hiểu</button></div>
+    </div>
+    <p class="note" style="margin-top:8px">Câu chữ nguyên văn F-055 mục 8 (F-056 thêm câu về lời hát). Xem lại ở Cài đặt › Nhạc.</p>
+  </div>
+  <div class="card">
+    <h4>C5. Menu bài & xoá</h4>
+    <div class="pop menu" style="margin-bottom:10px"><div class="hl">＋ Thêm tại playhead</div><div>⇄ Dùng làm nhạc thay thế…</div><div>★ Bỏ yêu thích</div><div>✎ Đổi tên<span class="kbd" style="margin-left:auto">F2</span></div><div>ⓘ Ghi chú giấy phép</div><div class="sepm"></div><div class="dng">Xoá khỏi Nhạc của tôi…<span class="kbd" style="margin-left:auto">Del</span></div></div>
+    <div class="pop" style="padding:12px"><div style="font-weight:600;margin-bottom:4px">Xoá "lofi-chill-02"?</div><div class="note" style="margin-bottom:8px">Dự án đang dùng bài này (2 dự án) vẫn phát bình thường. Giải phóng 6,1 MB.</div><div class="r2" style="justify-content:flex-end"><button class="btn ghost">Huỷ</button><button class="btn" style="background:var(--danger);color:#fff">Xoá</button></div></div>
+  </div>
+  <div class="card">
+    <h4>C6. Trích xuất — đang chạy & lỗi</h4>
+    <div class="note" style="color:var(--t2)">Đang trích… 62% · còn ~4 giây</div><div class="prog" style="margin:6px 0 10px"><i style="width:62%"></i></div>
+    <div class="banner w" style="margin-bottom:8px"><span style="color:var(--danger);font-weight:700">!</span><span>Video này không có âm thanh. Hãy chọn nguồn khác.</span></div>
+    <div class="banner w"><span style="color:var(--danger);font-weight:700">!</span><span>Hết dung lượng — đã dừng, không tạo bài hỏng. Cần thêm ~12 MB.</span></div>
+  </div>
+  <div class="card">
+    <h4>C7. Trạng thái rỗng</h4>
+    <div style="border:1.5px dashed var(--bd2);border-radius:8px;padding:16px;text-align:center"><div style="font-weight:600">Chưa có bài nào</div><div class="note" style="margin:4px 0 10px">Nhập tệp âm thanh hoặc trích nhạc từ một video. Bài lưu trên máy này, dùng cho mọi dự án.</div><button class="btn pri">⇣ Nhập tệp</button> <button class="btn">✂ Trích từ clip</button></div>
+    <p class="note" style="margin-top:8px">Tìm không thấy: "Không có bài khớp 'tu khoa'. Thử từ khác."</p>
+  </div>
+  <div class="card">
+    <h4>C8. Phản hồi sau thao tác</h4>
+    <div class="snack">Đã lưu "concert-team.mp4 00:15–01:05"<a>Thêm vào dự án</a></div>
+    <div class="snack">Đã thay nhạc vùng 7,0 s<a>Hoàn tác</a></div>
+    <div class="snack"><span style="color:var(--warn)">!</span>Nhạc thay thế lệch vùng 0,4 s<a>Xem</a></div>
+  </div>
+</div>
+
+<!-- ============ ĐỢT 3 — D. NHẠC BỊ CẤM & NHẬT KÝ NGUỒN (F-058 mục 6, 7, 7a, 7b, 7c) ============ -->
+<h2 class="sec">D. Đợt 3 — Nhạc bị cấm & nhật ký nguồn (dùng chung cả team · F-058 mục 6–7c)</h2>
+<p class="lead" style="margin-bottom:12px">Màn hình mức ứng dụng, mở từ: tab "Nhật ký & cấm" của panel Nhạc (bản rút gọn, nút "Mở đầy đủ"), Cài đặt › Nhạc, mục "Nhạc của tôi" ở sidebar màn hình Dự án. <b>Mọi người dùng gỡ cấm được</b> ngay trong app (cả 4 nền tảng). Trước khi có dịch vụ nội bộ, chia sẻ bằng xuất/nhập tệp; nhập = gộp theo <b>thay đổi mới nhất thắng</b>, không xoá bản ghi, lịch sử chỉ thêm.</p>
+<div>
+<p class="cap">D1. Desktop 1440 × 900 — danh sách + chi tiết bài đang chọn (bài bị cấm lại sau khi đã gỡ)</p>
+<div class="frame desk" style="display:grid;grid-template-rows:44px 1fr">
+  <header class="tb">
+    <button class="btn ghost">‹ Quay lại</button><div class="vsep"></div><span class="name">Nhạc bị cấm & nhật ký nguồn</span><span class="chip">Dùng chung cả team</span>
+    <div class="sp"></div><span class="note">Bạn: <b style="color:var(--t2)">Minh</b> · LAPTOP-EDIT-02</span><div class="vsep"></div>
+    <button class="btn">⇣ Nhập tệp…</button><button class="btn">⇡ Xuất tệp…</button>
+  </header>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:0">
+    <section style="display:flex;flex-direction:column;gap:10px;padding:12px 16px;min-width:0;overflow:hidden">
+      <div class="banner i"><span>ⓘ</span><span>Nhập tệp gần nhất: <b class="mono" style="color:var(--t1)">04/12/2026 18:20</b> (từ tệp của Lan). Dữ liệu có thể cũ nếu team đã đổi sau đó — nhập tệp mới nhất trước khi đăng video.</span></div>
+      <div class="r2"><div class="field" style="width:300px"><span class="phd">⌕ Tìm tên bài, nghệ sĩ, nguồn (không dấu được)</span></div><span class="chip on">Tất cả 31</span><span class="chip">⊘ Cấm 2</span><span class="chip">↺ Đã gỡ cấm 1</span><span class="chip">Bình thường 28</span></div>
+      <div class="card" style="overflow:hidden">
+        <div class="bt h"><span>Trạng thái</span><span>Bài · nghệ sĩ</span><span>Nguồn</span><span>Thay đổi gần nhất</span><span>Trên máy</span></div>
+        <div class="bt"><span><span class="tag dng">⊘ Cấm</span></span><div style="min-width:0"><div class="ell">Upbeat Music</div><div class="note ell">The_Mountain</div></div><span class="ell note">web nhạc miễn phí</span><div style="min-width:0"><div class="mono ell">03/12/2026 00:00</div><div class="note ell">Mặc định của app</div></div><span class="note">—</span></div>
+        <div class="bt sel"><span><span class="tag dng">⊘ Cấm</span></span><div style="min-width:0"><div class="ell">Vlog Sunny Travel Diary</div><div class="note ell">alex-morgan</div></div><span class="ell note">web nhạc miễn phí</span><div style="min-width:0"><div class="mono ell">05/12/2026 21:40</div><div class="note ell">Minh · LAPTOP-EDIT-02</div></div><span class="note">—</span></div>
+        <div class="bt"><span><span class="tag o">↺ Đã gỡ cấm</span></span><div style="min-width:0"><div class="ell">Chill Lofi Morning</div><div class="note ell">beatsmith</div></div><span class="ell note">kho nhạc giấy phép mở</span><div style="min-width:0"><div class="mono ell">04/12/2026 18:05</div><div class="note ell">Lan · MACBOOK-LAN</div></div><span class="note">có tệp</span></div>
+        <div class="bt"><span class="note">Bình thường</span><div style="min-width:0"><div class="ell">lofi-chill-02</div><div class="note ell">—</div></div><span class="ell note">kho nhạc giấy phép mở</span><div style="min-width:0"><div class="mono ell">01/12/2026 09:12</div><div class="note ell">Minh · LAPTOP-EDIT-02</div></div><span class="note">có tệp</span></div>
+        <div class="bt"><span class="note">Bình thường</span><div style="min-width:0"><div class="ell">beat-vui-nhon-03</div><div class="note ell">—</div></div><span class="ell note">web nhạc miễn phí</span><div style="min-width:0"><div class="mono ell">03/12/2026 14:30</div><div class="note ell">Lan · MACBOOK-LAN</div></div><span class="note">có tệp</span></div>
+        <div class="bt"><span class="note">Bình thường</span><div style="min-width:0"><div class="ell">nhac-nen-cao-do-intro</div><div class="note ell">—</div></div><span class="ell note">Trích từ clip</span><div style="min-width:0"><div class="mono ell">02/12/2026 20:01</div><div class="note ell">Minh · LAPTOP-EDIT-02</div></div><span class="note">có tệp</span></div>
+        <div class="bt"><span class="note">Bình thường</span><div style="min-width:0"><div class="ell">Acoustic Road Trip</div><div class="note ell">sunny-keys</div></div><span class="ell note">kho nhạc giấy phép mở</span><div style="min-width:0"><div class="mono ell">28/11/2026 10:44</div><div class="note ell">Lan · MACBOOK-LAN</div></div><span class="note">—</span></div>
+        <div class="bt" style="border:0"><span class="note">Bình thường</span><div style="min-width:0"><div class="ell">nhac-chuyen-canh-01</div><div class="note ell">—</div></div><span class="ell note">Nhập tệp</span><div style="min-width:0"><div class="mono ell">27/11/2026 16:20</div><div class="note ell">Minh · LAPTOP-EDIT-02</div></div><span class="note">có tệp</span></div>
+      </div>
+    </section>
+    <aside class="rp" style="padding:0">
+      <div class="sec2">
+        <div class="r2"><span style="font:600 15px/22px var(--ui);flex:1" class="ell">Vlog Sunny Travel Diary</span><span class="tag dng">⊘ Cấm</span></div>
+        <div class="note">alex-morgan</div>
+      </div>
+      <div class="sec2">
+        <div class="kv">
+          <span>Khiếu nại</span><span>TikTok · 05/12/2026</span>
+          <span>Ghi chú</span><span>Bị nhận diện lại trên TikTok</span>
+          <span>Nguồn</span><span class="ell mono" style="font-size:12px">web nhạc miễn phí · …/vlog-sunny</span>
+          <span>Ngày tải</span><span>20/11/2026</span>
+          <span>Trên máy này</span><span>Không có tệp (đã xoá khi cấm)</span>
+          <span>Dự án đang dùng</span><span><a style="color:var(--ac)">Vlog Đà Lạt ngày 2 ›</a></span>
+        </div>
+      </div>
+      <div class="sec2">
+        <div class="r2"><button class="btn">↺ Gỡ cấm…</button><div class="sp"></div><button class="btn ghost">Sửa ghi chú</button></div>
+        <div class="note">Gỡ cấm áp dụng cho cả team khi các máy nhập tệp/đồng bộ.</div>
+      </div>
+      <div class="sec2" style="border:0">
+        <div class="r2"><b style="font-size:13px;flex:1">Lịch sử thay đổi</b><span class="note">3 · giờ Việt Nam</span></div>
+        <div style="margin-top:4px">
+          <div class="hi"><span class="dt" style="background:var(--danger)"></span><div><div class="r2"><b style="font-size:12.5px">Cấm</b><span class="mono note" style="color:var(--t2)">05/12/2026 21:40:12</span></div><div class="note">Minh · LAPTOP-EDIT-02 · TikTok, 05/12</div><div style="font-size:12px;color:var(--t2)">"Bị nhận diện lại trên TikTok"</div></div></div>
+          <div class="hi"><span class="dt" style="background:var(--ok)"></span><div><div class="r2"><b style="font-size:12.5px">Gỡ cấm</b><span class="mono note" style="color:var(--t2)">04/12/2026 18:05:44</span></div><div class="note">Lan · MACBOOK-LAN</div><div style="font-size:12px;color:var(--t2)">"Kháng nghị Facebook thành công"</div></div></div>
+          <div class="hi"><span class="dt" style="background:var(--danger)"></span><div><div class="r2"><b style="font-size:12.5px">Cấm</b><span class="mono note" style="color:var(--t2)">03/12/2026 00:00:00</span></div><div class="note">Mặc định của app · Facebook, 03/12</div></div></div>
+        </div>
+        <div class="note">Lịch sử chỉ thêm, không sửa/xoá. Gộp từ tệp nhập: loại mục trùng, sắp theo thời điểm.</div>
+      </div>
+    </aside>
+  </div>
+  <span class="pin" style="left:998px;top:66px">1</span>
+  <span class="pin" style="left:1250px;top:12px">2</span>
+  <span class="pin" style="left:998px;top:106px">3</span>
+  <span class="pin" style="left:998px;top:150px">4</span>
+  <span class="pin" style="left:980px;top:12px">5</span>
+  <span class="pin" style="left:1150px;top:288px">6</span>
+  <span class="pin" style="left:1200px;top:356px">7</span>
+</div>
+<ol class="legend">
+  <li><b>Thời điểm nhập tệp gần nhất</b> luôn hiện (F-058 mục 7) để biết dữ liệu có thể cũ. Khi có dịch vụ nội bộ (v2) dòng này đổi thành "Đồng bộ gần nhất".</li>
+  <li><b>Xuất tệp…</b> (toàn bộ danh sách + nhật ký + lịch sử, UTF-8) · <b>Nhập tệp…</b> (gộp, tổng kết ở DC4). Mobile: xuất qua bảng chia sẻ, nhập qua trình chọn tệp.</li>
+  <li><b>Lọc</b> theo trạng thái (icon + chữ, không chỉ màu): ⊘ Cấm, ↺ Đã gỡ cấm, Bình thường; tìm không dấu.</li>
+  <li><b>Bảng</b>: cột "Thay đổi gần nhất" = thời điểm (giờ Việt Nam, tới giây khi xem chi tiết) + người + máy. "Trên máy" cho biết bài có tệp trong Nhạc của tôi trên máy này không (tệp không đồng bộ).</li>
+  <li><b>Tên của bạn · tên máy</b> hiển thị ở thanh tiêu đề; sửa ở Cài đặt › Nhạc. Trước lần xác nhận đầu: hiện tên tài khoản hệ điều hành kèm "(chưa xác nhận)"; không lấy được tên → "Chưa đặt tên" màu cam. Lần cấm/gỡ cấm đầu tiên hiện ô tên điền sẵn để xác nhận/sửa (DC1).</li>
+  <li><b>Gỡ cấm…</b> có ở bài trạng thái Cấm (bài Đã gỡ cấm/Bình thường có "⊘ Đánh dấu bị khiếu nại…" thay vào). Mọi người dùng đều thấy nút — không có phân quyền ở MVP.</li>
+  <li><b>Lịch sử</b> theo thời gian mới nhất trên cùng: chấm đỏ = cấm, xanh = gỡ cấm (kèm chữ). Thời điểm bất thường (muộn hơn giờ máy &gt; 24 giờ) có huy hiệu cam "kiểm tra giờ".</li>
+</ol>
+</div>
+
+<div class="row" style="margin-top:28px">
+<div>
+<p class="cap">DM1. Mobile — danh sách (Nhạc › Nhật ký & cấm)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 17px/22px var(--ui)">Nhật ký & nhạc cấm</div><span class="ic44">⋯</span></div>
+  <div style="margin:0 16px 10px;padding:10px 12px;border-radius:10px;background:var(--s2);font-size:13px;line-height:18px;color:var(--t2)">Dùng chung cả team · nhập tệp gần nhất <b class="mono" style="color:var(--t1)">04/12 18:20</b></div>
+  <div class="mchips"><span class="on">Tất cả 31</span><span>⊘ Cấm 2</span><span>↺ Gỡ cấm 1</span></div>
+  <div class="mrow"><div style="flex:1;min-width:0"><div class="ell" style="font-size:15px">Upbeat Music</div><div class="note ell">The_Mountain · 03/12 · Mặc định của app</div></div><span class="tag dng">⊘ Cấm</span><span style="color:var(--t3)">›</span></div>
+  <div class="mrow" style="background:var(--acs)"><div style="flex:1;min-width:0"><div class="ell" style="font-size:15px">Vlog Sunny Travel Diary</div><div class="note ell">alex-morgan · 05/12 21:40 · Minh</div></div><span class="tag dng">⊘ Cấm</span><span style="color:var(--t3)">›</span></div>
+  <div class="mrow"><div style="flex:1;min-width:0"><div class="ell" style="font-size:15px">Chill Lofi Morning</div><div class="note ell">beatsmith · 04/12 18:05 · Lan</div></div><span class="tag o">↺ Đã gỡ</span><span style="color:var(--t3)">›</span></div>
+  <div class="mrow"><div style="flex:1;min-width:0"><div class="ell" style="font-size:15px">lofi-chill-02</div><div class="note ell">01/12 · Minh · có tệp</div></div><span class="note">Bình thường</span><span style="color:var(--t3)">›</span></div>
+  <div class="mrow"><div style="flex:1;min-width:0"><div class="ell" style="font-size:15px">beat-vui-nhon-03</div><div class="note ell">03/12 · Lan · có tệp</div></div><span class="note">Bình thường</span><span style="color:var(--t3)">›</span></div>
+  <div style="position:absolute;left:16px;right:16px;bottom:40px;display:flex;gap:8px"><button class="btn lg" style="flex:1;justify-content:center">⇣ Nhập tệp</button><button class="btn lg" style="flex:1;justify-content:center">⇡ Xuất · chia sẻ</button></div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">DM2. Mobile — chi tiết + lịch sử</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;min-width:0;font:600 17px/22px var(--ui)" class="ell">Vlog Sunny Travel Diary</div></div>
+  <div style="padding:0 16px;display:flex;flex-direction:column;gap:10px">
+    <div class="r2"><span class="tag dng" style="height:22px;font-size:12px">⊘ Cấm</span><span class="note" style="font-size:13px">alex-morgan</span></div>
+    <div class="kv" style="font-size:14px;line-height:20px;grid-template-columns:118px minmax(0,1fr)">
+      <span>Khiếu nại</span><span>TikTok · 05/12/2026</span>
+      <span>Trên máy này</span><span>Không có tệp</span>
+      <span>Dự án dùng</span><span style="color:var(--ac)">Vlog Đà Lạt ngày 2 ›</span>
+    </div>
+    <div style="font:600 13px/18px var(--ui);color:var(--t3);margin-top:6px">LỊCH SỬ</div>
+    <div>
+      <div class="hi"><span class="dt" style="background:var(--danger)"></span><div style="font-size:14px;line-height:20px"><b>Cấm</b> · <span class="mono" style="font-size:13px">05/12/2026 21:40:12</span><div class="note" style="font-size:13px">Minh · LAPTOP-EDIT-02 · TikTok</div><div style="color:var(--t2)">"Bị nhận diện lại trên TikTok"</div></div></div>
+      <div class="hi"><span class="dt" style="background:var(--ok)"></span><div style="font-size:14px;line-height:20px"><b>Gỡ cấm</b> · <span class="mono" style="font-size:13px">04/12/2026 18:05:44</span><div class="note" style="font-size:13px">Lan · MACBOOK-LAN</div><div style="color:var(--t2)">"Kháng nghị Facebook thành công"</div></div></div>
+      <div class="hi"><span class="dt" style="background:var(--danger)"></span><div style="font-size:14px;line-height:20px"><b>Cấm</b> · <span class="mono" style="font-size:13px">03/12/2026 00:00:00</span><div class="note" style="font-size:13px">Mặc định của app · Facebook</div></div></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:40px"><button class="btn lg" style="width:100%;justify-content:center;height:48px">↺ Gỡ cấm…</button></div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div>
+<p class="cap">DM3. Mobile — xác nhận gỡ cấm (lần đầu: hỏi tên)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mscrim"></div>
+  <div class="sheet" style="top:170px;display:flex;flex-direction:column;gap:10px">
+    <div class="grab"></div>
+    <div style="font:600 20px/28px var(--ui)">Gỡ cấm "Vlog Sunny Travel Diary"?</div>
+    <div style="font-size:14px;line-height:20px;color:var(--t2)">Khiếu nại: TikTok · 05/12/2026 · cấm gần nhất bởi Minh.</div>
+    <div style="padding:10px 12px;border-radius:10px;font-size:14px;line-height:20px;background:color-mix(in srgb,var(--warn) 12%,var(--s1));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 40%,transparent)">Gỡ cấm sẽ áp dụng cho cả team khi các máy nhập file/đồng bộ. Bài này đã từng bị khiếu nại.</div>
+    <div><div class="note" style="font-size:13px;margin-bottom:4px">Tên của bạn <b style="color:var(--warn)">· cần nhập một lần</b></div><div class="field" style="height:44px;font-size:15px;box-shadow:0 0 0 1px var(--ac)"><span class="phd">1–50 ký tự</span></div><div class="note" style="font-size:12px;margin-top:2px">Máy này không cho đọc tên tài khoản — nhập tên team biết bạn.</div></div>
+    <div><div class="note" style="font-size:13px;margin-bottom:4px">Lý do (không bắt buộc)</div><div class="ta" style="font-size:15px;line-height:20px;min-height:72px">Đã kháng nghị TikTok thành công</div><div class="note" style="text-align:right">31 / 500</div></div>
+    <div style="display:flex;gap:8px"><button class="btn lg" style="flex:1;justify-content:center">Huỷ</button><button class="btn lg pri dis" style="flex:1;justify-content:center" aria-disabled="true">Gỡ cấm</button></div>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+</div>
+<ul class="legend" style="margin-top:12px">
+  <li>Mobile: tab "Nhật ký & cấm" ở trang Nhạc (B1) mở DM1; hàng 60 pt; ⋯ = Nhập tệp / Xuất tệp / Tên của bạn. Chi tiết là trang riêng (DM2), nút hành động cố định đáy 48 pt.</li>
+  <li><b>Tên lần đầu</b> (Đã chốt 2026-12-05, DQ-24): ô "Tên của bạn" nằm <b>ngay trong</b> hộp xác nhận cấm/gỡ cấm ở lần đầu trên máy (không mở hộp thoại riêng). Ô <b>điền sẵn tên tài khoản hệ điều hành</b> kèm chú thích nguồn ("Lấy từ tài khoản Windows/macOS"), sửa được, nút chính bật ngay (DC1, DC2). <b>Không lấy được tên</b> (thường gặp trên iOS/Android) hoặc người dùng xoá hết: ô trống, chú thích cam "cần nhập một lần", nút chính vô hiệu tới khi tên hợp lệ 1–50 ký tự (DM3). Xác nhận xong thì tên được lưu, lần sau ô không hiện; đổi ở Cài đặt › Nhạc.</li>
+</ul>
+
+<h3 style="font-size:15px;margin:28px 0 12px">D — hộp thoại & trạng thái (desktop)</h3>
+<div class="cards">
+  <div class="card">
+    <h4>DC1. Gỡ cấm — xác nhận (lần đầu có ô tên)</h4>
+    <div class="dlgc">
+      <h3>Gỡ cấm "Vlog Sunny Travel Diary"?</h3>
+      <div class="kv" style="margin-bottom:8px"><span>Khiếu nại</span><span>TikTok · 05/12/2026</span><span>Cấm gần nhất</span><span>Minh · LAPTOP-EDIT-02</span></div>
+      <div class="banner w" style="margin-bottom:8px"><span style="color:var(--warn);font-weight:700">!</span><span>Gỡ cấm sẽ áp dụng cho cả team khi các máy nhập file/đồng bộ. Bài này đã từng bị khiếu nại.</span></div>
+      <div class="lbl" style="margin-bottom:4px">Tên của bạn <span style="color:var(--t3)">· hiện một lần, sửa được</span></div>
+      <div class="field" style="margin-bottom:2px">minh.nguyen</div>
+      <div class="note" style="margin-bottom:8px">Lấy từ tài khoản Windows · ghi vào lịch sử, cả team thấy · đổi sau ở Cài đặt › Nhạc</div>
+      <div class="lbl" style="margin-bottom:4px">Lý do (không bắt buộc)</div>
+      <div class="ta" style="margin-bottom:4px"></div><div class="note" style="text-align:right;margin-bottom:8px">0 / 500</div>
+      <div class="r2" style="justify-content:flex-end"><button class="btn ghost">Huỷ <span class="kbd">Esc</span></button><button class="btn pri">Gỡ cấm</button></div>
+    </div>
+    <p class="note" style="margin-top:8px">Câu cảnh báo nguyên văn F-058 mục 7a. Enter không kích hoạt "Gỡ cấm" khi focus ở ô lý do (Shift+Enter xuống dòng). Huỷ: không đổi gì (tên điền sẵn cũng không được lưu).</p>
+    <p class="note" style="margin-top:4px"><b>Không lấy được tên tài khoản</b> (hoặc người dùng xoá hết): ô trống với gợi ý "1–50 ký tự", chú thích đổi thành <span style="color:var(--warn)">"Cần nhập tên một lần"</span>, nút "Gỡ cấm" vô hiệu (tooltip "Nhập tên trước") — như DM3.</p>
+  </div>
+  <div class="card">
+    <h4>DC2. Đánh dấu bị khiếu nại (cấm / cấm lại)</h4>
+    <div class="dlgc">
+      <h3>Đánh dấu "Chill Lofi Morning" bị khiếu nại</h3>
+      <div class="lbl" style="margin-bottom:4px">Nền tảng khiếu nại</div>
+      <div class="seg" style="margin-bottom:8px"><span>YouTube</span><span class="on">TikTok</span><span>Facebook</span></div>
+      <div class="r2" style="margin-bottom:8px"><span class="lbl" style="width:76px">Ngày</span><div class="field mono" style="width:120px">05/12/2026</div></div>
+      <div class="lbl" style="margin-bottom:4px">Ghi chú</div><div class="ta" style="margin-bottom:8px;min-height:44px"></div>
+      <div class="lbl" style="margin-bottom:4px">Tên của bạn <span style="color:var(--t3)">· hiện một lần, sửa được</span></div>
+      <div class="field" style="margin-bottom:2px">minh.nguyen</div>
+      <div class="note" style="margin-bottom:8px">Lấy từ tài khoản macOS · ghi vào lịch sử, cả team thấy</div>
+      <div class="banner w" style="margin-bottom:8px"><span style="color:var(--warn);font-weight:700">!</span><span>Bài sẽ bị ẩn khỏi bộ chọn nhạc và xoá tệp khỏi Nhạc của tôi; 2 dự án đang dùng sẽ hiện cảnh báo.</span></div>
+      <div class="r2" style="justify-content:flex-end"><button class="btn ghost">Huỷ</button><button class="btn" style="background:var(--danger);color:#fff">⊘ Cấm bài này</button></div>
+    </div>
+    <p class="note" style="margin-top:8px">Cấm luôn được phép. Ô tên chỉ hiện ở lần cấm/gỡ cấm đầu tiên trên máy (chưa từng xác nhận tên); điền sẵn tên tài khoản hệ điều hành, không lấy được thì bắt nhập (như DC1).</p>
+  </div>
+  <div class="card">
+    <h4>DC3. Sau khi gỡ cấm / cấm</h4>
+    <div class="snack">Đã gỡ cấm "Vlog Sunny…" · cảnh báo ở 1 dự án đã tắt<a>Xuất tệp</a></div>
+    <div class="snack"><span style="color:var(--danger)">⊘</span>Đã cấm "Chill Lofi…" · 2 dự án cần thay nhạc<a>Xem</a></div>
+    <p class="note">Không có "Hoàn tác" vì lịch sử chỉ thêm; muốn đảo lại thì cấm lại / gỡ cấm (tạo thay đổi mới). Nút "Xuất tệp" nhắc chia sẻ với team. Bài đã gỡ cấm muốn dùng lại: thêm lại như bài mới (nhập/trích) — tự nối với bản ghi cũ.</p>
+  </div>
+  <div class="card">
+    <h4>DC4. Tổng kết nhập tệp (gộp — mới nhất thắng)</h4>
+    <div class="dlgc">
+      <h3>Đã nhập danh sách của team</h3>
+      <div class="note mono" style="margin-bottom:8px">nhac-cam_team_20261205.txt</div>
+      <div class="kv" style="grid-template-columns:1fr auto;margin-bottom:8px">
+        <span>Bản ghi thêm mới</span><b class="mono">5</b>
+        <span>Bản ghi cập nhật</span><b class="mono">3</b>
+        <span>⊘ Bài mới bị cấm</span><b class="mono" style="color:var(--danger)">1</b>
+        <span>↺ Bài được gỡ cấm</span><b class="mono" style="color:var(--ok)">1</b>
+        <span>Xung đột đã xử lý</span><b class="mono">2</b>
+        <span>Dòng lỗi (bỏ qua)</span><b class="mono" style="color:var(--warn)">1 · dòng 48</b>
+      </div>
+      <div class="banner w" style="margin-bottom:8px"><span style="color:var(--warn);font-weight:700">!</span><span>1 bản ghi có thời điểm bất thường (muộn hơn giờ máy này &gt; 24 giờ) — kiểm tra giờ máy kia: <b>Acoustic Road Trip</b> · 09/12 · Tuấn · PC-STUDIO</span></div>
+      <div class="r2"><button class="btn ghost">Xem chi tiết từng bài</button><div class="sp"></div><button class="btn pri">Xong</button></div>
+    </div>
+    <p class="note" style="margin-top:8px">Hoà giây → "cấm" thắng, tính vào "Xung đột". Bài vừa bị cấm có tệp trên máy: áp ngay (ẩn khỏi bộ chọn, cảnh báo dự án). Nhập lại cùng tệp: mọi số = 0. Tệp lỗi/không phải UTF-8: báo lỗi, dữ liệu không đổi.</p>
+  </div>
+  <div class="card">
+    <h4>DC5. Chặn thêm lại bài đang cấm</h4>
+    <div class="dlgc">
+      <h3>Bài này đang bị cấm</h3>
+      <div style="font-size:12.5px;color:var(--t2);margin-bottom:8px">"Upbeat Music" – The_Mountain trùng bài trong danh sách cấm (Facebook · 03/12/2026).</div>
+      <div class="r2" style="justify-content:flex-end"><button class="btn ghost">Xem lịch sử</button><button class="btn">Vẫn thêm</button><button class="btn pri">Không thêm</button></div>
+    </div>
+    <p class="note" style="margin-top:8px">Mặc định "Không thêm" (F-058 mục 6). Bài đã gỡ cấm thì không chặn.</p>
+  </div>
+  <div class="card">
+    <h4>DC6. Panel Nhạc — tab "Nhật ký & cấm" (rút gọn, 276)</h4>
+    <div style="border:1px solid var(--bd);border-radius:8px;overflow:hidden;width:276px">
+      <div class="note" style="padding:8px 10px;border-bottom:1px solid var(--bd)">Nhập gần nhất 04/12 18:20 · <a style="color:var(--ac)">Nhập</a> · <a style="color:var(--ac)">Xuất</a></div>
+      <div class="ml" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><div class="t ell">Upbeat Music</div><div class="note ell">03/12 · Mặc định của app</div></div><span class="tag dng">⊘</span></div>
+      <div class="ml" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><div class="t ell">Vlog Sunny Travel Diary</div><div class="note ell">05/12 · Minh</div></div><span class="tag dng">⊘</span></div>
+      <div class="ml" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><div class="t ell">Chill Lofi Morning</div><div class="note ell">04/12 · Lan</div></div><span class="tag o">↺</span></div>
+      <div style="padding:8px 10px;border-top:1px solid var(--bd)"><button class="btn" style="width:100%;justify-content:center">Mở đầy đủ ›</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <h4>DC7. Dự án dùng bài bị cấm (mở / xuất)</h4>
+    <div class="banner w" style="margin-bottom:8px"><span style="color:var(--danger);font-weight:700">⊘</span><span>Dự án dùng nhạc đã bị khiếu nại: <b>Vlog Sunny Travel Diary</b>. <a style="color:var(--ac)">Thay nhạc</a> · <a style="color:var(--ac)">Xem lịch sử</a></span></div>
+    <p class="note">Banner trên timeline khi mở dự án và một dòng chặn mềm trong "Kiểm tra trước khi xuất". Bài được gỡ cấm (tại máy hoặc qua tệp nhập) → banner và dòng kiểm tra biến mất ≤ 1 giây.</p>
+  </div>
+</div>
+
+<!-- ============ ĐỢT 3 — E. ÂM LƯỢNG NHẠC THEO CẢNH (F-071, M3) ============ -->
+<h2 class="sec">E. Đợt 3 — Âm lượng nhạc theo cảnh (F-071, M3)</h2>
+<p class="lead" style="margin-bottom:12px">Chọn một clip trên track nhạc nền → menu chuột phải / tab Âm thanh của ClipInspector → "Âm lượng theo cảnh…". Panel phải chuyển sang chế độ này; timeline hiện thêm dải <b>Cảnh</b> phía trên track chính và đường keyframe âm lượng trên clip nhạc. Ở M3 loại cảnh chỉ có <b>tự nhận</b> (lời nói → "dưới lời nói"; tốc độ &gt; 1,5x → timelapse; còn lại b-roll) và <b>đặt tay</b>. Kết quả là keyframe sửa được; mỗi lần áp = 1 bước hoàn tác.</p>
+<div>
+<p class="cap">E1. Desktop 1440 × 900 — clip nhạc đã áp mức theo cảnh, đang chọn một điểm keyframe</p>
+<div class="frame desk ed">
+  <header class="tb">
+    <button class="btn ghost">‹ Dự án</button><div class="vsep"></div><span class="name">Vlog Đà Lạt ngày 2</span><span class="note">· creator Cáo Đỏ</span>
+    <div class="sp"></div><button class="btn ghost ic">↶</button><button class="btn ghost ic">↷</button><div class="vsep"></div>
+    <button class="btn pri">Xuất <span class="kbd">Ctrl E</span></button>
+  </header>
+  <div class="mainrow" style="grid-template-columns:60px minmax(0,1fr) 320px">
+    <nav class="rail"><a><b>▤</b>Media</a><a><b>♫</b>Nhạc</a><a><b>T</b>Chữ</a><a><b>≡</b>Phụ đề</a><a><b>∿</b>Vùng</a><a><b>⚑</b>Từ cấm</a><div class="sp"></div><a><b>⚙</b>Cài đặt</a></nav>
+    <section class="pv">
+      <div class="stage"><div class="cv" style="width:640px;height:360px;background:linear-gradient(170deg,#2f6b8a,#9ac1c9 45%,#5d7a3a 70%,#2b3f2a)"></div></div>
+      <div class="tp"><span class="mono" style="font-size:18px">00:03:18</span><span class="mono note">/ 12:44:10</span><div class="sp"></div><button class="btn ghost ic">◂</button><button class="btn ic" style="width:36px;height:32px;border-radius:16px">▶</button><button class="btn ghost ic">▸</button><div class="sp"></div><span class="note">Mức nhạc tại playhead: <b class="mono" style="color:var(--t1)">0,20</b></span></div>
+    </section>
+    <aside class="rp">
+      <div class="sec2">
+        <div class="r2"><span style="font:600 15px/22px var(--ui);flex:1">Âm lượng theo cảnh</span><span class="tag ok">✓ Đã áp · 9 điểm</span></div>
+        <div class="note ell">Clip nhạc: lofi-chill-02 · track Nhạc nền</div>
+      </div>
+      <div class="sec2">
+        <div class="r2"><span class="lbl" style="width:auto;flex:1">Bảng mức</span><a class="note" style="color:var(--ac)">Sửa ›</a></div>
+        <div class="kv" style="grid-template-columns:minmax(0,1fr) 44px;gap:2px 8px;font-size:12px">
+          <span>Teaser / montage / timelapse</span><span class="mono">1,0</span>
+          <span>B-roll không lời</span><span class="mono">0,7</span>
+          <span>Dưới lời nói</span><span class="mono">0,2</span>
+          <span>Cảnh "phim"</span><span class="mono">0,15</span>
+        </div>
+        <div class="note">Theo mặc định chung — Cáo Đỏ chưa đặt bảng riêng. Nhân với âm lượng clip hiện có.</div>
+      </div>
+      <div class="sec2">
+        <div class="lbl">Cảnh ở playhead</div>
+        <div class="field">Dưới lời nói · tự nhận<span class="u">▾</span></div>
+        <div class="note">Đổi = đặt tay cho đoạn này (dấu ◤ trên dải Cảnh).</div>
+      </div>
+      <div class="sec2">
+        <div class="lbl">Điểm đang chọn</div>
+        <div class="r2"><div class="field mono" style="width:96px">00:03.600</div><div class="field mono" style="width:60px">0,20</div><span class="note mono" style="white-space:nowrap">−14 dB</span><div class="sp"></div><button class="btn ghost ic" title="Xoá điểm (Del)">✕</button></div>
+      </div>
+      <div class="sec2" style="border:0">
+        <button class="btn" style="justify-content:center">⟳ Áp lại theo cảnh hiện tại</button>
+        <div class="r2"><span class="note" style="flex:1">Mỗi lần áp = 1 bước hoàn tác</span><button class="btn ghost dng">Xoá toàn bộ điểm</button></div>
+      </div>
+    </aside>
+  </div>
+  <section class="tl">
+    <div class="tt"><button class="btn on">↖ Chọn <span class="kbd">V</span></button><button class="btn ghost">♫ Vùng nhạc <span class="kbd">G</span></button><div class="vsep"></div><button class="btn on">◢ Âm lượng theo cảnh</button><div class="sp"></div><button class="btn on">⊹ Snap</button><button class="btn ghost">Vừa</button></div>
+    <div class="tbody">
+      <div class="rrow"><div class="sp168"></div><div class="ruler" style="flex:1" data-s="0" data-p="50" data-step="1" data-lab="2"></div></div>
+      <div>
+        <div class="trk" style="height:28px"><div class="th" style="background:var(--s1)"><span class="nm" style="color:var(--t2)">Cảnh</span><span class="note">tự nhận</span></div>
+          <div class="tcn">
+            <div class="scn" style="left:0;width:178px;--c:var(--t3)">B-roll · 0,7</div>
+            <div class="scn" style="left:180px;width:338px;--c:var(--info)">Nói · 0,2</div>
+            <div class="scn man" style="left:520px;width:118px;--c:var(--ov)">Teaser · 1,0</div>
+            <div class="scn" style="left:640px;width:258px;--c:var(--ov)">Timelapse · 1,0 · 4x</div>
+            <div class="scn" style="left:900px;width:400px;--c:var(--info)">Nói · 0,2</div>
+          </div></div>
+        <div class="trk main" style="height:112px"><div class="th"><span class="dot" style="background:var(--v)"></span><span class="nm">Chính</span></div>
+          <div class="tcn">
+            <div class="clip c-main" style="left:0;width:638px"><div class="thumbs" style="height:38px;background:linear-gradient(170deg,#2f6b8a,#9ac1c9 45%,#5d7a3a) 0 0/62px 100%"></div><div class="cl"><span>DaLat_0412.mp4</span></div><div class="wavebox" style="height:70px"><canvas class="wf" data-seed="17"></canvas></div></div>
+            <div class="clip c-main" style="left:640px;width:258px"><div class="thumbs" style="height:38px;background:linear-gradient(170deg,#5d7a3a,#c9b26b) 0 0/62px 100%"></div><div class="cl"><span>Timelapse_cho.mp4</span><span class="tag n">4x</span></div><div class="wavebox" style="height:70px"><canvas class="wf" data-seed="3"></canvas></div></div>
+            <div class="clip c-main" style="left:900px;width:420px"><div class="thumbs" style="height:38px;background:linear-gradient(170deg,#2f6b8a,#9ac1c9 45%,#5d7a3a) 0 0/62px 100%"></div><div class="cl"><span>DaLat_0415.mp4</span></div><div class="wavebox" style="height:70px"><canvas class="wf" data-seed="41"></canvas></div></div>
+          </div></div>
+        <div class="trk" style="height:104px"><div class="th"><span class="dot" style="background:var(--au)"></span><span class="nm">Nhạc nền</span></div>
+          <div class="tcn">
+            <div class="clip c-au sel" style="left:0;width:1300px;box-shadow:inset 0 2px 0 var(--au),0 0 0 2px var(--ac)"><div class="cl">♫ lofi-chill-02 · ◢ theo cảnh</div><div class="wavebox" style="top:18px;opacity:.35"><canvas class="wf" data-seed="5" data-kind="music"></canvas></div>
+              <svg class="kf" viewBox="0 0 1300 82" preserveAspectRatio="none" aria-label="Đường âm lượng"><polyline points="0,78 30,26 130,26 180,63 520,63 570,4 850,4 900,63 1300,63" fill="none" stroke="var(--t1)" stroke-width="1.5"/></svg>
+              <svg class="kf" viewBox="0 0 1300 82" aria-hidden="true"><g fill="var(--t1)"><circle cx="0" cy="78" r="3.5"/><circle cx="30" cy="26" r="3.5"/><circle cx="130" cy="26" r="3.5"/><circle cx="520" cy="63" r="3.5"/><circle cx="570" cy="4" r="3.5"/><circle cx="850" cy="4" r="3.5"/><circle cx="900" cy="63" r="3.5"/></g><circle cx="180" cy="63" r="5" fill="var(--ac)" stroke="var(--bg)" stroke-width="2"/></svg>
+            </div>
+          </div></div>
+        <div class="trk" style="height:56px;border:0"><div class="th" style="background:var(--s1)"><span class="nm" style="color:var(--t3)">＋ Thêm track</span></div><div class="tcn"></div></div>
+      </div>
+      <div class="playhead" style="left:345px"></div>
+    </div>
+    <div class="ovw"><div class="win" style="left:0;width:180px"></div></div>
+  </section>
+  <span class="pin" style="left:1094px;top:62px">1</span>
+  <span class="pin" style="left:1094px;top:130px">2</span>
+  <span class="pin" style="left:1094px;top:276px">3</span>
+  <span class="pin" style="left:1094px;top:372px">4</span>
+  <span class="pin" style="left:1094px;top:440px">5</span>
+  <span class="pin" style="left:140px;top:584px">6</span>
+  <span class="pin" style="left:150px;top:742px">7</span>
+</div>
+<ol class="legend">
+  <li><b>Trạng thái</b>: chưa áp (nút "Áp mức theo cảnh"), đã áp (số điểm), đã sửa tay (huy hiệu "đã chỉnh tay"), timeline đổi sau lần áp (banner "Cảnh đã thay đổi · Áp lại").</li>
+  <li><b>Bảng mức</b> chỉ xem ở đây, nguồn ghi rõ: bảng của creator gắn với dự án → mặc định chung (Cài đặt › Nhạc). "Sửa ›" mở đúng nơi đang áp dụng.</li>
+  <li><b>Cảnh ở playhead</b>: đặt tay loại cảnh cho đoạn đang đứng (Teaser/montage, B-roll, Dưới lời nói, Timelapse, Phim, Về tự nhận) — là cách duy nhất có Teaser/Phim ở M3. Đặt tay không tự áp lại; nút Áp lại sáng lên.</li>
+  <li><b>Điểm chọn</b>: thời điểm + mức (0–1, kèm dB); đặt mức "dưới lời nói" &lt; 0,1 → cảnh báo (EC3). Del xoá điểm.</li>
+  <li><b>Áp lại</b> dựng lại toàn bộ điểm theo cảnh hiện tại; nếu có điểm sửa tay → hỏi giữ/ghi đè (EC2). Dùng chung thao tác với F-070 khi có (v2).</li>
+  <li><b>Dải Cảnh</b> (cao 28, chỉ hiện khi panel này mở hoặc clip nhạc có mức theo cảnh): nhãn chữ + vạch màu trên (nói = info, b-roll = xám, teaser/timelapse = lam ngọc), tam giác ◤ = đặt tay. Màu không là tín hiệu duy nhất. Nhấp đoạn = đặt playhead + chọn đoạn.</li>
+  <li><b>Đường keyframe</b> trên clip nhạc: kéo điểm dọc = mức, ngang = thời điểm (snap tới mép cảnh); Alt+nhấp trên đường = thêm điểm; điểm chọn tô accent. Giảm bắt đầu 1,0 s trước cảnh nói; tăng 1,0 s sau điểm cắt; mở đầu 0 → mức trong 0,6 s.</li>
+</ol>
+</div>
+
+<div class="row" style="margin-top:28px">
+<div>
+<p class="cap">EM1. Mobile — sheet Âm lượng theo cảnh (clip nhạc đang chọn)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><span class="ic44">‹</span><div style="flex:1;font:600 15px/20px var(--ui)">Vlog Đà Lạt ngày 2</div><span class="ic44">↶</span></div>
+  <div style="height:220px;background:var(--page);display:flex;align-items:center;justify-content:center"><div class="cv" style="width:390px;height:219px;background:linear-gradient(170deg,#2f6b8a,#9ac1c9 45%,#5d7a3a 70%,#2b3f2a)"></div></div>
+  <div style="height:40px;display:flex;align-items:center;padding:0 12px"><span class="mono" style="font-size:15px">00:03:18</span><div class="sp"></div><span class="pbtn">▶</span><div class="sp"></div><span class="note">mức <b class="mono" style="color:var(--t1)">0,20</b></span></div>
+  <div style="position:relative;height:150px;border-top:1px solid var(--bd);overflow:hidden">
+    <div style="position:absolute;left:0;right:0;top:2px;height:30px"><div class="scn" style="left:-40px;width:118px;--c:var(--t3);font-size:12px;line-height:24px">B-roll</div><div class="scn" style="left:80px;width:220px;--c:var(--info);font-size:12px;line-height:24px">Nói · 0,2</div><div class="scn man" style="left:302px;width:120px;--c:var(--ov);font-size:12px;line-height:24px">Teaser</div></div>
+    <div class="clip c-main" style="left:-20px;right:-20px;top:34px;height:52px;bottom:auto"><div class="thumbs" style="height:24px;background:linear-gradient(170deg,#2f6b8a,#9ac1c9 45%,#5d7a3a) 0 0/62px 100%"></div><div class="wavebox" style="height:28px"><canvas class="wf" data-seed="17"></canvas></div></div>
+    <div class="clip c-au sel" style="left:-20px;right:-20px;top:90px;height:56px;bottom:auto;box-shadow:inset 0 2px 0 var(--au),0 0 0 2px var(--ac)"><svg viewBox="0 0 430 56" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><polyline points="0,18 50,18 100,44 322,44 360,6 430,6" fill="none" stroke="var(--t1)" stroke-width="1.5"/><g fill="var(--t1)"><circle cx="50" cy="18" r="4"/><circle cx="322" cy="44" r="4"/><circle cx="360" cy="6" r="4"/></g><circle cx="100" cy="44" r="6" fill="var(--ac)" stroke="var(--bg)" stroke-width="2"/></svg></div>
+    <div class="playhead" style="left:194px"></div>
+  </div>
+  <div class="sheet" style="top:504px">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;margin-bottom:4px"><span style="font:600 16px/22px var(--ui);flex:1">Âm lượng theo cảnh</span><span class="tag ok">✓ 9 điểm</span><span class="ic44">✕</span></div>
+    <div class="mrow" style="margin:0 -16px;min-height:52px"><span style="flex:1;font-size:15px">Cảnh ở playhead</span><span class="note" style="font-size:14px">Nói · tự nhận</span><span style="color:var(--t3)">›</span></div>
+    <div class="mrow" style="margin:0 -16px;min-height:52px"><span style="flex:1;font-size:15px">Mức tại điểm chọn</span><span class="pbtn">−</span><span class="mono" style="width:44px;text-align:center;font-size:15px">0,20</span><span class="pbtn">＋</span></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn lg" style="flex:1;justify-content:center">⟳ Áp lại</button><button class="btn lg ghost dng" style="justify-content:center">Xoá điểm</button></div>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px;width:360px">
+  <div class="card" style="padding:12px">
+    <h4 style="font:600 13px/20px var(--ui);margin-bottom:8px">EC1. Chưa áp · cần nhận dạng lời nói</h4>
+    <div class="banner i" style="margin-bottom:8px"><span>ⓘ</span><span>Để tìm đoạn nói, app nhận dạng lời nói các clip trên track chính (chạy trên máy, dùng lại kết quả phụ đề nếu đã có). Ước tính ~40 giây.</span></div>
+    <div class="r2"><div class="sp"></div><button class="btn pri">Áp mức theo cảnh</button></div>
+    <div class="note" style="margin-top:8px">Đang chạy: "Đang tìm đoạn nói… 40%" + Huỷ trong panel; vẫn dựng được. Clip có gió/không ra lời → gợi ý đặt cảnh tay.</div>
+  </div>
+  <div class="card" style="padding:12px">
+    <h4 style="font:600 13px/20px var(--ui);margin-bottom:8px">EC2. Áp lại khi có điểm sửa tay</h4>
+    <div class="dlgc" style="box-shadow:none">
+      <h3>Áp lại theo cảnh hiện tại?</h3>
+      <div style="font-size:12.5px;color:var(--t2);margin-bottom:10px">3 điểm bạn đã sửa tay. Giữ các điểm đó hay dựng lại toàn bộ?</div>
+      <div class="r2" style="justify-content:flex-end"><button class="btn ghost">Huỷ</button><button class="btn">Ghi đè tất cả</button><button class="btn pri">Giữ điểm sửa tay</button></div>
+    </div>
+  </div>
+  <div class="card" style="padding:12px">
+    <h4 style="font:600 13px/20px var(--ui);margin-bottom:8px">EC3. Mức quá nhỏ · menu điểm</h4>
+    <div class="banner w" style="margin-bottom:8px"><span style="color:var(--warn);font-weight:700">!</span><span>Mức "dưới lời nói" 0,05 thấp hơn 0,1 — nhạc gần như mất. Khi tự áp, app không đặt dưới 0,1.</span></div>
+    <div class="pop menu" style="width:220px"><div class="hl">Xoá điểm<span class="kbd" style="margin-left:auto">Del</span></div><div>Đặt mức…</div><div>Về mức theo cảnh</div></div>
+  </div>
+</div>
+</div>
+<ul class="legend" style="margin-top:12px">
+  <li>Mobile: mở từ thanh công cụ đáy khi chọn clip nhạc ("Âm lượng" › "Theo cảnh"); sheet đỉnh 504 pt không che track nhạc. Điểm keyframe: chấm 8 pt, vùng chạm 44 pt, kéo có kính lúp; nhấn giữ trên đường = thêm điểm; − / ＋ chỉnh 0,05 mỗi bước.</li>
+  <li>Không thêm phím tắt mới; desktop dùng chuột/bàn phím đã duyệt (Del, Ctrl/⌘+Z). Preview và export khớp nhau (≤ 0,5 dB) — trách nhiệm engine.</li>
+</ul>
+</div>
+<script>
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function rnd(s){return function(){s=(s*16807)%2147483647;return s/2147483647}}
+function drawWave(c){var w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;var d=window.devicePixelRatio||1;c.width=w*d;c.height=h*d;var g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);var r=rnd(+c.dataset.seed||11),music=c.dataset.kind==='music';var base=css('--wf'),mid=h/2,env=.5;for(var x=0;x<w;x+=2){env+=(r()-.5)*.3;env=Math.min(1,Math.max(.15,env));var a=music?(.45+.25*Math.sin(x*.05)+.2*r()):env*(.2+.8*Math.abs(Math.sin(x*.11+r()*.5)))*(.6+.4*r());var hh=Math.max(.5,a*(mid-2));g.fillStyle=base;g.fillRect(x,mid-hh,1.4,hh*2)}}
+function fmt(t){var m=Math.floor(t/60),s=Math.floor(t%60+1e-6);return (m<10?'0':'')+m+':'+(s<10?'0':'')+s}
+function ruler(el){var s=+el.dataset.s,p=+el.dataset.p,w=el.clientWidth,st=+(el.dataset.step||1),lab=+(el.dataset.lab||2),h='';for(var t=Math.ceil(s/st)*st;(t-s)*p<w;t+=st){var x=(t-s)*p,L=Math.abs(t/lab-Math.round(t/lab))<1e-6;h+='<i style="left:'+x+'px;height:'+(L?10:5)+'px"></i>'+(L?'<b style="left:'+(x+3)+'px">'+fmt(t)+'</b>':'')}el.innerHTML=h}
+function drawAll(){document.querySelectorAll('canvas.wf').forEach(drawWave)}
+function setTheme(t){document.documentElement.dataset.theme=t;drawAll()}
+window.addEventListener('load',function(){document.querySelectorAll('.ruler').forEach(ruler);drawAll()});
+</script>
+</body>
+</html>

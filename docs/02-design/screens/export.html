@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Autocut — Export · mockup đợt 1, cập nhật đợt 2 (bộ mã hoá)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ui:"Be Vietnam Pro","Segoe UI","SF Pro Text",-apple-system,system-ui,Roboto,"Noto Sans",Arial,sans-serif;--mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace;--pin:#D946EF}
+[data-theme=dark]{--page:#08090B;--bg:#0E1013;--s1:#15181D;--s2:#1C2027;--s3:#242932;--s4:#2C323C;--bd:#2E343E;--bd2:#3D4552;--t1:#ECEFF3;--t2:#A6AEBB;--t3:#7E8796;--ac:#C8F03C;--onac:#141C05;--acs:rgba(200,240,60,.14);--danger:#F2555A;--warn:#FF9B42;--onwarn:#1F1200;--ok:#3FB57A;--info:#5AA9F0;--scrim:rgba(0,0,0,.6);--sh:0 16px 48px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06)}
+[data-theme=light]{--page:#E9ECF0;--bg:#F4F5F7;--s1:#FFFFFF;--s2:#F0F2F5;--s3:#E6E9EE;--s4:#DCE0E6;--bd:#D5DAE1;--bd2:#BAC1CB;--t1:#14171C;--t2:#4A5260;--t3:#687180;--ac:#4D6A00;--onac:#FFFFFF;--acs:rgba(77,106,0,.12);--danger:#C8323A;--warn:#B35A00;--onwarn:#FFFFFF;--ok:#1F7A4A;--info:#1F6FB8;--scrim:rgba(0,0,0,.4);--sh:0 16px 48px rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.06)}
+body{background:var(--page);color:var(--t1);font:13px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.doc{padding:24px 32px 80px;min-width:1500px}
+.doc-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}.doc-h h1{font-size:22px;line-height:30px}
+.lead{color:var(--t2);max-width:1200px;margin-bottom:18px}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+.cap{font:600 12px/18px var(--ui);color:var(--t2);margin:0 0 8px}
+h2.sec{font-size:17px;margin:40px 0 12px}
+.frame{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--bd);box-shadow:0 20px 60px rgba(0,0,0,.35);flex:none}
+.desk{width:1440px;height:900px;border-radius:10px}
+.phone{box-sizing:content-box;width:390px;height:844px;border-radius:52px;border:10px solid #000;outline:1px solid var(--bd2)}
+.legend{max-width:1440px;margin-top:12px;columns:2;column-gap:32px;color:var(--t2);font-size:12.5px}.legend li{margin:0 0 6px 18px;break-inside:avoid}
+.pin{position:absolute;z-index:50;width:20px;height:20px;border-radius:50%;background:var(--pin);color:#fff;font:700 11px/20px var(--ui);text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;background:var(--s3);color:var(--t1);font:500 12px/1 var(--ui);border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--ac);color:var(--onac);font-weight:600}
+.btn.ghost{background:transparent;color:var(--t2)}
+.btn.lg{height:44px;padding:0 16px;font-size:15px;border-radius:10px}.btn.md{height:34px;padding:0 14px;font-size:13px}
+.btn.dng{color:var(--danger)}
+.kbd{display:inline-block;font:500 11px/14px var(--mono);padding:0 4px;border-radius:3px;border:1px solid var(--bd2);color:var(--t3);background:var(--s2)}
+.btn.pri .kbd{background:transparent;border-color:color-mix(in srgb,var(--onac) 35%,transparent);color:var(--onac)}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:12px;background:var(--s3);color:var(--t2);font:500 12px/1 var(--ui)}
+.seg{display:inline-flex;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:2px;gap:2px}
+.seg>span{height:30px;padding:0 12px;display:flex;align-items:center;border-radius:6px;font:500 12.5px/1 var(--ui);color:var(--t2);white-space:nowrap}
+.seg>span.on{background:var(--s4);color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.seg>span.dis{color:var(--t3);opacity:.55;text-decoration:line-through}
+.field{height:32px;border-radius:6px;background:var(--s2);border:1px solid var(--bd2);display:flex;align-items:center;padding:0 10px;color:var(--t1);gap:6px;font-size:12.5px}
+.cb{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--bd2);display:inline-flex;flex:none}
+.rad{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--bd2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.rad.on{border-color:var(--ac)}.rad.on::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.prog{height:6px;border-radius:3px;background:var(--s4);overflow:hidden}.prog>i{display:block;height:100%;background:var(--ac)}
+.note{font-size:11.5px;line-height:16px;color:var(--t3)}
+.lbl{font:500 12px/16px var(--ui);color:var(--t2);width:96px;flex:none}
+.sp{flex:1}
+.cv{position:relative;overflow:hidden;background:#000;border-radius:6px}
+.face{position:absolute;left:0;right:0;top:0;height:42%;background:radial-gradient(ellipse 30% 38% at 50% 58%,#e2b08f 0 60%,transparent 61%),radial-gradient(ellipse 48% 30% at 50% 108%,#3b3f6b 0 70%,transparent 71%),linear-gradient(180deg,#4a3a5c,#2a2338)}
+.game{position:absolute;left:0;right:0;bottom:0;height:58%;background:radial-gradient(circle at 70% 40%,#c9d36b 0 6%,transparent 7%),linear-gradient(170deg,#2d5a3c,#6f8f4a 45%,#a19b5f 60%,#2b3f68)}
+.subt{position:absolute;left:0;right:0;bottom:15%;text-align:center;font:800 11px/1.35 var(--ui);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+/* nền editor mờ */
+.ghost-ed{position:absolute;inset:0;display:grid;grid-template-rows:44px 476px 380px}
+.ghost-ed div{border-bottom:1px solid var(--bd)}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.dlg{position:absolute;background:var(--s1);border-radius:12px;box-shadow:var(--sh)}
+.dlg-h{padding:16px 20px 12px;display:flex;gap:12px;align-items:flex-start;border-bottom:1px solid var(--bd)}
+.dlg-h h3{font:600 20px/28px var(--ui)}
+.dlg-b{padding:14px 20px}
+.dlg-f{padding:12px 20px;border-top:1px solid var(--bd);display:flex;gap:8px;align-items:center}
+.r2{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.pf{display:grid;grid-template-columns:22px 1fr;gap:2px 8px;padding:8px 10px;border-radius:8px;margin-bottom:6px}
+.pf .ic{width:20px;height:20px;border-radius:50%;font:700 12px/20px var(--ui);text-align:center}
+.pf.ok .ic{background:var(--ok);color:#04140B}.pf.w{background:color-mix(in srgb,var(--warn) 10%,var(--s1));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 35%,transparent)}.pf.w .ic{background:var(--warn);color:var(--onwarn)}
+.pf.i .ic{background:var(--s4);color:var(--t2)}
+.pf .t{font-size:13px;line-height:20px}
+.pf .a{grid-column:2;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--t2)}
+.m{position:relative;width:390px;height:844px;background:var(--bg);overflow:hidden}
+.sbar{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font:600 15px/1 var(--ui)}
+.home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--t1);z-index:60}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.35)}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--bd2);margin:8px auto}
+.cards{display:grid;grid-template-columns:repeat(3,440px);gap:24px;align-items:start}
+.cards .dlg{position:relative}
+.top-ctl{position:sticky;top:0;z-index:100;display:flex;gap:8px;align-items:center;padding:8px 0;background:var(--page)}
+/* EncoderOption — thẻ lựa chọn bộ mã hoá (bổ sung đợt 2) */
+.opt{flex:1;display:grid;grid-template-columns:16px minmax(0,1fr);gap:2px 8px;padding:8px 10px;border:1px solid var(--bd2);border-radius:8px;background:var(--s2);min-width:0;cursor:pointer}
+.opt .rad{margin-top:1px}
+.opt.on{border-color:var(--ac);background:var(--acs)}
+.opt .ot{font:600 12.5px/18px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt .od{grid-column:2;font-size:11.5px;line-height:16px;color:var(--t2)}
+.opt.off{opacity:.5;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="doc">
+<div class="top-ctl"><span class="cap" style="margin:0">Theme:</span><button class="btn" onclick="document.documentElement.dataset.theme='dark'">Tối</button><button class="btn" onclick="document.documentElement.dataset.theme='light'">Sáng</button></div>
+<div class="doc-h"><h1>Xuất video (export)</h1><span class="chip">F-023 · F-001 (thiếu tệp) · F-051 / F-053 / F-056 (câu hỏi khi xuất)</span></div>
+<p class="lead">Một hộp thoại duy nhất: tuỳ chọn + "Kiểm tra trước khi xuất". Mọi câu hỏi mà đặc tả yêu cầu hỏi khi export (đề xuất chưa áp dụng, vùng chưa tách giọng, tách nhạc chưa xong, clip thiếu tệp) được gom vào danh sách này với lựa chọn mặc định an toàn, thay vì nhiều hộp thoại nối tiếp. Enter = Xuất.</p>
+
+<div>
+<p class="cap">A. Desktop 1440 × 900 — hộp thoại Xuất (640 × 868) trên màn hình dựng</p>
+<div class="frame desk">
+  <div class="ghost-ed"><div style="background:var(--s1)"></div><div style="background:var(--page)"></div><div></div></div>
+  <div class="scrim"></div>
+  <div class="dlg" style="left:400px;top:16px;width:640px;height:868px;display:flex;flex-direction:column">
+    <div class="dlg-h">
+      <div class="cv" style="width:36px;height:64px;flex:none"><div class="face"></div><div class="game"></div></div>
+      <div style="flex:1"><h3>Xuất video</h3><div class="note" style="font-size:12.5px">Cáo Đỏ · Pha clutch 1 vs 4 · 01:02:05 · 9:16</div></div>
+      <button class="btn ghost" style="width:32px;justify-content:center">✕</button>
+    </div>
+    <div class="dlg-b" style="flex:1;overflow:hidden">
+      <div class="r2"><span class="lbl">Tên tệp</span><div class="field" style="flex:1">Pha clutch 1 vs 4 · 04-12-2026 15-32<span class="sp"></span><span class="note">.mp4</span></div></div>
+      <div class="r2"><span class="lbl">Thư mục</span><div class="field mono" style="flex:1;font-size:12px">D:\Xuat video\Cao Do</div><button class="btn md">Đổi…</button></div>
+      <div class="r2"><span class="lbl">Độ phân giải</span><div class="seg"><span>720p</span><span class="on">1080p</span><span>2K</span><span class="dis" title="Máy này không mã hoá được 4K">4K</span></div></div>
+      <div class="r2"><span class="lbl">Khung/giây</span><div class="seg"><span>24</span><span>25</span><span class="on">30</span><span>50</span><span>60</span></div><span class="note">= fps dự án</span></div>
+      <div class="r2"><span class="lbl">Chất lượng</span><div class="seg"><span>Thấp</span><span class="on">Khuyến nghị</span><span>Cao</span></div></div>
+      <div class="r2" style="align-items:flex-start" role="radiogroup" aria-label="Bộ mã hoá"><span class="lbl" style="padding-top:9px">Bộ mã hoá</span><div style="flex:1;display:flex;gap:8px;min-width:0">
+        <div class="opt on" role="radio" aria-checked="true"><span class="rad on"></span><span class="ot">Nhanh (phần cứng)</span><span class="od">Mặc định. Dùng bộ mã hoá của máy, xuất nhanh nhất.</span></div>
+        <div class="opt" role="radio" aria-checked="false"><span class="rad"></span><span class="ot">Chất lượng cao (chậm hơn)</span><span class="od">Giữ chi tiết tốt hơn ở cùng dung lượng. Xuất lâu hơn.</span></div>
+      </div></div>
+      <div class="r2"><span class="lbl"></span><span class="note" style="font-size:12.5px;color:var(--t2)">1080 × 1920 · MP4 H.264 · AAC 48 kHz · <b style="color:var(--t1)">≈ 46 MB</b></span></div>
+      <div class="r2"><span class="lbl"></span><span class="cb" style="opacity:.5"></span><span class="note">Kèm tệp phụ đề SRT — sắp có (chờ Q-F023-2)</span></div>
+      <div style="font:600 13px/20px var(--ui);margin:14px 0 8px;display:flex;align-items:center;gap:8px">Kiểm tra trước khi xuất <span class="chip" style="height:20px">3 cần chú ý</span></div>
+      <div class="pf w"><span class="ic">!</span><span class="t">2 chỗ từ tục đã chọn nhưng <b>chưa áp dụng</b></span><div class="a"><button class="btn">Mở duyệt</button><button class="btn ghost">Xuất không áp dụng</button></div></div>
+      <div class="pf w"><span class="ic">!</span><span class="t">1 vùng "Chỉ giọng" đang tách giọng (62%)</span>
+        <div class="a" style="flex-direction:column;align-items:flex-start;gap:6px;margin-top:4px"><label style="display:flex;gap:8px;align-items:center"><span class="rad on"></span>Chờ tách xong rồi xuất <span class="note">(mặc định, ~4 giây)</span></label><label style="display:flex;gap:8px;align-items:center"><span class="rad"></span>Xuất với toàn bộ âm clip tại vùng đó</label></div></div>
+      <div class="pf w"><span class="ic">!</span><span class="t">Tách nhạc chưa xong ở 1 clip (41%)</span>
+        <div class="a" style="flex-direction:column;align-items:flex-start;gap:6px;margin-top:4px"><label style="display:flex;gap:8px;align-items:center"><span class="rad on"></span>Chờ xử lý xong <span class="note">(~18 giây)</span></label><label style="display:flex;gap:8px;align-items:center"><span class="rad"></span>Xuất với âm gốc ở phần chưa xử lý — <span style="color:var(--warn)">nhạc bản quyền vẫn còn</span></label></div></div>
+      <div class="pf ok"><span class="ic">✓</span><span class="t">7 vùng tắt tiếng, 1 vùng nhạc và 24 đoạn phụ đề sẽ được áp dụng</span></div>
+    </div>
+    <div class="dlg-f"><span class="note" title="Tối đa 1 lần xuất tại một thời điểm">Ổ D còn 120 GB · máy không ngủ khi xuất</span><div class="sp"></div><button class="btn md ghost">Huỷ <span class="kbd">Esc</span></button><button class="btn md pri">Xuất <span class="kbd">Enter</span></button></div>
+  </div>
+  <span class="pin" style="left:1052px;top:230px">1</span>
+  <span class="pin" style="left:1052px;top:375px">2</span>
+  <span class="pin" style="left:1052px;top:426px">3</span>
+  <span class="pin" style="left:1052px;top:540px">4</span>
+  <span class="pin" style="left:1052px;top:788px">5</span>
+  <span class="pin" style="left:1052px;top:845px">6</span>
+</div>
+<ol class="legend">
+  <li><b>Tuỳ chọn</b> F-023: 720p/1080p/2K/4K (mặc định 1080p), 24–60 fps (mặc định = fps dự án), 3 mức chất lượng. Lựa chọn máy không hỗ trợ: gạch ngang + tooltip lý do.</li>
+  <li><b>Bộ mã hoá</b> (quyết định của chủ dự án, đợt 2): nhóm chọn một trong hai thẻ <i>EncoderOption</i> — "Nhanh (phần cứng)" và "Chất lượng cao (chậm hơn)", mỗi thẻ có mô tả ngắn về tốc độ/chất lượng. Giá trị chọn sẵn lấy từ Cài đặt › Xuất video; đổi ở đây chỉ áp cho lần xuất này. Máy không có bộ mã hoá phần cứng phù hợp: thẻ Nhanh vô hiệu kèm lý do, tự chọn Chất lượng cao cho lần xuất đó (phần B, thẻ "Bộ mã hoá — máy không có phần cứng phù hợp"). Phím: <span class="kbd">Tab</span> vào nhóm, <span class="kbd">←/→</span> đổi lựa chọn. Độ phân giải/fps bị gạch theo khả năng của bộ mã hoá đang chọn.</li>
+  <li><b>Thông tin tệp</b>: kích thước khung theo tỉ lệ dự án, định dạng, dung lượng ước tính (±30%). Xuất SRT kèm: chỗ đã chừa, chờ Q-F023-2.</li>
+  <li><b>Kiểm tra trước khi xuất</b>: mỗi dòng có hành động tại chỗ; lựa chọn mặc định luôn là phương án an toàn (chờ xử lý xong). Mục chặn (nếu có) đứng đầu.</li>
+  <li><b>Dòng OK</b> tóm tắt những gì sẽ được áp dụng để editor yên tâm không bỏ sót.</li>
+  <li><b>Chân hộp thoại</b>: dung lượng ổ trống, máy không ngủ (tooltip: tối đa 1 lần xuất tại một thời điểm). <b>Xuất</b> = Enter. Nút vô hiệu khi dự án dài 0. Cảnh báo dung lượng nếu trống &lt; ước tính × 1,5.</li>
+</ol>
+</div>
+
+<h2 class="sec">B. Các trạng thái sau khi bấm Xuất (desktop, cùng hộp thoại; thẻ vẽ thu hẹp 440 px)</h2>
+<div class="cards">
+  <div class="dlg">
+    <div class="dlg-h"><div style="flex:1"><h3>Đang xuất…</h3><div class="note" style="font-size:12.5px">Pha clutch 1 vs 4 · 1080p30 · Nhanh (phần cứng)</div></div></div>
+    <div class="dlg-b">
+      <div style="display:flex;gap:14px">
+        <div class="cv" style="width:72px;height:128px;flex:none"><div class="face"></div><div class="game"></div><div class="subt">Piu, tin được không?</div></div>
+        <div style="flex:1">
+          <div class="note" style="margin-bottom:2px">Bước 1/2 · Chờ tách giọng 1 vùng ✓</div>
+          <div style="display:flex;align-items:baseline;gap:8px;margin:6px 0"><span class="mono" style="font-size:28px;font-weight:600">46%</span><span class="note" style="font-size:12.5px">Bước 2/2 · Đang mã hoá · còn ~0:32</span></div>
+          <div class="prog"><i style="width:46%"></i></div>
+          <div class="note" style="margin-top:10px">Chỉnh sửa tạm khoá trong lúc xuất. Máy sẽ không ngủ.</div>
+        </div>
+      </div>
+    </div>
+    <div class="dlg-f"><div class="sp"></div><button class="btn md ghost dng">Huỷ xuất</button></div>
+  </div>
+  <div class="dlg">
+    <div class="dlg-h"><span style="width:36px;height:36px;border-radius:50%;background:var(--ok);color:#04140B;font:700 18px/36px var(--ui);text-align:center;flex:none">✓</span><div style="flex:1"><h3>Đã xuất xong</h3><div class="note" style="font-size:12.5px">Pha clutch 1 vs 4 · 04-12-2026 15-32.mp4 · 44,8 MB · mất 41 giây</div></div></div>
+    <div class="dlg-b" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button class="btn md pri" style="justify-content:center">▶ Mở tệp</button><button class="btn md" style="justify-content:center">Mở thư mục</button>
+      <button class="btn md" style="justify-content:center">Chia sẻ…</button><button class="btn md ghost" style="justify-content:center">Quay lại dựng</button>
+    </div>
+  </div>
+  <div class="dlg">
+    <div class="dlg-h"><span style="width:36px;height:36px;border-radius:50%;background:var(--danger);color:#fff;font:700 18px/36px var(--ui);text-align:center;flex:none">!</span><div style="flex:1"><h3>Không xuất được</h3><div style="font-size:13px;color:var(--t2)">Ổ D: hết dung lượng (còn 30 MB, cần khoảng 46 MB). Tệp dở đã được xoá; dự án không bị ảnh hưởng.</div></div></div>
+    <div class="dlg-f"><div class="sp"></div><button class="btn md ghost">Đóng</button><button class="btn md">Đổi thư mục</button><button class="btn md pri">Thử lại</button></div>
+  </div>
+  <div class="dlg">
+    <div class="dlg-h"><div style="flex:1"><h3>Huỷ xuất?</h3><div style="font-size:13px;color:var(--t2)">Tệp đang xuất dở sẽ bị xoá. Dự án không thay đổi.</div></div></div>
+    <div class="dlg-f"><div class="sp"></div><button class="btn md pri">Tiếp tục xuất</button><button class="btn md dng">Huỷ xuất</button></div>
+  </div>
+  <div class="dlg">
+    <div class="dlg-h"><div style="flex:1"><h3 style="font-size:16px">Dòng kiểm tra: clip thiếu tệp</h3></div></div>
+    <div class="dlg-b"><div class="pf w" style="margin:0"><span class="ic">!</span><span class="t">1 clip thiếu tệp: <span class="mono" style="font-size:12px">VOD 03-12 phần 1.mkv</span></span><div class="a">Đoạn đó sẽ xuất ra khung đen và im lặng.<button class="btn">Liên kết lại…</button></div></div></div>
+  </div>
+  <div class="dlg">
+    <div class="dlg-h"><div style="flex:1"><h3 style="font-size:16px">Nút Xuất khi dự án rỗng</h3></div></div>
+    <div class="dlg-b"><button class="btn md pri" style="opacity:.45">Xuất</button> <span class="note">Tooltip: "Thêm clip vào track chính để xuất"</span></div>
+  </div>
+  <div class="dlg">
+    <div class="dlg-h"><div style="flex:1"><h3 style="font-size:16px">Bộ mã hoá — máy không có phần cứng phù hợp</h3></div></div>
+    <div class="dlg-b" style="display:flex;flex-direction:column;gap:8px" role="radiogroup" aria-label="Bộ mã hoá">
+      <div class="opt off" role="radio" aria-checked="false" aria-disabled="true"><span class="rad"></span><span class="ot">Nhanh (phần cứng)</span><span class="od">Máy này không có bộ mã hoá phần cứng hỗ trợ cấu hình đã chọn.</span></div>
+      <div class="opt on" role="radio" aria-checked="true"><span class="rad on"></span><span class="ot">Chất lượng cao (chậm hơn)</span><span class="od">Được chọn tự động cho lần xuất này. Cài đặt mặc định không đổi.</span></div>
+    </div>
+  </div>
+  <div class="dlg">
+    <div class="dlg-h"><div style="flex:1"><h3 style="font-size:16px">Đang xuất — Chất lượng cao</h3><div class="note" style="font-size:12.5px">Pha clutch 1 vs 4 · 1080p30 · Chất lượng cao (chậm hơn)</div></div></div>
+    <div class="dlg-b">
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px"><span class="mono" style="font-size:28px;font-weight:600">12%</span><span class="note" style="font-size:12.5px">Đang mã hoá · còn ~3:10</span></div>
+      <div class="prog"><i style="width:12%"></i></div>
+      <div class="note" style="margin-top:10px">Thời gian còn lại tính theo tốc độ thật của lần xuất này; không hứa con số cố định cho chế độ chậm.</div>
+    </div>
+  </div>
+  <!-- Chốt 2026-12-07: phần cứng lỗi → tự chuyển phần mềm, phải báo rõ -->
+  <div class="dlg">
+    <div class="dlg-h"><div style="flex:1"><h3 style="font-size:16px">Đang xuất — đã tự chuyển sang bộ mã hoá phần mềm</h3><div class="note" style="font-size:12.5px">Pha clutch 1 vs 4 · 1080p30 · <b style="color:var(--warn)">Phần mềm (Chất lượng cao)</b></div></div></div>
+    <div class="dlg-b">
+      <div class="pf w" style="margin-bottom:10px"><span class="ic">!</span><span class="t">Bộ mã hoá phần cứng gặp lỗi ở 31% — app đã tự chuyển sang <b>bộ mã hoá phần mềm</b> và xuất lại từ đầu. Chậm hơn, chất lượng không giảm.</span></div>
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px"><span class="mono" style="font-size:28px;font-weight:600">8%</span><span class="note" style="font-size:12.5px">Đang mã hoá (phần mềm) · còn ~3:40</span></div>
+      <div class="prog"><i style="width:8%"></i></div>
+    </div>
+    <div class="dlg-f"><div class="sp"></div><button class="btn md ghost dng">Huỷ xuất</button></div>
+  </div>
+  <div class="dlg">
+    <div class="dlg-h"><span style="width:36px;height:36px;border-radius:50%;background:var(--ok);color:#04140B;font:700 18px/36px var(--ui);text-align:center;flex:none">✓</span><div style="flex:1"><h3>Đã xuất xong</h3><div class="note" style="font-size:12.5px">Pha clutch 1 vs 4 · 04-12-2026 15-32.mp4 · 45,3 MB · mất 3 phút 52 giây</div></div></div>
+    <div class="dlg-b">
+      <div class="pf w" style="margin-bottom:10px"><span class="ic">!</span><span class="t">Lần này đã xuất bằng <b>bộ mã hoá phần mềm</b> vì bộ mã hoá phần cứng gặp lỗi. Nếu lặp lại, chọn sẵn "Chất lượng cao" trong Cài đặt › Xuất video.</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button class="btn md pri" style="justify-content:center">▶ Mở tệp</button><button class="btn md" style="justify-content:center">Mở thư mục</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2 class="sec">C. Mobile dọc 390 × 844</h2>
+<div class="row">
+<div>
+<p class="cap">C1. Sheet tuỳ chọn (kéo lên toàn màn hình)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="scrim" style="top:0"></div>
+  <div class="sheet" style="top:80px;padding:0 16px 40px">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><div class="cv" style="width:40px;height:72px"><div class="face"></div><div class="game"></div></div><div style="flex:1"><div style="font:600 20px/28px var(--ui)">Xuất video</div><div class="note">01:02:05 · 9:16 · ≈ 46 MB</div></div></div>
+    <div class="note" style="margin-bottom:4px">Độ phân giải</div>
+    <div class="seg" style="display:flex;margin-bottom:12px"><span style="flex:1;justify-content:center;height:40px">720p</span><span class="on" style="flex:1;justify-content:center;height:40px">1080p</span><span style="flex:1;justify-content:center;height:40px">2K</span><span class="dis" style="flex:1;justify-content:center;height:40px">4K</span></div>
+    <div class="note" style="margin-bottom:4px">Khung/giây</div>
+    <div class="seg" style="display:flex;margin-bottom:12px"><span style="flex:1;justify-content:center;height:40px">24</span><span style="flex:1;justify-content:center;height:40px">25</span><span class="on" style="flex:1;justify-content:center;height:40px">30</span><span style="flex:1;justify-content:center;height:40px">50</span><span style="flex:1;justify-content:center;height:40px">60</span></div>
+    <div class="note" style="margin-bottom:4px">Chất lượng</div>
+    <div class="seg" style="display:flex;margin-bottom:12px"><span style="flex:1;justify-content:center;height:40px">Thấp</span><span class="on" style="flex:1;justify-content:center;height:40px">Khuyến nghị</span><span style="flex:1;justify-content:center;height:40px">Cao</span></div>
+    <div class="note" style="margin-bottom:4px">Bộ mã hoá</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px" role="radiogroup" aria-label="Bộ mã hoá">
+      <div class="opt on" style="min-height:48px" role="radio" aria-checked="true"><span class="rad on"></span><span class="ot" style="font-size:14px;line-height:18px">Nhanh</span><span class="od">Phần cứng · mặc định</span></div>
+      <div class="opt" style="min-height:48px" role="radio" aria-checked="false"><span class="rad"></span><span class="ot" style="font-size:14px;line-height:18px">Chất lượng cao</span><span class="od">Chậm hơn · nét hơn</span></div>
+    </div>
+    <div style="font:600 14px/20px var(--ui);margin-bottom:6px">Kiểm tra trước khi xuất</div>
+    <div class="pf w"><span class="ic">!</span><span class="t">2 chỗ từ tục chưa áp dụng</span><div class="a"><button class="btn md">Mở duyệt</button><button class="btn md ghost">Bỏ qua</button></div></div>
+    <div class="pf w"><span class="ic">!</span><span class="t">Đang tách giọng 1 vùng · sẽ chờ xong</span><div class="a"><a style="color:var(--ac)">Đổi</a></div></div>
+    <div class="pf ok"><span class="ic">✓</span><span class="t">7 vùng tắt tiếng, 1 vùng nhạc</span></div>
+    <button class="btn lg pri" style="width:100%;justify-content:center;margin-top:10px;height:50px">Xuất & lưu vào Thư viện</button>
+  </div>
+  <div class="home"></div>
+</div></div>
+</div>
+<div>
+<p class="cap">C2. Đang xuất (toàn màn hình)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div style="display:flex;flex-direction:column;align-items:center;padding:40px 24px 0;gap:16px">
+    <div class="cv" style="width:180px;height:320px;border-radius:10px"><div class="face"></div><div class="game"></div><div class="subt" style="font-size:13px">Piu, tin được không?</div></div>
+    <div class="mono" style="font-size:40px;font-weight:600">46%</div>
+    <div class="prog" style="width:100%"><i style="width:46%"></i></div>
+    <div style="color:var(--t2)">Đang xuất · còn ~0:40</div>
+    <div class="note" style="text-align:center">Giữ app mở — màn hình sẽ không tự khoá. Nếu rời app, việc xuất tạm dừng an toàn và tự chạy tiếp khi bạn quay lại. <i>(Đợt 5, F-023 8a đổi 2026-12-05 — iPhone; Android xuất ngầm: <code>subclip-export.html</code> C12.)</i></div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:48px"><button class="btn lg ghost dng" style="width:100%;justify-content:center">Huỷ xuất</button></div>
+  <div class="home"></div>
+</div></div>
+</div>
+<div>
+<p class="cap">C3. Xong</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div style="display:flex;flex-direction:column;align-items:center;padding:56px 24px 0;gap:14px;text-align:center">
+    <span style="width:64px;height:64px;border-radius:50%;background:var(--ok);color:#04140B;font:700 30px/64px var(--ui)">✓</span>
+    <div style="font:600 22px/30px var(--ui)">Đã lưu vào Thư viện ảnh</div>
+    <div class="note" style="font-size:13px">Pha clutch 1 vs 4 · 44,8 MB · 1080 × 1920</div>
+    <div class="cv" style="width:150px;height:267px;border-radius:10px;margin-top:6px"><div class="face"></div><div class="game"></div></div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:48px;display:flex;flex-direction:column;gap:10px"><button class="btn lg pri" style="justify-content:center">▶ Xem video</button><button class="btn lg" style="justify-content:center">Chia sẻ…</button><button class="btn lg ghost" style="justify-content:center">Quay lại dựng</button></div>
+  <div class="home"></div>
+</div></div>
+</div>
+<div>
+<p class="cap">C4. Đang xuất — đã tự chuyển sang bộ mã hoá phần mềm (chốt 2026-12-07)</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div style="display:flex;flex-direction:column;align-items:center;padding:24px 24px 0;gap:14px">
+    <div class="cv" style="width:144px;height:256px;border-radius:10px"><div class="face"></div><div class="game"></div><div class="subt" style="font-size:12px">Piu, tin được không?</div></div>
+    <div role="status" style="width:100%;display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--warn) 12%,var(--s1));box-shadow:inset 3px 0 0 var(--warn);font-size:14px;line-height:20px">
+      <b style="color:var(--warn);text-align:center">!</b>
+      <span><b>Đã chuyển sang bộ mã hoá phần mềm</b><br><span style="color:var(--t2);font-size:13px;line-height:18px">Bộ mã hoá phần cứng gặp lỗi ở 31%. Đang xuất lại từ đầu — chậm hơn, chất lượng không giảm.</span></span>
+    </div>
+    <div class="mono" style="font-size:40px;line-height:48px;font-weight:600">8%</div>
+    <div class="prog" style="width:100%"><i style="width:8%"></i></div>
+    <div style="color:var(--t2)">Đang xuất (phần mềm) · còn ~4:10</div>
+    <div class="note" style="text-align:center">Giữ app mở — màn hình sẽ không tự khoá.</div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:48px"><button class="btn lg ghost dng" style="width:100%;justify-content:center">Huỷ xuất</button></div>
+  <div class="home"></div>
+  <span class="pin" style="left:4px;top:348px">1</span>
+</div></div>
+</div>
+</div>
+<ol class="legend">
+  <li><b>Tự chuyển sang bộ mã hoá phần mềm</b> (chốt 2026-12-07, đóng DQ-18c): khi bộ mã hoá phần cứng lỗi giữa chừng, app <b>không dừng</b> mà tự xuất lại bằng bộ mã hoá phần mềm (cùng bộ mã hoá của lựa chọn "Chất lượng cao"), nhưng <b>phải báo rõ</b>: (1) dòng cảnh báo <code>warning</code> ngay trên tiến độ — desktop B "Đang xuất — đã tự chuyển…", mobile C4; tiêu đề phụ đổi thành "Phần mềm (Chất lượng cao)"; tiến độ về 0 nếu engine phải xuất lại từ đầu (nếu engine nối tiếp được thì giữ %, bỏ chữ "từ đầu"); (2) màn hình xong vẫn nhắc lần này dùng phần mềm (desktop B "Đã xuất xong" có cảnh báo; mobile C3 thêm cùng dòng phía trên nút). Cài đặt mặc định <b>không</b> tự đổi. Bộ mã hoá phần mềm cũng lỗi → thẻ lỗi "Không xuất được" như cũ. Xuất lô clip con: hàng clip đó có dòng phụ "đã chuyển sang phần mềm" và tổng kết đếm số clip phải chuyển (<code>subclip-export.html</code> C16).</li>
+  <li><b>iPhone bị hệ điều hành tắt khi đang tạm dừng xuất</b> (chốt 2026-12-07): lần mở sau <b>hỏi "Tiếp tục / Huỷ"</b>, không tự chạy — hộp thoại dùng chung với xuất clip con, xem <code>subclip-export.html</code> B6. Xuất một video: nội dung "Xuất 'Pha clutch 1 vs 4' chưa xong", Tiếp tục = xuất lại với cùng tuỳ chọn.</li>
+</ol>
+</div>
+</body>
+</html>
