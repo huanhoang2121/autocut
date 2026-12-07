@@ -61,6 +61,13 @@ class FfiEngine implements EngineApi {
     required String name,
     ProjectAspect aspect = ProjectAspect.portrait,
     FrameRate fps = const FrameRate.fps(30),
+    String? creatorId,
+  }) async => _missing();
+
+  @override
+  Future<void> deleteProject(
+    String dir, {
+    bool deleteOwnedMedia = false,
   }) async => _missing();
 
   @override

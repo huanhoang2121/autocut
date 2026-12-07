@@ -1,0 +1,96 @@
+// Project folder management on top of EngineApi (F-001). The engine owns the
+// project format; this layer only enumerates folders under
+// `<AppData>/Autocut/projects/` and calls the engine.
+
+import 'dart:io';
+import 'dart:math';
+
+import 'package:path/path.dart' as p;
+
+import '../../../core/engine/engine_api.dart';
+import '../domain/project_summary.dart';
+
+class ProjectRepository {
+  ProjectRepository(this.engine, this.projectsDir);
+
+  final EngineApi engine;
+  final String projectsDir;
+  final Random _random = Random();
+
+  String dirOf(String folder) => p.join(projectsDir, folder);
+
+  String _newFolder() {
+    final t = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    final r = _random.nextInt(1 << 30).toRadixString(36);
+    return 'p_$t$r';
+  }
+
+  /// All projects, most recently modified first (F-001 item 3).
+  Future<List<ProjectSummary>> list() async {
+    final root = Directory(projectsDir);
+    if (!root.existsSync()) return const [];
+    final out = <ProjectSummary>[];
+    for (final entity in root.listSync(followLinks: false)) {
+      if (entity is! Directory) continue;
+      final folder = p.basename(entity.path);
+      try {
+        final json = await engine.readProjectSummary(entity.path);
+        out.add(ProjectSummary.fromJson(folder, entity.path, json));
+      } on EngineException catch (e) {
+        if (e.error == AcError.notFound) continue; // Not a project folder.
+        out.add(
+          ProjectSummary(
+            folder: folder,
+            dir: entity.path,
+            name: folder,
+            aspect: ProjectAspect.portrait,
+            durationFl: 0,
+            modifiedAt: entity.statSync().modified,
+            error: e.error,
+          ),
+        );
+      }
+    }
+    out.sort((a, b) => b.modifiedAt.compareTo(a.modifiedAt));
+    return out;
+  }
+
+  /// Creates and immediately closes a project; returns its folder name.
+  /// The editor opens it again (the open is the "≤ 1 s" path of F-001).
+  Future<String> create({
+    required String name,
+    required ProjectAspect aspect,
+    String? creatorId,
+  }) async {
+    final folder = _newFolder();
+    final handle = await engine.createProject(
+      dirOf(folder),
+      name: name,
+      aspect: aspect,
+      creatorId: creatorId,
+    );
+    await engine.closeProject(handle);
+    return folder;
+  }
+
+  Future<void> rename(String folder, String newName) async {
+    final opened = await engine.openProject(dirOf(folder));
+    try {
+      await engine.execute(opened.handle, {
+        'cmd': 'project.set_name',
+        'name': newName,
+      });
+    } finally {
+      await engine.closeProject(opened.handle);
+    }
+  }
+
+  /// Returns the new folder name.
+  Future<String> duplicate(String folder, String newName) async {
+    final newFolder = _newFolder();
+    await engine.duplicateProject(dirOf(folder), dirOf(newFolder), newName);
+    return newFolder;
+  }
+
+  Future<void> delete(String folder) => engine.deleteProject(dirOf(folder));
+}

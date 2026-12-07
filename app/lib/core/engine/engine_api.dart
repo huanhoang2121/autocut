@@ -278,6 +278,9 @@ abstract interface class EngineApi {
     required String name,
     ProjectAspect aspect = ProjectAspect.portrait,
     FrameRate fps = const FrameRate.fps(30),
+
+    /// Proposed `init_json.creatorId` (F-051 4c); not yet in engine-api.md.
+    String? creatorId,
   });
   Future<OpenProjectResult> openProject(String dir);
   Future<void> closeProject(ProjectHandle project);
@@ -285,6 +288,10 @@ abstract interface class EngineApi {
   Future<void> setAutosaveDelay(ProjectHandle project, Duration delay);
   Future<JsonMap> readProjectSummary(String dir);
   Future<void> duplicateProject(String srcDir, String newDir, String newName);
+
+  /// `ac_project_delete` (engine-api.md §9/§13, DRAFT): deletes a CLOSED
+  /// project folder; never the user's original media.
+  Future<void> deleteProject(String dir, {bool deleteOwnedMedia = false});
 
   // --- Project editing -----------------------------------------------------
 

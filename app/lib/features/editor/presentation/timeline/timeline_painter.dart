@@ -1,0 +1,580 @@
+// CustomPainters for the timeline (design-system.md 2.2, 7). Everything per
+// clip is drawn here (no widget per clip) so 200+ clips stay >= 30 fps:
+// only clips inside the visible time range are visited (binary search), the
+// waveform is one drawRawPoints call per clip, labels are cached.
+
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/design_system/tokens.dart';
+import '../../../../core/engine/engine_api.dart';
+import '../../domain/timeline_geometry.dart';
+import '../../domain/timeline_model.dart';
+
+/// Where a clip is drawn while a drag/trim is in progress.
+class ClipPlacement {
+  const ClipPlacement({
+    required this.trackId,
+    required this.startFl,
+    required this.durationFl,
+    required this.srcInFl,
+  });
+
+  final String trackId;
+  final int startFl;
+  final int durationFl;
+  final int srcInFl;
+}
+
+/// Transient visual state of a gesture.
+class TimelinePreview {
+  const TimelinePreview({
+    this.placements = const {},
+    this.ghosts = const {},
+    this.snapFl,
+    this.marquee,
+  });
+
+  static const none = TimelinePreview();
+
+  /// Clips drawn at a different place than in the model.
+  final Map<String, ClipPlacement> placements;
+
+  /// Clips being dragged: 60% opacity + shadow (8.2 ClipVideo).
+  final Set<String> ghosts;
+  final int? snapFl;
+
+  /// Marquee rectangle in canvas coordinates.
+  final Rect? marquee;
+}
+
+class TimelinePalette {
+  TimelinePalette(this.colors, this.brightness);
+
+  final AcColors colors;
+  final Brightness brightness;
+
+  Color trackColor(TrackKind k) => switch (k) {
+    TrackKind.main => colors.trackMain,
+    TrackKind.overlay => colors.trackOverlay,
+    TrackKind.audio => colors.trackAudio,
+    TrackKind.text => colors.trackText,
+    TrackKind.subtitle => colors.trackSubtitle,
+  };
+
+  late final Map<TrackKind, Color> _fills = {
+    for (final k in TrackKind.values)
+      k: colors.clipFill(trackColor(k), brightness),
+  };
+
+  Color clipFill(TrackKind k) => _fills[k]!;
+}
+
+/// Deterministic fake data until engine thumbnails/waveform are wired
+/// (FE-6 uses fakes; real data: engine-api.md §7.3, §8).
+abstract final class FakeMediaVisuals {
+  static final Map<String, int> _seeds = {};
+
+  static int seedOf(String fingerprint) => _seeds.putIfAbsent(fingerprint, () {
+    var h = 0x811c9dc5;
+    for (final c in fingerprint.codeUnits) {
+      h ^= c;
+      h = (h * 0x01000193) & 0x7fffffff;
+    }
+    return h;
+  });
+
+  static int _mix(int x) {
+    var h = x & 0x7fffffff;
+    h = ((h ^ (h >> 15)) * 0x2c1b3c6d) & 0x7fffffff;
+    h = ((h ^ (h >> 12)) * 0x297a2d39) & 0x7fffffff;
+    return h ^ (h >> 15);
+  }
+
+  /// Peak 0..1 at source time [t] seconds (20 ms buckets).
+  static double peak(int seed, double t) {
+    final bucket = (t * 50).floor();
+    final noise = (_mix(bucket * 0x9E3779B1 + seed) % 1000) / 1000.0;
+    final env = 0.55 + 0.45 * math.sin(t * 0.9 + (seed % 17));
+    return (0.12 + 0.88 * noise * env).clamp(0.0, 1.0);
+  }
+
+  /// Thumbnail tile colour at source time [t] (changes every 2 s).
+  static Color thumbColor(int seed, double t, Brightness b) {
+    final h = _mix(seed + (t / 2).floor() * 7919);
+    final hue = (h % 360).toDouble();
+    return HSLColor.fromAHSL(
+      1,
+      hue,
+      0.35,
+      b == Brightness.dark ? 0.28 : 0.62,
+    ).toColor();
+  }
+}
+
+/// Small LRU of laid-out labels (layout is the expensive part).
+class _LabelCache {
+  static final Map<String, TextPainter> _cache = {};
+
+  static TextPainter get(String text, TextStyle style) {
+    final key = '$text|${style.fontSize}|${style.color?.toARGB32()}';
+    final hit = _cache.remove(key);
+    if (hit != null) {
+      _cache[key] = hit;
+      return hit;
+    }
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    _cache[key] = tp;
+    if (_cache.length > 600) {
+      _cache.remove(_cache.keys.first)?.dispose();
+    }
+    return tp;
+  }
+}
+
+class TimelineTracksPainter extends CustomPainter {
+  TimelineTracksPainter({
+    required this.model,
+    required this.layout,
+    required this.viewport,
+    required this.selection,
+    required this.playheadFl,
+    required this.palette,
+    required this.metrics,
+    required this.labelStyle,
+    this.preview = TimelinePreview.none,
+  });
+
+  final TimelineModel model;
+  final TrackLayout layout;
+  final TimelineViewport viewport;
+  final Set<String> selection;
+  final int playheadFl;
+  final TimelinePalette palette;
+  final TrackMetrics metrics;
+  final TextStyle labelStyle;
+  final TimelinePreview preview;
+
+  static const double _barStep = 2.6; // 2 px bar + 0.6 px gap (2.2).
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = palette.colors;
+    canvas.clipRect(Offset.zero & size);
+    final visibleFrom = viewport.flAt(-8);
+    final visibleTo = viewport.flAt(size.width + 8);
+    final border = Paint()..color = c.border;
+
+    for (final lane in layout.lanes) {
+      final top = lane.top - viewport.scrollY;
+      if (top > size.height || top + lane.height < 0) continue;
+      final laneRect = Rect.fromLTWH(0, top, size.width, lane.height);
+      canvas.drawRect(
+        laneRect,
+        Paint()..color = lane.track.kind == TrackKind.main ? c.surface1 : c.bg,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(0, top + lane.height - 1, size.width, 1),
+        border,
+      );
+      final clips = lane.track.clips;
+      for (
+        var i = lane.track.firstEndingAfter(visibleFrom);
+        i < clips.length;
+        i++
+      ) {
+        final clip = clips[i];
+        if (clip.startFl > visibleTo) break;
+        if (preview.placements.containsKey(clip.id)) continue;
+        _drawClip(
+          canvas,
+          size,
+          clip,
+          lane,
+          clip.startFl,
+          clip.durationFl,
+          clip.srcInFl,
+          ghost: false,
+        );
+      }
+    }
+
+    // Clips with a preview placement (dragged / trimmed / rippled).
+    for (final entry in preview.placements.entries) {
+      final clip = model.clipById(entry.key);
+      final place = entry.value;
+      final lane = layout.laneOf(place.trackId);
+      if (clip == null || lane == null) continue;
+      _drawClip(
+        canvas,
+        size,
+        clip,
+        lane,
+        place.startFl,
+        place.durationFl,
+        place.srcInFl,
+        ghost: preview.ghosts.contains(clip.id),
+      );
+    }
+
+    // Snap guide: 1 px accent line + 6 px diamond (7.3).
+    final snap = preview.snapFl;
+    if (snap != null) {
+      final x = viewport.xOf(snap);
+      canvas.drawRect(
+        Rect.fromLTWH(x - 0.5, 0, 1, size.height),
+        Paint()..color = c.accent,
+      );
+      final d = Path()
+        ..moveTo(x, 0)
+        ..lineTo(x + 3, 3)
+        ..lineTo(x, 6)
+        ..lineTo(x - 3, 3)
+        ..close();
+      canvas.drawPath(d, Paint()..color = c.accent);
+    }
+
+    final m = preview.marquee;
+    if (m != null) {
+      canvas.drawRect(m, Paint()..color = c.accentSoft);
+      canvas.drawRect(
+        m,
+        Paint()
+          ..color = c.accent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
+    }
+
+    // Playhead.
+    final px = viewport.xOf(playheadFl);
+    if (px >= -1 && px <= size.width + 1) {
+      canvas.drawRect(
+        Rect.fromLTWH(px - 1, 0, 2, size.height),
+        Paint()..color = c.accent,
+      );
+    }
+  }
+
+  void _drawClip(
+    Canvas canvas,
+    Size size,
+    TimelineClip clip,
+    TrackLane lane,
+    int startFl,
+    int durationFl,
+    int srcInFl, {
+    required bool ghost,
+  }) {
+    final c = palette.colors;
+    final x0 = viewport.xOf(startFl);
+    final x1 = viewport.xOf(startFl + durationFl);
+    if (x1 < -4 || x0 > size.width + 4) return;
+    final top = lane.top - viewport.scrollY + 1;
+    final bottom = lane.top - viewport.scrollY + lane.height - 2;
+    // Clamp huge rects to the view (zoomed-in long clips).
+    final rect = Rect.fromLTRB(
+      math.max(x0, -4),
+      top,
+      math.min(x1, size.width + 4),
+      bottom,
+    );
+    if (rect.width <= 0) return;
+    final kind = lane.track.kind;
+    final trackColor = palette.trackColor(kind);
+    final rrect = RRect.fromRectAndRadius(
+      rect,
+      const Radius.circular(AcRadius.xs),
+    );
+
+    if (ghost) {
+      canvas.saveLayer(
+        rect.inflate(8),
+        Paint()..color = const Color(0x99000000), // 60% opacity
+      );
+      canvas.drawShadow(Path()..addRRect(rrect), Colors.black, 4, false);
+    }
+    canvas.drawRRect(rrect, Paint()..color = palette.clipFill(kind));
+
+    canvas.save();
+    canvas.clipRRect(rrect);
+    final seed = FakeMediaVisuals.seedOf(clip.fingerprint);
+    final pps = viewport.pxPerSecond;
+    final srcInS = Flicks.toSeconds(srcInFl);
+
+    var waveTop = top + 2;
+    if (clip.hasVideo &&
+        (kind == TrackKind.main || kind == TrackKind.overlay)) {
+      final thumbH = kind == TrackKind.main
+          ? metrics.mainThumb
+          : rect.height - 2;
+      final tileW = math.max(thumbH * 16 / 9, 24.0);
+      final first = math.max(0, ((rect.left - x0) / tileW).floor());
+      final paint = Paint();
+      for (var i = first; ; i++) {
+        final tx = x0 + i * tileW;
+        if (tx > rect.right) break;
+        final tSrc = srcInS + (i + 0.5) * tileW / pps;
+        paint.color = FakeMediaVisuals.thumbColor(
+          seed,
+          tSrc,
+          palette.brightness,
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(tx, top + 2, tileW - 1, thumbH - 2),
+          paint,
+        );
+      }
+      waveTop = top + thumbH;
+    }
+
+    // Waveform: symmetric bars, one drawRawPoints per clip (2.2).
+    final waveBottom = bottom - 1;
+    if (clip.hasAudio && waveBottom - waveTop > 8) {
+      final mid = (waveTop + waveBottom) / 2;
+      final half = (waveBottom - waveTop) / 2 - 1;
+      final gain = clip.muted || lane.track.muted
+          ? 0.0
+          : clip.volume.clamp(0.0, 2.0) / 1.0;
+      final from = math.max(rect.left, 0.0);
+      final to = math.min(rect.right, size.width);
+      final count = ((to - from) / _barStep).ceil();
+      if (count > 0) {
+        final pts = Float32List(count * 4);
+        var n = 0;
+        // Align bars to the timeline so they don't shimmer while scrolling.
+        final startX = from - ((from - x0) % _barStep);
+        for (var x = startX; x < to; x += _barStep) {
+          final s = srcInS + (x - x0) / pps;
+          final h = gain == 0
+              ? 0.5
+              : math.max(
+                  0.5,
+                  half * math.min(1.0, FakeMediaVisuals.peak(seed, s) * gain),
+                );
+          if (n + 4 > pts.length) break;
+          pts[n++] = x + 1;
+          pts[n++] = mid - h;
+          pts[n++] = x + 1;
+          pts[n++] = mid + h;
+        }
+        canvas.drawRawPoints(
+          ui.PointMode.lines,
+          Float32List.sublistView(pts, 0, n),
+          Paint()
+            ..color = gain == 0 ? palette.colors.text3 : palette.colors.waveform
+            ..strokeWidth = 2,
+        );
+      }
+    }
+
+    // Top bar 2 px in track colour.
+    canvas.drawRect(
+      Rect.fromLTWH(rect.left, top, rect.width, 2),
+      Paint()..color = trackColor,
+    );
+
+    // Label (kept visible when the clip starts off-screen).
+    if (rect.width > 24) {
+      final tp = _LabelCache.get(clip.name, labelStyle);
+      final lx = math.max(x0, 0.0) + 6;
+      final ly = top + 4;
+      final bg = Rect.fromLTWH(
+        lx - 3,
+        ly - 1,
+        math.min(tp.width + 6, rect.right - lx),
+        tp.height + 2,
+      );
+      if (bg.width > 0) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(bg, const Radius.circular(2)),
+          Paint()..color = c.surface1.withValues(alpha: 0.72),
+        );
+        tp.paint(canvas, Offset(lx, ly));
+      }
+    }
+    canvas.restore();
+
+    if (selection.contains(clip.id)) {
+      canvas.drawRRect(
+        rrect.deflate(1),
+        Paint()
+          ..color = c.accent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+      // Trim handles: 4 px bars on both edges (7.3).
+      final hp = Paint()..color = c.accent;
+      if (x0 >= -4) {
+        canvas.drawRect(Rect.fromLTWH(x0, top, 4, bottom - top), hp);
+      }
+      if (x1 <= size.width + 4) {
+        canvas.drawRect(Rect.fromLTWH(x1 - 4, top, 4, bottom - top), hp);
+      }
+    }
+    if (ghost) canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(TimelineTracksPainter old) =>
+      old.model != model ||
+      old.viewport.pxPerSecond != viewport.pxPerSecond ||
+      old.viewport.scrollSeconds != viewport.scrollSeconds ||
+      old.viewport.scrollY != viewport.scrollY ||
+      old.selection != selection ||
+      old.playheadFl != playheadFl ||
+      old.preview != preview ||
+      old.palette.colors != palette.colors;
+}
+
+/// Time ruler with labels >= 64 px apart and the playhead head (7.2, 7.3).
+class TimeRulerPainter extends CustomPainter {
+  TimeRulerPainter({
+    required this.viewport,
+    required this.fps,
+    required this.playheadFl,
+    required this.palette,
+    required this.labelStyle,
+  });
+
+  final TimelineViewport viewport;
+  final FrameRate fps;
+  final int playheadFl;
+  final TimelinePalette palette;
+  final TextStyle labelStyle;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = palette.colors;
+    canvas.clipRect(Offset.zero & size);
+    canvas.drawRect(Offset.zero & size, Paint()..color = c.surface1);
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height - 1, size.width, 1),
+      Paint()..color = c.border,
+    );
+    final step = rulerStepSeconds(viewport.pxPerSecond, fps);
+    final minor = step / 5;
+    final startS = viewport.secondsAt(0);
+    final endS = viewport.secondsAt(size.width);
+    final tick = Paint()..color = c.text3;
+    final withFrames = step < 1;
+    var s = (startS / minor).floor() * minor;
+    var i = (startS / minor).floor();
+    for (; s <= endS; i++, s = i * minor) {
+      final x = viewport.xOfSeconds(s);
+      final major = i % 5 == 0;
+      final h = major ? 8.0 : 4.0;
+      canvas.drawRect(Rect.fromLTWH(x, size.height - h, 1, h), tick);
+      if (major) {
+        final tp = _LabelCache.get(
+          formatTimecode(s, fps, withFrames: withFrames),
+          labelStyle,
+        );
+        tp.paint(canvas, Offset(x + 3, 2));
+      }
+    }
+    // Playhead head 12 x 14.
+    final px = viewport.xOf(playheadFl);
+    final head = Path()
+      ..moveTo(px - 6, 0)
+      ..lineTo(px + 6, 0)
+      ..lineTo(px + 6, 9)
+      ..lineTo(px, 14)
+      ..lineTo(px - 6, 9)
+      ..close();
+    canvas.drawPath(head, Paint()..color = c.accent);
+    canvas.drawRect(
+      Rect.fromLTWH(px - 1, 14, 2, size.height - 14),
+      Paint()..color = c.accent,
+    );
+  }
+
+  @override
+  bool shouldRepaint(TimeRulerPainter old) =>
+      old.viewport.pxPerSecond != viewport.pxPerSecond ||
+      old.viewport.scrollSeconds != viewport.scrollSeconds ||
+      old.playheadFl != playheadFl ||
+      old.palette.colors != palette.colors ||
+      old.fps.value != fps.value;
+}
+
+/// Whole-project overview with the visible window outlined (7.4).
+class TimelineOverviewPainter extends CustomPainter {
+  TimelineOverviewPainter({
+    required this.model,
+    required this.viewport,
+    required this.viewWidth,
+    required this.palette,
+  });
+
+  final TimelineModel model;
+  final TimelineViewport viewport;
+  final double viewWidth;
+  final TimelinePalette palette;
+
+  /// Seconds represented by the overview width.
+  static double spanSeconds(
+    TimelineModel model,
+    TimelineViewport vp,
+    double w,
+  ) => math.max(
+    math.max(Flicks.toSeconds(model.durationFl), 10),
+    vp.secondsAt(w),
+  );
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = palette.colors;
+    canvas.drawRect(Offset.zero & size, Paint()..color = c.surface1);
+    final span = spanSeconds(model, viewport, viewWidth);
+    final k = size.width / span;
+    final lanes = model.tracks.length;
+    if (lanes > 0) {
+      final laneH = (size.height - 4) / lanes;
+      for (var li = 0; li < lanes; li++) {
+        final t = model.tracks[li];
+        final paint = Paint()
+          ..color = palette.trackColor(t.kind).withValues(alpha: 0.7);
+        for (final clip in t.clips) {
+          canvas.drawRect(
+            Rect.fromLTWH(
+              Flicks.toSeconds(clip.startFl) * k,
+              2 + li * laneH,
+              math.max(1, Flicks.toSeconds(clip.durationFl) * k - 0.5),
+              math.max(1, laneH - 1),
+            ),
+            paint,
+          );
+        }
+      }
+    }
+    final win = Rect.fromLTRB(
+      viewport.scrollSeconds * k,
+      0.5,
+      math.min(size.width, viewport.secondsAt(viewWidth) * k),
+      size.height - 0.5,
+    );
+    canvas.drawRect(
+      win,
+      Paint()
+        ..color = c.accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(TimelineOverviewPainter old) =>
+      old.model != model ||
+      old.viewport.pxPerSecond != viewport.pxPerSecond ||
+      old.viewport.scrollSeconds != viewport.scrollSeconds ||
+      old.viewWidth != viewWidth ||
+      old.palette.colors != palette.colors;
+}

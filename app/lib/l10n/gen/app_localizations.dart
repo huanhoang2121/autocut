@@ -616,6 +616,192 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Engine giả'**
   String get engineFakeBadge;
+
+  /// No description provided for @trackAudioN.
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm {n}'**
+  String trackAudioN(int n);
+
+  /// No description provided for @trackOverlayN.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lớp {n}'**
+  String trackOverlayN(int n);
+
+  /// No description provided for @trackTextN.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ {n}'**
+  String trackTextN(int n);
+
+  /// No description provided for @muteTrack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt tiếng track'**
+  String get muteTrack;
+
+  /// No description provided for @selectedCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chọn {n}'**
+  String selectedCount(int n);
+
+  /// No description provided for @zoomFit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa khung'**
+  String get zoomFit;
+
+  /// No description provided for @defaultProjectName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án {date}'**
+  String defaultProjectName(String date);
+
+  /// No description provided for @duplicateName.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} (bản sao)'**
+  String duplicateName(String name);
+
+  /// No description provided for @menuOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở'**
+  String get menuOpen;
+
+  /// No description provided for @menuRename.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tên'**
+  String get menuRename;
+
+  /// No description provided for @menuDuplicate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhân bản'**
+  String get menuDuplicate;
+
+  /// No description provided for @menuDelete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá…'**
+  String get menuDelete;
+
+  /// No description provided for @projectMenu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuỳ chọn dự án'**
+  String get projectMenu;
+
+  /// No description provided for @renameTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tên dự án'**
+  String get renameTitle;
+
+  /// No description provided for @nameEmptyError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên dự án không được để trống'**
+  String get nameEmptyError;
+
+  /// No description provided for @save.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu'**
+  String get save;
+
+  /// No description provided for @deleteTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá dự án?'**
+  String get deleteTitle;
+
+  /// No description provided for @deleteMessage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá \"{name}\"? Tệp media gốc trên máy không bị xoá.'**
+  String deleteMessage(String name);
+
+  /// No description provided for @delete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá'**
+  String get delete;
+
+  /// No description provided for @timeJustNow.
+  ///
+  /// In vi, this message translates to:
+  /// **'vừa xong'**
+  String get timeJustNow;
+
+  /// No description provided for @timeMinutesAgo.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} phút trước'**
+  String timeMinutesAgo(int n);
+
+  /// No description provided for @timeHoursAgo.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} giờ trước'**
+  String timeHoursAgo(int n);
+
+  /// No description provided for @timeYesterday.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm qua {time}'**
+  String timeYesterday(String time);
+
+  /// No description provided for @projectNeedsUpdate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần cập nhật app'**
+  String get projectNeedsUpdate;
+
+  /// No description provided for @projectUnreadable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được dự án'**
+  String get projectUnreadable;
+
+  /// No description provided for @sampleClips.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm 10 clip mẫu'**
+  String get sampleClips;
+
+  /// No description provided for @sampleClipsPerf.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm 200 clip mẫu'**
+  String get sampleClipsPerf;
+
+  /// No description provided for @sampleHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Engine giả: chưa có nhập tệp (FE-5) — dùng clip mẫu để thử timeline.'**
+  String get sampleHint;
+
+  /// No description provided for @projectOpenError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được dự án: {message}'**
+  String projectOpenError(String message);
+
+  /// No description provided for @actionFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thực hiện được thao tác ({code})'**
+  String actionFailed(String code);
+
+  /// No description provided for @projectsLoadError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được danh sách dự án: {message}'**
+  String projectsLoadError(String message);
 }
 
 class _AppLocalizationsDelegate

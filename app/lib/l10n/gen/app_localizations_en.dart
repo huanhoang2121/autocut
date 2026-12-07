@@ -279,4 +279,124 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get engineFakeBadge => 'Fake engine';
+
+  @override
+  String trackAudioN(int n) {
+    return 'Audio $n';
+  }
+
+  @override
+  String trackOverlayN(int n) {
+    return 'Layer $n';
+  }
+
+  @override
+  String trackTextN(int n) {
+    return 'Text $n';
+  }
+
+  @override
+  String get muteTrack => 'Mute track';
+
+  @override
+  String selectedCount(int n) {
+    return '$n selected';
+  }
+
+  @override
+  String get zoomFit => 'Fit';
+
+  @override
+  String defaultProjectName(String date) {
+    return 'Project $date';
+  }
+
+  @override
+  String duplicateName(String name) {
+    return '$name (copy)';
+  }
+
+  @override
+  String get menuOpen => 'Open';
+
+  @override
+  String get menuRename => 'Rename';
+
+  @override
+  String get menuDuplicate => 'Duplicate';
+
+  @override
+  String get menuDelete => 'Delete…';
+
+  @override
+  String get projectMenu => 'Project options';
+
+  @override
+  String get renameTitle => 'Rename project';
+
+  @override
+  String get nameEmptyError => 'Project name can\'t be empty';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get deleteTitle => 'Delete project?';
+
+  @override
+  String deleteMessage(String name) {
+    return 'Delete \"$name\"? Original media files on this device are not deleted.';
+  }
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get timeJustNow => 'just now';
+
+  @override
+  String timeMinutesAgo(int n) {
+    return '$n min ago';
+  }
+
+  @override
+  String timeHoursAgo(int n) {
+    return '$n h ago';
+  }
+
+  @override
+  String timeYesterday(String time) {
+    return 'Yesterday $time';
+  }
+
+  @override
+  String get projectNeedsUpdate => 'App update required';
+
+  @override
+  String get projectUnreadable => 'Project can\'t be read';
+
+  @override
+  String get sampleClips => 'Add 10 sample clips';
+
+  @override
+  String get sampleClipsPerf => 'Add 200 sample clips';
+
+  @override
+  String get sampleHint =>
+      'Fake engine: file import not built yet (FE-5) — use sample clips to try the timeline.';
+
+  @override
+  String projectOpenError(String message) {
+    return 'Could not open the project: $message';
+  }
+
+  @override
+  String actionFailed(String code) {
+    return 'The action could not be completed ($code)';
+  }
+
+  @override
+  String projectsLoadError(String message) {
+    return 'Could not read the project list: $message';
+  }
 }

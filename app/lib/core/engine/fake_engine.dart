@@ -5,6 +5,8 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'engine_api.dart';
@@ -18,6 +20,7 @@ class FakeEngineOptions {
     this.autosaveDelay = const Duration(milliseconds: 1500),
     this.thumbnailInterval = const Duration(milliseconds: 20),
     this.simulateEncoderFallback = false,
+    this.persistToDisk = false,
   });
 
   final Duration probeDelay;
@@ -29,6 +32,12 @@ class FakeEngineOptions {
   /// Emit AC_EVENT_EXPORT_ENCODER_FALLBACK at ~30% of every export and
   /// report `encoder.fallback:true` in the result (F-023).
   final bool simulateEncoderFallback;
+
+  /// Write `project.acproj` (+ `.prev`) and `summary.json` into the project
+  /// directory like the real engine (overview §5.1), and read them back on
+  /// open/summary. Uses synchronous IO (small JSON files; keeps widget tests
+  /// deterministic). When false, projects live in memory only.
+  final bool persistToDisk;
 }
 
 class FakeEngine implements EngineApi {
@@ -70,6 +79,14 @@ class FakeEngine implements EngineApi {
   /// Makes [probe] of [locator] fail with [error].
   void registerMediaError(String locator, AcError error) =>
       _mediaOverrides[locator] = error;
+
+  /// Synchronous probe JSON (debug/sample helpers; no task, no delay).
+  JsonMap probeSync(String locator) {
+    final base = _fakeProbe(locator);
+    final override = _mediaOverrides[locator];
+    if (override is Map) base.addAll(override.cast<String, Object?>());
+    return base;
+  }
 
   /// Directories of all stored projects (helper for the project list UI
   /// until FE-4 scans the real projects folder).
@@ -361,8 +378,60 @@ class FakeEngine implements EngineApi {
     return p;
   }
 
+  /// Per-run tag so ids stay unique across app restarts when projects are
+  /// persisted (the counter restarts every run).
+  final String _runTag = Random().nextInt(36 * 36 * 36).toRadixString(36);
+
   String _newId(String prefix) =>
-      '${prefix}_${(_nextObjectId++).toString().padLeft(2, '0')}';
+      '${prefix}_$_runTag${(_nextObjectId++).toString().padLeft(2, '0')}';
+
+  // ---------------------------------------------------------------- disk
+
+  static const _docFile = 'project.acproj';
+  static const _prevFile = 'project.acproj.prev';
+  static const _summaryFile = 'summary.json';
+
+  bool _existsOnDisk(String dir) =>
+      options.persistToDisk &&
+      (File('$dir/$_docFile').existsSync() ||
+          File('$dir/$_prevFile').existsSync());
+
+  /// Stored document from memory, else from disk (main file, then `.prev`).
+  JsonMap? _load(String dir) {
+    final mem = _stored[dir];
+    if (mem != null) return mem;
+    if (!_existsOnDisk(dir)) return null;
+    for (final name in [_docFile, _prevFile]) {
+      final f = File('$dir/$name');
+      if (!f.existsSync()) continue;
+      try {
+        final doc = (jsonDecode(f.readAsStringSync()) as Map)
+            .cast<String, Object?>();
+        _stored[dir] = doc;
+        return doc;
+      } on FormatException {
+        continue; // Damaged main file: fall back to .prev (F-001).
+      }
+    }
+    throw const EngineException(AcError.corruptFile, 'project_unreadable');
+  }
+
+  void _store(String dir, JsonMap doc) {
+    _stored[dir] = _deepCopy(doc);
+    if (!options.persistToDisk) return;
+    final d = Directory(dir)..createSync(recursive: true);
+    final tmp = File('${d.path}/$_docFile.tmp')
+      ..writeAsStringSync(jsonEncode(doc), flush: true);
+    final main = File('${d.path}/$_docFile');
+    final prev = File('${d.path}/$_prevFile');
+    if (main.existsSync()) {
+      if (prev.existsSync()) prev.deleteSync();
+      main.renameSync(prev.path);
+    }
+    tmp.renameSync(main.path);
+    File('${d.path}/$_summaryFile')
+        .writeAsStringSync(jsonEncode(_summaryOf(doc)), flush: true);
+  }
 
   @override
   Future<ProjectHandle> createProject(
@@ -370,9 +439,10 @@ class FakeEngine implements EngineApi {
     required String name,
     ProjectAspect aspect = ProjectAspect.portrait,
     FrameRate fps = const FrameRate.fps(30),
+    String? creatorId,
   }) async {
     _check();
-    if (_stored.containsKey(dir)) {
+    if (_stored.containsKey(dir) || _existsOnDisk(dir)) {
       throw const EngineException(AcError.invalidArgument, 'dir_exists');
     }
     _validateName(name);
@@ -381,8 +451,12 @@ class FakeEngine implements EngineApi {
       'formatVersion': 1,
       'minReaderVersion': 1,
       'writer': {'app': '0.1.0', 'engine': versionString},
-      'id': _newId('p'),
-      'name': name,
+      'id':
+          'p_${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}'
+          '$_runTag',
+      'name': name.trim(),
+      // Proposed field (not yet in engine-api.md): creator for F-051 4c.
+      'creatorId': creatorId,
       'settings': {
         'aspect': aspect.wire,
         'canvas': [aspect.canvasWidth, aspect.canvasHeight],
@@ -397,7 +471,7 @@ class FakeEngine implements EngineApi {
       'ui': {'playheadFl': 0, 'timelineZoom': 1.0},
       'modifiedAt': DateTime.now().toUtc().toIso8601String(),
     };
-    _stored[dir] = _deepCopy(doc);
+    _store(dir, doc);
     return _openInternal(dir);
   }
 
@@ -408,7 +482,7 @@ class FakeEngine implements EngineApi {
     final handle = ProjectHandle(_nextHandle++, dir);
     _open[handle.id] = _OpenProject(
       dir: dir,
-      doc: _deepCopy(_stored[dir]!),
+      doc: _deepCopy(_load(dir)!),
       autosaveDelay: options.autosaveDelay,
     );
     return handle;
@@ -417,7 +491,7 @@ class FakeEngine implements EngineApi {
   @override
   Future<OpenProjectResult> openProject(String dir) async {
     _check();
-    if (!_stored.containsKey(dir)) {
+    if (_load(dir) == null) {
       throw const EngineException(AcError.notFound, 'project_not_found');
     }
     return OpenProjectResult(_openInternal(dir), const []);
@@ -435,7 +509,18 @@ class FakeEngine implements EngineApi {
     p.autosave?.cancel();
     p.autosave = null;
     p.doc['modifiedAt'] = DateTime.now().toUtc().toIso8601String();
-    _stored[p.dir] = _deepCopy(p.doc);
+    try {
+      _store(p.dir, p.doc);
+    } on FileSystemException {
+      _emit(
+        EngineEvent(
+          type: EngineEventType.projectSaveFailed,
+          error: AcError.io,
+          objectId: p.doc['id'] as String,
+        ),
+      );
+      return;
+    }
     p.dirty = false;
     _emit(
       EngineEvent(
@@ -472,6 +557,7 @@ class FakeEngine implements EngineApi {
     return {
       'id': doc['id'],
       'name': doc['name'],
+      'creatorId': doc['creatorId'],
       'aspect': settings['aspect'],
       'durationFl': items.isEmpty ? 0 : _endOf(items.last),
       'clipCount': clipCount,
@@ -483,11 +569,31 @@ class FakeEngine implements EngineApi {
   @override
   Future<JsonMap> readProjectSummary(String dir) async {
     _check();
-    final doc = _stored[dir];
+    final doc = _load(dir);
     if (doc == null) {
       throw const EngineException(AcError.notFound, 'project_not_found');
     }
     return _summaryOf(doc);
+  }
+
+  @override
+  Future<void> deleteProject(
+    String dir, {
+    bool deleteOwnedMedia = false,
+  }) async {
+    _check();
+    if (_open.values.any((p) => p.dir == dir)) {
+      throw const EngineException(AcError.projectLocked, 'project_open');
+    }
+    final known = _stored.remove(dir) != null;
+    if (options.persistToDisk && Directory(dir).existsSync()) {
+      // Project folder only: original media is never deleted (F-001 5).
+      Directory(dir).deleteSync(recursive: true);
+      return;
+    }
+    if (!known) {
+      throw const EngineException(AcError.notFound, 'project_not_found');
+    }
   }
 
   @override
@@ -497,19 +603,22 @@ class FakeEngine implements EngineApi {
     String newName,
   ) async {
     _check();
-    final src = _stored[srcDir];
+    // An open project is copied from its last saved state.
+    final src = _load(srcDir);
     if (src == null) {
       throw const EngineException(AcError.notFound, 'project_not_found');
     }
-    if (_stored.containsKey(newDir)) {
+    if (_stored.containsKey(newDir) || _existsOnDisk(newDir)) {
       throw const EngineException(AcError.invalidArgument, 'dir_exists');
     }
     _validateName(newName);
     final copy = _deepCopy(src)
-      ..['id'] = _newId('p')
-      ..['name'] = newName
+      ..['id'] =
+          'p_${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}'
+          '$_runTag'
+      ..['name'] = newName.trim()
       ..['modifiedAt'] = DateTime.now().toUtc().toIso8601String();
-    _stored[newDir] = copy;
+    _store(newDir, copy);
   }
 
   // ---------------------------------------------------------------- editing
@@ -909,7 +1018,7 @@ class FakeEngine implements EngineApi {
       case 'project.set_name':
         final name = _arg<String>(a, 'name');
         _validateName(name);
-        doc['name'] = name;
+        doc['name'] = name.trim();
         ch.changed.add(doc['id'] as String);
       case 'project.set_aspect':
         final aspect = ProjectAspect.tryParse(a['aspect'] as String?);
@@ -968,6 +1077,10 @@ class FakeEngine implements EngineApi {
           final (_, clip) = _findClip(doc, id)!;
           if (at != null) at = _endOf(clip);
         }
+      case 'clip.move':
+        _move(doc, a, ch);
+      case 'clip.move_many':
+        _moveMany(doc, a, ch);
       case 'clip.split':
         _split(doc, a, ch);
       case 'clip.trim':
@@ -1119,6 +1232,140 @@ class FakeEngine implements EngineApi {
     ch.created.add(id);
     ch.changed.add(track['id'] as String);
     return id;
+  }
+
+  static bool _trackAccepts(String trackType, String clipKind) =>
+      switch (trackType) {
+        'main' || 'overlay' => clipKind != 'audio',
+        'audio' => clipKind == 'audio',
+        _ => true,
+      };
+
+  /// Index in a main track where a clip dropped at [atFl] is inserted:
+  /// before the first clip whose midpoint is at/after [atFl].
+  static int _mainInsertIndex(List<JsonMap> items, int atFl) {
+    for (var i = 0; i < items.length; i++) {
+      final c = items[i];
+      final mid = (c['startFl'] as int) + _durOf(c) ~/ 2;
+      if (atFl <= mid) return i;
+    }
+    return items.length;
+  }
+
+  static bool _overlaps(List<JsonMap> items, int start, int end) =>
+      items.any((c) => (c['startFl'] as int) < end && _endOf(c) > start);
+
+  void _placeOnSecondary(
+    JsonMap doc,
+    JsonMap target,
+    JsonMap clip,
+    _Change ch,
+  ) {
+    var track = target;
+    final start = clip['startFl'] as int;
+    final items = (track['items'] as List).cast<JsonMap>();
+    if (_overlaps(items, start, start + _durOf(clip))) {
+      // No overlap on secondary tracks: create a new track (engine-api 6.3).
+      final tracks = doc['tracks'] as List;
+      track = <String, Object?>{
+        'id': _newId('t'),
+        'type': target['type'],
+        'items': <Object?>[],
+      };
+      tracks.insert(tracks.indexOf(target) + 1, track);
+      ch.structure = true;
+    }
+    final list = (track['items'] as List).cast<JsonMap>()..add(clip);
+    list.sort((x, y) => (x['startFl'] as int).compareTo(y['startFl'] as int));
+    ch.changed.add(track['id'] as String);
+  }
+
+  void _move(JsonMap doc, JsonMap a, _Change ch) {
+    final found = _findClip(doc, _arg<String>(a, 'clipId'));
+    if (found == null) {
+      throw const EngineException(AcError.notFound, 'unknown_clip');
+    }
+    final (from, clip) = found;
+    final target = _track(
+      doc,
+      (a['toTrackId'] as String?) ?? from['id'] as String,
+    );
+    if (!_trackAccepts(target['type'] as String, clip['type'] as String)) {
+      throw const EngineException(
+        AcError.invalidArgument,
+        'track_type_mismatch',
+      );
+    }
+    final atFl = max(0, _arg<int>(a, 'atFl'));
+    (from['items'] as List).remove(clip);
+    _ripple(from);
+    ch.changed
+      ..add(clip['id'] as String)
+      ..add(from['id'] as String);
+    if (target['type'] == 'main') {
+      final items = (target['items'] as List).cast<JsonMap>();
+      items.insert(_mainInsertIndex(items, atFl), clip);
+      _ripple(target);
+      ch.changed.add(target['id'] as String);
+    } else {
+      clip['startFl'] = atFl;
+      _placeOnSecondary(doc, target, clip, ch);
+    }
+  }
+
+  void _moveMany(JsonMap doc, JsonMap a, _Change ch) {
+    final ids = _arg<List>(a, 'clipIds').cast<String>();
+    var delta = _arg<int>(a, 'deltaFl');
+    if ((a['trackDelta'] as int? ?? 0) != 0) {
+      throw const EngineException(AcError.notImplemented, 'fake:trackDelta');
+    }
+    final found = <(JsonMap, JsonMap)>[];
+    for (final id in ids) {
+      final f = _findClip(doc, id);
+      if (f == null) {
+        throw const EngineException(AcError.notFound, 'unknown_clip');
+      }
+      found.add(f);
+    }
+    // Keep relative spacing; never move before 0.
+    final minStart = found
+        .map((f) => f.$2['startFl'] as int)
+        .fold<int>(1 << 62, min);
+    if (minStart + delta < 0) delta = -minStart;
+    found.sort(
+      (x, y) => (x.$2['startFl'] as int).compareTo(y.$2['startFl'] as int),
+    );
+    final main = found.where((f) => f.$1['type'] == 'main').toList();
+    if (main.isNotEmpty) {
+      final track = main.first.$1;
+      final items = (track['items'] as List).cast<JsonMap>();
+      final targets = [
+        for (final (_, c) in main) (c, (c['startFl'] as int) + delta),
+      ];
+      for (final (c, _) in targets) {
+        items.remove(c);
+      }
+      _ripple(track);
+      // Re-insert as one contiguous block at the first clip's target.
+      final at = _mainInsertIndex(items, targets.first.$2);
+      items.insertAll(at, [for (final (c, _) in targets) c]);
+      _ripple(track);
+      ch.changed.add(track['id'] as String);
+    }
+    for (final (track, clip) in found.where((f) => f.$1['type'] != 'main')) {
+      final items = (track['items'] as List).cast<JsonMap>()..remove(clip);
+      final start = (clip['startFl'] as int) + delta;
+      final others = items.where((c) => !ids.contains(c['id'])).toList();
+      if (_overlaps(others, start, start + _durOf(clip))) {
+        throw const EngineException(AcError.invalidState, 'overlap');
+      }
+      clip['startFl'] = start;
+      items
+        ..add(clip)
+        ..sort((x, y) => (x['startFl'] as int).compareTo(y['startFl'] as int));
+      ch.changed.add(track['id'] as String);
+    }
+    ch.changed.addAll(ids);
   }
 
   void _split(JsonMap doc, JsonMap a, _Change ch) {

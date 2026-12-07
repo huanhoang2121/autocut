@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../platform/app_paths.dart';
 import 'engine_api.dart';
 import 'fake_engine.dart';
 import 'ffi_engine.dart';
@@ -15,21 +16,25 @@ final engineBackendProvider = Provider<EngineBackend>((ref) {
   return v == 'ffi' ? EngineBackend.ffi : EngineBackend.fake;
 });
 
-/// Engine configuration. TODO(FE-4): resolve real app data / cache folders
-/// per platform (overview §5.1, §7) via a platform plugin.
-final engineConfigProvider = Provider<EngineConfig>(
-  (ref) => const EngineConfig(appDataDir: 'Autocut', cacheDir: 'Autocut/Cache'),
-);
+/// Engine configuration from the real app data / cache folders.
+final engineConfigProvider = FutureProvider<EngineConfig>((ref) async {
+  final paths = await ref.watch(appPathsProvider.future);
+  return EngineConfig(appDataDir: paths.appDataDir, cacheDir: paths.cacheDir);
+});
 
 /// The initialized engine. Disposed with the ProviderScope.
 final engineProvider = FutureProvider<EngineApi>((ref) async {
   final backend = ref.watch(engineBackendProvider);
   final EngineApi engine = switch (backend) {
-    EngineBackend.fake => FakeEngine(),
+    // Fake engine persists projects to disk so the project list survives
+    // restarts while the native engine is not available.
+    EngineBackend.fake => FakeEngine(
+      options: const FakeEngineOptions(persistToDisk: true),
+    ),
     EngineBackend.ffi => FfiEngine(),
   };
   ref.onDispose(engine.dispose);
-  await engine.initialize(ref.watch(engineConfigProvider));
+  await engine.initialize(await ref.watch(engineConfigProvider.future));
   final (major, _) = engine.abiVersion;
   if (major != kExpectedAbiMajor) {
     throw const EngineException(AcError.abiMismatch, 'abi_major_mismatch');

@@ -279,4 +279,124 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get engineFakeBadge => 'Engine giả';
+
+  @override
+  String trackAudioN(int n) {
+    return 'Âm $n';
+  }
+
+  @override
+  String trackOverlayN(int n) {
+    return 'Lớp $n';
+  }
+
+  @override
+  String trackTextN(int n) {
+    return 'Chữ $n';
+  }
+
+  @override
+  String get muteTrack => 'Tắt tiếng track';
+
+  @override
+  String selectedCount(int n) {
+    return 'Đã chọn $n';
+  }
+
+  @override
+  String get zoomFit => 'Vừa khung';
+
+  @override
+  String defaultProjectName(String date) {
+    return 'Dự án $date';
+  }
+
+  @override
+  String duplicateName(String name) {
+    return '$name (bản sao)';
+  }
+
+  @override
+  String get menuOpen => 'Mở';
+
+  @override
+  String get menuRename => 'Đổi tên';
+
+  @override
+  String get menuDuplicate => 'Nhân bản';
+
+  @override
+  String get menuDelete => 'Xoá…';
+
+  @override
+  String get projectMenu => 'Tuỳ chọn dự án';
+
+  @override
+  String get renameTitle => 'Đổi tên dự án';
+
+  @override
+  String get nameEmptyError => 'Tên dự án không được để trống';
+
+  @override
+  String get save => 'Lưu';
+
+  @override
+  String get deleteTitle => 'Xoá dự án?';
+
+  @override
+  String deleteMessage(String name) {
+    return 'Xoá \"$name\"? Tệp media gốc trên máy không bị xoá.';
+  }
+
+  @override
+  String get delete => 'Xoá';
+
+  @override
+  String get timeJustNow => 'vừa xong';
+
+  @override
+  String timeMinutesAgo(int n) {
+    return '$n phút trước';
+  }
+
+  @override
+  String timeHoursAgo(int n) {
+    return '$n giờ trước';
+  }
+
+  @override
+  String timeYesterday(String time) {
+    return 'Hôm qua $time';
+  }
+
+  @override
+  String get projectNeedsUpdate => 'Cần cập nhật app';
+
+  @override
+  String get projectUnreadable => 'Không đọc được dự án';
+
+  @override
+  String get sampleClips => 'Thêm 10 clip mẫu';
+
+  @override
+  String get sampleClipsPerf => 'Thêm 200 clip mẫu';
+
+  @override
+  String get sampleHint =>
+      'Engine giả: chưa có nhập tệp (FE-5) — dùng clip mẫu để thử timeline.';
+
+  @override
+  String projectOpenError(String message) {
+    return 'Không mở được dự án: $message';
+  }
+
+  @override
+  String actionFailed(String code) {
+    return 'Không thực hiện được thao tác ($code)';
+  }
+
+  @override
+  String projectsLoadError(String message) {
+    return 'Không đọc được danh sách dự án: $message';
+  }
 }

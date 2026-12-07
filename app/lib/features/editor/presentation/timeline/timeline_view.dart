@@ -1,0 +1,952 @@
+// Timeline widget (F-005): toolbar, ruler, track headers, CustomPainter
+// canvas, overview bar. Gestures: wheel/trackpad/pinch zoom + scroll,
+// click/Ctrl/Shift select, marquee, drag-move with snap, edge trim.
+
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/design_system/ac_theme.dart';
+import '../../../../core/design_system/tokens.dart';
+import '../../../../core/design_system/widgets.dart';
+import '../../../../core/engine/engine_api.dart';
+import '../../../../l10n/gen/app_localizations.dart';
+import '../../application/editor_controller.dart';
+import '../../domain/timeline_geometry.dart';
+import '../../domain/timeline_model.dart';
+import 'timeline_painter.dart';
+
+enum _DragMode { none, pan, pinch, move, trimStart, trimEnd, marquee }
+
+class TimelineView extends ConsumerStatefulWidget {
+  const TimelineView({
+    super.key,
+    required this.projectFolder,
+    this.compact = false,
+  });
+
+  final String projectFolder;
+  final bool compact;
+
+  @override
+  ConsumerState<TimelineView> createState() => TimelineViewState();
+}
+
+class TimelineViewState extends ConsumerState<TimelineView> {
+  static const double defaultPxPerSecond = 50; // editor.html scale.
+
+  TimelineViewport? _vp;
+  TimelinePreview _preview = TimelinePreview.none;
+  bool snapEnabled = true;
+  Size _canvasSize = Size.zero;
+  Timer? _saveUiTimer;
+
+  // Gesture session.
+  _DragMode _mode = _DragMode.none;
+  Offset _start = Offset.zero;
+
+  /// Where the last pointer went down. The scale recognizer reports its
+  /// focal point only after the pan slop is exceeded, so hit tests (edge vs
+  /// body) must use the original down position instead.
+  Offset? _downPos;
+  double _lastScale = 1;
+  ClipHit? _hit;
+  Set<String> _dragIds = const {};
+  Set<String> _baseSelection = const {};
+
+  EditorController get _ctrl =>
+      ref.read(editorControllerProvider(widget.projectFolder).notifier);
+
+  bool get _mobile => context.ac.mobile;
+  TrackMetrics get _metrics =>
+      widget.compact || _mobile ? TrackMetrics.mobile : TrackMetrics.medium;
+
+  /// Current viewport (exposed for tests and keyboard shortcuts).
+  TimelineViewport? get viewport => _vp;
+
+  @override
+  void dispose() {
+    _saveUiTimer?.cancel();
+    super.dispose();
+  }
+
+  ZoomLimits _limits(EditorState s) => ZoomLimits.forProject(
+    durationFl: s.timeline.durationFl,
+    viewWidth: _canvasSize.width,
+    fps: s.timeline.fps,
+    mobile: _mobile,
+  );
+
+  double _maxScrollSeconds(EditorState s, TimelineViewport vp) =>
+      Flicks.toSeconds(s.timeline.durationFl) +
+      _canvasSize.width / vp.pxPerSecond * 0.5;
+
+  void _setViewport(TimelineViewport vp, {bool persist = true}) {
+    setState(() => _vp = vp);
+    if (persist) {
+      _saveUiTimer?.cancel();
+      _saveUiTimer = Timer(const Duration(milliseconds: 600), () {
+        if (mounted) _ctrl.saveUiState(zoom: _vp!.pxPerSecond);
+      });
+    }
+  }
+
+  // ------------------------------------------------------------ commands
+
+  /// Zoom by [factor] around the playhead (keyboard, 7.2).
+  void zoomBy(double factor) {
+    final s = ref.read(editorControllerProvider(widget.projectFolder)).value;
+    final vp = _vp;
+    if (s == null || vp == null) return;
+    final anchor = vp.xOf(s.playheadFl).clamp(0.0, _canvasSize.width);
+    _setViewport(vp.zoomAt(factor, anchor, _limits(s)));
+  }
+
+  /// Fit the whole project in view (Shift+Z).
+  void zoomToFit() {
+    final s = ref.read(editorControllerProvider(widget.projectFolder)).value;
+    final vp = _vp;
+    if (s == null || vp == null) return;
+    _setViewport(vp.copyWith(pxPerSecond: _limits(s).minPx, scrollSeconds: 0));
+  }
+
+  // ------------------------------------------------------------ input
+
+  bool get _ctrlDown =>
+      HardwareKeyboard.instance.isControlPressed ||
+      HardwareKeyboard.instance.isMetaPressed;
+  bool get _shiftDown => HardwareKeyboard.instance.isShiftPressed;
+  bool get _altDown => HardwareKeyboard.instance.isAltPressed;
+
+  void _onPointerSignal(PointerSignalEvent event, EditorState s) {
+    if (event is! PointerScrollEvent) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (e) {
+      final ev = e as PointerScrollEvent;
+      final vp = _vp!;
+      final d = ev.scrollDelta;
+      if (_ctrlDown) {
+        final factor = math.exp(-d.dy * 0.002);
+        _setViewport(vp.zoomAt(factor, ev.localPosition.dx, _limits(s)));
+        return;
+      }
+      final layout = TrackLayout(s.timeline, _metrics);
+      final vScrollable = layout.contentHeight > _canvasSize.height;
+      final horizontal = _shiftDown || d.dx.abs() > d.dy.abs() || !vScrollable;
+      if (horizontal) {
+        final dx = d.dx != 0 ? d.dx : d.dy;
+        _setViewport(
+          vp.scrollByPx(dx, maxSeconds: _maxScrollSeconds(s, vp)),
+          persist: false,
+        );
+      } else {
+        final maxY = math.max(0.0, layout.contentHeight - _canvasSize.height);
+        _setViewport(
+          vp.copyWith(scrollY: (vp.scrollY + d.dy).clamp(0.0, maxY)),
+          persist: false,
+        );
+      }
+    });
+  }
+
+  double _edgeSlop(PointerDeviceKind? kind) =>
+      kind == PointerDeviceKind.touch ? 22 : 8;
+
+  void _onTapUp(TapUpDetails d, EditorState s) {
+    final hit = hitTestClip(
+      layout: TrackLayout(s.timeline, _metrics),
+      viewport: _vp!,
+      point: d.localPosition,
+      edgeSlop: 0,
+    );
+    if (hit != null) {
+      if (_ctrlDown || _shiftDown) {
+        _ctrl.toggleSelection(hit.clip.id);
+      } else {
+        _ctrl.select({hit.clip.id});
+      }
+    } else {
+      _ctrl.clearSelection();
+      _ctrl.setPlayhead(_vp!.flAt(d.localPosition.dx));
+      _ctrl.saveUiState();
+    }
+  }
+
+  void _onScaleStart(ScaleStartDetails d, EditorState s) {
+    _start = d.pointerCount == 1
+        ? (_downPos ?? d.localFocalPoint)
+        : d.localFocalPoint;
+    _lastScale = 1;
+    final kind = d.kind;
+    if (d.pointerCount >= 2 || kind == PointerDeviceKind.trackpad) {
+      _mode = _DragMode.pinch;
+      return;
+    }
+    final layout = TrackLayout(s.timeline, _metrics);
+    final hit = hitTestClip(
+      layout: layout,
+      viewport: _vp!,
+      point: _start,
+      edgeSlop: _edgeSlop(kind),
+    );
+    _hit = hit;
+    if (kind == PointerDeviceKind.touch) {
+      // Touch: trim only on the handles of a selected clip; otherwise pan.
+      // Moving a clip needs a 300 ms long press (screens/README.md).
+      if (hit != null &&
+          hit.zone != ClipZone.body &&
+          s.selection.contains(hit.clip.id)) {
+        _mode = hit.zone == ClipZone.startEdge
+            ? _DragMode.trimStart
+            : _DragMode.trimEnd;
+      } else {
+        _mode = _DragMode.pan;
+      }
+      return;
+    }
+    if (hit == null) {
+      _mode = _DragMode.marquee;
+      _baseSelection = _ctrlDown || _shiftDown ? s.selection : const {};
+      return;
+    }
+    switch (hit.zone) {
+      case ClipZone.startEdge:
+        _mode = _DragMode.trimStart;
+      case ClipZone.endEdge:
+        _mode = _DragMode.trimEnd;
+      case ClipZone.body:
+        _beginMove(hit, s);
+    }
+  }
+
+  void _beginMove(ClipHit hit, EditorState s) {
+    _mode = _DragMode.move;
+    _hit = hit;
+    if (!s.selection.contains(hit.clip.id)) {
+      final next = _ctrlDown || _shiftDown
+          ? {...s.selection, hit.clip.id}
+          : {hit.clip.id};
+      _ctrl.select(next);
+      _dragIds = next;
+    } else {
+      _dragIds = s.selection;
+    }
+  }
+
+  void _onScaleUpdate(ScaleUpdateDetails d, EditorState s) {
+    final vp = _vp!;
+    switch (_mode) {
+      case _DragMode.pinch:
+        var next = vp;
+        if (d.scale != _lastScale && d.scale > 0) {
+          next = next.zoomAt(
+            d.scale / _lastScale,
+            d.localFocalPoint.dx,
+            _limits(s),
+          );
+          _lastScale = d.scale;
+        }
+        next = next.scrollByPx(
+          -d.focalPointDelta.dx,
+          maxSeconds: _maxScrollSeconds(s, next),
+        );
+        _setViewport(next);
+      case _DragMode.pan:
+        final layout = TrackLayout(s.timeline, _metrics);
+        final maxY = math.max(0.0, layout.contentHeight - _canvasSize.height);
+        _setViewport(
+          vp
+              .scrollByPx(
+                -d.focalPointDelta.dx,
+                maxSeconds: _maxScrollSeconds(s, vp),
+              )
+              .copyWith(
+                scrollY: (vp.scrollY - d.focalPointDelta.dy).clamp(0.0, maxY),
+              ),
+          persist: false,
+        );
+      case _DragMode.move:
+        _updateMove(d.localFocalPoint, s);
+      case _DragMode.trimStart:
+      case _DragMode.trimEnd:
+        _updateTrim(d.localFocalPoint, s);
+      case _DragMode.marquee:
+        final rect = Rect.fromPoints(_start, d.localFocalPoint);
+        final hits = clipsInRect(
+          layout: TrackLayout(s.timeline, _metrics),
+          viewport: vp,
+          rect: rect,
+        );
+        _ctrl.select({..._baseSelection, ...hits});
+        setState(() => _preview = TimelinePreview(marquee: rect));
+      case _DragMode.none:
+        break;
+    }
+  }
+
+  List<int> _snapPoints(EditorState s, Set<String> exclude) =>
+      (s.timeline.edgePoints(exclude: exclude)..add(s.playheadFl))..sort();
+
+  int? _snap(int fl, List<int> points) => snapEnabled && !_altDown
+      ? snapTime(
+          fl: fl,
+          points: points,
+          thresholdPx: _mobile ? 12 : 8,
+          pxPerSecond: _vp!.pxPerSecond,
+        )
+      : null;
+
+  /// Pending result of a move gesture: (delta, target track).
+  (int, String)? _moveResult;
+
+  void _updateMove(Offset pos, EditorState s) {
+    final hit = _hit!;
+    final vp = _vp!;
+    final anchor = hit.clip;
+    final clips = [for (final id in _dragIds) ?s.timeline.clipById(id)];
+    if (clips.isEmpty) return;
+    var delta = Flicks.fromSeconds((pos.dx - _start.dx) / vp.pxPerSecond);
+    final minStart = clips.map((c) => c.startFl).reduce(math.min);
+    if (minStart + delta < 0) delta = -minStart;
+
+    // Snap the anchor's start or end, whichever is closer.
+    final points = _snapPoints(s, _dragIds);
+    int? snapped;
+    final ss = _snap(anchor.startFl + delta, points);
+    final se = _snap(anchor.endFl + delta, points);
+    if (ss != null &&
+        (se == null ||
+            (ss - anchor.startFl - delta).abs() <=
+                (se - anchor.endFl - delta).abs())) {
+      delta = ss - anchor.startFl;
+      snapped = ss;
+    } else if (se != null) {
+      delta = se - anchor.endFl;
+      snapped = se;
+    }
+    if (minStart + delta < 0) delta = -minStart;
+
+    // Single clip may change track (compatible kinds only).
+    var targetTrack = anchor.trackId;
+    if (clips.length == 1) {
+      final layout = TrackLayout(s.timeline, _metrics);
+      final lane = layout.laneAt(pos.dy + vp.scrollY);
+      if (lane != null && _accepts(lane.track.kind, anchor.kind)) {
+        targetTrack = lane.track.id;
+      }
+    }
+    _moveResult = (delta, targetTrack);
+    setState(() {
+      _preview = TimelinePreview(
+        placements: {
+          for (final c in clips)
+            c.id: ClipPlacement(
+              trackId: clips.length == 1 ? targetTrack : c.trackId,
+              startFl: c.startFl + delta,
+              durationFl: c.durationFl,
+              srcInFl: c.srcInFl,
+            ),
+        },
+        ghosts: {for (final c in clips) c.id},
+        snapFl: snapped,
+      );
+    });
+  }
+
+  static bool _accepts(TrackKind track, String clipKind) => switch (track) {
+    TrackKind.main || TrackKind.overlay => clipKind != 'audio',
+    TrackKind.audio => clipKind == 'audio',
+    _ => false,
+  };
+
+  /// Pending trim delta (source flicks).
+  int? _trimDelta;
+
+  void _updateTrim(Offset pos, EditorState s) {
+    final hit = _hit;
+    if (hit == null) return;
+    final c = hit.clip;
+    final vp = _vp!;
+    final minDur = Flicks.fromSeconds(0.1);
+    var delta = Flicks.fromSeconds((pos.dx - _start.dx) / vp.pxPerSecond);
+    final srcMax = c.kind == 'image' || c.srcDurationFl == 0
+        ? 1 << 52
+        : c.srcDurationFl;
+    final points = _snapPoints(s, {c.id});
+    int? snapped;
+    final isMain = hit.lane.track.kind == TrackKind.main;
+    late int newIn, newOut, newStart;
+    if (_mode == _DragMode.trimStart) {
+      delta = delta.clamp(-c.srcInFl, c.durationFl - minDur);
+      if (!isMain) {
+        final sn = _snap(c.startFl + delta, points);
+        if (sn != null) {
+          delta = (sn - c.startFl).clamp(-c.srcInFl, c.durationFl - minDur);
+          snapped = sn;
+        }
+      }
+      newIn = c.srcInFl + delta;
+      newOut = c.srcOutFl;
+      // Main track ripples: the clip keeps its start, the rest shifts.
+      newStart = isMain ? c.startFl : c.startFl + delta;
+    } else {
+      delta = delta.clamp(minDur - c.durationFl, srcMax - c.srcOutFl);
+      final sn = _snap(c.endFl + delta, points);
+      if (sn != null) {
+        delta = (sn - c.endFl).clamp(
+          minDur - c.durationFl,
+          srcMax - c.srcOutFl,
+        );
+        snapped = sn;
+      }
+      newIn = c.srcInFl;
+      newOut = c.srcOutFl + delta;
+      newStart = c.startFl;
+    }
+    _trimDelta = delta;
+    final placements = <String, ClipPlacement>{
+      c.id: ClipPlacement(
+        trackId: c.trackId,
+        startFl: newStart,
+        durationFl: newOut - newIn,
+        srcInFl: newIn,
+      ),
+    };
+    if (isMain) {
+      final shift = (newOut - newIn) - c.durationFl;
+      for (final o in hit.lane.track.clips) {
+        if (o.startFl > c.startFl) {
+          placements[o.id] = ClipPlacement(
+            trackId: o.trackId,
+            startFl: o.startFl + shift,
+            durationFl: o.durationFl,
+            srcInFl: o.srcInFl,
+          );
+        }
+      }
+    }
+    setState(
+      () => _preview = TimelinePreview(placements: placements, snapFl: snapped),
+    );
+  }
+
+  Future<void> _onScaleEnd(EditorState s) async {
+    final mode = _mode;
+    _mode = _DragMode.none;
+    final hit = _hit;
+    switch (mode) {
+      case _DragMode.move:
+        final r = _moveResult;
+        if (r != null && hit != null) {
+          final (delta, track) = r;
+          if (_dragIds.length == 1 &&
+              (delta != 0 || track != hit.clip.trackId)) {
+            await _ctrl.moveClip(hit.clip.id, track, hit.clip.startFl + delta);
+          } else if (_dragIds.length > 1 && delta != 0) {
+            await _ctrl.moveClips(_dragIds.toList(), delta);
+          }
+        }
+      case _DragMode.trimStart:
+      case _DragMode.trimEnd:
+        final delta = _trimDelta;
+        if (delta != null && delta != 0 && hit != null) {
+          await _ctrl.trimClip(
+            hit.clip.id,
+            mode == _DragMode.trimStart ? 'start' : 'end',
+            delta,
+          );
+        }
+      case _DragMode.pan:
+      case _DragMode.pinch:
+        _setViewport(_vp!);
+      default:
+        break;
+    }
+    _moveResult = null;
+    _trimDelta = null;
+    _hit = null;
+    if (mounted) setState(() => _preview = TimelinePreview.none);
+  }
+
+  // Touch long-press move.
+  void _onLongPressStart(LongPressStartDetails d, EditorState s) {
+    final hit = hitTestClip(
+      layout: TrackLayout(s.timeline, _metrics),
+      viewport: _vp!,
+      point: d.localPosition,
+      edgeSlop: 0,
+    );
+    if (hit == null) return;
+    HapticFeedback.mediumImpact();
+    _start = d.localPosition;
+    _beginMove(hit, s);
+  }
+
+  // ------------------------------------------------------------ build
+
+  void _scrubRuler(double x, EditorState s) {
+    final fps = s.timeline.fps.value;
+    // Snap the playhead to whole frames.
+    final frames = (_vp!.secondsAt(x) * fps).round();
+    _ctrl.setPlayhead(Flicks.fromSeconds(math.max(0, frames) / fps));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(editorControllerProvider(widget.projectFolder));
+    final s = async.value;
+    final t = context.ac;
+    if (s == null) {
+      return ColoredBox(color: t.colors.bg, child: const SizedBox.expand());
+    }
+    _vp ??= TimelineViewport(
+      pxPerSecond: s.zoom > 1 ? s.zoom : defaultPxPerSecond,
+    );
+    final vp = _vp!;
+    final palette = TimelinePalette(t.colors, t.brightness);
+    final layout = TrackLayout(s.timeline, _metrics);
+    final labelStyle = t.text.caption.copyWith(color: t.colors.text1);
+    final rulerStyle = t.text.caption.copyWith(
+      color: t.colors.text3,
+      fontSize: 10,
+    );
+    final headerWidth = widget.compact ? 28.0 : AcLayout.trackHeader;
+
+    return ColoredBox(
+      key: const ValueKey('timeline'),
+      color: t.colors.bg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!widget.compact)
+            SizedBox(
+              height: AcLayout.timelineToolbar,
+              child: _TimelineToolbar(
+                state: s,
+                snapEnabled: snapEnabled,
+                onSnap: () => setState(() => snapEnabled = !snapEnabled),
+                onZoomIn: () => zoomBy(1.5),
+                onZoomOut: () => zoomBy(1 / 1.5),
+                onFit: zoomToFit,
+                onSplit: () => _split(s),
+                onDelete: _ctrl.deleteSelection,
+                onDuplicate: () => _duplicate(s),
+              ),
+            ),
+          SizedBox(
+            height: AcLayout.timelineRuler,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: headerWidth,
+                  child: AcPanel(
+                    border: const AcBorderSides(right: true, bottom: true),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+                Expanded(
+                  child: GestureDetector(
+                    key: const ValueKey('timeline-ruler'),
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (d) => _scrubRuler(d.localPosition.dx, s),
+                    onHorizontalDragUpdate: (d) =>
+                        _scrubRuler(d.localPosition.dx, s),
+                    onHorizontalDragEnd: (_) => _ctrl.saveUiState(),
+                    child: CustomPaint(
+                      painter: TimeRulerPainter(
+                        viewport: vp,
+                        fps: s.timeline.fps,
+                        playheadFl: s.playheadFl,
+                        palette: palette,
+                        labelStyle: rulerStyle,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: headerWidth,
+                  child: ClipRect(
+                    child: _TrackHeaders(
+                      layout: layout,
+                      scrollY: vp.scrollY,
+                      compact: widget.compact,
+                      palette: palette,
+                      onToggleMute: (track) => _ctrl.execute({
+                        'cmd': 'track.set_muted',
+                        'trackId': track.id,
+                        'muted': !track.muted,
+                      }),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      _canvasSize = constraints.biggest;
+                      return Listener(
+                        onPointerSignal: (e) => _onPointerSignal(e, s),
+                        onPointerDown: (e) => _downPos = e.localPosition,
+                        child: RawGestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          gestures: _gestures(s),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              RepaintBoundary(
+                                child: CustomPaint(
+                                  key: const ValueKey('timeline-canvas'),
+                                  painter: TimelineTracksPainter(
+                                    model: s.timeline,
+                                    layout: layout,
+                                    viewport: vp,
+                                    selection: s.selection,
+                                    playheadFl: s.playheadFl,
+                                    palette: palette,
+                                    metrics: _metrics,
+                                    labelStyle: labelStyle,
+                                    preview: _preview,
+                                  ),
+                                ),
+                              ),
+                              if (s.timeline.clipCount == 0)
+                                IgnorePointer(
+                                  child: Center(
+                                    child: Text(
+                                      AppLocalizations.of(context)
+                                          .timelineEmpty,
+                                      style: t.text.caption.copyWith(
+                                        color: t.colors.text3,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!widget.compact)
+            SizedBox(
+              height: AcLayout.timelineOverview,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: headerWidth,
+                    child: AcPanel(
+                      border: const AcBorderSides(top: true, right: true),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, c) => GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTapDown: (d) =>
+                            _jumpOverview(d.localPosition.dx, c.maxWidth, s),
+                        onHorizontalDragUpdate: (d) =>
+                            _jumpOverview(d.localPosition.dx, c.maxWidth, s),
+                        child: Semantics(
+                          label: AppLocalizations.of(context).overviewBar,
+                          child: CustomPaint(
+                            painter: TimelineOverviewPainter(
+                              model: s.timeline,
+                              viewport: vp,
+                              viewWidth: _canvasSize.width,
+                              palette: palette,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _jumpOverview(double x, double width, EditorState s) {
+    final vp = _vp!;
+    final span = TimelineOverviewPainter.spanSeconds(
+      s.timeline,
+      vp,
+      _canvasSize.width,
+    );
+    final center = x / width * span;
+    final half = _canvasSize.width / vp.pxPerSecond / 2;
+    _setViewport(
+      vp.copyWith(scrollSeconds: math.max(0, center - half)),
+      persist: false,
+    );
+  }
+
+  Map<Type, GestureRecognizerFactory> _gestures(EditorState s) => {
+    TapGestureRecognizer:
+        GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+          TapGestureRecognizer.new,
+          (r) => r.onTapUp = (d) => _onTapUp(d, s),
+        ),
+    LongPressGestureRecognizer:
+        GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+          () => LongPressGestureRecognizer(
+            duration: const Duration(milliseconds: 300),
+            supportedDevices: {PointerDeviceKind.touch},
+          ),
+          (r) => r
+            ..onLongPressStart = ((d) => _onLongPressStart(d, s))
+            ..onLongPressMoveUpdate = ((d) {
+              if (_mode == _DragMode.move) _updateMove(d.localPosition, s);
+            })
+            ..onLongPressEnd = ((_) => _onScaleEnd(s)),
+        ),
+    ScaleGestureRecognizer:
+        GestureRecognizerFactoryWithHandlers<ScaleGestureRecognizer>(
+          ScaleGestureRecognizer.new,
+          (r) => r
+            ..onStart = ((d) => _onScaleStart(d, s))
+            ..onUpdate = ((d) => _onScaleUpdate(d, s))
+            ..onEnd = ((_) => _onScaleEnd(s)),
+        ),
+  };
+
+  Future<void> _split(EditorState s) async {
+    final sel = s.selection.length == 1 ? s.selection.first : null;
+    await _ctrl.execute({
+      'cmd': 'clip.split',
+      'clipId': ?sel,
+      'atFl': s.playheadFl,
+    });
+  }
+
+  Future<void> _duplicate(EditorState s) async {
+    if (s.selection.length != 1) return;
+    await _ctrl.execute({'cmd': 'clip.duplicate', 'clipId': s.selection.first});
+  }
+}
+
+class _TrackHeaders extends StatelessWidget {
+  const _TrackHeaders({
+    required this.layout,
+    required this.scrollY,
+    required this.compact,
+    required this.palette,
+    required this.onToggleMute,
+  });
+
+  final TrackLayout layout;
+  final double scrollY;
+  final bool compact;
+  final TimelinePalette palette;
+  final ValueChanged<TimelineTrack> onToggleMute;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.ac;
+    final counters = <TrackKind, int>{};
+    String nameOf(TimelineTrack track) {
+      final n = counters[track.kind] = (counters[track.kind] ?? 0) + 1;
+      return switch (track.kind) {
+        TrackKind.main => l.trackMain,
+        TrackKind.audio => l.trackAudioN(n),
+        TrackKind.overlay => l.trackOverlayN(n),
+        TrackKind.text => l.trackTextN(n),
+        TrackKind.subtitle => l.trackSubtitle,
+      };
+    }
+
+    return Stack(
+      children: [
+        for (final lane in layout.lanes)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: lane.top - scrollY,
+            height: lane.height,
+            child: Builder(
+              builder: (context) {
+                final name = nameOf(lane.track);
+                final dot = Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: palette.trackColor(lane.track.kind),
+                    shape: BoxShape.circle,
+                  ),
+                );
+                return AcPanel(
+                  color: t.colors.surface2,
+                  border: const AcBorderSides(right: true, bottom: true),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 0 : AcSpace.s3,
+                  ),
+                  child: compact
+                      ? Center(
+                          child: Tooltip(message: name, child: dot),
+                        )
+                      : Row(
+                          children: [
+                            dot,
+                            const SizedBox(width: AcSpace.s3),
+                            Expanded(
+                              child: Text(
+                                name,
+                                style: t.text.caption.copyWith(
+                                  color: t.colors.text2,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (lane.track.kind == TrackKind.main ||
+                                lane.track.kind == TrackKind.audio)
+                              AcIconButton(
+                                icon: lane.track.muted
+                                    ? Icons.volume_off
+                                    : Icons.volume_up_outlined,
+                                tooltip: l.muteTrack,
+                                selected: lane.track.muted,
+                                onPressed: () => onToggleMute(lane.track),
+                              ),
+                          ],
+                        ),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _TimelineToolbar extends StatelessWidget {
+  const _TimelineToolbar({
+    required this.state,
+    required this.snapEnabled,
+    required this.onSnap,
+    required this.onZoomIn,
+    required this.onZoomOut,
+    required this.onFit,
+    required this.onSplit,
+    required this.onDelete,
+    required this.onDuplicate,
+  });
+
+  final EditorState state;
+  final bool snapEnabled;
+  final VoidCallback onSnap;
+  final VoidCallback onZoomIn;
+  final VoidCallback onZoomOut;
+  final VoidCallback onFit;
+  final VoidCallback onSplit;
+  final VoidCallback onDelete;
+  final VoidCallback onDuplicate;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.ac;
+    final hasSel = state.selection.isNotEmpty;
+    Widget divider() => Container(
+      width: 1,
+      height: 20,
+      margin: const EdgeInsets.symmetric(horizontal: AcSpace.s3),
+      color: t.colors.border,
+    );
+    return AcPanel(
+      border: const AcBorderSides(top: true, bottom: true),
+      padding: const EdgeInsets.symmetric(horizontal: AcSpace.s3),
+      child: Row(
+        children: [
+          AcIconButton(
+            icon: Icons.near_me_outlined,
+            tooltip: l.toolSelect,
+            shortcut: 'V',
+            selected: true,
+            onPressed: () {},
+          ),
+          AcIconButton(
+            icon: Icons.volume_off_outlined,
+            tooltip: l.toolMuteWord,
+            shortcut: 'B',
+          ),
+          AcIconButton(
+            icon: Icons.music_note_outlined,
+            tooltip: l.toolMusicRegion,
+            shortcut: 'G',
+          ),
+          divider(),
+          AcIconButton(
+            icon: Icons.content_cut,
+            tooltip: l.actionSplit,
+            shortcut: 'S',
+            onPressed: state.timeline.clipCount > 0 ? onSplit : null,
+          ),
+          AcIconButton(
+            icon: Icons.delete_outline,
+            tooltip: l.actionDelete,
+            shortcut: 'Del',
+            onPressed: hasSel ? onDelete : null,
+          ),
+          AcIconButton(
+            icon: Icons.copy_outlined,
+            tooltip: l.actionDuplicate,
+            shortcut: 'Mod+D',
+            onPressed: state.selection.length == 1 ? onDuplicate : null,
+          ),
+          const Spacer(),
+          if (hasSel)
+            Padding(
+              padding: const EdgeInsets.only(right: AcSpace.s3),
+              child: AcChip(l.selectedCount(state.selection.length)),
+            ),
+          AcIconButton(
+            key: const ValueKey('timeline-snap'),
+            icon: Icons.align_horizontal_center,
+            tooltip: l.snap,
+            selected: snapEnabled,
+            onPressed: onSnap,
+          ),
+          AcIconButton(
+            key: const ValueKey('timeline-zoom-out'),
+            icon: Icons.remove,
+            tooltip: l.zoomOut,
+            shortcut: 'Mod+-',
+            onPressed: onZoomOut,
+          ),
+          AcIconButton(
+            key: const ValueKey('timeline-zoom-in'),
+            icon: Icons.add,
+            tooltip: l.zoomIn,
+            shortcut: 'Mod+=',
+            onPressed: onZoomIn,
+          ),
+          AcIconButton(
+            icon: Icons.fit_screen_outlined,
+            tooltip: l.zoomFit,
+            shortcut: 'Shift+Z',
+            onPressed: onFit,
+          ),
+        ],
+      ),
+    );
+  }
+}

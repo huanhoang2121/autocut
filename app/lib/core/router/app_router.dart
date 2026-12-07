@@ -7,13 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/editor/presentation/editor_screen.dart';
 import '../../features/export/presentation/export_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
-import '../engine/engine_api.dart';
 
 abstract final class AppRoutes {
   static const home = '/';
-  static String editor(String projectId, {ProjectAspect? aspect}) =>
-      '/editor/${Uri.encodeComponent(projectId)}'
-      '${aspect == null ? '' : '?aspect=${Uri.encodeQueryComponent(aspect.wire)}'}';
+
+  /// [projectId] is the project folder name under `projects/`.
+  static String editor(String projectId) =>
+      '/editor/${Uri.encodeComponent(projectId)}';
   static String export(String projectId) =>
       '/editor/${Uri.encodeComponent(projectId)}/export';
 }
@@ -29,12 +29,8 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) => GoRouter(
         GoRoute(
           path: 'editor/:projectId',
           name: 'editor',
-          builder: (context, state) => EditorScreen(
-            projectId: state.pathParameters['projectId']!,
-            aspect:
-                ProjectAspect.tryParse(state.uri.queryParameters['aspect']) ??
-                ProjectAspect.portrait,
-          ),
+          builder: (context, state) =>
+              EditorScreen(projectId: state.pathParameters['projectId']!),
           routes: [
             GoRoute(
               path: 'export',

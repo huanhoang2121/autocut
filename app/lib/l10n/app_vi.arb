@@ -8,7 +8,13 @@
   "navTalkshowAuto": "Tự dựng talkshow",
   "navSettings": "Cài đặt",
   "internalBuild": "Bản nội bộ {version}",
-  "@internalBuild": { "placeholders": { "version": { "type": "String" } } },
+  "@internalBuild": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "searchProjects": "Tìm dự án (không dấu được)",
   "importPackage": "Nhập gói…",
   "newProject": "Dự án mới",
@@ -24,7 +30,13 @@
   "chooseFiles": "Chọn tệp…",
   "recent": "Gần đây",
   "projectCount": "{count} dự án",
-  "@projectCount": { "placeholders": { "count": { "type": "int" } } },
+  "@projectCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "noProjectsTitle": "Chưa có dự án nào",
   "noProjectsDescription": "Chọn một tỉ lệ ở trên để tạo dự án đầu tiên.",
   "downloadsTitle": "Tải về",
@@ -88,6 +100,134 @@
   "cancel": "Huỷ",
   "engineLoading": "Đang khởi động engine…",
   "engineError": "Không khởi động được engine: {message}",
-  "@engineError": { "placeholders": { "message": { "type": "String" } } },
-  "engineFakeBadge": "Engine giả"
+  "@engineError": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "engineFakeBadge": "Engine giả",
+  "trackAudioN": "Âm {n}",
+  "@trackAudioN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trackOverlayN": "Lớp {n}",
+  "@trackOverlayN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trackTextN": "Chữ {n}",
+  "@trackTextN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "muteTrack": "Tắt tiếng track",
+  "selectedCount": "Đã chọn {n}",
+  "@selectedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "zoomFit": "Vừa khung",
+  "defaultProjectName": "Dự án {date}",
+  "@defaultProjectName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicateName": "{name} (bản sao)",
+  "@duplicateName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "menuOpen": "Mở",
+  "menuRename": "Đổi tên",
+  "menuDuplicate": "Nhân bản",
+  "menuDelete": "Xoá…",
+  "projectMenu": "Tuỳ chọn dự án",
+  "renameTitle": "Đổi tên dự án",
+  "nameEmptyError": "Tên dự án không được để trống",
+  "save": "Lưu",
+  "deleteTitle": "Xoá dự án?",
+  "deleteMessage": "Xoá \"{name}\"? Tệp media gốc trên máy không bị xoá.",
+  "@deleteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "delete": "Xoá",
+  "timeJustNow": "vừa xong",
+  "timeMinutesAgo": "{n} phút trước",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{n} giờ trước",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "timeYesterday": "Hôm qua {time}",
+  "@timeYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "projectNeedsUpdate": "Cần cập nhật app",
+  "projectUnreadable": "Không đọc được dự án",
+  "sampleClips": "Thêm 10 clip mẫu",
+  "sampleClipsPerf": "Thêm 200 clip mẫu",
+  "sampleHint": "Engine giả: chưa có nhập tệp (FE-5) — dùng clip mẫu để thử timeline.",
+  "projectOpenError": "Không mở được dự án: {message}",
+  "@projectOpenError": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "actionFailed": "Không thực hiện được thao tác ({code})",
+  "@actionFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "projectsLoadError": "Không đọc được danh sách dự án: {message}",
+  "@projectsLoadError": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  }
 }

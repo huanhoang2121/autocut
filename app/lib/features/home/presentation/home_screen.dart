@@ -5,7 +5,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/ac_theme.dart';
@@ -13,9 +12,9 @@ import '../../../core/design_system/tokens.dart';
 import '../../../core/design_system/widgets.dart';
 import '../../../core/engine/engine_api.dart';
 import '../../../core/engine/engine_providers.dart';
-import '../../../core/router/app_router.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../projects/presentation/project_list.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -23,12 +22,6 @@ class HomeScreen extends ConsumerWidget {
   static bool get _apple =>
       defaultTargetPlatform == TargetPlatform.macOS ||
       defaultTargetPlatform == TargetPlatform.iOS;
-
-  void _newProject(BuildContext context, ProjectAspect aspect) {
-    // TODO(FE-4): create the project through EngineApi.createProject and
-    // navigate with its real id.
-    context.go(AppRoutes.editor('new', aspect: aspect));
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,7 +33,7 @@ class HomeScreen extends ConsumerWidget {
           control: !_apple,
           meta: _apple,
         ): () =>
-            _newProject(context, ProjectAspect.portrait),
+            createAndOpenProject(context, ref, ProjectAspect.portrait),
       },
       child: Focus(
         autofocus: true,
@@ -52,7 +45,7 @@ class HomeScreen extends ConsumerWidget {
                 final wc = AcWindowClass.of(constraints.maxWidth);
                 final main = _HomeMain(
                   windowClass: wc,
-                  onNewProject: (a) => _newProject(context, a),
+                  onNewProject: (a) => createAndOpenProject(context, ref, a),
                 );
                 if (wc.isCompact) return main;
                 return Row(
@@ -279,22 +272,14 @@ class _HomeMain extends ConsumerWidget {
               children: [
                 Text(l.recent, style: t.text.titleM),
                 const SizedBox(width: AcSpace.s3),
-                Text(
-                  l.projectCount(0),
-                  style: t.text.bodyS.copyWith(color: t.colors.text3),
-                ),
+                const ProjectCountText(),
               ],
             ),
           ),
         ),
-        // TODO(FE-4): project grid (5/4/3/2 columns by width class).
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: AcEmptyState(
-            icon: Icons.movie_creation_outlined,
-            title: l.noProjectsTitle,
-            description: l.noProjectsDescription,
-          ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(pad, 0, pad, pad),
+          sliver: ProjectsSliver(windowClass: windowClass),
         ),
       ],
     );
@@ -370,8 +355,7 @@ class _NewProjectCard extends StatelessWidget {
                 l.creatorLabel,
                 style: t.text.label.copyWith(color: t.colors.text2),
               ),
-              // TODO(F-051 4c): creator list + remember last choice.
-              AcChip(l.creatorNone),
+              const CreatorSelect(),
             ],
           ),
         ],

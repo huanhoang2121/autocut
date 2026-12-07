@@ -1,7 +1,12 @@
+import 'dart:io';
+
 import 'package:autocut/core/design_system/ac_theme.dart';
+import 'package:autocut/core/platform/app_paths.dart';
 import 'package:autocut/l10n/gen/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Wraps [child] in theme + localizations (+ ProviderScope) for widget tests.
@@ -25,4 +30,29 @@ Widget wrapForTest(
       home: Scaffold(body: child),
     ),
   );
+}
+
+/// Provider overrides pointing app data at a fresh temp folder, so tests use
+/// the (disk-persisting) fake engine without path_provider.
+List<Override> tempAppOverrides(Directory root) => [
+  appPathsProvider.overrideWith((ref) async {
+    final paths = AppPaths(
+      appDataDir: '${root.path}/Autocut',
+      cacheDir: '${root.path}/Autocut/Cache',
+    );
+    Directory(paths.projectsDir).createSync(recursive: true);
+    return paths;
+  }),
+];
+
+Directory makeTempRoot() {
+  final d = Directory.systemTemp.createTempSync('autocut_test_');
+  addTearDown(() {
+    try {
+      d.deleteSync(recursive: true);
+    } on FileSystemException {
+      // Windows may still hold a handle briefly; leave it to the OS.
+    }
+  });
+  return d;
 }
