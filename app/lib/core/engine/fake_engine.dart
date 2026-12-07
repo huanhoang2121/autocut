@@ -1,0 +1,1239 @@
+// In-memory engine used for UI work and tests until the native engine exists
+// (M1 plan FE-2). Simulates events, task progress, project JSON (overview
+// §5.2), the M1 command subset, undo/redo and export. Not a reference
+// implementation of business rules: the native engine is the source of truth.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'engine_api.dart';
+
+/// Timing knobs; tests use small values.
+class FakeEngineOptions {
+  const FakeEngineOptions({
+    this.probeDelay = const Duration(milliseconds: 300),
+    this.exportDuration = const Duration(seconds: 3),
+    this.progressInterval = const Duration(milliseconds: 100),
+    this.autosaveDelay = const Duration(milliseconds: 1500),
+    this.thumbnailInterval = const Duration(milliseconds: 20),
+    this.simulateEncoderFallback = false,
+  });
+
+  final Duration probeDelay;
+  final Duration exportDuration;
+  final Duration progressInterval;
+  final Duration autosaveDelay;
+  final Duration thumbnailInterval;
+
+  /// Emit AC_EVENT_EXPORT_ENCODER_FALLBACK at ~30% of every export and
+  /// report `encoder.fallback:true` in the result (F-023).
+  final bool simulateEncoderFallback;
+}
+
+class FakeEngine implements EngineApi {
+  FakeEngine({this.options = const FakeEngineOptions()}) {
+    _tracker = TaskTracker(_events.stream);
+  }
+
+  final FakeEngineOptions options;
+  final StreamController<EngineEvent> _events =
+      StreamController<EngineEvent>.broadcast();
+  late final TaskTracker _tracker;
+
+  bool _initialized = false;
+  bool _disposed = false;
+  int _nextTaskId = 1;
+  int _nextHandle = 1;
+  int _nextObjectId = 1;
+  int? _runningExport;
+  EngineAppState appState = EngineAppState.foreground;
+
+  /// Stored projects by directory (survive close, like files on disk).
+  final Map<String, JsonMap> _stored = {};
+
+  /// Open projects by handle id.
+  final Map<int, _OpenProject> _open = {};
+
+  /// Running timers per task id (cancel support).
+  final Map<int, Timer> _taskTimers = {};
+
+  /// Media registered by tests: locator -> probe JSON, or an [AcError].
+  final Map<String, Object> _mediaOverrides = {};
+
+  // ---------------------------------------------------------------- test API
+
+  /// Makes [probe] of [locator] return [probeJson] (merged over defaults).
+  void registerMedia(String locator, JsonMap probeJson) =>
+      _mediaOverrides[locator] = probeJson;
+
+  /// Makes [probe] of [locator] fail with [error].
+  void registerMediaError(String locator, AcError error) =>
+      _mediaOverrides[locator] = error;
+
+  /// Directories of all stored projects (helper for the project list UI
+  /// until FE-4 scans the real projects folder).
+  List<String> get storedProjectDirs => _stored.keys.toList(growable: false);
+
+  // ---------------------------------------------------------------- basics
+
+  @override
+  (int, int) get abiVersion => (kExpectedAbiMajor, kExpectedAbiMinor);
+
+  @override
+  String get versionString => '0.5.0-fake';
+
+  @override
+  Stream<EngineEvent> get events => _events.stream;
+
+  @override
+  Future<void> initialize(EngineConfig config) async {
+    if (_disposed) throw const EngineException(AcError.invalidState);
+    _initialized = true;
+  }
+
+  @override
+  Future<void> dispose() async {
+    if (_disposed) return;
+    for (final t in _taskTimers.values) {
+      t.cancel();
+    }
+    _taskTimers.clear();
+    for (final p in _open.values) {
+      p.autosave?.cancel();
+    }
+    _open.clear();
+    _disposed = true;
+    await _tracker.dispose();
+    await _events.close();
+  }
+
+  void _check() {
+    if (_disposed) {
+      throw const EngineException(AcError.invalidState, 'engine_disposed');
+    }
+    if (!_initialized) {
+      throw const EngineException(AcError.invalidState, 'not_initialized');
+    }
+  }
+
+  void _emit(EngineEvent e) {
+    if (!_events.isClosed) _events.add(e);
+  }
+
+  @override
+  Future<void> setAppState(EngineAppState state) async {
+    _check();
+    appState = state;
+  }
+
+  @override
+  Future<JsonMap> getCapabilities() async {
+    _check();
+    return {
+      'platform': 'fake',
+      'gpu': {'backend': 'none', 'adapter': 'FakeEngine'},
+      'decode': {'h264': 'hw', 'hevc': 'hw', 'vp9': 'sw', 'av1': 'sw'},
+      'build': {'ffmpegFlavor': 'gpl'},
+      'encode': {
+        'h264': {
+          'encoders': {
+            'system': {
+              'available': true,
+              'hw': true,
+              'name': 'fake_h264',
+              'maxShortSide': 2160,
+            },
+            'x264': {'available': true, 'hw': false, 'speedHint': 'slow'},
+          },
+        },
+        'hevc': {
+          'encoders': {
+            'system': {'available': true, 'hw': true, 'name': 'fake_hevc'},
+            'x265': {'available': true, 'hw': false, 'speedHint': 'very_slow'},
+          },
+        },
+      },
+      'ai': {'asr': 'unsupported', 'separation': 'unsupported'},
+      'export': {
+        'background': {'mode': 'continue', 'segmentSeconds': 10},
+      },
+    };
+  }
+
+  // ---------------------------------------------------------------- tasks
+
+  int _newTask() => _nextTaskId++;
+
+  @override
+  Future<void> cancelTask(int taskId) async {
+    _check();
+    final timer = _taskTimers.remove(taskId);
+    if (timer == null) {
+      throw const EngineException(AcError.notFound, 'unknown_task');
+    }
+    timer.cancel();
+    if (_runningExport == taskId) _runningExport = null;
+    scheduleMicrotask(
+      () => _emit(
+        EngineEvent(type: EngineEventType.taskCancelled, taskId: taskId),
+      ),
+    );
+  }
+
+  @override
+  Future<void> setTaskPriority(int taskId, TaskPriority priority) async {
+    _check();
+    if (!_tracker.isPending(taskId)) {
+      throw const EngineException(AcError.notFound, 'unknown_task');
+    }
+  }
+
+  void _completeTask(int id, Object? result) {
+    _taskTimers.remove(id);
+    _emit(
+      EngineEvent(
+        type: EngineEventType.taskCompleted,
+        taskId: id,
+        progress: 1,
+        json: jsonEncode(result),
+      ),
+    );
+  }
+
+  void _failTask(int id, AcError error, String message, [JsonMap? extra]) {
+    _taskTimers.remove(id);
+    _emit(
+      EngineEvent(
+        type: EngineEventType.taskFailed,
+        taskId: id,
+        error: error,
+        json: jsonEncode({'message': message, ...?extra}),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------- media
+
+  static const _videoExt = {'mp4', 'mov', 'm4v', 'mkv', 'flv', 'ts', 'webm'};
+  static const _audioExt = {'mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg'};
+  static const _imageExt = {'jpg', 'jpeg', 'png', 'heic', 'webp'};
+
+  /// Deterministic fake probe derived from the locator.
+  JsonMap _fakeProbe(String locator) {
+    final lower = locator.toLowerCase();
+    final dot = lower.lastIndexOf('.');
+    final ext = dot < 0 ? '' : lower.substring(dot + 1);
+    // Stable pseudo-random duration 10 s .. 10 min.
+    final h = _fnv1a(locator);
+    final seconds = 10 + h % 590;
+    final fingerprint = 'fake:${h.toRadixString(16).padLeft(8, '0')}';
+    if (_imageExt.contains(ext)) {
+      return {
+        'locator': locator,
+        'fingerprint': fingerprint,
+        'container': ext,
+        'durationFl': 0,
+        'video': null,
+        'audio': null,
+        'image': {'width': 1080, 'height': 1920, 'rotation': 0},
+        'warnings': <String>[],
+      };
+    }
+    final container = switch (ext) {
+      'mkv' || 'webm' => 'matroska',
+      'flv' => 'flv',
+      'ts' => 'mpegts',
+      'mp3' => 'mp3',
+      'wav' => 'wav',
+      _ => 'mov,mp4',
+    };
+    final audio = {
+      'codec': 'aac',
+      'channels': 2,
+      'sampleRate': 48000,
+      'streamCount': 1,
+    };
+    return {
+      'locator': locator,
+      'fingerprint': fingerprint,
+      'container': container,
+      'durationFl': Flicks.fromSeconds(seconds),
+      'video': _audioExt.contains(ext)
+          ? null
+          : {
+              'codec': 'h264',
+              'width': 1920,
+              'height': 1080,
+              'rotation': 0,
+              'fps': {'num': 30, 'den': 1},
+              'vfr': false,
+              'hdr': false,
+              'hwDecodable': true,
+            },
+      'audio': audio,
+      'image': null,
+      'warnings': <String>[],
+    };
+  }
+
+  @override
+  EngineTask<ProbeResult> probe(String locator) {
+    _check();
+    final id = _newTask();
+    final task = _tracker.track<ProbeResult>(id, (j) => ProbeResult(j!));
+    _taskTimers[id] = Timer(options.probeDelay, () {
+      final override = _mediaOverrides[locator];
+      if (override is AcError) {
+        _failTask(id, override, override.wireName);
+        return;
+      }
+      final lower = locator.toLowerCase();
+      final dot = lower.lastIndexOf('.');
+      final ext = dot < 0 ? '' : lower.substring(dot + 1);
+      final known =
+          _videoExt.contains(ext) ||
+          _audioExt.contains(ext) ||
+          _imageExt.contains(ext);
+      if (override == null && !known) {
+        _failTask(id, AcError.unsupportedFormat, 'UNSUPPORTED_FORMAT');
+        return;
+      }
+      final base = _fakeProbe(locator);
+      if (override is Map) base.addAll(override.cast<String, Object?>());
+      _completeTask(id, base);
+    });
+    return task;
+  }
+
+  @override
+  EngineTask<void> thumbnails(ThumbnailRequest request) {
+    _check();
+    final id = _newTask();
+    final task = _tracker.track<void>(id, (_) {});
+    final w = request.maxWidth;
+    final h = request.maxHeight;
+    var index = 0;
+    void next() {
+      if (index >= request.timesFl.length) {
+        _completeTask(id, {'count': request.timesFl.length});
+        return;
+      }
+      final t = request.timesFl[index];
+      final shade = (_fnv1a('${request.locator}@$t') & 0x7F) + 0x40;
+      final pixels = Uint8List(w * h * 4);
+      for (var i = 0; i < pixels.length; i += 4) {
+        pixels[i] = shade;
+        pixels[i + 1] = shade ~/ 2;
+        pixels[i + 2] = 0xC0 - shade ~/ 2;
+        pixels[i + 3] = 0xFF;
+      }
+      _emit(
+        EngineEvent(
+          type: EngineEventType.thumbnailReady,
+          taskId: id,
+          valueI64: index,
+          json: jsonEncode({
+            'width': w,
+            'height': h,
+            'stride': w * 4,
+            'time': t,
+          }),
+          buffer: pixels,
+        ),
+      );
+      index++;
+      _taskTimers[id] = Timer(options.thumbnailInterval, next);
+    }
+
+    _taskTimers[id] = Timer(options.thumbnailInterval, next);
+    return task;
+  }
+
+  // ---------------------------------------------------------------- projects
+
+  _OpenProject _get(ProjectHandle h) {
+    _check();
+    final p = _open[h.id];
+    if (p == null || p.dir != h.dir) {
+      throw const EngineException(AcError.invalidArgument, 'closed_handle');
+    }
+    return p;
+  }
+
+  String _newId(String prefix) =>
+      '${prefix}_${(_nextObjectId++).toString().padLeft(2, '0')}';
+
+  @override
+  Future<ProjectHandle> createProject(
+    String dir, {
+    required String name,
+    ProjectAspect aspect = ProjectAspect.portrait,
+    FrameRate fps = const FrameRate.fps(30),
+  }) async {
+    _check();
+    if (_stored.containsKey(dir)) {
+      throw const EngineException(AcError.invalidArgument, 'dir_exists');
+    }
+    _validateName(name);
+    final doc = <String, Object?>{
+      'format': 'autocut.project',
+      'formatVersion': 1,
+      'minReaderVersion': 1,
+      'writer': {'app': '0.1.0', 'engine': versionString},
+      'id': _newId('p'),
+      'name': name,
+      'settings': {
+        'aspect': aspect.wire,
+        'canvas': [aspect.canvasWidth, aspect.canvasHeight],
+        'fps': fps.toJson(),
+        'background': {'type': 'color', 'rgba': '#000000FF'},
+      },
+      'timebase': 'flicks',
+      'media': <Object?>[],
+      'tracks': <Object?>[
+        {'id': 't_main', 'type': 'main', 'items': <Object?>[]},
+      ],
+      'ui': {'playheadFl': 0, 'timelineZoom': 1.0},
+      'modifiedAt': DateTime.now().toUtc().toIso8601String(),
+    };
+    _stored[dir] = _deepCopy(doc);
+    return _openInternal(dir);
+  }
+
+  ProjectHandle _openInternal(String dir) {
+    if (_open.values.any((p) => p.dir == dir)) {
+      throw const EngineException(AcError.projectLocked, 'already_open');
+    }
+    final handle = ProjectHandle(_nextHandle++, dir);
+    _open[handle.id] = _OpenProject(
+      dir: dir,
+      doc: _deepCopy(_stored[dir]!),
+      autosaveDelay: options.autosaveDelay,
+    );
+    return handle;
+  }
+
+  @override
+  Future<OpenProjectResult> openProject(String dir) async {
+    _check();
+    if (!_stored.containsKey(dir)) {
+      throw const EngineException(AcError.notFound, 'project_not_found');
+    }
+    return OpenProjectResult(_openInternal(dir), const []);
+  }
+
+  @override
+  Future<void> closeProject(ProjectHandle project) async {
+    final p = _get(project);
+    p.autosave?.cancel();
+    if (p.dirty) _save(project, p);
+    _open.remove(project.id);
+  }
+
+  void _save(ProjectHandle h, _OpenProject p) {
+    p.autosave?.cancel();
+    p.autosave = null;
+    p.doc['modifiedAt'] = DateTime.now().toUtc().toIso8601String();
+    _stored[p.dir] = _deepCopy(p.doc);
+    p.dirty = false;
+    _emit(
+      EngineEvent(
+        type: EngineEventType.projectSaved,
+        objectId: p.doc['id'] as String,
+        valueI64: p.revision,
+      ),
+    );
+  }
+
+  @override
+  Future<void> saveProjectNow(ProjectHandle project) async {
+    final p = _get(project);
+    _save(project, p);
+  }
+
+  @override
+  Future<void> setAutosaveDelay(ProjectHandle project, Duration delay) async {
+    final p = _get(project);
+    if (delay.isNegative || delay > const Duration(seconds: 5)) {
+      throw const EngineException(AcError.invalidArgument, 'delay_range');
+    }
+    p.autosaveDelay = delay;
+  }
+
+  JsonMap _summaryOf(JsonMap doc) {
+    final settings = doc['settings'] as Map;
+    final main = _tracks(doc).firstWhere((t) => t['type'] == 'main');
+    final items = (main['items'] as List).cast<JsonMap>();
+    var clipCount = 0;
+    for (final t in _tracks(doc)) {
+      clipCount += (t['items'] as List).length;
+    }
+    return {
+      'id': doc['id'],
+      'name': doc['name'],
+      'aspect': settings['aspect'],
+      'durationFl': items.isEmpty ? 0 : _endOf(items.last),
+      'clipCount': clipCount,
+      'mediaCount': (doc['media'] as List).length,
+      'modifiedAt': doc['modifiedAt'],
+    };
+  }
+
+  @override
+  Future<JsonMap> readProjectSummary(String dir) async {
+    _check();
+    final doc = _stored[dir];
+    if (doc == null) {
+      throw const EngineException(AcError.notFound, 'project_not_found');
+    }
+    return _summaryOf(doc);
+  }
+
+  @override
+  Future<void> duplicateProject(
+    String srcDir,
+    String newDir,
+    String newName,
+  ) async {
+    _check();
+    final src = _stored[srcDir];
+    if (src == null) {
+      throw const EngineException(AcError.notFound, 'project_not_found');
+    }
+    if (_stored.containsKey(newDir)) {
+      throw const EngineException(AcError.invalidArgument, 'dir_exists');
+    }
+    _validateName(newName);
+    final copy = _deepCopy(src)
+      ..['id'] = _newId('p')
+      ..['name'] = newName
+      ..['modifiedAt'] = DateTime.now().toUtc().toIso8601String();
+    _stored[newDir] = copy;
+  }
+
+  // ---------------------------------------------------------------- editing
+
+  @override
+  Future<JsonMap> execute(ProjectHandle project, JsonMap command) async {
+    final p = _get(project);
+    final cmd = command['cmd'];
+    if (cmd is! String) {
+      throw const EngineException(AcError.invalidArgument, 'missing_cmd');
+    }
+    if (cmd == 'project.set_ui_state') {
+      final ui = (p.doc['ui'] as Map).cast<String, Object?>();
+      if (command['playheadFl'] is int) {
+        ui['playheadFl'] = command['playheadFl'];
+      }
+      if (command['zoom'] is num) ui['timelineZoom'] = command['zoom'];
+      p.dirty = true;
+      _scheduleAutosave(project, p);
+      return {'ok': true, 'created': <String>[], 'revision': p.revision};
+    }
+
+    final before = _deepCopy(p.doc);
+    final change = _Change();
+    try {
+      _apply(p.doc, cmd, command, change);
+    } catch (_) {
+      p.doc
+        ..clear()
+        ..addAll(before);
+      rethrow;
+    }
+    if (p.transaction == null) {
+      p.undo.add(_HistoryStep(_labelOf(cmd), before));
+      p.redo.clear();
+    }
+    _afterChange(project, p, change);
+    return {'ok': true, 'created': change.created, 'revision': p.revision};
+  }
+
+  void _afterChange(ProjectHandle h, _OpenProject p, _Change change) {
+    p.revision++;
+    p.dirty = true;
+    _emit(
+      EngineEvent(
+        type: EngineEventType.projectChanged,
+        objectId: p.doc['id'] as String,
+        valueI64: p.revision,
+        json: jsonEncode({
+          'changed': change.changed.toList(),
+          'removed': change.removed.toList(),
+          'structure': change.structure,
+        }),
+      ),
+    );
+    _scheduleAutosave(h, p);
+  }
+
+  void _scheduleAutosave(ProjectHandle h, _OpenProject p) {
+    p.autosave?.cancel();
+    p.autosave = Timer(p.autosaveDelay, () {
+      if (_open[h.id] == p && !_disposed) _save(h, p);
+    });
+  }
+
+  @override
+  Future<void> beginTransaction(
+    ProjectHandle project,
+    String label, {
+    bool coalesce = false,
+  }) async {
+    final p = _get(project);
+    if (p.transaction != null) {
+      throw const EngineException(AcError.invalidState, 'transaction_open');
+    }
+    p.transaction = _HistoryStep(label, _deepCopy(p.doc));
+    p.transactionRevision = p.revision;
+  }
+
+  @override
+  Future<void> commitTransaction(ProjectHandle project) async {
+    final p = _get(project);
+    final t = p.transaction;
+    if (t == null) {
+      throw const EngineException(AcError.invalidState, 'no_transaction');
+    }
+    p.transaction = null;
+    if (p.revision != p.transactionRevision) {
+      p.undo.add(t);
+      p.redo.clear();
+    }
+  }
+
+  @override
+  Future<void> rollbackTransaction(ProjectHandle project) async {
+    final p = _get(project);
+    final t = p.transaction;
+    if (t == null) {
+      throw const EngineException(AcError.invalidState, 'no_transaction');
+    }
+    p.transaction = null;
+    if (p.revision != p.transactionRevision) {
+      _restore(p, t.snapshot);
+      _afterChange(project, p, _Change()..structure = true);
+    }
+  }
+
+  void _restore(_OpenProject p, JsonMap snapshot) {
+    // ui state is not part of undo history (F-006).
+    final ui = p.doc['ui'];
+    p.doc
+      ..clear()
+      ..addAll(_deepCopy(snapshot))
+      ..['ui'] = ui;
+  }
+
+  @override
+  Future<void> undo(ProjectHandle project) async {
+    final p = _get(project);
+    if (p.transaction != null) {
+      throw const EngineException(AcError.invalidState, 'transaction_open');
+    }
+    if (p.undo.isEmpty) {
+      throw const EngineException(AcError.invalidState, 'nothing_to_undo');
+    }
+    final step = p.undo.removeLast();
+    p.redo.add(_HistoryStep(step.label, _deepCopy(p.doc)));
+    _restore(p, step.snapshot);
+    _afterChange(project, p, _Change()..structure = true);
+  }
+
+  @override
+  Future<void> redo(ProjectHandle project) async {
+    final p = _get(project);
+    if (p.transaction != null) {
+      throw const EngineException(AcError.invalidState, 'transaction_open');
+    }
+    if (p.redo.isEmpty) {
+      throw const EngineException(AcError.invalidState, 'nothing_to_redo');
+    }
+    final step = p.redo.removeLast();
+    p.undo.add(_HistoryStep(step.label, _deepCopy(p.doc)));
+    _restore(p, step.snapshot);
+    _afterChange(project, p, _Change()..structure = true);
+  }
+
+  @override
+  Future<JsonMap> getHistory(ProjectHandle project) async {
+    final p = _get(project);
+    return {
+      'canUndo': p.undo.isNotEmpty,
+      'canRedo': p.redo.isNotEmpty,
+      'undoLabel': p.undo.isEmpty ? null : p.undo.last.label,
+      'redoLabel': p.redo.isEmpty ? null : p.redo.last.label,
+      'depth': p.undo.length,
+    };
+  }
+
+  @override
+  Future<int> getRevision(ProjectHandle project) async =>
+      _get(project).revision;
+
+  @override
+  Future<JsonMap> getJson(ProjectHandle project, String query) async {
+    final p = _get(project);
+    final doc = p.doc;
+    if (query == 'project') return _deepCopy(doc);
+    if (query == 'summary') return _summaryOf(doc);
+    if (query == 'media') return {'media': _deepCopy(doc)['media']};
+    if (query.startsWith('track:')) {
+      final id = query.substring(6);
+      for (final t in _tracks(doc)) {
+        if (t['id'] == id) return _deepCopy(t);
+      }
+      throw const EngineException(AcError.notFound, 'unknown_track');
+    }
+    if (query.startsWith('object:')) {
+      final id = query.substring(7);
+      final found = _findClip(doc, id);
+      if (found != null) return _deepCopy(found.$2);
+      for (final m in (doc['media'] as List).cast<JsonMap>()) {
+        if (m['id'] == id) return _deepCopy(m);
+      }
+      for (final t in _tracks(doc)) {
+        if (t['id'] == id) return _deepCopy(t);
+      }
+      throw const EngineException(AcError.notFound, 'unknown_object');
+    }
+    throw const EngineException(AcError.invalidArgument, 'unknown_query');
+  }
+
+  // ---------------------------------------------------------------- export
+
+  @override
+  Future<JsonMap> estimateExport(
+    ProjectHandle project,
+    ExportSettings settings,
+  ) async {
+    final p = _get(project);
+    _validateExport(settings);
+    final (w, h) = _outputSize(p.doc, settings.shortSide);
+    final durationS = Flicks.toSeconds(_summaryOf(p.doc)['durationFl'] as int);
+    final mbps =
+        switch (settings.quality) {
+          'low' => 4.0,
+          'high' => 16.0,
+          _ => 8.0,
+        } *
+        (settings.shortSide / 1080) *
+        (settings.shortSide / 1080);
+    final bytes = (durationS * (mbps + 0.192) * 1000000 / 8).round();
+    final software = settings.encoder != 'system';
+    return {
+      'supported': true,
+      'reason': null,
+      'estimatedBytes': bytes,
+      'width': w,
+      'height': h,
+      'encoder': settings.encoder,
+      'rateControl': software ? 'crf_capped' : 'vbr',
+      'estimateConfidence': software ? 'medium' : 'high',
+      'relativeSpeed': software ? 'slow' : 'fast',
+    };
+  }
+
+  void _validateExport(ExportSettings s) {
+    final ok =
+        s.encoder == 'system' ||
+        (s.encoder == 'x264' && s.videoCodec == 'h264') ||
+        (s.encoder == 'x265' && s.videoCodec == 'hevc');
+    if (!ok) {
+      throw const EngineException(
+        AcError.invalidArgument,
+        'encoder_codec_mismatch',
+      );
+    }
+  }
+
+  (int, int) _outputSize(JsonMap doc, int shortSide) {
+    final canvas = ((doc['settings'] as Map)['canvas'] as List).cast<int>();
+    final cw = canvas[0];
+    final ch = canvas[1];
+    if (cw <= ch) {
+      return (shortSide, (shortSide * ch / cw / 2).round() * 2);
+    }
+    return ((shortSide * cw / ch / 2).round() * 2, shortSide);
+  }
+
+  @override
+  EngineTask<JsonMap> startExport(
+    ProjectHandle project,
+    ExportSettings settings,
+    String outputPath,
+  ) {
+    final p = _get(project);
+    _validateExport(settings);
+    if (_runningExport != null) {
+      throw const EngineException(AcError.busy, 'export_running');
+    }
+    final id = _newTask();
+    _runningExport = id;
+    final task = _tracker.track<JsonMap>(id, (j) => j!);
+    final durationFl = _summaryOf(p.doc)['durationFl'] as int;
+    final fps = settings.fps.value;
+    final frames = (Flicks.toSeconds(durationFl) * fps).round();
+    final totalMs = options.exportDuration.inMilliseconds;
+    final stopwatch = Stopwatch()..start();
+    var fallbackSent = false;
+
+    void tick() {
+      final elapsed = stopwatch.elapsedMilliseconds;
+      final progress = totalMs == 0 ? 1.0 : (elapsed / totalMs).clamp(0, 1);
+      if (options.simulateEncoderFallback && !fallbackSent && progress >= .3) {
+        fallbackSent = true;
+        _emit(
+          EngineEvent(
+            type: EngineEventType.exportEncoderFallback,
+            taskId: id,
+            error: AcError.encoder,
+            json: jsonEncode({
+              'itemId': null,
+              'requested': settings.encoder,
+              'failed': 'fake_h264',
+              'used': 'x264',
+              'stage': 'init',
+              'reasonCode': 'init_failed',
+              'restartedFromFl': 0,
+            }),
+          ),
+        );
+      }
+      if (progress >= 1) {
+        _runningExport = null;
+        _completeTask(id, {
+          'path': outputPath,
+          'bytes': frames * 4000,
+          'durationFl': durationFl,
+          'elapsedMs': elapsed,
+          'encoder': {
+            'requested': settings.encoder,
+            'used': options.simulateEncoderFallback ? 'x264' : 'fake_h264',
+            'fallback': options.simulateEncoderFallback,
+            if (options.simulateEncoderFallback) ...{
+              'failed': 'fake_h264',
+              'fallbackStage': 'init',
+              'fallbackReason': 'init_failed',
+            },
+          },
+        });
+        return;
+      }
+      // ETA only after 5% (F-023).
+      final eta = progress < 0.05 ? -1 : (elapsed / progress - elapsed).round();
+      _emit(
+        EngineEvent(
+          type: EngineEventType.taskProgress,
+          taskId: id,
+          progress: progress.toDouble(),
+          etaMs: eta,
+          json: jsonEncode({
+            'frame': (frames * progress).floor(),
+            'frames': frames,
+          }),
+        ),
+      );
+      _taskTimers[id] = Timer(options.progressInterval, tick);
+    }
+
+    _taskTimers[id] = Timer(options.progressInterval, tick);
+    return task;
+  }
+
+  // ---------------------------------------------------------------- commands
+
+  static String _labelOf(String cmd) => cmd;
+
+  void _validateName(String name) {
+    final n = name.trim();
+    if (n.isEmpty || n.length > 100) {
+      throw const EngineException(AcError.invalidArgument, 'name_length');
+    }
+  }
+
+  static List<JsonMap> _tracks(JsonMap doc) =>
+      (doc['tracks'] as List).cast<JsonMap>();
+
+  static int _durOf(JsonMap clip) =>
+      (clip['srcOutFl'] as int) - (clip['srcInFl'] as int);
+
+  static int _endOf(JsonMap clip) => (clip['startFl'] as int) + _durOf(clip);
+
+  static (JsonMap, JsonMap)? _findClip(JsonMap doc, String clipId) {
+    for (final t in _tracks(doc)) {
+      for (final c in (t['items'] as List).cast<JsonMap>()) {
+        if (c['id'] == clipId) return (t, c);
+      }
+    }
+    return null;
+  }
+
+  static void _ripple(JsonMap track) {
+    if (track['type'] != 'main') return;
+    var t = 0;
+    for (final c in (track['items'] as List).cast<JsonMap>()) {
+      c['startFl'] = t;
+      t += _durOf(c);
+    }
+  }
+
+  JsonMap _media(JsonMap doc, String mediaId) {
+    for (final m in (doc['media'] as List).cast<JsonMap>()) {
+      if (m['id'] == mediaId) return m;
+    }
+    throw const EngineException(AcError.notFound, 'unknown_media');
+  }
+
+  JsonMap _track(JsonMap doc, String trackId) {
+    for (final t in _tracks(doc)) {
+      if (t['id'] == trackId) return t;
+    }
+    throw const EngineException(AcError.notFound, 'unknown_track');
+  }
+
+  static T _arg<T>(JsonMap cmd, String key) {
+    final v = cmd[key];
+    if (v is! T) {
+      throw EngineException(AcError.invalidArgument, 'bad_arg:$key');
+    }
+    return v;
+  }
+
+  static final int _minClipFl = Flicks.fromSeconds(0.1);
+  static final int _imageDefaultFl = Flicks.fromSeconds(3);
+
+  void _apply(JsonMap doc, String cmd, JsonMap a, _Change ch) {
+    switch (cmd) {
+      case 'project.set_name':
+        final name = _arg<String>(a, 'name');
+        _validateName(name);
+        doc['name'] = name;
+        ch.changed.add(doc['id'] as String);
+      case 'project.set_aspect':
+        final aspect = ProjectAspect.tryParse(a['aspect'] as String?);
+        if (aspect == null) {
+          throw const EngineException(AcError.invalidArgument, 'bad_aspect');
+        }
+        final s = (doc['settings'] as Map).cast<String, Object?>();
+        s['aspect'] = aspect.wire;
+        s['canvas'] = [aspect.canvasWidth, aspect.canvasHeight];
+        ch.changed.add(doc['id'] as String);
+      case 'project.set_fps':
+        final fps = FrameRate.fromJson(a['fps']);
+        if (fps.num <= 0 || fps.den <= 0) {
+          throw const EngineException(AcError.invalidArgument, 'bad_fps');
+        }
+        (doc['settings'] as Map)['fps'] = fps.toJson();
+        ch.changed.add(doc['id'] as String);
+      case 'media.add':
+        final locator = _arg<String>(a, 'locator');
+        final probe = _arg<Map>(a, 'probe').cast<String, Object?>();
+        final fp = probe['fingerprint'];
+        for (final m in (doc['media'] as List).cast<JsonMap>()) {
+          if (m['fingerprint'] == fp) {
+            ch.created.add(m['id'] as String);
+            return;
+          }
+        }
+        final id = _newId('m');
+        final kind = probe['image'] != null
+            ? 'image'
+            : probe['video'] != null
+            ? 'video'
+            : 'audio';
+        (doc['media'] as List).add({
+          'id': id,
+          'kind': kind,
+          'locator': {
+            'relative': null,
+            'absolute': locator,
+            'platformRef': null,
+          },
+          'fingerprint': fp,
+          'probe': _deepCopy(probe),
+        });
+        ch.created.add(id);
+        ch.structure = true;
+      case 'clip.insert':
+        _insertClip(doc, a, ch);
+      case 'clip.insert_many':
+        final items = _arg<List>(a, 'items').cast<Map>();
+        var at = a['atFl'] as int?;
+        for (final item in items) {
+          final args = item.cast<String, Object?>();
+          if (at != null) args['atFl'] = at;
+          final id = _insertClip(doc, args, ch);
+          final (_, clip) = _findClip(doc, id)!;
+          if (at != null) at = _endOf(clip);
+        }
+      case 'clip.split':
+        _split(doc, a, ch);
+      case 'clip.trim':
+        _trim(doc, a, ch);
+      case 'clip.delete':
+        final ids = _arg<List>(a, 'clipIds').cast<String>();
+        for (final id in ids) {
+          final found = _findClip(doc, id);
+          if (found == null) {
+            throw const EngineException(AcError.notFound, 'unknown_clip');
+          }
+          final (track, clip) = found;
+          (track['items'] as List).remove(clip);
+          ch.removed.add(id);
+          ch.changed.add(track['id'] as String);
+          _ripple(track);
+        }
+      case 'clip.duplicate':
+        final found = _findClip(doc, _arg<String>(a, 'clipId'));
+        if (found == null) {
+          throw const EngineException(AcError.notFound, 'unknown_clip');
+        }
+        final (track, clip) = found;
+        final copy = _deepCopy(clip)..['id'] = _newId('c');
+        final items = track['items'] as List;
+        if (track['type'] == 'main') {
+          items.insert(items.indexOf(clip) + 1, copy);
+          _ripple(track);
+        } else {
+          copy['startFl'] = _endOf(clip);
+          items.add(copy);
+        }
+        ch.created.add(copy['id'] as String);
+        ch.changed.add(track['id'] as String);
+      case 'clip.set_volume':
+        final v = _arg<num>(a, 'volume').toDouble();
+        if (v < 0 || v > 2) {
+          throw const EngineException(AcError.invalidArgument, 'volume_range');
+        }
+        _forClips(doc, a, ch, (c) => (c['audio'] as Map)['volume'] = v);
+      case 'clip.set_muted':
+        final m = _arg<bool>(a, 'muted');
+        _forClips(doc, a, ch, (c) => (c['audio'] as Map)['muted'] = m);
+      case 'track.set_muted':
+      case 'track.set_hidden':
+        final t = _track(doc, _arg<String>(a, 'trackId'));
+        final key = cmd == 'track.set_muted' ? 'muted' : 'hidden';
+        t[key] = a[key] ?? a['value'];
+        ch.changed.add(t['id'] as String);
+      default:
+        throw EngineException(AcError.notImplemented, 'fake:$cmd');
+    }
+  }
+
+  void _forClips(
+    JsonMap doc,
+    JsonMap a,
+    _Change ch,
+    void Function(JsonMap clip) f,
+  ) {
+    for (final id in _arg<List>(a, 'clipIds').cast<String>()) {
+      final found = _findClip(doc, id);
+      if (found == null) {
+        throw const EngineException(AcError.notFound, 'unknown_clip');
+      }
+      f(found.$2);
+      ch.changed.add(id);
+    }
+  }
+
+  String _insertClip(JsonMap doc, JsonMap a, _Change ch) {
+    final media = _media(doc, _arg<String>(a, 'mediaId'));
+    final probe = (media['probe'] as Map).cast<String, Object?>();
+    final kind = media['kind'] as String;
+    final atFl = (a['atFl'] as int?) ?? 0;
+    if (atFl < 0) {
+      throw const EngineException(AcError.invalidArgument, 'negative_time');
+    }
+    final duration = kind == 'image'
+        ? _imageDefaultFl
+        : probe['durationFl'] as int;
+
+    JsonMap track;
+    final trackId = a['trackId'] as String?;
+    if (trackId != null) {
+      track = _track(doc, trackId);
+    } else if (kind == 'audio') {
+      // Audio-only media goes to an audio track (engine-api.md 6.3).
+      track = _tracks(doc).firstWhere(
+        (t) => t['type'] == 'audio',
+        orElse: () {
+          final t = <String, Object?>{
+            'id': _newId('t'),
+            'type': 'audio',
+            'items': <Object?>[],
+          };
+          (doc['tracks'] as List).add(t);
+          ch.structure = true;
+          return t;
+        },
+      );
+    } else {
+      track = _track(doc, 't_main');
+    }
+
+    final id = _newId('c');
+    final clip = <String, Object?>{
+      'id': id,
+      'type': kind,
+      'mediaId': media['id'],
+      'startFl': atFl,
+      'srcInFl': 0,
+      'srcOutFl': duration,
+      'speed': {'num': 10, 'den': 10, 'keepPitch': true},
+      'transform': {
+        'fit': 'fit',
+        'x': 0.0,
+        'y': 0.0,
+        'scale': 1.0,
+        'rotationDeg': 0,
+        'flipH': false,
+        'flipV': false,
+        'crop': null,
+      },
+      'audio': {'volume': 1.0, 'muted': false, 'detached': false},
+      'muteRegions': <Object?>[],
+      'layout': null,
+    };
+    final items = (track['items'] as List).cast<JsonMap>();
+    if (track['type'] == 'main') {
+      // Insert at the clip boundary nearest at/after atFl, then ripple.
+      var index = items.length;
+      for (var i = 0; i < items.length; i++) {
+        if (_endOf(items[i]) > atFl) {
+          final c = items[i];
+          final mid = (c['startFl'] as int) + _durOf(c) ~/ 2;
+          index = atFl <= mid ? i : i + 1;
+          break;
+        }
+      }
+      items.insert(index, clip);
+      _ripple(track);
+    } else {
+      items.add(clip);
+      items.sort(
+        (x, y) => (x['startFl'] as int).compareTo(y['startFl'] as int),
+      );
+    }
+    ch.created.add(id);
+    ch.changed.add(track['id'] as String);
+    return id;
+  }
+
+  void _split(JsonMap doc, JsonMap a, _Change ch) {
+    final atFl = _arg<int>(a, 'atFl');
+    final clipId = a['clipId'] as String?;
+    (JsonMap, JsonMap)? found;
+    if (clipId != null) {
+      found = _findClip(doc, clipId);
+    } else {
+      final main = _track(doc, 't_main');
+      for (final c in (main['items'] as List).cast<JsonMap>()) {
+        if ((c['startFl'] as int) < atFl && _endOf(c) > atFl) {
+          found = (main, c);
+          break;
+        }
+      }
+    }
+    if (found == null) {
+      throw const EngineException(AcError.invalidArgument, 'no_clip_at_time');
+    }
+    final (track, clip) = found;
+    final start = clip['startFl'] as int;
+    if (atFl - start < _minClipFl || _endOf(clip) - atFl < _minClipFl) {
+      throw const EngineException(AcError.invalidArgument, 'clip_too_short');
+    }
+    final srcCut = (clip['srcInFl'] as int) + (atFl - start);
+    final right = _deepCopy(clip)
+      ..['id'] = _newId('c')
+      ..['startFl'] = atFl
+      ..['srcInFl'] = srcCut;
+    clip['srcOutFl'] = srcCut;
+    final items = track['items'] as List;
+    items.insert(items.indexOf(clip) + 1, right);
+    ch.created.add(right['id'] as String);
+    ch.changed
+      ..add(clip['id'] as String)
+      ..add(track['id'] as String);
+  }
+
+  void _trim(JsonMap doc, JsonMap a, _Change ch) {
+    final found = _findClip(doc, _arg<String>(a, 'clipId'));
+    if (found == null) {
+      throw const EngineException(AcError.notFound, 'unknown_clip');
+    }
+    final (track, clip) = found;
+    final edge = _arg<String>(a, 'edge');
+    final delta = _arg<int>(a, 'deltaFl');
+    final media = _media(doc, clip['mediaId'] as String);
+    final srcDur = media['kind'] == 'image'
+        ? 1 << 52
+        : ((media['probe'] as Map)['durationFl'] as int);
+    final srcIn = clip['srcInFl'] as int;
+    final srcOut = clip['srcOutFl'] as int;
+    switch (edge) {
+      case 'start':
+        // Positive delta moves the start later (shorter clip).
+        final v = (srcIn + delta).clamp(0, srcOut - _minClipFl);
+        clip['srcInFl'] = v;
+        if (track['type'] != 'main') {
+          clip['startFl'] = (clip['startFl'] as int) + (v - srcIn);
+        }
+      case 'end':
+        clip['srcOutFl'] = (srcOut + delta).clamp(srcIn + _minClipFl, srcDur);
+      default:
+        throw const EngineException(AcError.invalidArgument, 'bad_arg:edge');
+    }
+    _ripple(track);
+    ch.changed
+      ..add(clip['id'] as String)
+      ..add(track['id'] as String);
+  }
+
+  // ---------------------------------------------------------------- helpers
+
+  static JsonMap _deepCopy(Map map) =>
+      (jsonDecode(jsonEncode(map)) as Map).cast<String, Object?>();
+
+  static int _fnv1a(String s) {
+    var h = 0x811c9dc5;
+    for (final b in utf8.encode(s)) {
+      h ^= b;
+      h = (h * 0x01000193) & 0xFFFFFFFF;
+    }
+    return h;
+  }
+}
+
+class _OpenProject {
+  _OpenProject({
+    required this.dir,
+    required this.doc,
+    required this.autosaveDelay,
+  });
+
+  final String dir;
+  final JsonMap doc;
+  Duration autosaveDelay;
+  int revision = 1;
+  bool dirty = false;
+  Timer? autosave;
+  final List<_HistoryStep> undo = [];
+  final List<_HistoryStep> redo = [];
+  _HistoryStep? transaction;
+  int transactionRevision = 0;
+}
+
+class _HistoryStep {
+  _HistoryStep(this.label, this.snapshot);
+  final String label;
+  final JsonMap snapshot;
+}
+
+class _Change {
+  final Set<String> changed = {};
+  final Set<String> removed = {};
+  final List<String> created = [];
+  bool structure = false;
+}

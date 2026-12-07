@@ -1,0 +1,653 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_vi.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'gen/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('vi'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Autocut'**
+  String get appTitle;
+
+  /// No description provided for @navProjects.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án'**
+  String get navProjects;
+
+  /// No description provided for @navDownloads.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải về'**
+  String get navDownloads;
+
+  /// No description provided for @navMyMusic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc của tôi'**
+  String get navMyMusic;
+
+  /// No description provided for @navBannedWords.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ cấm & dữ liệu học'**
+  String get navBannedWords;
+
+  /// No description provided for @navTalkshowAuto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự dựng talkshow'**
+  String get navTalkshowAuto;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cài đặt'**
+  String get navSettings;
+
+  /// No description provided for @internalBuild.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản nội bộ {version}'**
+  String internalBuild(String version);
+
+  /// No description provided for @searchProjects.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm dự án (không dấu được)'**
+  String get searchProjects;
+
+  /// No description provided for @importPackage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập gói…'**
+  String get importPackage;
+
+  /// No description provided for @newProject.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án mới'**
+  String get newProject;
+
+  /// No description provided for @creatorLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Creator'**
+  String get creatorLabel;
+
+  /// No description provided for @creatorNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không gắn'**
+  String get creatorNone;
+
+  /// No description provided for @importFromLink.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập từ link'**
+  String get importFromLink;
+
+  /// No description provided for @importFromLinkHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'tối đa 20 link, mỗi dòng một link'**
+  String get importFromLinkHint;
+
+  /// No description provided for @pasteLinkHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dán link video YouTube của kênh team…'**
+  String get pasteLinkHint;
+
+  /// No description provided for @linkRightsNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ video thuộc kênh creator team đang edit hoặc team có quyền dùng.'**
+  String get linkRightsNotice;
+
+  /// No description provided for @analyze.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phân tích'**
+  String get analyze;
+
+  /// No description provided for @dropFilesTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo tệp vào đây'**
+  String get dropFilesTitle;
+
+  /// No description provided for @dropFilesDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo dự án 9:16 và nhập luôn'**
+  String get dropFilesDescription;
+
+  /// No description provided for @chooseFiles.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn tệp…'**
+  String get chooseFiles;
+
+  /// No description provided for @recent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gần đây'**
+  String get recent;
+
+  /// No description provided for @projectCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} dự án'**
+  String projectCount(int count);
+
+  /// No description provided for @noProjectsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có dự án nào'**
+  String get noProjectsTitle;
+
+  /// No description provided for @noProjectsDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn một tỉ lệ ở trên để tạo dự án đầu tiên.'**
+  String get noProjectsDescription;
+
+  /// No description provided for @downloadsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải về'**
+  String get downloadsTitle;
+
+  /// No description provided for @noDownloads.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có mục tải nào'**
+  String get noDownloads;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tối'**
+  String get themeDark;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sáng'**
+  String get themeLight;
+
+  /// No description provided for @toggleTheme.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi theme sáng/tối'**
+  String get toggleTheme;
+
+  /// No description provided for @backToProjects.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án'**
+  String get backToProjects;
+
+  /// No description provided for @savedJustNow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu · vừa xong'**
+  String get savedJustNow;
+
+  /// No description provided for @undo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn tác'**
+  String get undo;
+
+  /// No description provided for @redo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Làm lại'**
+  String get redo;
+
+  /// No description provided for @export.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất'**
+  String get export;
+
+  /// No description provided for @railMedia.
+  ///
+  /// In vi, this message translates to:
+  /// **'Media'**
+  String get railMedia;
+
+  /// No description provided for @railMusic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc'**
+  String get railMusic;
+
+  /// No description provided for @railText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ'**
+  String get railText;
+
+  /// No description provided for @railSubtitles.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phụ đề'**
+  String get railSubtitles;
+
+  /// No description provided for @railRegions.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vùng'**
+  String get railRegions;
+
+  /// No description provided for @railBannedWords.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ cấm'**
+  String get railBannedWords;
+
+  /// No description provided for @mediaPanelTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Media'**
+  String get mediaPanelTitle;
+
+  /// No description provided for @importMedia.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập tệp'**
+  String get importMedia;
+
+  /// No description provided for @mediaPanelEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có media. Nhập tệp hoặc kéo thả vào đây.'**
+  String get mediaPanelEmpty;
+
+  /// No description provided for @previewLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Preview'**
+  String get previewLabel;
+
+  /// No description provided for @inspectorEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn clip hoặc vùng để xem thuộc tính'**
+  String get inspectorEmpty;
+
+  /// No description provided for @play.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phát'**
+  String get play;
+
+  /// No description provided for @toStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Về đầu'**
+  String get toStart;
+
+  /// No description provided for @toEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới cuối'**
+  String get toEnd;
+
+  /// No description provided for @prevFrame.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lùi 1 khung'**
+  String get prevFrame;
+
+  /// No description provided for @nextFrame.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiến 1 khung'**
+  String get nextFrame;
+
+  /// No description provided for @toolSelect.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn'**
+  String get toolSelect;
+
+  /// No description provided for @toolMuteWord.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt tiếng từ'**
+  String get toolMuteWord;
+
+  /// No description provided for @toolMusicRegion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vùng nhạc'**
+  String get toolMusicRegion;
+
+  /// No description provided for @actionSplit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cắt'**
+  String get actionSplit;
+
+  /// No description provided for @actionDelete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá'**
+  String get actionDelete;
+
+  /// No description provided for @actionDuplicate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhân bản'**
+  String get actionDuplicate;
+
+  /// No description provided for @snap.
+  ///
+  /// In vi, this message translates to:
+  /// **'Snap'**
+  String get snap;
+
+  /// No description provided for @zoomIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phóng to'**
+  String get zoomIn;
+
+  /// No description provided for @zoomOut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu nhỏ'**
+  String get zoomOut;
+
+  /// No description provided for @trackMain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chính'**
+  String get trackMain;
+
+  /// No description provided for @trackAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm 1'**
+  String get trackAudio;
+
+  /// No description provided for @trackText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ 1'**
+  String get trackText;
+
+  /// No description provided for @trackSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phụ đề'**
+  String get trackSubtitle;
+
+  /// No description provided for @trackOverlay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lớp 1'**
+  String get trackOverlay;
+
+  /// No description provided for @timelineEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Timeline — kéo media vào đây (FE-6)'**
+  String get timelineEmpty;
+
+  /// No description provided for @overviewBar.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thanh tổng quan'**
+  String get overviewBar;
+
+  /// No description provided for @exportTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất video'**
+  String get exportTitle;
+
+  /// No description provided for @exportFileName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên tệp'**
+  String get exportFileName;
+
+  /// No description provided for @exportFolder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thư mục'**
+  String get exportFolder;
+
+  /// No description provided for @exportResolution.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ phân giải'**
+  String get exportResolution;
+
+  /// No description provided for @exportFps.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung/giây'**
+  String get exportFps;
+
+  /// No description provided for @exportQuality.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chất lượng'**
+  String get exportQuality;
+
+  /// No description provided for @qualityLow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thấp'**
+  String get qualityLow;
+
+  /// No description provided for @qualityRecommended.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khuyến nghị'**
+  String get qualityRecommended;
+
+  /// No description provided for @qualityHigh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cao'**
+  String get qualityHigh;
+
+  /// No description provided for @exportEncoder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ mã hoá'**
+  String get exportEncoder;
+
+  /// No description provided for @encoderFast.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhanh (phần cứng)'**
+  String get encoderFast;
+
+  /// No description provided for @encoderFastDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mặc định. Dùng bộ mã hoá của máy, xuất nhanh nhất.'**
+  String get encoderFastDescription;
+
+  /// No description provided for @encoderQuality.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chất lượng cao (chậm hơn)'**
+  String get encoderQuality;
+
+  /// No description provided for @encoderQualityDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ chi tiết tốt hơn ở cùng dung lượng. Xuất lâu hơn.'**
+  String get encoderQualityDescription;
+
+  /// No description provided for @preflightTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra trước khi xuất'**
+  String get preflightTitle;
+
+  /// No description provided for @preflightPlaceholder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Danh sách kiểm tra sẽ có ở FE-9.'**
+  String get preflightPlaceholder;
+
+  /// No description provided for @cancel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ'**
+  String get cancel;
+
+  /// No description provided for @engineLoading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang khởi động engine…'**
+  String get engineLoading;
+
+  /// No description provided for @engineError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không khởi động được engine: {message}'**
+  String engineError(String message);
+
+  /// No description provided for @engineFakeBadge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Engine giả'**
+  String get engineFakeBadge;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'vi'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'vi':
+      return AppLocalizationsVi();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

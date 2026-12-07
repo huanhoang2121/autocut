@@ -1,0 +1,408 @@
+// Dart-side contract for the video engine (docs/03-architecture/engine-api.md
+// §11). The whole app talks to the engine only through [EngineApi]; the two
+// implementations are FakeEngine (UI work/tests before the native engine
+// exists) and FfiEngine (dart:ffi over autocut_engine.h).
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'engine_types.dart';
+
+export 'engine_types.dart';
+
+typedef JsonMap = Map<String, Object?>;
+
+/// Copy of one `ac_event`, already detached from engine memory.
+class EngineEvent {
+  const EngineEvent({
+    required this.type,
+    this.error = AcError.ok,
+    this.taskId = 0,
+    this.progress = 0,
+    this.etaMs = -1,
+    this.valueI64 = 0,
+    this.value2I64 = 0,
+    this.objectId,
+    this.json,
+    this.buffer,
+  });
+
+  final EngineEventType type;
+  final AcError error;
+  final int taskId;
+  final double progress;
+  final int etaMs;
+  final int valueI64;
+  final int value2I64;
+  final String? objectId;
+  final String? json;
+  final Uint8List? buffer;
+
+  /// Decoded [json] (null when absent).
+  JsonMap? get data =>
+      json == null ? null : (jsonDecode(json!) as Map).cast<String, Object?>();
+
+  @override
+  String toString() =>
+      'EngineEvent(${type.name}, task=$taskId, err=${error.name}, '
+      'p=${progress.toStringAsFixed(2)}, obj=$objectId, json=$json)';
+}
+
+/// Progress update of a long-running task.
+class TaskProgress {
+  const TaskProgress({required this.progress, this.eta, this.detail});
+
+  /// 0..1.
+  final double progress;
+
+  /// Remaining time, null when unknown (`eta_ms = -1`).
+  final Duration? eta;
+
+  /// Optional per-task detail JSON, e.g. `{"frame":1234,"frames":1800}`.
+  final JsonMap? detail;
+}
+
+/// A started engine task (`ac_task_id`). [result] completes on
+/// TASK_COMPLETED, errors with [EngineException] on TASK_FAILED and with
+/// [TaskCancelledException] on TASK_CANCELLED.
+class EngineTask<T> {
+  EngineTask({required this.id, required this.progress, required this.result});
+
+  final int id;
+  final Stream<TaskProgress> progress;
+  final Future<T> result;
+}
+
+/// Opaque handle of an open project (`ac_project*`). Never store native
+/// pointers in Riverpod state; this handle is just an id.
+class ProjectHandle {
+  const ProjectHandle(this.id, this.dir);
+
+  final int id;
+  final String dir;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProjectHandle && other.id == id && other.dir == dir;
+
+  @override
+  int get hashCode => Object.hash(id, dir);
+
+  @override
+  String toString() => 'ProjectHandle($id, $dir)';
+}
+
+/// Allowed project aspect ratios (F-003).
+enum ProjectAspect {
+  portrait('9:16', 1080, 1920),
+  landscape('16:9', 1920, 1080),
+  square('1:1', 1080, 1080),
+  social('4:5', 1080, 1350);
+
+  const ProjectAspect(this.wire, this.canvasWidth, this.canvasHeight);
+  final String wire;
+  final int canvasWidth;
+  final int canvasHeight;
+
+  double get ratio => canvasWidth / canvasHeight;
+
+  static ProjectAspect? tryParse(String? s) {
+    for (final a in values) {
+      if (a.wire == s) return a;
+    }
+    return null;
+  }
+}
+
+/// Rational frame rate.
+class FrameRate {
+  const FrameRate(this.num, this.den);
+  const FrameRate.fps(int fps) : num = fps, den = 1;
+
+  final int num;
+  final int den;
+
+  double get value => num / den;
+  JsonMap toJson() => {'num': num, 'den': den};
+
+  static FrameRate fromJson(Object? json) {
+    final m = (json as Map).cast<String, Object?>();
+    return FrameRate(m['num'] as int, m['den'] as int);
+  }
+}
+
+/// Result of `ac_project_open`.
+class OpenProjectResult {
+  const OpenProjectResult(this.handle, this.warnings);
+
+  final ProjectHandle handle;
+
+  /// Recoveries/migrations performed (`out_warnings_json`).
+  final List<Object?> warnings;
+}
+
+/// `ac_media_probe_start` result (engine-api.md 7.1). Raw JSON plus typed
+/// accessors for the fields the UI needs.
+class ProbeResult {
+  const ProbeResult(this.json);
+
+  final JsonMap json;
+
+  String get locator => json['locator'] as String;
+  String get fingerprint => json['fingerprint'] as String;
+  int get durationFl => json['durationFl'] as int;
+  JsonMap? get video => (json['video'] as Map?)?.cast<String, Object?>();
+  JsonMap? get audio => (json['audio'] as Map?)?.cast<String, Object?>();
+  JsonMap? get image => (json['image'] as Map?)?.cast<String, Object?>();
+  bool get hasVideo => video != null;
+  bool get hasAudio => audio != null;
+  bool get isImage => image != null;
+  List<String> get warnings =>
+      ((json['warnings'] as List?) ?? const []).cast<String>();
+}
+
+/// Export settings (engine-api.md 7.2, DRAFT).
+class ExportSettings {
+  const ExportSettings({
+    this.shortSide = 1080,
+    this.fps = const FrameRate.fps(30),
+    this.videoCodec = 'h264',
+    this.encoder = 'system',
+    this.encoderPreset = 'balanced',
+    this.quality = 'recommended',
+    this.allowFallback = true,
+  });
+
+  final int shortSide;
+  final FrameRate fps;
+
+  /// `h264` | `hevc`.
+  final String videoCodec;
+
+  /// `system` | `x264` | `x265`.
+  final String encoder;
+
+  /// `fast` | `balanced` | `best`.
+  final String encoderPreset;
+
+  /// `low` | `recommended` | `high`.
+  final String quality;
+  final bool allowFallback;
+
+  JsonMap toJson() => {
+    'shortSide': shortSide,
+    'fps': fps.toJson(),
+    'videoCodec': videoCodec,
+    'encoder': encoder,
+    'encoderPreset': encoderPreset,
+    'quality': quality,
+    'allowFallback': allowFallback,
+    'audio': {'codec': 'aac', 'sampleRate': 48000, 'channels': 2},
+  };
+}
+
+/// Engine-wide configuration (`ac_engine_create`).
+class EngineConfig {
+  const EngineConfig({
+    required this.appDataDir,
+    required this.cacheDir,
+    this.logLevel = 'info',
+  });
+
+  final String appDataDir;
+  final String cacheDir;
+  final String logLevel;
+}
+
+/// One thumbnail request (`ac_thumbnail_request`).
+class ThumbnailRequest {
+  const ThumbnailRequest({
+    required this.locator,
+    required this.timesFl,
+    this.maxWidth = 160,
+    this.maxHeight = 90,
+    this.accurate = false,
+  });
+
+  final String locator;
+  final List<int> timesFl;
+  final int maxWidth;
+  final int maxHeight;
+  final bool accurate;
+}
+
+/// The engine contract. All calls are asynchronous so that blocking engine
+/// functions (open/close/save) can move off the UI isolate without changing
+/// callers. Every non-OK result throws [EngineException].
+abstract interface class EngineApi {
+  /// `ac_get_abi_version()` split into major/minor.
+  (int major, int minor) get abiVersion;
+
+  /// `ac_get_version_string()`.
+  String get versionString;
+
+  /// All engine events (wakeup + poll), broadcast. Task events are also
+  /// routed into the matching [EngineTask].
+  Stream<EngineEvent> get events;
+
+  /// `ac_engine_create`. Must complete before any other call.
+  Future<void> initialize(EngineConfig config);
+
+  /// `ac_engine_destroy`. Callers close previews/projects first.
+  Future<void> dispose();
+
+  Future<void> setAppState(EngineAppState state);
+
+  /// `ac_engine_get_capabilities` (engine-api.md 4.4).
+  Future<JsonMap> getCapabilities();
+
+  // --- Tasks --------------------------------------------------------------
+
+  Future<void> cancelTask(int taskId);
+  Future<void> setTaskPriority(int taskId, TaskPriority priority);
+
+  // --- Media --------------------------------------------------------------
+
+  EngineTask<ProbeResult> probe(String locator);
+
+  /// Thumbnails arrive as [EngineEventType.thumbnailReady] events on
+  /// [events] (buffer = RGBA8, json = width/height/stride/time); the task
+  /// result completes after the last one.
+  EngineTask<void> thumbnails(ThumbnailRequest request);
+
+  // --- Project lifecycle ---------------------------------------------------
+
+  Future<ProjectHandle> createProject(
+    String dir, {
+    required String name,
+    ProjectAspect aspect = ProjectAspect.portrait,
+    FrameRate fps = const FrameRate.fps(30),
+  });
+  Future<OpenProjectResult> openProject(String dir);
+  Future<void> closeProject(ProjectHandle project);
+  Future<void> saveProjectNow(ProjectHandle project);
+  Future<void> setAutosaveDelay(ProjectHandle project, Duration delay);
+  Future<JsonMap> readProjectSummary(String dir);
+  Future<void> duplicateProject(String srcDir, String newDir, String newName);
+
+  // --- Project editing -----------------------------------------------------
+
+  /// `ac_project_execute`. [command] = `{"cmd": "clip.split", ...}`; returns
+  /// `out_result_json`, e.g. `{"ok":true,"created":[],"revision":57}`.
+  Future<JsonMap> execute(ProjectHandle project, JsonMap command);
+  Future<void> beginTransaction(
+    ProjectHandle project,
+    String label, {
+    bool coalesce = false,
+  });
+  Future<void> commitTransaction(ProjectHandle project);
+  Future<void> rollbackTransaction(ProjectHandle project);
+  Future<void> undo(ProjectHandle project);
+  Future<void> redo(ProjectHandle project);
+
+  /// `{"canUndo":..,"canRedo":..,"undoLabel":..,"redoLabel":..,"depth":..}`.
+  Future<JsonMap> getHistory(ProjectHandle project);
+  Future<int> getRevision(ProjectHandle project);
+
+  /// [query]: `project`, `summary`, `media`, `object:<id>`, `track:<id>`.
+  Future<JsonMap> getJson(ProjectHandle project, String query);
+
+  // --- Export --------------------------------------------------------------
+
+  Future<JsonMap> estimateExport(
+    ProjectHandle project,
+    ExportSettings settings,
+  );
+  EngineTask<JsonMap> startExport(
+    ProjectHandle project,
+    ExportSettings settings,
+    String outputPath,
+  );
+}
+
+/// Routes task events from an engine event stream into [EngineTask]s. Shared
+/// by Fake and FFI implementations.
+class TaskTracker {
+  TaskTracker(Stream<EngineEvent> events) {
+    _sub = events.listen(_onEvent);
+  }
+
+  late final StreamSubscription<EngineEvent> _sub;
+  final Map<int, _PendingTask> _pending = {};
+
+  /// Registers [taskId]; must be called synchronously after the task was
+  /// started (before any event of it can be delivered).
+  EngineTask<T> track<T>(int taskId, T Function(JsonMap? result) parse) {
+    final progress = StreamController<TaskProgress>.broadcast();
+    final completer = Completer<T>();
+    _pending[taskId] = _PendingTask(
+      progress: progress,
+      complete: (json) => completer.complete(parse(json)),
+      fail: (e) => completer.completeError(e),
+    );
+    return EngineTask<T>(
+      id: taskId,
+      progress: progress.stream,
+      result: completer.future,
+    );
+  }
+
+  bool isPending(int taskId) => _pending.containsKey(taskId);
+
+  void _onEvent(EngineEvent e) {
+    if (e.taskId == 0) return;
+    final p = _pending[e.taskId];
+    if (p == null) return;
+    switch (e.type) {
+      case EngineEventType.taskProgress:
+        p.progress.add(
+          TaskProgress(
+            progress: e.progress,
+            eta: e.etaMs < 0 ? null : Duration(milliseconds: e.etaMs),
+            detail: e.data,
+          ),
+        );
+      case EngineEventType.taskCompleted:
+        _finish(e.taskId);
+        try {
+          p.complete(e.data);
+        } catch (err) {
+          p.fail(EngineException(AcError.internal, 'bad_result_json: $err'));
+        }
+      case EngineEventType.taskFailed:
+        _finish(e.taskId);
+        p.fail(EngineException(e.error, e.data?['message'] as String?));
+      case EngineEventType.taskCancelled:
+        _finish(e.taskId);
+        p.fail(TaskCancelledException(e.taskId));
+      default:
+        break;
+    }
+  }
+
+  void _finish(int taskId) {
+    _pending.remove(taskId)?.progress.close();
+  }
+
+  Future<void> dispose() async {
+    await _sub.cancel();
+    for (final p in _pending.values) {
+      p.fail(const EngineException(AcError.invalidState, 'engine_disposed'));
+      await p.progress.close();
+    }
+    _pending.clear();
+  }
+}
+
+class _PendingTask {
+  _PendingTask({
+    required this.progress,
+    required this.complete,
+    required this.fail,
+  });
+
+  final StreamController<TaskProgress> progress;
+  final void Function(JsonMap? json) complete;
+  final void Function(Object error) fail;
+}

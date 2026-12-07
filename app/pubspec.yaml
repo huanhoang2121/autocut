@@ -1,0 +1,31 @@
+name: autocut
+description: "Autocut - internal cross-platform video editor (Flutter app)."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.2
+  # Pinned toolchain (M1 plan, DevOps-1): Flutter 3.50.2 stable.
+  flutter: 3.50.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.1.5
+  intl: ^0.20.3
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+  # TODO(fonts): bundle Be Vietnam Pro (400-800) and JetBrains Mono (OFL 1.1)
+  # under assets/fonts/ once the licensed files are added to the repo
+  # (design-system.md 3.1). Until then the theme falls back to system fonts.
