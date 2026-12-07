@@ -1,0 +1,81 @@
+// Internal definition of the opaque ac_engine handle.
+#pragma once
+
+#include <atomic>
+#include <chrono>
+#include <functional>
+#include <memory>
+#include <string>
+
+#include "api/event_queue.h"
+#include "autocut_engine.h"
+#include "core/logger.h"
+#include "core/task_queue.h"
+
+namespace ac::api {
+
+// Result of a task body. code == AC_OK -> TASK_COMPLETED with `json`;
+// AC_ERR_CANCELLED -> TASK_CANCELLED; any other code -> TASK_FAILED with
+// {"message": message} (or `json` if set).
+struct TaskOutcome {
+  ac_result code = AC_OK;
+  std::string json;
+  std::string message;
+};
+
+// Throttled progress reporting for one task (<= ~10 events/s, engine-api §4.2).
+class ProgressReporter {
+ public:
+  static constexpr std::chrono::milliseconds kMinInterval{100};
+
+  ProgressReporter(EventQueue& events, ac_task_id id) : events_(events), id_(id) {}
+  // progress in [0, 1] (clamped); eta_ms = -1 if unknown; json may be empty.
+  // Returns true if an event was queued.
+  bool report(double progress, int64_t eta_ms = -1, std::string json = {});
+
+ private:
+  EventQueue& events_;
+  ac_task_id id_;
+  bool reported_ = false;
+  std::chrono::steady_clock::time_point last_{};
+};
+
+using TaskBody = std::function<TaskOutcome(core::TaskContext&, ProgressReporter&)>;
+
+}  // namespace ac::api
+
+struct ac_engine {
+  // Copied configuration (strings owned).
+  std::string app_data_dir;
+  std::string cache_dir;
+  std::string temp_dir;
+  int64_t cache_quota_bytes = 0;
+  int32_t max_worker_threads = 0;
+  ac_platform_open_fn platform_open_fn = nullptr;
+  ac_platform_close_fn platform_close_fn = nullptr;
+  void* platform_user_data = nullptr;
+  void* android_java_vm = nullptr;
+
+  ac::core::Logger logger;
+  ac::api::EventQueue events;
+  std::unique_ptr<ac::core::TaskQueue> tasks;
+  std::atomic<int32_t> app_state{AC_APP_STATE_FOREGROUND};
+
+  // Starts an asynchronous task. Completion is always reported exactly once as
+  // TASK_COMPLETED, TASK_FAILED or TASK_CANCELLED. Returns 0 when the engine is
+  // shutting down. `kind` is used in logs only.
+  ac_task_id start_task(const char* kind, ac::core::TaskPriority priority, ac::api::TaskBody body);
+
+  // Cancels everything, joins threads, drops pending events. Idempotent.
+  void shutdown();
+};
+
+namespace ac::api {
+
+// Registry of live engine handles: lets the API reject stale/garbage handles
+// on a best-effort basis (engine-api.md §2.2).
+void register_engine(ac_engine* engine);
+void unregister_engine(ac_engine* engine);
+bool is_live_engine(const ac_engine* engine);
+
+}  // namespace ac::api

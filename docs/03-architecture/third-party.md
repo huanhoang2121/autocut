@@ -22,7 +22,7 @@
 | utf8proc | Chuẩn hoá Unicode NFC | MIT | Tĩnh | Đề xuất | NFR-04 |
 | miniaudio | Thiết bị ra âm thanh preview | MIT-0 / Public domain (lựa chọn) | Tĩnh (header) | Đề xuất | |
 | Signalsmith Stretch | Co giãn tốc độ giữ cao độ (F-009) | MIT | Tĩnh | Đề xuất | Thay thế: SoundTouch (LGPL-2.1, liên kết động) |
-| nlohmann/json | JSON tài liệu dự án, lệnh | MIT | Header | Đề xuất | Có thể đổi yyjson (MIT) nếu cần tốc độ |
+| nlohmann/json 3.12.0 | JSON tài liệu dự án, lệnh | MIT | Header | **Dùng** (BE-3, 2026-12-07) | FetchContent `json.tar.xz`, SHA-256 `42f6e95c…dfff7aa` ghim trong `engine/cmake/AutocutDependencies.cmake`; có thể đổi yyjson (MIT) nếu cần tốc độ |
 | xxHash | Vân tay media; XXH3-128 toàn vẹn từng mục của gói `.acpkg` (ADR-010) | BSD-2-Clause | Tĩnh | Đề xuất | |
 | zlib-ng | CRC-32 tăng tốc phần cứng (PCLMUL / ARMv8 CRC) cho mục ZIP64 của gói `.acpkg` (F-073, ADR-010); có thể dùng làm zlib cho FFmpeg | Zlib | Tĩnh | Đề xuất | Thêm 2026-12-05; nếu FFmpeg đã kèm zlib thì dùng chung một bản |
 | libwebp / libjpeg-turbo / libpng | Ảnh (nếu không qua FFmpeg/HĐH) | BSD-3 / IJG+BSD-3+zlib / libpng | Tĩnh | Đề xuất | Chỉ thêm nếu cần |
@@ -64,7 +64,7 @@
 
 | Công cụ | Giấy phép | Ghi chú |
 |---|---|---|
-| GoogleTest | BSD-3-Clause | Unit test engine |
+| GoogleTest 1.17.0 | BSD-3-Clause | Unit test engine; tải bằng CMake FetchContent (SHA-256 ghim trong `engine/tests/CMakeLists.txt`), không đóng gói vào app |
 | CMake | BSD-3-Clause | |
 | ffigen (Dart) | BSD-3-Clause | Sinh bindings |
 

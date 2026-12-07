@@ -1,7 +1,9 @@
 /*
  * autocut_engine.h — Public C API of the Autocut video engine.
  *
- * STATUS: DRAFT v0.5 (2026-12-07). Not implemented yet. See
+ * STATUS: DRAFT v0.5 (2026-12-07). BE-1 skeleton implements versioning, errors,
+ * memory helpers, engine lifecycle, events and task control; every other
+ * function is exported and returns AC_ERR_NOT_IMPLEMENTED for now. See
  * docs/03-architecture/engine-api.md for the contract, stability levels and
  * the JSON schemas referenced below.
  *

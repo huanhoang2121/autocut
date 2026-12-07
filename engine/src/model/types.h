@@ -1,0 +1,170 @@
+// Project document model: immutable value types shared between versions.
+//
+// A Document is never mutated after it is published. Edits build a new
+// Document that shares every untouched Track/Clip/MediaRef through
+// std::shared_ptr<const T> (structural sharing), so undo/redo keeps whole
+// versions cheaply and export/preview/autosave take O(1) snapshots.
+//
+// Time values are int64 flicks (core/flicks.h). Transform positions are
+// relative to the canvas (F-003/F-013), crop rectangles relative to the source.
+#pragma once
+
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+#include "core/flicks.h"
+
+namespace ac::model {
+
+using Json = nlohmann::json;
+using Id = std::string;
+
+enum class TrackType { Main, Overlay, Audio, Text, Subtitle };
+enum class ClipType { Video, Image, Audio, Text };
+enum class MediaKind { Video, Image, Audio };
+enum class FitMode { Fit, Fill };
+
+const char* to_string(TrackType t) noexcept;
+const char* to_string(ClipType t) noexcept;
+const char* to_string(MediaKind k) noexcept;
+const char* to_string(FitMode f) noexcept;
+std::optional<TrackType> track_type_from_string(const std::string& s);
+std::optional<ClipType> clip_type_from_string(const std::string& s);
+std::optional<MediaKind> media_kind_from_string(const std::string& s);
+std::optional<FitMode> fit_from_string(const std::string& s);
+
+// Limits from the requirements.
+inline constexpr int kMaxOverlayTracks = 10;   // F-005 item 1
+inline constexpr int kMaxAudioTracks = 10;
+inline constexpr int kMaxTextTracks = 20;
+inline constexpr int kMaxSubtitleTracks = 20;
+inline constexpr double kMinScale = 0.10;      // F-013: 10% .. 500%
+inline constexpr double kMaxScale = 5.00;
+inline constexpr double kMaxRotationDeg = 360.0;
+inline constexpr double kMinCropFraction = 0.05;  // F-013: crop >= 5% of the source
+inline constexpr double kMaxVolume = 4.0;      // F-014: 0 .. 400% (linear amplitude)
+inline constexpr int64_t kDefaultImageDurationFl = 3 * core::kFlicksPerSecond;  // 3.0 s
+inline constexpr int64_t kMaxStillDurationFl = 4 * 3600 * core::kFlicksPerSecond;  // 4 h
+
+struct Speed {
+  int64_t num = 10;  // speed = num / den (10/10 = 1x, 20/10 = 2x)
+  int64_t den = 10;
+  bool keep_pitch = true;
+};
+
+struct CropRect {  // fractions of the (rotation-corrected) source frame
+  double x = 0, y = 0, w = 1, h = 1;
+  bool operator==(const CropRect& o) const {
+    return x == o.x && y == o.y && w == o.w && h == o.h;
+  }
+};
+
+struct Transform {
+  FitMode fit = FitMode::Fit;
+  double x = 0.0;  // offset of the clip centre from the canvas centre, in canvas widths/heights
+  double y = 0.0;
+  double scale = 1.0;  // 1.0 = size given by fit/fill
+  double rotation_deg = 0.0;
+  bool flip_h = false;
+  bool flip_v = false;
+  std::optional<CropRect> crop;
+};
+
+struct ClipAudio {
+  double volume = 1.0;  // linear amplitude 0..4
+  bool muted = false;
+  bool detached = false;  // audio moved to a separate audio clip (F-014)
+};
+
+struct Clip {
+  Id id;
+  ClipType type = ClipType::Video;
+  Id media_id;              // empty for text
+  int64_t start_fl = 0;     // timeline start
+  int64_t src_in_fl = 0;    // source range [in, out); for images/text: [0, duration)
+  int64_t src_out_fl = 0;
+  Speed speed;
+  Transform transform;
+  ClipAudio audio;
+  Id detached_from;         // audio clip created by clip.detach_audio: the video clip id
+  Json extra = Json::object();  // fields this engine version does not model (round-trip)
+
+  // Timeline duration = source length / speed.
+  int64_t duration_fl() const noexcept;
+  int64_t end_fl() const noexcept { return start_fl + duration_fl(); }
+  bool has_source_time() const noexcept { return type == ClipType::Video || type == ClipType::Audio; }
+  bool is_visual() const noexcept { return type != ClipType::Audio; }
+};
+using ClipPtr = std::shared_ptr<const Clip>;
+
+struct Track {
+  Id id;
+  TrackType type = TrackType::Overlay;
+  bool muted = false;
+  bool hidden = false;
+  std::vector<ClipPtr> items;  // sorted by start_fl; main track is gap-free from 0
+  Json extra = Json::object();
+
+  int64_t end_fl() const noexcept;
+};
+using TrackPtr = std::shared_ptr<const Track>;
+
+struct MediaRef {
+  Id id;
+  MediaKind kind = MediaKind::Video;
+  Json locator = Json::object();  // {"relative","absolute","platformRef"}
+  std::string fingerprint;
+  int64_t duration_fl = 0;        // 0 for images
+  bool has_video = false;
+  bool has_audio = false;
+  Json probe = Json::object();    // probe result as given (ac_media_probe_start)
+  Json extra = Json::object();
+};
+using MediaPtr = std::shared_ptr<const MediaRef>;
+
+struct Settings {
+  std::string aspect = "9:16";
+  int32_t canvas_w = 1080;
+  int32_t canvas_h = 1920;
+  core::Rational fps{30, 1};
+  Json background = Json{{"type", "color"}, {"rgba", "#000000FF"}};
+};
+
+// Returns the 1080p canvas size for a supported aspect ("9:16", "16:9", "1:1", "4:5").
+bool canvas_for_aspect(const std::string& aspect, int32_t* w, int32_t* h) noexcept;
+bool is_supported_fps(core::Rational fps) noexcept;
+
+struct Document {
+  Id id;
+  std::string name;
+  Settings settings;
+  std::vector<MediaPtr> media;
+  std::vector<TrackPtr> tracks;  // tracks[0] is always the main track
+  Json extra = Json::object();
+
+  const Track& main_track() const { return *tracks.front(); }
+  int64_t duration_fl() const noexcept;  // end of the main track (F-005)
+  // Minimum clip length: ceil(0.1 s * fps) frames (F-008 clarification m1).
+  int64_t min_clip_fl() const noexcept;
+  int64_t frame_fl() const noexcept;
+
+  // Lookups (linear; documents are small: hundreds of clips).
+  const MediaRef* find_media(const Id& key) const noexcept;
+  const MediaRef* find_media_by_fingerprint(const std::string& fp) const noexcept;
+  int find_track_index(const Id& key) const noexcept;  // -1 if missing
+  // Returns track index and item index of a clip, or false.
+  bool find_clip(const Id& key, int* track_index, int* item_index) const noexcept;
+  const Clip* clip(const Id& key) const noexcept;
+  size_t clip_count() const noexcept;
+};
+using DocumentPtr = std::shared_ptr<const Document>;
+
+// A fresh document with only the main track.
+Document make_empty_document(const Id& id, const std::string& name);
+
+}  // namespace ac::model

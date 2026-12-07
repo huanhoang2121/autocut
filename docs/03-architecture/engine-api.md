@@ -1,7 +1,7 @@
 # Đặc tả API engine (hợp đồng Dev BE ↔ Dev FE)
 
 > Phiên bản: **0.5 — BẢN NHÁP** · Ngày: 2026-12-07 · Người viết: Dev BE
-> Header: `engine/include/autocut_engine.h` (ABI 0.5). Chưa có cài đặt, **chưa biên dịch thử** (máy Windows chưa có toolchain).
+> Header: `engine/include/autocut_engine.h` (ABI 0.5). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu. Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
 > Mọi thay đổi API phải cập nhật tài liệu này (mục 12 "Nhật ký thay đổi") và báo trong báo cáo cho PM/Dev FE.
 
 ## 1. Mức ổn định
@@ -106,7 +106,7 @@ Engine gộp tiến độ (≤ ~10 sự kiện/giây/task) và chỉ gọi wakeu
 }
 ```
 FE dùng để vô hiệu lựa chọn export không hỗ trợ kèm lý do (F-023 mục 1).
-- `build.ffmpegFlavor`: `"lgpl"` hoặc `"gpl"` (ADR-002 §1.4). Flavor `lgpl` không có `x264`/`x265` (khoá vắng mặt hoặc `available:false`, `reason:"encoder_not_in_build"`); x265 trên mobile có thể `available:false`, `reason:"desktop_only"` ở MVP.
+- `build.ffmpegFlavor`: `"lgpl"` hoặc `"gpl"` (ADR-002 §1.4); **`"none"`** khi engine build không kèm FFmpeg (khung BE-1 — khi đó `decode`/`encode` rỗng, `gpu.backend:"none"`, `ai.*:"unsupported"`). FE coi `"none"` như "không xử lý được media". Flavor `lgpl` không có `x264`/`x265` (khoá vắng mặt hoặc `available:false`, `reason:"encoder_not_in_build"`); x265 trên mobile có thể `available:false`, `reason:"desktop_only"` ở MVP.
 - `ai.*`: `model_missing` nay nghĩa là gói app thiếu/hỏng mô hình (mô hình đóng gói sẵn — không còn tải về).
 - `export.background` (**0.4**, ADR-011, sửa 2026-12-05): `mode` = `"continue"` (Android có FGS, macOS, Windows — rời app vẫn xuất) hoặc `"pause_resume"` (iOS mọi phiên bản — vào nền thì tạm dừng ở checkpoint, quay lại tự chạy tiếp); `segmentSeconds` = độ dài đoạn checkpoint mặc định. (Bỏ `cpuCompositor`/`cpuEncoders` của bản nháp đầu — không còn đường render CPU.)
 
@@ -147,7 +147,13 @@ Thứ tự huỷ bắt buộc: output (plugin) → preview → project → engin
 ```json
 { "cmd": "clip.trim", "clipId": "c_01", "edge": "start", "deltaFl": 1411200000 }
 ```
-Kết quả (`out_result_json`): `{"ok":true,"created":[],"revision":57}`; lỗi nghiệp vụ trả `AC_ERR_INVALID_ARGUMENT`/`AC_ERR_INVALID_STATE` với `ac_last_error_message` mô tả (ví dụ `"clip_too_short"`) — FE ánh xạ sang câu tiếng Việt.
+Kết quả (`out_result_json`): `{"ok":true,"revision":57,"changed":true,...}` + trường riêng của lệnh (`created`, `clipId`, `trackId`, `clamped`, `appliedDeltaFl`…). `changed:false` = lệnh hợp lệ nhưng không đổi gì (ví dụ split đúng mép, trim bị kẹp về 0) → **không** tạo bước undo, không tăng revision. Lỗi trả `AC_ERR_INVALID_ARGUMENT` / `AC_ERR_INVALID_STATE` / `AC_ERR_NOT_FOUND` (id không có) / `AC_ERR_NOT_IMPLEMENTED` (`unknown_command`); `ac_last_error_message` **luôn có dạng `"<mã>: <chi tiết>"`** — FE tách phần trước dấu `:` để ánh xạ sang câu tiếng Việt.
+
+**Mã lỗi nghiệp vụ (BE-3, 2026-12-07):** `bad_json`, `bad_command`, `unknown_command`, `clip_not_found`, `track_not_found`, `media_not_found`, `object_not_found`, `clip_too_short`, `track_limit` (10 overlay / 10 audio / 20 text), `track_type_mismatch`, `outside_clip`, `not_visual`, `no_audio`, `already_detached`, `scale_out_of_range`, `rotation_out_of_range`, `position_out_of_range`, `crop_too_small`, `crop_out_of_range`, `volume_out_of_range`, `invalid_name`, `unsupported_aspect`, `unsupported_fps`, `duration_mismatch`, `no_streams`, `bad_duration`, `transaction_active`, `no_transaction`, `nothing_to_undo`, `nothing_to_redo`, `project_dir_exists`.
+
+**`clamped`** (trim): `null` | `source_start` | `source_end` | `min_duration` | `max_duration` | `neighbor` | `timeline_start`.
+
+**Quy ước đã cài đặt (BE-3):** mọi `atFl`/`deltaFl` được làm tròn về lưới khung của fps dự án; clip mới lấy thời lượng nguồn **làm tròn xuống** số khung nguyên; độ dài tối thiểu = `ceil(0,1 × fps)` khung (F-008 m1); track chính luôn liền từ 0 (vị trí suy ra từ thời lượng); track phụ không chồng — rơi vào chỗ chồng thì sang track cùng loại gần nhất còn trống, không có thì tạo track mới; track rỗng **không** tự xoá.
 
 ### 6.3 Danh mục lệnh M1
 
@@ -159,7 +165,7 @@ Kết quả (`out_result_json`): `{"ok":true,"created":[],"revision":57}`; lỗi
 | `project.set_ui_state` | `playheadFl`, `zoom` | F-001 mục 4 | **Không** vào undo |
 | `media.add` | `locator`, `probe` (kết quả probe) | F-002 | Trùng vân tay → trả `mediaId` cũ |
 | `media.relink` | `mediaId`, `locator` | F-001 mục 6 | Kiểm thời lượng ±0,1 s |
-| `clip.insert` | `mediaId`, `trackId?`, `atFl`, `kind` | F-002, F-005 | Track chính: chèn và dồn; ảnh mặc định 3,0 s; audio-only → track audio |
+| `clip.insert` | `mediaId`, `trackId?`, `trackType?` (`main`/`overlay`/`audio`, **mới BE-3**), `atFl?`, `kind?` (`auto`/`audio`), `srcInFl?`/`srcOutFl?`, `durationFl?` (ảnh) | F-002, F-005 | Track chính: chèn vào ranh giới clip gần `atFl` nhất và dồn (thiếu `atFl` → nối cuối); ảnh mặc định 3,0 s; audio-only → track audio; `kind:"audio"` chèn phần tiếng của video lên track audio |
 | `clip.insert_many` | danh sách như trên | F-002 | Giữ thứ tự chọn |
 | `clip.move` | `clipId`, `toTrackId`, `atFl` | F-005 | Không chồng trên track phụ → track mới |
 | `clip.move_many` | `clipIds[]`, `deltaFl`, `trackDelta` | F-005 | Giữ khoảng cách tương đối |
@@ -171,7 +177,8 @@ Kết quả (`out_result_json`): `{"ok":true,"created":[],"revision":57}`; lỗi
 | `clip.set_crop` | `clipId`, `rect` (tỉ lệ nguồn) hoặc `null` | F-013 | ≥ 5% |
 | `clip.set_fit` | `clipId(s)`, `fit|fill` | F-003 | |
 | `clip.apply_transform_to_track` | `fromClipId` | F-013 mục 8 | Không áp crop |
-| `clip.set_volume` | `clipIds[]`, `volume` (0–2) | F-014 | |
+| `clip.set_volume` | `clipIds[]`, `volume` (0–4, hệ số biên độ tuyến tính; 4 = 400% ≈ +12 dB — **đổi BE-3** theo F-014 bản 2026-12-04) | F-014 | |
+| `clip.reset_transform` (**mới BE-3**) | `clipId(s)` | F-013 mục 6 | Về tâm, scale 1, xoay 0, không lật, bỏ crop; giữ fit/fill |
 | `clip.set_muted` | `clipIds[]`, `muted` | F-014 | |
 | `clip.detach_audio` | `clipId` | F-014 | Tạo clip audio, chuyển vùng tắt tiếng |
 | `track.set_muted` / `track.set_hidden` | `trackId`, bool | F-014, Q-F005-3 | |
@@ -339,7 +346,7 @@ Mỗi ảnh một `AC_EVENT_THUMBNAIL_READY` (buffer RGBA/BGRA, `json` có `widt
 ## 11. Lớp bọc Dart đề xuất (Dev FE sở hữu)
 
 ```
-app/lib/engine/
+app/lib/core/engine/
   bindings.g.dart        sinh bằng ffigen từ autocut_engine.h
   engine_api.dart        abstract class EngineApi { Future<ProbeResult> probe(...); Stream<EngineEvent> events; ... }
   ffi_engine.dart        cài đặt thật (FFI)
@@ -354,6 +361,8 @@ app/lib/engine/
 |---|---|---|
 | 0.1 | 2026-12-04 | Bản nháp đầu: nền tảng chung, M1 (dự án, probe, thumbnail, waveform, lệnh timeline, preview, export), phác thảo M2/M3 |
 | 0.2 | 2026-12-04 | ABI 0.2 (chỉ thêm, không phá vỡ): export thêm `encoder` (`system`/`x264`/`x265`), `encoderPreset`, `allowFallback`; kết quả estimate thêm `encoder`, `rateControl`, `estimateConfidence`, `relativeSpeed`; kết quả export thêm `encoder{requested,used,fallback}`; capabilities thêm `build.ffmpegFlavor` và `encode.<codec>.encoders` (thay cờ `hw` phẳng — FE cập nhật cách đọc); `ac_model_verify` nhận locator (gồm `fd:` cho asset Android) + `verify` quick/full, `AC_ERR_MODEL_MISSING` đổi nghĩa thành "gói app thiếu/hỏng mô hình". Không thêm mã lỗi mới. Lỗi "trình tải lỗi thời" của downloader nằm ở tầng Dart (ADR-007), không qua engine |
+| 0.5 (cài đặt BE-3) | 2026-12-07 | Không đổi ABI/chữ ký. **Đã cài đặt:** `ac_project_create` (tài liệu trong bộ nhớ; tạo thư mục dự án, **chưa ghi file** — BE-4), `ac_project_close`, `ac_project_execute` (toàn bộ lệnh M1 §6.3), `begin/commit/rollback_transaction` (coalesce theo `cmd` + id đích: lệnh cùng khoá **thay** lệnh trước, nên khi kéo FE gửi vị trí tuyệt đối / `deltaFl` tính từ lúc bắt đầu kéo), `undo/redo` (mặc định 200 bước, tối thiểu 30), `get_history` (thêm `redoDepth`, `inTransaction`), `get_revision`, `get_json` (`project`, `summary`, `media`, `object:<id>` — clip có thêm `trackId`, `track:<id>`). Sự kiện `PROJECT_CHANGED` mỗi lần tài liệu đổi (kể cả trong giao dịch, undo/redo, rollback). `init_json` của `ac_project_create` bắt buộc `name`. **Thay đổi hợp đồng nhỏ:** `clip.set_volume` 0–4 (thay 0–2); thêm tham số `trackType`, `srcInFl/srcOutFl`, `durationFl` cho `clip.insert`; thêm lệnh `clip.reset_transform`; định dạng `ac_last_error_message` = `"<mã>: <chi tiết>"`. Clip JSON có thêm `durationFl` (suy ra, bỏ qua khi đọc) và `detachedFrom` (clip audio đã tách). Chưa làm: chuẩn hoá NFC tên dự án (không có thư viện Unicode trong engine — FE nên chuẩn hoá trước khi gửi) |
+| 0.5 (cài đặt BE-1) | 2026-12-07 | Không đổi ABI/chữ ký. Ghi rõ hành vi đã cài đặt: (1) `ac_engine_create` bắt buộc `app_data_dir`/`cache_dir`/`temp_dir` khác rỗng (tạo thư mục nếu chưa có, lỗi → `AC_ERR_IO`), `struct_size` nhỏ hơn bản hiện tại được chấp nhận (đọc phần khai báo), quá nhỏ → `AC_ERR_INVALID_ARGUMENT`; `log_level` ngoài 0..4 → `AC_ERR_INVALID_ARGUMENT`; chưa dọn `temp_dir` lúc khởi động (làm cùng task tạm, BE-2+). (2) **Không chặn** tạo engine thứ hai trong cùng tiến trình — **PM chốt 2026-12-07** để Flutter hot-restart không bị kẹt (engine cũ vẫn sống tới khi tiến trình thoát hoặc được destroy). Khuyến nghị vẫn là một engine/tiến trình. (3) `ac_engine_poll_event` trả `-AC_ERR_INVALID_ARGUMENT` khi handle sai/`out_event` NULL, `-AC_ERR_NO_MEMORY` khi thiếu bộ nhớ (sự kiện giữ lại). (4) Đặt callback wakeup khi hàng đợi đang có sự kiện → gọi wakeup ngay một lần; callback được phép poll đồng bộ bên trong; sau `set_wakeup_callback(NULL)` hoặc `ac_engine_destroy` callback cũ không bao giờ bị gọi nữa. (5) Task bị huỷ khi còn trong hàng đợi báo `TASK_CANCELLED` ngay; mỗi task có đúng một sự kiện kết thúc; `TASK_CANCELLED.error = AC_ERR_CANCELLED`. (6) Hàm không trả `ac_result` chưa cài đặt: `ac_project_get_revision` → -1, `ac_preview_get_position` → 0, `ac_preview_get_state` → `AC_PLAYBACK_STOPPED`, kèm `ac_last_error_message`. (7) Capabilities thêm `engineVersion` và giá trị `ffmpegFlavor:"none"` (§4.4) |
 | 0.5 | 2026-12-07 | ABI 0.5 (chỉ thêm, không phá vỡ) — theo quyết định chủ dự án 2026-12-07. **F-023 báo chuyển encoder:** sự kiện mới `AC_EVENT_EXPORT_ENCODER_FALLBACK = 53` (cho `ac_export_start` và job); `encoder` trong kết quả thêm `failed`, `fallbackStage`, `fallbackReason` khi `fallback:true`; job thêm `encoderFallbackItems`; `ac_job_status` thêm `items_fallback` (§7.2). `allowFallback` giữ mặc định `true`. **ADR-011 — job chờ quyết định:** JSON job thêm `awaitingDecision`; job bị gián đoạn (kể cả iPhone bị HĐH tắt khi đang tạm dừng `app_background`) nạp lại là `paused/interrupted` + `awaitingDecision:true`, **không tự chạy tiếp**; FE hỏi Tiếp tục/Huỷ bằng `resume`/`cancel` sẵn có; `ac_job_status` thêm `awaiting_decision` (§16.3–16.4). **ADR-010 — gói:** `verify` mặc định `structure` (chốt, không đọc lại toàn bộ), `full` = "Kiểm kỹ" + `phase:"verify"` + lỗi `"verify_mismatch"`; kết quả xuất thêm `verified`; kết quả nhập thêm `packageBytes`, `packageReleased` (engine đã nhả file gói → host xoá được; không thêm hàm xoá). Sửa chú thích `AC_EVENT_EXPORT_JOB_PROGRESS` (bỏ `"path":"gpu|cpu"` còn sót). Không thêm mã lỗi. Chưa biên dịch thử header (máy chưa có trình biên dịch) |
 | 0.4 (sửa) | 2026-12-05 | Theo quyết định chủ dự án 2026-12-05 (**bỏ xuất chạy ngầm trên iPhone**, ADR-011): **xoá** `ac_engine_set_allowed_resources` và `AC_RESOURCE_GPU/HW_DECODE/HW_ENCODE`, `AC_RESOURCES_ALL` (bản nháp, chưa ai dùng — không còn đường render CPU nên engine chỉ cần tự phát hiện mất tài nguyên); capabilities `export.background` đổi thành `{ "mode": "continue"|"pause_resume", "segmentSeconds" }` (bỏ `cpuCompositor`, `cpuEncoders`); bỏ `foregroundOnly` và `renderPaths` trong JSON trạng thái item (thêm `pauses`). **Giữ** `AC_APP_STATE_BACKGROUND_GRANTED` — nay chỉ Android FGS dùng (cần phân biệt "ở nền nhưng được chạy" với `BACKGROUND` tạm dừng; giữ cũng để không đổi giá trị enum nếu sau này iOS mở lại). Hàng đợi job/checkpoint giữ nguyên. Vẫn ABI 0.4 (chưa có cài đặt) |
 | 0.4 | 2026-12-05 | ABI 0.4 (chỉ thêm, không phá vỡ) — **xuất nền mobile + hàng đợi job (ADR-011, §16)**: `AC_APP_STATE_BACKGROUND_GRANTED = 2` (app ở nền có grant của HĐH); `AC_APP_STATE_BACKGROUND` nay **tạm dừng job xuất ở checkpoint** (tự tiếp tục khi FOREGROUND); `ac_engine_set_allowed_resources` + `AC_RESOURCE_GPU/HW_DECODE/HW_ENCODE`; `ac_export_job_submit/list/get/pause/resume/cancel/cancel_item/remove`; `ac_export_job_set_observer` + `ac_job_status` (callback cho plugin native); `AC_JOB_*`, `AC_JOB_REASON_*`; sự kiện `AC_EVENT_EXPORT_JOB_STATE = 50`, `AC_EVENT_EXPORT_JOB_PROGRESS = 51`, `AC_EVENT_EXPORT_ITEM_DONE = 52`; capabilities thêm `export.background`. Không thêm mã lỗi. `ac_export_start` giữ nguyên. Chưa biên dịch thử header |

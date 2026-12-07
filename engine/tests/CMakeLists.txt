@@ -1,0 +1,60 @@
+# ---------------------------------------------------------------------------
+# GoogleTest
+# ---------------------------------------------------------------------------
+if(AC_USE_SYSTEM_GTEST)
+  find_package(GTest REQUIRED)
+else()
+  include(FetchContent)
+  set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)  # match the /MD runtime on MSVC
+  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+  set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
+  FetchContent_Declare(googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.17.0.tar.gz
+    URL_HASH SHA256=65fab701d9829d38cb77c14acdc431d2108bfdbf8979e40eb8ae567edf10b27c
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  FetchContent_MakeAvailable(googletest)
+  if(NOT TARGET GTest::gtest_main)
+    add_library(GTest::gtest_main ALIAS gtest_main)
+  endif()
+endif()
+include(GoogleTest)
+
+# ---------------------------------------------------------------------------
+# Unit tests: link the engine objects directly to reach internal C++ APIs.
+# ---------------------------------------------------------------------------
+add_executable(ac_engine_unit_tests
+  unit/test_flicks.cpp
+  unit/test_logger.cpp
+  unit/test_task_queue.cpp
+  unit/test_event_queue.cpp
+  unit/test_api_engine.cpp
+  unit/test_api_project.cpp
+  unit/test_model_timeline.cpp
+  unit/test_model_edit.cpp
+  unit/test_model_session.cpp
+  $<TARGET_OBJECTS:autocut_engine_obj>)
+target_link_libraries(ac_engine_unit_tests PRIVATE autocut_engine_obj GTest::gtest_main)
+ac_set_warnings(ac_engine_unit_tests)
+gtest_discover_tests(ac_engine_unit_tests
+  DISCOVERY_MODE PRE_TEST
+  PROPERTIES TIMEOUT 60)
+
+# ---------------------------------------------------------------------------
+# ABI tests: run against the real shared library the app loads.
+# ---------------------------------------------------------------------------
+if(AC_ENGINE_SHARED)
+  # Every AC_API function in the public header must be exported by the DLL/.so.
+  add_executable(ac_abi_tests abi/test_exports.cpp)
+  target_link_libraries(ac_abi_tests PRIVATE autocut_engine GTest::gtest_main ${CMAKE_DL_LIBS})
+  target_compile_definitions(ac_abi_tests PRIVATE
+    AC_ENGINE_LIBRARY_PATH="$<TARGET_FILE:autocut_engine>"
+    AC_ENGINE_HEADER_PATH="${PROJECT_SOURCE_DIR}/include/autocut_engine.h")
+  ac_set_warnings(ac_abi_tests)
+  gtest_discover_tests(ac_abi_tests DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 60)
+
+  # The header must compile as plain C (ffigen parses it as C) and link.
+  add_executable(ac_c_header_test abi/c_header_test.c)
+  target_link_libraries(ac_c_header_test PRIVATE autocut_engine)
+  ac_set_warnings(ac_c_header_test)
+  add_test(NAME c_header_test COMMAND ac_c_header_test)
+endif()

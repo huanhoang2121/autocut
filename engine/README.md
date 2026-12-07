@@ -1,0 +1,87 @@
+# Autocut engine (C++17)
+
+Video engine của Autocut, gọi từ Flutter qua `dart:ffi`. Hợp đồng duy nhất với app là API C trong
+[`include/autocut_engine.h`](include/autocut_engine.h) — đặc tả ở
+[`docs/03-architecture/engine-api.md`](../docs/03-architecture/engine-api.md).
+
+Trạng thái: **BE-1 (khung engine)** — đã có `api/` (handle engine, mã lỗi + thông điệp lỗi theo luồng,
+phiên bản/ABI, sự kiện wakeup + poll, huỷ/đổi ưu tiên task, capabilities tối thiểu) và `core/`
+(thời gian flicks, task queue có ưu tiên + huỷ, logger). Mọi hàm còn lại trong header **đã có symbol**
+và trả `AC_ERR_NOT_IMPLEMENTED` kèm thông điệp nêu việc M1 sẽ làm (BE-2, BE-3…).
+Chưa cần FFmpeg (`AC_WITH_FFMPEG=OFF` mặc định).
+
+**BE-3 (model tài liệu)** — `src/model/`: kiểu bất biến chia sẻ cấu trúc (`types.h`), JSON vào/ra giữ nguyên trường lạ
+(`json_io`), bộ sửa copy-on-write (`editor`), toàn bộ lệnh M1 (`commands`), phiên dự án có giao dịch/coalesce,
+undo/redo ≥ 100 bước, revision và tập thay đổi (`session`). API C: `ac_project_create/close/execute/…`
+(`src/api/api_project.cpp`). Lưu/mở file là BE-4.
+
+## Cấu trúc
+
+```
+engine/
+  include/autocut_engine.h   API C công khai (ABI 0.5)
+  src/api/                   Lớp vỏ C: guard exception, lỗi thread-local, handle, hàng đợi sự kiện, stub
+  src/core/                  flicks, task_queue + cancel, logger, json_util
+  src/model/                 Tài liệu dự án, lệnh, giao dịch, undo/redo (BE-3)
+  src/version.h.in           -> build/<preset>/generated/ac_version.h ("0.1.0+<git hash>")
+  cmake/                     Tuỳ chọn trình biên dịch, tích hợp FFmpeg (BE-2)
+  tests/unit/                GoogleTest: dùng thẳng object của engine (truy cập API C++ nội bộ)
+  tests/abi/                 Test trên DLL thật: mọi hàm AC_API đều được export; header biên dịch được bằng C
+  CMakePresets.json          windows-msvc-*, macos-*, ios-release, android-arm64-release
+```
+
+## Build và chạy test trên Windows
+
+Cần: Visual Studio 2026 (MSVC, Windows SDK 10.0.26100), CMake ≥ 3.25, Ninja, Git, mạng lần đầu
+(FetchContent tải GoogleTest 1.17.0 và nlohmann/json 3.12.0, đều ghim SHA-256).
+
+Mở **x64 Native Tools Command Prompt** (hoặc gọi `vcvars64.bat`), rồi:
+
+```bat
+call "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvars64.bat"
+cd engine
+cmake --preset windows-msvc-debug
+cmake --build --preset windows-msvc-debug
+ctest --preset windows-msvc-debug
+```
+
+Release: thay `windows-msvc-debug` bằng `windows-msvc-release` (RelWithDebInfo).
+Kết quả: `build/<preset>/bin/autocut_engine.dll` (+ `lib/autocut_engine.lib` để link).
+
+Ghi chú:
+- MSVC luôn được bật `/utf-8` (máy dev có thể chạy code page 932); thêm `/W4 /permissive- /Zc:preprocessor`.
+  Bật `-DAC_WARNINGS_AS_ERRORS=ON` trong CI.
+- Đường dẫn trong API là UTF-8; engine mở file qua `std::filesystem::path` (API wide trên Windows) —
+  test dùng thư mục tên tiếng Việt để kiểm.
+- Không có mạng: `-DAC_USE_SYSTEM_GTEST=ON` (cần GoogleTest cài sẵn) hoặc
+  `-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=<thư mục nguồn googletest>`.
+
+## Tuỳ chọn CMake
+
+| Tuỳ chọn | Mặc định | Ý nghĩa |
+|---|---|---|
+| `AC_ENGINE_SHARED` | ON (iOS: OFF) | Thư viện chia sẻ (`.dll/.dylib/.so`); iOS dùng thư viện tĩnh |
+| `AC_WITH_FFMPEG` | OFF | Link FFmpeg dựng sẵn: `-DAC_FFMPEG_ROOT=<prefix>` `-DAC_FFMPEG_FLAVOR=lgpl\|gpl` |
+| `AC_BUILD_TESTS` | ON | Build test (bỏ qua khi cross-compile iOS/Android) |
+| `AC_WARNINGS_AS_ERRORS` | OFF | `/WX` hoặc `-Werror` |
+| `AC_USE_SYSTEM_GTEST` | OFF | `find_package(GTest)` thay vì FetchContent |
+
+## Nền tảng khác (chưa chạy thử — DevOps-1/CI)
+
+```sh
+cmake --preset macos-debug && cmake --build --preset macos-debug && ctest --preset macos-debug
+cmake --preset ios-release && cmake --build --preset ios-release          # libautocut_engine.a
+ANDROID_NDK_HOME=... cmake --preset android-arm64-release && cmake --build --preset android-arm64-release
+```
+
+## Quy ước code
+
+- C++17, RAII, không exception qua ranh giới C: mọi hàm `AC_API` đi qua `ac::api::guard*`
+  (exception → `AC_ERR_INTERNAL`/`AC_ERR_NO_MEMORY` + `ac_last_error_message`).
+- Chuỗi/buffer trả cho host cấp bằng `malloc` (giải phóng bằng `ac_string_free` / `ac_event_dispose` /
+  `ac_buffer_free`).
+- Việc dài chạy bằng `ac_engine::start_task(kind, priority, body)`: luôn báo đúng một sự kiện kết thúc
+  (`TASK_COMPLETED` / `TASK_FAILED` / `TASK_CANCELLED`); tiến độ qua `ProgressReporter` (≤ 10 sự kiện/s,
+  gộp sự kiện tiến độ còn chờ trong hàng đợi).
+- Thời gian: `int64` flicks (`core/flicks.h`), phép nhân-chia dùng trung gian 128-bit, có chế độ làm tròn.
+- Comment/code bằng tiếng Anh; tài liệu bằng tiếng Việt.

@@ -1,0 +1,136 @@
+cmake_minimum_required(VERSION 3.24)
+
+project(autocut_engine
+  VERSION 0.1.0
+  DESCRIPTION "Autocut video engine (C API for dart:ffi)"
+  LANGUAGES C CXX)
+
+# ---------------------------------------------------------------------------
+# Options
+# ---------------------------------------------------------------------------
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  set(_ac_default_shared OFF)   # iOS: static library linked into the Flutter plugin
+else()
+  set(_ac_default_shared ON)
+endif()
+
+option(AC_ENGINE_SHARED        "Build autocut_engine as a shared library" ${_ac_default_shared})
+option(AC_WITH_FFMPEG          "Link FFmpeg (needs prebuilt FFmpeg, see cmake/AutocutFFmpeg.cmake)" OFF)
+option(AC_BUILD_TESTS          "Build unit tests (GoogleTest)" ON)
+option(AC_WARNINGS_AS_ERRORS   "Treat compiler warnings as errors" OFF)
+option(AC_USE_SYSTEM_GTEST     "Use find_package(GTest) instead of FetchContent" OFF)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+include(AutocutCompilerOptions)
+include(AutocutFFmpeg)
+include(AutocutDependencies)
+
+# Put DLLs and test executables side by side so tests find the DLL on Windows.
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+
+# ---------------------------------------------------------------------------
+# Version info (engine version + git hash)
+# ---------------------------------------------------------------------------
+set(AC_GIT_HASH "unknown")
+find_package(Git QUIET)
+if(GIT_FOUND)
+  execute_process(
+    COMMAND "${GIT_EXECUTABLE}" rev-parse --short HEAD
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    OUTPUT_VARIABLE _ac_git_hash
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+    RESULT_VARIABLE _ac_git_rc)
+  if(_ac_git_rc EQUAL 0 AND _ac_git_hash)
+    set(AC_GIT_HASH "${_ac_git_hash}")
+  endif()
+endif()
+configure_file(src/version.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/ac_version.h" @ONLY)
+
+# ---------------------------------------------------------------------------
+# Engine sources. Compiled once as an OBJECT library so that the shared
+# library (public C API) and the unit tests (internal C++ API) share objects.
+# ---------------------------------------------------------------------------
+set(AC_ENGINE_SOURCES
+  src/core/flicks.cpp
+  src/core/logger.cpp
+  src/core/task_queue.cpp
+  src/core/json_util.cpp
+  src/api/api_util.cpp
+  src/api/event_queue.cpp
+  src/api/engine_impl.cpp
+  src/api/api_engine.cpp
+  src/api/api_stubs.cpp
+  src/api/api_project.cpp
+  src/model/types.cpp
+  src/model/json_io.cpp
+  src/model/editor.cpp
+  src/model/commands.cpp
+  src/model/session.cpp
+)
+
+add_library(autocut_engine_obj OBJECT ${AC_ENGINE_SOURCES})
+target_include_directories(autocut_engine_obj
+  PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${CMAKE_CURRENT_BINARY_DIR}/generated")
+# AC_ENGINE_BUILD switches AC_API to dllexport on Windows.
+target_compile_definitions(autocut_engine_obj PUBLIC AC_ENGINE_BUILD=1)
+set_target_properties(autocut_engine_obj PROPERTIES
+  POSITION_INDEPENDENT_CODE ON
+  C_VISIBILITY_PRESET hidden
+  CXX_VISIBILITY_PRESET hidden
+  VISIBILITY_INLINES_HIDDEN ON)
+ac_set_warnings(autocut_engine_obj)
+find_package(Threads REQUIRED)
+target_link_libraries(autocut_engine_obj PUBLIC Threads::Threads nlohmann_json::nlohmann_json)
+if(AC_WITH_FFMPEG)
+  target_link_libraries(autocut_engine_obj PUBLIC autocut::ffmpeg)
+  target_compile_definitions(autocut_engine_obj PUBLIC AC_HAVE_FFMPEG=1
+    AC_FFMPEG_FLAVOR="${AC_FFMPEG_FLAVOR}")
+endif()
+
+if(AC_ENGINE_SHARED)
+  add_library(autocut_engine SHARED $<TARGET_OBJECTS:autocut_engine_obj>)
+else()
+  add_library(autocut_engine STATIC $<TARGET_OBJECTS:autocut_engine_obj>)
+endif()
+target_include_directories(autocut_engine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(autocut_engine PRIVATE Threads::Threads)
+if(AC_WITH_FFMPEG)
+  target_link_libraries(autocut_engine PRIVATE autocut::ffmpeg)
+endif()
+set_target_properties(autocut_engine PROPERTIES
+  C_VISIBILITY_PRESET hidden
+  CXX_VISIBILITY_PRESET hidden
+  VISIBILITY_INLINES_HIDDEN ON
+  VERSION ${PROJECT_VERSION}
+  SOVERSION ${PROJECT_VERSION_MAJOR})
+if(APPLE AND AC_ENGINE_SHARED)
+  set_target_properties(autocut_engine PROPERTIES INSTALL_NAME_DIR "@rpath")
+endif()
+
+install(TARGETS autocut_engine
+  RUNTIME DESTINATION bin
+  LIBRARY DESTINATION lib
+  ARCHIVE DESTINATION lib)
+install(FILES include/autocut_engine.h DESTINATION include)
+
+# ---------------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------------
+if(AC_BUILD_TESTS AND NOT CMAKE_SYSTEM_NAME MATCHES "iOS|Android")
+  enable_testing()
+  add_subdirectory(tests)
+endif()
+
+message(STATUS "Autocut engine ${PROJECT_VERSION}+${AC_GIT_HASH}: shared=${AC_ENGINE_SHARED} ffmpeg=${AC_WITH_FFMPEG} tests=${AC_BUILD_TESTS}")
