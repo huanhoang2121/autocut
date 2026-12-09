@@ -11,6 +11,7 @@
 #include "ac_version.h"
 #include "api/api_util.h"
 #include "api/engine_impl.h"
+#include "media/probe.h"
 #include "api/project_impl.h"
 #include "autocut_engine.h"
 #include "core/json_util.h"
@@ -194,7 +195,7 @@ extern "C" AC_API ac_result ac_engine_get_capabilities(ac_engine* engine, char**
     json += "{\"platform\":" + ac::core::json_quote(platform);
     json += ",\"engineVersion\":" + ac::core::json_quote(AC_ENGINE_VERSION_STRING);
     json += ",\"gpu\":{\"backend\":\"none\",\"adapter\":null}";
-    json += ",\"decode\":{}";
+    json += ",\"decode\":" + ac::media::decode_capabilities_json();
     json += ",\"build\":{\"ffmpegFlavor\":" + ac::core::json_quote(flavor) + "}";
     json += ",\"encode\":{}";
     json += ",\"ai\":{\"asr\":\"unsupported\",\"separation\":\"unsupported\"}";

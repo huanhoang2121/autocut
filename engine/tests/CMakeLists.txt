@@ -34,11 +34,15 @@ add_executable(ac_engine_unit_tests
   unit/test_model_session.cpp
   unit/test_persist.cpp
   unit/test_package.cpp
+  unit/test_media.cpp
   $<TARGET_OBJECTS:autocut_engine_obj>)
 target_link_libraries(ac_engine_unit_tests PRIVATE autocut_engine_obj GTest::gtest_main)
 ac_set_warnings(ac_engine_unit_tests)
 target_compile_definitions(ac_engine_unit_tests PRIVATE
   AC_TEST_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+if(AC_WITH_FFMPEG)
+  ac_copy_ffmpeg_runtime(ac_engine_unit_tests)
+endif()
 gtest_discover_tests(ac_engine_unit_tests
   DISCOVERY_MODE PRE_TEST
   PROPERTIES TIMEOUT 60)
@@ -50,6 +54,9 @@ if(AC_ENGINE_SHARED)
   # Every AC_API function in the public header must be exported by the DLL/.so.
   add_executable(ac_abi_tests abi/test_exports.cpp)
   target_link_libraries(ac_abi_tests PRIVATE autocut_engine GTest::gtest_main ${CMAKE_DL_LIBS})
+  if(AC_WITH_FFMPEG)
+    ac_copy_ffmpeg_runtime(ac_abi_tests)
+  endif()
   target_compile_definitions(ac_abi_tests PRIVATE
     AC_ENGINE_LIBRARY_PATH="$<TARGET_FILE:autocut_engine>"
     AC_ENGINE_HEADER_PATH="${PROJECT_SOURCE_DIR}/include/autocut_engine.h")

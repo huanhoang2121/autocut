@@ -48,7 +48,7 @@ int main(void) {
   printf("capabilities: %s\n", caps);
   ac_string_free(caps);
   CHECK(ac_engine_poll_event(engine, &ev) == 0);
-  CHECK(ac_media_probe_start(engine, "missing.mp4", &task) == AC_ERR_NOT_IMPLEMENTED);
+  CHECK(ac_media_probe_start(engine, NULL, &task) == AC_ERR_INVALID_ARGUMENT);
   CHECK(task == 0);
   printf("probe: %s\n", ac_last_error_message());
   CHECK(ac_task_cancel(engine, 1) == AC_ERR_NOT_FOUND);

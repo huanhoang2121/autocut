@@ -228,9 +228,12 @@ TEST_F(EngineTest, CapabilitiesJson) {
 TEST_F(EngineTest, NotImplementedFunctionsReportCleanly) {
   create();
   ac_task_id task = 123;
-  EXPECT_EQ(ac_media_probe_start(engine_, "C:/x.mp4", &task), AC_ERR_NOT_IMPLEMENTED);
+  ac_thumbnail_request req;
+  std::memset(&req, 0, sizeof(req));
+  req.struct_size = sizeof(req);
+  EXPECT_EQ(ac_thumbnails_start(engine_, &req, &task), AC_ERR_NOT_IMPLEMENTED);
   EXPECT_EQ(task, 0u);
-  EXPECT_NE(std::string(ac_last_error_message()).find("BE-2"), std::string::npos);
+  EXPECT_NE(std::string(ac_last_error_message()).find("BE-5"), std::string::npos);
 
   char* json = reinterpret_cast<char*>(0x1);
   EXPECT_EQ(ac_project_query_owned_media(engine_, "C:/p", &json), AC_ERR_NOT_IMPLEMENTED);
@@ -241,7 +244,7 @@ TEST_F(EngineTest, NotImplementedFunctionsReportCleanly) {
   EXPECT_EQ(ac_project_get_revision(nullptr), -1);
   EXPECT_EQ(ac_preview_get_state(nullptr), AC_PLAYBACK_STOPPED);
   // Engine-handle stubs still validate the handle first.
-  EXPECT_EQ(ac_media_probe_start(nullptr, "x", &task), AC_ERR_INVALID_ARGUMENT);
+  EXPECT_EQ(ac_thumbnails_start(nullptr, &req, &task), AC_ERR_INVALID_ARGUMENT);
 }
 
 TEST_F(EngineTest, WakeupAndPollForCompletedTask) {

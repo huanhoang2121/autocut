@@ -26,3 +26,14 @@ foreach(_c IN LISTS _ac_ff_components)
   target_link_libraries(autocut::ffmpeg INTERFACE "${AC_FFMPEG_${_c}_LIBRARY}")
 endforeach()
 message(STATUS "FFmpeg (${AC_FFMPEG_FLAVOR}) headers: ${AC_FFMPEG_INCLUDE_DIR}")
+
+# Windows: copy the FFmpeg DLLs next to an executable so it runs from the build
+# tree (tests, tools). The app bundles its own copy (DevOps packaging).
+file(GLOB AC_FFMPEG_RUNTIME_DLLS "${AC_FFMPEG_ROOT}/bin/*.dll")
+function(ac_copy_ffmpeg_runtime target)
+  if(WIN32 AND AC_FFMPEG_RUNTIME_DLLS)
+    add_custom_command(TARGET ${target} POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different ${AC_FFMPEG_RUNTIME_DLLS} "$<TARGET_FILE_DIR:${target}>"
+      VERBATIM)
+  endif()
+endfunction()

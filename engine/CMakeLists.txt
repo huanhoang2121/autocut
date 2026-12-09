@@ -71,6 +71,11 @@ set(AC_ENGINE_SOURCES
   src/api/api_stubs.cpp
   src/api/api_project.cpp
   src/api/project_runtime.cpp
+  src/api/api_media.cpp
+  src/media/fingerprint.cpp
+  src/media/probe.cpp
+  src/media/ffmpeg_util.cpp
+  src/media/decoder.cpp
   src/persist/file_io.cpp
   src/persist/project_store.cpp
   src/package/hash.cpp

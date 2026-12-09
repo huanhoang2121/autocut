@@ -8,7 +8,7 @@
 
 | Thư viện | Dùng cho | Giấy phép | Liên kết | TT | Ghi chú |
 |---|---|---|---|---|---|
-| FFmpeg (libavformat, libavcodec, libavutil, libswresample, libswscale) | Demux/decode/encode/mux | Flavor `lgpl`: LGPL-2.1-or-later · Flavor `gpl`: GPL-2.0-or-later (do bật x264/x265) · không nonfree ở cả hai | Động | Đề xuất | Phiên bản ghim trong S1; cờ build + hai flavor ở ADR-002 §1.2/§1.4; bản phát hành nội bộ dùng `gpl` (iOS tuỳ kênh phân phối) |
+| FFmpeg (libavformat, libavcodec, libavutil, libswresample, libswscale) | Demux/decode/encode/mux | Flavor `lgpl`: LGPL-2.1-or-later · Flavor `gpl`: GPL-2.0-or-later (do bật x264/x265) · không nonfree ở cả hai | Động | **Dùng** flavor `lgpl` 9.1 (BE-2, 2026-12-09, bản DevOps `C:\devfmpeg\9.1\lgpl`, `--extra-version=autocut-lgpl`); `gpl` chờ DevOps | Phiên bản ghim 9.1; cờ build + hai flavor ở ADR-002 §1.2/§1.4; bản phát hành nội bộ dùng `gpl` (iOS tuỳ kênh phân phối) |
 | x264 | Encoder H.264 phần mềm chất lượng cao (tuỳ chọn export) | **GPL-2.0-or-later** (có bán giấy phép thương mại) | Động hoặc tĩnh trong `avcodec` (flavor `gpl`) | Đề xuất | Chủ dự án đồng ý 2026-12-04, **ràng buộc chỉ phân phối nội bộ** (ADR-009); kèm mã nguồn đúng commit; không kèm giấy phép bằng sáng chế H.264 |
 | x265 | Encoder HEVC phần mềm (tuỳ chọn export, desktop ở MVP) | **GPL-2.0-or-later** (có bán giấy phép thương mại) | Như x264 | Đề xuất | Như x264; không kèm giấy phép bằng sáng chế HEVC |
 | dav1d | Decode AV1 (F-062) | BSD-2-Clause | Động/tĩnh | Đề xuất | Chỉ nếu cần AV1 |

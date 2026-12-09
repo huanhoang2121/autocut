@@ -8,7 +8,14 @@ Trạng thái: **BE-1 (khung engine)** — đã có `api/` (handle engine, mã l
 phiên bản/ABI, sự kiện wakeup + poll, huỷ/đổi ưu tiên task, capabilities tối thiểu) và `core/`
 (thời gian flicks, task queue có ưu tiên + huỷ, logger). Mọi hàm còn lại trong header **đã có symbol**
 và trả `AC_ERR_NOT_IMPLEMENTED` kèm thông điệp nêu việc M1 sẽ làm (BE-2, BE-3…).
-Chưa cần FFmpeg (`AC_WITH_FFMPEG=OFF` mặc định).
+FFmpeg tuỳ chọn (`AC_WITH_FFMPEG=OFF` mặc định): không có FFmpeg thì engine vẫn build và test chạy đủ, `ac_media_probe_start` trả `AC_ERR_NOT_IMPLEMENTED`. Build kèm FFmpeg LGPL (Windows, dùng thư mục build riêng):
+
+```
+cmake --preset windows-msvc-debug -B build/windows-msvc-debug-ffmpeg -DAC_WITH_FFMPEG=ON -DAC_FFMPEG_ROOT=C:/dev/ffmpeg/9.1/lgpl -DAC_FFMPEG_FLAVOR=lgpl
+cmake --build build/windows-msvc-debug-ffmpeg
+ctest --test-dir build/windows-msvc-debug-ffmpeg
+```
+Các DLL FFmpeg (`<root>/bin/*.dll`) được chép cạnh file test sau khi build. Đo giải mã SW/HW trên file lớn: đặt `AC_BENCH_MEDIA=<file>` rồi chạy `ac_engine_unit_tests --gtest_filter=*Bench*`.
 
 **BE-3 (model tài liệu)** — `src/model/`: kiểu bất biến chia sẻ cấu trúc (`types.h`), JSON vào/ra giữ nguyên trường lạ
 (`json_io`), bộ sửa copy-on-write (`editor`), toàn bộ lệnh M1 (`commands`), phiên dự án có giao dịch/coalesce,
@@ -34,6 +41,7 @@ engine/
   tests/fixtures/            File mẫu (dự án theo từng formatVersion)
   src/version.h.in           -> build/<preset>/generated/ac_version.h ("0.1.0+<git hash>")
   cmake/                     Tuỳ chọn trình biên dịch, tích hợp FFmpeg (BE-2)
+  src/media/                 Probe, vân tay media, decode SW/HW, chỉ mục keyframe (BE-2)
   tests/unit/                GoogleTest: dùng thẳng object của engine (truy cập API C++ nội bộ)
   tests/abi/                 Test trên DLL thật: mọi hàm AC_API đều được export; header biên dịch được bằng C
   CMakePresets.json          windows-msvc-*, macos-*, ios-release, android-arm64-release
