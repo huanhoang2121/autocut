@@ -1,0 +1,119 @@
+# FFmpeg configure flags shared by every platform and both flavors.
+# Source of truth for ADR-002 §1.2. One flag per line; '#' starts a comment.
+# Platform files (windows.txt, apple.txt, android.txt) add hwaccel/encoders;
+# gpl.txt adds libx264/libx265 for the gpl flavor only.
+
+# --- licensing guard rails (do not change without an ADR update) ---
+--disable-gpl
+--disable-nonfree
+--disable-version3
+
+# --- build shape ---
+--enable-shared
+--disable-static
+--disable-everything
+--disable-autodetect
+--disable-network
+--disable-doc
+--disable-debug
+--disable-ffplay
+# ffmpeg/ffprobe are built only to verify the build (-version, -encoders...).
+# They need libavfilter; the app ships only avformat/avcodec/avutil/swresample/swscale.
+--enable-ffmpeg
+--enable-ffprobe
+--enable-avfilter
+--disable-avdevice
+--enable-swscale
+--enable-swresample
+--enable-zlib
+
+# --- protocols ---
+--enable-protocol=file
+--enable-protocol=pipe
+
+# --- demuxers ---
+--enable-demuxer=mov
+--enable-demuxer=matroska
+--enable-demuxer=flv
+--enable-demuxer=live_flv
+--enable-demuxer=mp3
+--enable-demuxer=aac
+--enable-demuxer=wav
+--enable-demuxer=ogg
+--enable-demuxer=image2
+--enable-demuxer=image_jpeg_pipe
+--enable-demuxer=image_png_pipe
+--enable-demuxer=image_webp_pipe
+--enable-demuxer=srt
+
+# --- muxers ---
+--enable-muxer=mp4
+--enable-muxer=mov
+--enable-muxer=ipod
+--enable-muxer=matroska
+--enable-muxer=webm
+--enable-muxer=wav
+--enable-muxer=null
+
+# --- parsers ---
+--enable-parser=h264
+--enable-parser=hevc
+--enable-parser=vp9
+--enable-parser=av1
+--enable-parser=aac
+--enable-parser=aac_latm
+--enable-parser=mpegaudio
+--enable-parser=opus
+--enable-parser=flac
+--enable-parser=mjpeg
+--enable-parser=png
+--enable-parser=webp
+
+# --- bitstream filters ---
+--enable-bsf=h264_mp4toannexb
+--enable-bsf=hevc_mp4toannexb
+--enable-bsf=aac_adtstoasc
+--enable-bsf=extract_extradata
+--enable-bsf=vp9_superframe_split
+--enable-bsf=null
+
+# --- software decoders ---
+--enable-decoder=h264
+--enable-decoder=hevc
+--enable-decoder=vp9
+# Native AV1 decoder decodes only through a hwaccel (no libdav1d yet).
+--enable-decoder=av1
+--enable-decoder=aac
+--enable-decoder=aac_latm
+--enable-decoder=mp3
+--enable-decoder=mp3float
+--enable-decoder=opus
+--enable-decoder=flac
+--enable-decoder=pcm_s16le
+--enable-decoder=pcm_s16be
+--enable-decoder=pcm_s24le
+--enable-decoder=pcm_s32le
+--enable-decoder=pcm_f32le
+--enable-decoder=pcm_u8
+--enable-decoder=mjpeg
+--enable-decoder=png
+--enable-decoder=webp
+--enable-decoder=subrip
+--enable-decoder=srt
+
+# --- software encoders ---
+--enable-encoder=aac
+--enable-encoder=pcm_s16le
+--enable-encoder=flac
+# wrapped_avframe: lets "ffmpeg ... -f null -" decode tests run (tiny, CLI only).
+--enable-encoder=wrapped_avframe
+
+# --- filters (only what the ffmpeg CLI needs; engine does not use avfilter) ---
+--enable-filter=scale
+--enable-filter=aresample
+--enable-filter=format
+--enable-filter=aformat
+--enable-filter=null
+--enable-filter=anull
+--enable-filter=hwdownload
+--enable-filter=hwupload

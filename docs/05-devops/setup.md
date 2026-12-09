@@ -32,10 +32,10 @@ Nguyên tắc: **ghim phiên bản** trong repo để mọi máy và CI giống 
 | Deployment target | iOS **15.0**, macOS **12.0** | Podfile / Xcode project |
 | CocoaPods | ≥ 1.15 (hoặc Swift Package Manager nếu Flutter bật mặc định) | `Podfile.lock` |
 | Python | 3.11–3.12 (script build, chuyển đổi model AI) | — |
-| FFmpeg | nhánh release 7.x (LGPL, không bật `--enable-gpl`/`--enable-nonfree`) | `scripts/ffmpeg/VERSION` (sẽ tạo) |
+| FFmpeg | **9.1** (bản ổn định mới nhất khi ghim, 2026-12), hai flavor `lgpl`/`gpl` (ADR-002 §1.4); x264 nhánh stable (ghim commit), x265 4.2, zlib 1.4 | `scripts/ffmpeg/versions.env` |
 | MSYS2 (Windows) | bản mới nhất + gói `make nasm pkgconf diffutils` | — |
 
-Lưu ý LGPL: **không** dùng libx264/libx265 (GPL). Mã hoá H.264/HEVC dùng bộ mã hoá phần cứng của hệ điều hành: Media Foundation (Windows), VideoToolbox (macOS/iOS), MediaCodec (Android). Danh sách codec/filter cụ thể sẽ chốt cùng `dev-be` trong ADR build FFmpeg.
+Giấy phép: flavor `lgpl` không có thành phần GPL; flavor `gpl` chỉ thêm libx264/libx265 (chủ dự án đồng ý 2026-12-04, **chỉ phân phối nội bộ**). Không flavor nào bật `--enable-nonfree`. Mã hoá mặc định vẫn là bộ mã hoá của hệ điều hành (Media Foundation / VideoToolbox / MediaCodec). Chi tiết build: mục 9.
 
 ## 3. Dung lượng ổ đĩa cần
 
@@ -66,7 +66,7 @@ Script tự động (hỏi xác nhận từng bước, chạy lại được nhi
 5. **Flutter SDK**: `git clone https://github.com/flutter/flutter.git -b stable C:\dev\flutter` (đường dẫn không dấu cách), thêm `C:\dev\flutter\bin` vào PATH người dùng, mở cửa sổ mới, chạy `flutter doctor -v`. Khi đội chốt phiên bản: `git -C C:\dev\flutter checkout <tag>` hoặc dùng FVM.
 6. **Android Studio** (`winget install Google.AndroidStudio`) → mở lần đầu, SDK Manager → SDK Tools: *Command-line Tools*, *Build-Tools*, *Platform-Tools*, *NDK (Side by side) 27.2.12479018*, *CMake 3.22.1+*. Sau đó: `flutter doctor --android-licenses` (anh tự đọc và chấp nhận điều khoản).
 7. **Thiết bị Android**: trên S20 FE bật *Tuỳ chọn nhà phát triển* → *Gỡ lỗi USB*; cắm máy, `adb devices` phải thấy thiết bị.
-8. **MSYS2** (chỉ cần nếu tự build FFmpeg cho Windows trên máy này): `winget install MSYS2.MSYS2`, rồi trong MSYS2: `pacman -S --needed make nasm pkgconf diffutils`. FFmpeg cho Windows được build bằng MSVC: mở *x64 Native Tools Command Prompt*, chạy `C:\msys64\msys2_shell.cmd -use-full-path`, rồi `./configure --toolchain=msvc ...`. Nếu không tự build, dùng bản FFmpeg dựng sẵn từ CI (xem `ci-plan.md`) — tiết kiệm thời gian và dung lượng.
+8. **MSYS2** (chỉ cần nếu tự build FFmpeg cho Windows trên máy này): `winget install MSYS2.MSYS2`, rồi trong MSYS2: `pacman -S --needed make nasm pkgconf diffutils`. FFmpeg cho Windows được build bằng MSVC: mở *x64 Native Tools Command Prompt*, chạy `C:\msys64\msys2_shell.cmd -use-full-path`, rồi `./configure --toolchain=msvc ...` — script `scripts/ffmpeg/build-windows.ps1` làm sẵn toàn bộ (xem mục 9).
 9. Kiểm tra: `powershell -ExecutionPolicy Bypass -File scripts\check-env.ps1 -FlutterDoctor`.
 
 Ghi chú: FFmpeg cho Android nên build trên Linux/macOS (CI, Mac hoặc WSL Ubuntu) rồi tải về, không build trên Windows thuần.
@@ -121,3 +121,65 @@ Sau khi có tài khoản, cần tạo (chủ dự án hoặc người được g
 | `adb devices` không thấy S20 FE | Cài Samsung USB driver, đổi chế độ USB sang truyền file, chấp nhận khoá RSA trên điện thoại |
 | Xcode báo "No signing certificate" | Đăng nhập Apple ID trong Xcode → Accounts, chọn Team trong Signing & Capabilities |
 | Ổ đĩa đầy giữa chừng | Xoá `build/`, `flutter clean`, `~/.gradle/caches`, simulator cũ (`xcrun simctl delete unavailable`) |
+
+## 9. Build FFmpeg (Windows x64)
+
+Script: `scripts/ffmpeg/build-windows.ps1` (vỏ PowerShell: tìm VS qua `vswhere`, gọi `vcvars64.bat`, mở MSYS2 với PATH của MSVC) → `scripts/ffmpeg/build-windows.sh` (tải nguồn, kiểm checksum, build zlib/x264/x265/FFmpeg, kiểm giấy phép, đóng gói).
+
+| File | Nội dung |
+|---|---|
+| `scripts/ffmpeg/versions.env` | Phiên bản + URL + SHA-256 nguồn đã ghim (FFmpeg 9.1, zlib 1.4, x265 4.2; x264 ghim theo commit git). SHA-256 FFmpeg đã đối chiếu chữ ký GPG của ffmpeg.org (khoá `FCF986EA15E6E293A5644F10B4322F04D67658D8`), zlib đối chiếu hash công bố trên zlib.net |
+| `scripts/ffmpeg/flags/common.txt` | Danh sách cờ `configure` dùng chung mọi nền tảng (nguồn duy nhất cho ADR-002 §1.2) |
+| `scripts/ffmpeg/flags/windows.txt` | Thêm cho Windows: MSVC, D3D11VA/DXVA2 (H.264/HEVC/VP9/AV1), Media Foundation (`h264_mf`, `hevc_mf`) |
+| `scripts/ffmpeg/flags/gpl.txt` | Flavor `gpl` thêm đúng `--enable-gpl --enable-libx264 --enable-libx265` |
+
+Yêu cầu: Visual Studio (workload C++), MSYS2 tại `C:\msys64` với `make nasm pkgconf diffutils`, mạng để tải nguồn lần đầu. CMake/Ninja lấy từ bản đi kèm Visual Studio.
+
+```powershell
+# cả hai flavor (lgpl rồi gpl)
+powershell -ExecutionPolicy Bypass -File scripts\ffmpeg\build-windows.ps1
+# chỉ một flavor, build lại dù đã có
+powershell -ExecutionPolicy Bypass -File scripts\ffmpeg\build-windows.ps1 -Flavor lgpl -Force
+# tham số khác: -OutRoot D:\ffmpeg  -Jobs 8  -Msys2Root C:\msys64  -VcVars <đường dẫn vcvars64.bat>
+```
+
+Đầu ra (ngoài repo, **không commit binary**):
+
+```
+C:\dev\ffmpeg\
+  _src\                     tarball nguồn (đã kiểm SHA-256, dùng lại)
+  _deps\<hash>\             zlib/x264/x265 tĩnh (cache theo versions.env)
+  _work\                    thư mục build tạm
+  9.1\lgpl\  9.1\gpl\       bin\ (DLL + ffmpeg.exe/ffprobe.exe), include\, lib\ (import .lib), licenses\,
+                            BUILDINFO.txt, CONFIGURE_FLAGS.txt, LICENSE-REPORT.txt, SHA256SUMS.txt, BUILD_HASH
+  9.1\ffmpeg-9.1-windows-x64-<flavor>-<hash>.zip (+ .sha256)
+```
+
+- Chạy lại được nhiều lần: flavor đã có `BUILD_HASH` trùng (cùng `versions.env`, danh sách cờ, `RECIPE_VERSION` trong script, phiên bản MSVC) thì bỏ qua; `-Force` để build lại. Sửa script mà làm đổi binary/bố cục đầu ra thì tăng `RECIPE_VERSION`.
+- Khi chạy trên máy đang bận (Windows Update, quét virus), bước `configure` của MSYS2 có thể chậm hơn nhiều lần (mỗi phép thử tạo một `.exe` mới bị phần mềm diệt virus quét). Nếu được, thêm `C:\devfmpeg\_work` vào danh sách loại trừ của phần mềm diệt virus (anh tự quyết, em không đổi cài đặt bảo mật).
+- Script **dừng với lỗi** nếu: checksum nguồn sai; có tên thành phần trong danh sách cờ không tồn tại; flavor `lgpl` có `--enable-gpl` hoặc `ffmpeg -L` không phải LGPL; flavor `gpl` có thư viện ngoài khác x264/x265; bất kỳ flavor nào có `--enable-nonfree`/`--enable-version3`.
+- `ffmpeg.exe`, `ffprobe.exe` và `avfilter-*.dll` chỉ để kiểm tra bản build; app chỉ đóng gói `avformat`, `avcodec`, `avutil`, `swresample`, `swscale` (ADR-002 §4).
+- x264/x265 được liên kết **tĩnh vào `avcodec-*.dll`** của flavor `gpl` (không có DLL riêng). x265 build 8-bit.
+- AV1: chỉ giải mã qua phần cứng (D3D11VA/DXVA2); chưa có `libdav1d` cho giải mã AV1 phần mềm.
+- Media Foundation (kiểm trên i5-1135G7, Iris Xe): mặc định `h264_mf` chọn MFT **phần mềm** của Windows ("H264 Encoder MFT"); muốn dùng Quick Sync phải đặt `hw_encoding=1` và đưa khung **NV12** (khi đó chọn "Intel Hardware H264/H265 Encoder MFT"). `hevc_mf` không có `hw_encoding` sẽ rơi vào MFT phần mềm của "HEVC Video Extensions" và lỗi `0x80004005` → engine nên luôn bật `hw_encoding=1` + NV12 cho HEVC.
+- Import library (`avcodec.lib`…) được script chuyển từ `bin\` sang `lib\` (bản cài MSVC của FFmpeg đặt chúng cạnh DLL) để khớp `engine/cmake/AutocutFFmpeg.cmake`.
+
+Kiểm tra nhanh:
+
+```powershell
+$ff = 'C:\dev\ffmpeg\9.1\lgpl\bin\ffmpeg.exe'
+& $ff -version; & $ff -hide_banner -L | Select-Object -First 3
+& $ff -hide_banner -hwaccels                       # d3d11va, dxva2
+& $ff -hide_banner -encoders | Select-String '_mf|aac|libx26'
+```
+
+Dùng với engine (chỉ configure):
+
+```powershell
+cmake -S engine -B build\engine-ff -G Ninja -DAC_WITH_FFMPEG=ON `
+  -DAC_FFMPEG_ROOT=C:/dev/ffmpeg/9.1/gpl -DAC_FFMPEG_FLAVOR=gpl
+```
+
+Khi chạy engine/app cần các DLL trong `C:\dev\ffmpeg\9.1\<flavor>\bin` nằm cạnh `autocut_engine.dll` hoặc trong PATH (DevOps-3 sẽ tự chép khi đóng gói app).
+
+Cập nhật phiên bản: sửa `versions.env` (URL + SHA-256 mới, kiểm chữ ký `.asc` của ffmpeg.org trước khi ghim), chạy lại script; xem `configure.out` không còn cảnh báo, rồi kiểm lại các lệnh trên.

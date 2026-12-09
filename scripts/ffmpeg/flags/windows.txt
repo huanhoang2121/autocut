@@ -1,0 +1,28 @@
+# Windows-specific FFmpeg flags (MSVC toolchain). See ADR-002 §1.2, §2.
+--toolchain=msvc
+--target-os=win64
+--arch=x86_64
+
+# Hardware decode: D3D11VA (d3d11va = legacy VLD pix fmt, d3d11va2 = AV_PIX_FMT_D3D11) + DXVA2 fallback.
+--enable-d3d11va
+--enable-dxva2
+--enable-hwaccel=h264_d3d11va
+--enable-hwaccel=h264_d3d11va2
+--enable-hwaccel=h264_dxva2
+--enable-hwaccel=hevc_d3d11va
+--enable-hwaccel=hevc_d3d11va2
+--enable-hwaccel=hevc_dxva2
+--enable-hwaccel=vp9_d3d11va
+--enable-hwaccel=vp9_d3d11va2
+--enable-hwaccel=vp9_dxva2
+--enable-hwaccel=av1_d3d11va
+--enable-hwaccel=av1_d3d11va2
+--enable-hwaccel=av1_dxva2
+
+# Hardware/OS encoders: Media Foundation (picks the Intel/AMD/NVIDIA MFT when present).
+--enable-mediafoundation
+--enable-encoder=h264_mf
+--enable-encoder=hevc_mf
+
+# OS libraries used without autodetect.
+--enable-w32threads

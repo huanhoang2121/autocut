@@ -1,0 +1,6 @@
+# gpl flavor = lgpl + exactly these (ADR-002 §1.4). Never add --enable-nonfree.
+--enable-gpl
+--enable-libx264
+--enable-libx265
+--enable-encoder=libx264
+--enable-encoder=libx265
