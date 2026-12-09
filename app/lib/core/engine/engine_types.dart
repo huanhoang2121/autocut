@@ -134,17 +134,23 @@ abstract final class Flicks {
 
 /// Error thrown by every [EngineApi] call that maps to a non-OK `ac_result`.
 class EngineException implements Exception {
-  const EngineException(this.error, [this.message]);
+  const EngineException(this.error, [this.message, this.detail]);
 
   final AcError error;
 
-  /// `ac_last_error_message()` or the `message` of a TASK_FAILED event, e.g.
-  /// `clip_too_short`. Machine-readable; the UI maps it to localized text.
+  /// Machine-readable reason, e.g. `clip_too_short`: the part of
+  /// `ac_last_error_message()` before the first ':' (or the `message` of a
+  /// TASK_FAILED event). The UI maps it to localized text.
   final String? message;
+
+  /// Full engine message for logs (not for end users).
+  final String? detail;
 
   @override
   String toString() =>
-      'EngineException(${error.wireName}${message == null ? '' : ': $message'})';
+      'EngineException(${error.wireName}'
+      '${message == null ? '' : ': $message'}'
+      '${detail == null || detail == message ? '' : ' ($detail)'})';
 }
 
 /// Thrown when a task ends with TASK_CANCELLED.

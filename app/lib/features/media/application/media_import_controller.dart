@@ -155,7 +155,7 @@ class MediaImportController extends Notifier<ImportState> {
             'locator': locator,
             'probe': pr.json,
           });
-          if (r['reused'] == true) {
+          if (r['existing'] == true) {
             reused++;
             reusedName = _nameOf(locator);
           } else {

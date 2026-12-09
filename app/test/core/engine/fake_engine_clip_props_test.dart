@@ -66,7 +66,7 @@ void main() {
       'probe': e.probeSync('a.mp4'),
     });
     expect(again['mediaId'], a);
-    expect(again['reused'], isTrue);
+    expect(again['existing'], isTrue);
     expect(again['changed'], isFalse);
     expect((await e.getHistory(p))['depth'], h0['depth']);
   });
@@ -148,7 +148,7 @@ void main() {
       'cmd': 'clip.apply_transform_to_track',
       'fromClipId': a,
     });
-    expect(r['count'], 1);
+    expect(r['updated'], [b]);
     final tb = (await _clip(e, p, b))['transform'] as Map;
     expect(tb['scale'], 1.6);
     expect(tb['flipH'], isTrue);

@@ -726,4 +726,14 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errCropTooSmall => 'Vùng crop tối thiểu 5% mỗi chiều';
+
+  @override
+  String get errNotImplemented => 'Engine hiện tại chưa hỗ trợ thao tác này';
+
+  @override
+  String get errProjectLocked => 'Dự án đang mở ở cửa sổ khác';
+
+  @override
+  String get importErrNotImplemented =>
+      'Engine chưa đọc được media (bản chưa có FFmpeg)';
 }

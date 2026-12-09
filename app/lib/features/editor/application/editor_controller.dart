@@ -101,8 +101,9 @@ class EditorController extends AsyncNotifier<EditorState> {
     final engine = _engine;
     ref.onDispose(() {
       _errors.close();
-      // Saves if dirty and releases the lock.
-      unawaited(engine.closeProject(handle).catchError((_) {}));
+      // The engine discards an open transaction on close: commit a gesture
+      // or batch still in flight first, then save and release the lock.
+      unawaited(closeProjectCommitting(engine, handle));
     });
     final doc = await engine.getJson(handle, 'project');
     final sub = engine.events
@@ -385,7 +386,7 @@ class EditorController extends AsyncNotifier<EditorState> {
       'cmd': 'clip.apply_transform_to_track',
       'fromClipId': fromClipId,
     });
-    return r == null ? null : (r['count'] as int? ?? 0);
+    return r == null ? null : ((r['updated'] as List?)?.length ?? 0);
   }
 
   /// Inserts [mediaId] on the timeline (drag from the media panel, F-002 6).
@@ -501,3 +502,21 @@ class EditorController extends AsyncNotifier<EditorState> {
 
 final editorControllerProvider = AsyncNotifierProvider.autoDispose
     .family<EditorController, EditorState, String>(EditorController.new);
+
+/// Commits a transaction left open (gesture, import, batch) and closes the
+/// project. Errors are swallowed: this runs while the editor is disposed.
+Future<void> closeProjectCommitting(
+  EngineApi engine,
+  ProjectHandle handle,
+) async {
+  try {
+    await engine.commitTransaction(handle);
+  } on EngineException {
+    // No transaction open (the usual case).
+  }
+  try {
+    await engine.closeProject(handle);
+  } on EngineException {
+    // Already closed, or the save failed (reported by PROJECT_SAVE_FAILED).
+  }
+}

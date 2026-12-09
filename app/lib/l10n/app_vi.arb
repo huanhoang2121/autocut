@@ -434,5 +434,8 @@
   "errNoClipAtPlayhead": "Không có clip tại playhead",
   "errNoAudio": "Clip không có âm thanh",
   "errAlreadyDetached": "Âm thanh đã được tách",
-  "errCropTooSmall": "Vùng crop tối thiểu 5% mỗi chiều"
+  "errCropTooSmall": "Vùng crop tối thiểu 5% mỗi chiều",
+  "errNotImplemented": "Engine hiện tại chưa hỗ trợ thao tác này",
+  "errProjectLocked": "Dự án đang mở ở cửa sổ khác",
+  "importErrNotImplemented": "Engine chưa đọc được media (bản chưa có FFmpeg)"
 }

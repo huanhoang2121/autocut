@@ -216,5 +216,8 @@
   "errNoClipAtPlayhead": "No clip at the playhead",
   "errNoAudio": "This clip has no audio",
   "errAlreadyDetached": "Audio already detached",
-  "errCropTooSmall": "Crop must keep at least 5% per side"
+  "errCropTooSmall": "Crop must keep at least 5% per side",
+  "errNotImplemented": "The current engine does not support this yet",
+  "errProjectLocked": "The project is open in another window",
+  "importErrNotImplemented": "The engine cannot read media yet (built without FFmpeg)"
 }

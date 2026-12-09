@@ -291,7 +291,7 @@ void main() {
         'probe': probe.json,
       });
       expect(b['mediaId'], a['mediaId']);
-      expect(b['reused'], isTrue);
+      expect(b['existing'], isTrue);
       expect(((await e.getJson(p, 'media'))['media'] as List), hasLength(1));
     });
 

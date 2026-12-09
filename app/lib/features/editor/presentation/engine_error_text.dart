@@ -5,6 +5,8 @@ import '../../../core/engine/engine_api.dart';
 import '../../../l10n/gen/app_localizations.dart';
 
 String engineErrorText(AppLocalizations l, EngineException e) {
+  if (e.error == AcError.notImplemented) return l.errNotImplemented;
+  if (e.error == AcError.projectLocked) return l.errProjectLocked;
   final code = (e.message ?? '').split(':').first.trim();
   return switch (code) {
     'clip_too_short' || 'min_duration' => l.errClipTooShort,
@@ -22,5 +24,7 @@ String importErrorText(AppLocalizations l, AcError error) => switch (error) {
   AcError.corruptFile => l.importErrCorrupt,
   AcError.drmProtected => l.importErrDrm,
   AcError.notFound => l.importErrNotFound,
+  // Engine built without FFmpeg (AC_WITH_FFMPEG=OFF) cannot read media yet.
+  AcError.notImplemented => l.importErrNotImplemented,
   _ => l.importErrRead,
 };

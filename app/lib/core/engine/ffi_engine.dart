@@ -1,59 +1,316 @@
-// Real engine over dart:ffi (autocut_engine.h). NOT IMPLEMENTED YET.
+// Real engine over dart:ffi (engine/include/autocut_engine.h, ABI 0.5).
 //
-// TODO(FE-10): generate bindings with ffigen from
-// engine/include/autocut_engine.h into bindings.g.dart once the native
-// library builds (BE-1 / DevOps-3), then implement each call:
-//   - load the library per platform (DynamicLibrary.open / process()),
-//   - check ac_get_abi_version() major == kExpectedAbiMajor at startup,
-//   - register NativeCallable.listener wakeup -> drain ac_engine_poll_event,
-//     copy each ac_event into EngineEvent, then ac_event_dispose,
-//   - wrap char** results with a takeString() helper + ac_string_free,
-//   - read ac_last_error_message() synchronously right after a failure,
-//   - run BLOCKING calls (open/close/save_now) off the UI isolate.
+// - The library is shipped by packages/autocut_engine_native (Windows today).
+// - Events: NativeCallable.listener wakeup -> drain ac_engine_poll_event on
+//   the UI isolate, copy into EngineEvent, ac_event_dispose.
+// - Strings returned through `char**` are copied and released with
+//   ac_string_free; ac_last_error_message() is read right after a failure on
+//   the same thread.
+// - BLOCKING calls (engine create/destroy, project create/open/close/save,
+//   duplicate, delete) run in a short-lived helper isolate (Isolate.run) so
+//   the UI isolate never waits on disk I/O. Everything else is in-memory and
+//   called directly.
+// - Parts the engine does not implement yet (probe, thumbnails, export,
+//   package) return AC_ERR_NOT_IMPLEMENTED from the engine itself; they are
+//   surfaced as EngineException(notImplemented) like any other error.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:ffi';
+import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
+
+import 'package:ffi/ffi.dart';
 
 import 'engine_api.dart';
+import 'ffi/ac_bindings.dart';
+
+/// Where the engine library is loaded from. `AUTOCUT_ENGINE_LIB` (process
+/// environment) overrides it, e.g. for host tests against
+/// `engine/build/windows-msvc-debug/bin/autocut_engine.dll`.
+String defaultEngineLibraryPath() {
+  final env = Platform.environment['AUTOCUT_ENGINE_LIB'];
+  if (env != null && env.isNotEmpty) return env;
+  if (Platform.isWindows) return 'autocut_engine.dll';
+  if (Platform.isMacOS || Platform.isIOS) {
+    return 'autocut_engine.framework/autocut_engine';
+  }
+  return 'libautocut_engine.so';
+}
+
+/// Machine-readable reason from an engine error message such as
+/// `clip_too_short: split point closer than 0.1 s to an edge`.
+String? engineReasonOf(String message) {
+  if (message.isEmpty) return null;
+  final m = RegExp(r'^([a-z][a-z0-9_]*)(?::|$)').firstMatch(message);
+  return m?.group(1) ?? message;
+}
 
 class FfiEngine implements EngineApi {
-  FfiEngine();
+  FfiEngine({String? libraryPath})
+    : _libraryPath = libraryPath ?? defaultEngineLibraryPath();
 
-  static Never _missing() => throw const EngineException(
-    AcError.notImplemented,
-    'ffi_engine_not_available',
+  final String _libraryPath;
+  AcBindings? _bindings;
+  AcEnginePtr _engine = nullptr;
+  NativeCallable<AcWakeupNative>? _wakeup;
+  Pointer<AcEvent> _eventBuf = nullptr;
+  final _events = StreamController<EngineEvent>.broadcast();
+  late final TaskTracker _tasks = TaskTracker(_events.stream);
+  final Map<int, AcProjectPtr> _projects = {};
+  int _nextHandle = 1;
+
+  // ------------------------------------------------------------ plumbing
+
+  AcBindings get _lib => _bindings ??= _load(_libraryPath);
+
+  static AcBindings _load(String path) {
+    try {
+      return AcBindings(DynamicLibrary.open(path));
+    } on ArgumentError catch (e) {
+      throw EngineException(
+        AcError.notFound,
+        'engine_library_not_found',
+        '$path: $e',
+      );
+    }
+  }
+
+  AcEnginePtr get _e {
+    if (_engine == nullptr) {
+      throw const EngineException(
+        AcError.invalidState,
+        'engine_not_initialized',
+      );
+    }
+    return _engine;
+  }
+
+  AcProjectPtr _p(ProjectHandle h) =>
+      _projects[h.id] ??
+      (throw const EngineException(AcError.invalidArgument, 'unknown_project'));
+
+  static EngineException _error(int rc, String message) => EngineException(
+    AcError.fromCode(rc),
+    engineReasonOf(message),
+    message.isEmpty ? null : message,
   );
 
-  @override
-  (int, int) get abiVersion => _missing();
+  /// Throws for a non-OK result; reads the thread-local message first.
+  void _check(int rc) {
+    if (rc != 0) {
+      throw _error(rc, _lib.ac_last_error_message().toDartString());
+    }
+  }
+
+  String? _take(AcBindings b, Pointer<Pointer<Utf8>> out) {
+    final s = out.value;
+    if (s == nullptr) return null;
+    final text = s.toDartString();
+    b.ac_string_free(s);
+    return text;
+  }
+
+  static JsonMap _decode(String? json) => json == null || json.isEmpty
+      ? <String, Object?>{}
+      : (jsonDecode(json) as Map).cast<String, Object?>();
+
+  /// Calls [f] with a `char**` and returns the decoded JSON it produced.
+  JsonMap _json(int Function(Pointer<Pointer<Utf8>> out, Arena a) f) =>
+      using((a) {
+        final out = a<Pointer<Utf8>>()..value = nullptr;
+        final rc = f(out, a);
+        if (rc != 0) {
+          final msg = _lib.ac_last_error_message().toDartString();
+          _take(_lib, out);
+          throw _error(rc, msg);
+        }
+        return _decode(_take(_lib, out));
+      });
+
+  // ------------------------------------------------------------ identity
 
   @override
-  String get versionString => _missing();
+  (int, int) get abiVersion {
+    final v = _lib.ac_get_abi_version();
+    return (v >> 16, v & 0xffff);
+  }
 
   @override
-  Stream<EngineEvent> get events => const Stream.empty();
+  String get versionString => _lib.ac_get_version_string().toDartString();
 
   @override
-  Future<void> initialize(EngineConfig config) async => _missing();
+  Stream<EngineEvent> get events => _events.stream;
+
+  // ------------------------------------------------------------ lifecycle
 
   @override
-  Future<void> dispose() async {}
+  Future<void> initialize(EngineConfig config) async {
+    if (_engine != nullptr) {
+      throw const EngineException(AcError.invalidState, 'already_initialized');
+    }
+    final (major, _) = abiVersion; // loads the library (throws if missing)
+    if (major != kExpectedAbiMajor) {
+      throw const EngineException(AcError.abiMismatch, 'abi_major_mismatch');
+    }
+    final temp = '${config.cacheDir}${Platform.pathSeparator}tmp';
+    Directory(config.appDataDir).createSync(recursive: true);
+    Directory(temp).createSync(recursive: true);
+    final level = switch (config.logLevel) {
+      'error' => 0,
+      'warn' => 1,
+      'debug' => 3,
+      'trace' => 4,
+      _ => 2,
+    };
+    final lib = _libraryPath;
+    final appData = config.appDataDir;
+    final cache = config.cacheDir;
+    final (rc, address, msg) = await Isolate.run(
+      () => _nativeCreateEngine(lib, appData, cache, temp, level),
+    );
+    if (rc != 0) throw _error(rc, msg);
+    _engine = Pointer.fromAddress(address);
+    _eventBuf = calloc<AcEvent>();
+    _wakeup = NativeCallable<AcWakeupNative>.listener((Pointer<Void> _) {
+      _drainEvents();
+    });
+    _check(
+      _lib.ac_engine_set_wakeup_callback(
+        _engine,
+        _wakeup!.nativeFunction,
+        nullptr,
+      ),
+    );
+    // Events queued before the callback was installed.
+    _drainEvents();
+  }
+
+  void _drainEvents() {
+    if (_engine == nullptr || _eventBuf == nullptr) return;
+    final b = _lib;
+    while (true) {
+      final n = b.ac_engine_poll_event(_engine, _eventBuf);
+      if (n <= 0) break;
+      final e = _eventBuf.ref;
+      final size = e.buffer.size;
+      final event = EngineEvent(
+        type: EngineEventType.fromCode(e.type),
+        error: AcError.fromCode(e.error),
+        taskId: e.taskId,
+        progress: e.progress,
+        etaMs: e.etaMs,
+        valueI64: e.valueI64,
+        value2I64: e.value2I64,
+        objectId: e.objectId == nullptr ? null : e.objectId.toDartString(),
+        json: e.json == nullptr ? null : e.json.toDartString(),
+        buffer: e.buffer.data == nullptr || size == 0
+            ? null
+            : Uint8List.fromList(e.buffer.data.asTypedList(size)),
+      );
+      b.ac_event_dispose(_eventBuf);
+      if (!_events.isClosed) _events.add(event);
+    }
+  }
 
   @override
-  Future<void> setAppState(EngineAppState state) async => _missing();
+  Future<void> dispose() async {
+    if (_engine == nullptr) {
+      await _events.close();
+      return;
+    }
+    final engine = _engine;
+    _lib.ac_engine_set_wakeup_callback(engine, nullptr, nullptr);
+    _engine = nullptr;
+    _projects.clear();
+    final lib = _libraryPath;
+    final address = engine.address;
+    // Closes projects still open and joins engine threads (BLOCKING).
+    await Isolate.run(() => _nativeDestroyEngine(lib, address));
+    _wakeup?.close();
+    _wakeup = null;
+    calloc.free(_eventBuf);
+    _eventBuf = nullptr;
+    await _tasks.dispose();
+    await _events.close();
+  }
 
   @override
-  Future<JsonMap> getCapabilities() async => _missing();
+  Future<void> setAppState(EngineAppState state) async =>
+      _check(_lib.ac_engine_set_app_state(_e, state.code));
 
   @override
-  Future<void> cancelTask(int taskId) async => _missing();
+  Future<JsonMap> getCapabilities() async =>
+      _json((out, _) => _lib.ac_engine_get_capabilities(_e, out));
+
+  // ------------------------------------------------------------ tasks
+
+  @override
+  Future<void> cancelTask(int taskId) async =>
+      _check(_lib.ac_task_cancel(_e, taskId));
 
   @override
   Future<void> setTaskPriority(int taskId, TaskPriority priority) async =>
-      _missing();
+      _check(_lib.ac_task_set_priority(_e, taskId, priority.code));
+
+  /// Starts a task through [start]; a synchronous failure (e.g.
+  /// NOT_IMPLEMENTED) becomes a task whose result fails.
+  EngineTask<T> _startTask<T>(
+    int Function(Pointer<Uint64> out, Arena a) start,
+    T Function(JsonMap? result) parse,
+  ) {
+    try {
+      final id = using((a) {
+        final out = a<Uint64>()..value = 0;
+        _check(start(out, a));
+        return out.value;
+      });
+      return _tasks.track<T>(id, parse);
+    } on EngineException catch (e) {
+      return EngineTask<T>(
+        id: 0,
+        progress: const Stream.empty(),
+        result: Future<T>.error(e),
+      );
+    }
+  }
+
+  // ------------------------------------------------------------ media
 
   @override
-  EngineTask<ProbeResult> probe(String locator) => _missing();
+  EngineTask<ProbeResult> probe(String locator) => _startTask(
+    (out, a) =>
+        _lib.ac_media_probe_start(_e, locator.toNativeUtf8(allocator: a), out),
+    (json) => ProbeResult(json ?? const {}),
+  );
 
   @override
-  EngineTask<void> thumbnails(ThumbnailRequest request) => _missing();
+  EngineTask<void> thumbnails(ThumbnailRequest request) => _startTask((out, a) {
+    final times = a<Int64>(request.timesFl.length);
+    for (var i = 0; i < request.timesFl.length; i++) {
+      times[i] = request.timesFl[i];
+    }
+    final req = a<AcThumbnailRequest>();
+    req.ref
+      ..structSize = sizeOf<AcThumbnailRequest>()
+      ..locator = request.locator.toNativeUtf8(allocator: a)
+      ..times = times
+      ..timeCount = request.timesFl.length
+      ..maxWidth = request.maxWidth
+      ..maxHeight = request.maxHeight
+      ..pixelFormat = 0
+      ..accurate = request.accurate ? 1 : 0;
+    return _lib.ac_thumbnails_start(_e, req, out);
+  }, (_) {});
+
+  // ------------------------------------------------------------ projects
+
+  ProjectHandle _register(int address, String dir) {
+    final h = ProjectHandle(_nextHandle++, dir);
+    _projects[h.id] = Pointer.fromAddress(address);
+    return h;
+  }
 
   @override
   Future<ProjectHandle> createProject(
@@ -62,80 +319,329 @@ class FfiEngine implements EngineApi {
     ProjectAspect aspect = ProjectAspect.portrait,
     FrameRate fps = const FrameRate.fps(30),
     String? creatorId,
-  }) async => _missing();
+  }) async {
+    final init = jsonEncode({
+      'name': name,
+      'aspect': aspect.wire,
+      'fps': fps.toJson(),
+      'creatorId': ?creatorId,
+    });
+    final lib = _libraryPath;
+    final engine = _e.address;
+    final (rc, address, msg) = await Isolate.run(
+      () => _nativeCreateProject(lib, engine, dir, init),
+    );
+    if (rc != 0) throw _error(rc, msg);
+    return _register(address, dir);
+  }
 
   @override
-  Future<void> deleteProject(
-    String dir, {
-    bool deleteOwnedMedia = false,
-  }) async => _missing();
+  Future<OpenProjectResult> openProject(String dir) async {
+    final lib = _libraryPath;
+    final engine = _e.address;
+    final (rc, address, text) = await Isolate.run(
+      () => _nativeOpenProject(lib, engine, dir),
+    );
+    if (rc != 0) throw _error(rc, text);
+    final warnings = text.isEmpty ? null : jsonDecode(text);
+    return OpenProjectResult(_register(address, dir), switch (warnings) {
+      final List<Object?> l => l,
+      final Map<String, Object?> m => (m['warnings'] as List?) ?? const [],
+      _ => const [],
+    });
+  }
 
   @override
-  Future<OpenProjectResult> openProject(String dir) async => _missing();
+  Future<void> closeProject(ProjectHandle project) async {
+    final ptr = _p(project);
+    final lib = _libraryPath;
+    final address = ptr.address;
+    final (rc, msg) = await Isolate.run(
+      () => _nativeProjectCall(lib, address, _ProjectCall.close),
+    );
+    // On failure (e.g. disk full) the handle stays valid (header).
+    if (rc != 0) throw _error(rc, msg);
+    _projects.remove(project.id);
+  }
 
   @override
-  Future<void> closeProject(ProjectHandle project) async => _missing();
-
-  @override
-  Future<void> saveProjectNow(ProjectHandle project) async => _missing();
+  Future<void> saveProjectNow(ProjectHandle project) async {
+    final lib = _libraryPath;
+    final address = _p(project).address;
+    final (rc, msg) = await Isolate.run(
+      () => _nativeProjectCall(lib, address, _ProjectCall.save),
+    );
+    if (rc != 0) throw _error(rc, msg);
+  }
 
   @override
   Future<void> setAutosaveDelay(ProjectHandle project, Duration delay) async =>
-      _missing();
+      _check(
+        _lib.ac_project_set_autosave_delay(_p(project), delay.inMilliseconds),
+      );
 
   @override
-  Future<JsonMap> readProjectSummary(String dir) async => _missing();
+  Future<JsonMap> readProjectSummary(String dir) async => _json(
+    (out, a) =>
+        _lib.ac_project_read_summary(_e, dir.toNativeUtf8(allocator: a), out),
+  );
 
   @override
   Future<void> duplicateProject(
     String srcDir,
     String newDir,
     String newName,
-  ) async => _missing();
+  ) async {
+    final lib = _libraryPath;
+    final engine = _e.address;
+    final (rc, msg) = await Isolate.run(
+      () => _nativeDuplicate(lib, engine, srcDir, newDir, newName),
+    );
+    if (rc != 0) throw _error(rc, msg);
+  }
 
   @override
-  Future<JsonMap> execute(ProjectHandle project, JsonMap command) async =>
-      _missing();
+  Future<void> deleteProject(
+    String dir, {
+    bool deleteOwnedMedia = false,
+  }) async {
+    final lib = _libraryPath;
+    final engine = _e.address;
+    final (rc, msg) = await Isolate.run(
+      () => _nativeDelete(lib, engine, dir, deleteOwnedMedia),
+    );
+    if (rc != 0) throw _error(rc, msg);
+  }
+
+  // ------------------------------------------------------------ editing
+
+  @override
+  Future<JsonMap> execute(ProjectHandle project, JsonMap command) async {
+    final ptr = _p(project);
+    return _json(
+      (out, a) => _lib.ac_project_execute(
+        ptr,
+        jsonEncode(command).toNativeUtf8(allocator: a),
+        out,
+      ),
+    );
+  }
 
   @override
   Future<void> beginTransaction(
     ProjectHandle project,
     String label, {
     bool coalesce = false,
-  }) async => _missing();
+  }) async {
+    final ptr = _p(project);
+    using(
+      (a) => _check(
+        _lib.ac_project_begin_transaction(
+          ptr,
+          label.toNativeUtf8(allocator: a),
+          coalesce ? 1 : 0,
+        ),
+      ),
+    );
+  }
 
   @override
-  Future<void> commitTransaction(ProjectHandle project) async => _missing();
+  Future<void> commitTransaction(ProjectHandle project) async =>
+      _check(_lib.ac_project_commit_transaction(_p(project)));
 
   @override
-  Future<void> rollbackTransaction(ProjectHandle project) async => _missing();
+  Future<void> rollbackTransaction(ProjectHandle project) async =>
+      _check(_lib.ac_project_rollback_transaction(_p(project)));
 
   @override
-  Future<void> undo(ProjectHandle project) async => _missing();
+  Future<void> undo(ProjectHandle project) async =>
+      _check(_lib.ac_project_undo(_p(project)));
 
   @override
-  Future<void> redo(ProjectHandle project) async => _missing();
+  Future<void> redo(ProjectHandle project) async =>
+      _check(_lib.ac_project_redo(_p(project)));
 
   @override
-  Future<JsonMap> getHistory(ProjectHandle project) async => _missing();
+  Future<JsonMap> getHistory(ProjectHandle project) async {
+    final ptr = _p(project);
+    return _json((out, _) => _lib.ac_project_get_history(ptr, out));
+  }
 
   @override
-  Future<int> getRevision(ProjectHandle project) async => _missing();
+  Future<int> getRevision(ProjectHandle project) async =>
+      _lib.ac_project_get_revision(_p(project));
 
   @override
-  Future<JsonMap> getJson(ProjectHandle project, String query) async =>
-      _missing();
+  Future<JsonMap> getJson(ProjectHandle project, String query) async {
+    final ptr = _p(project);
+    return _json(
+      (out, a) =>
+          _lib.ac_project_get_json(ptr, query.toNativeUtf8(allocator: a), out),
+    );
+  }
+
+  // ------------------------------------------------------------ export
 
   @override
   Future<JsonMap> estimateExport(
     ProjectHandle project,
     ExportSettings settings,
-  ) async => _missing();
+  ) async {
+    final ptr = _p(project);
+    return _json(
+      (out, a) => _lib.ac_export_estimate(
+        ptr,
+        jsonEncode(settings.toJson()).toNativeUtf8(allocator: a),
+        out,
+      ),
+    );
+  }
 
   @override
   EngineTask<JsonMap> startExport(
     ProjectHandle project,
     ExportSettings settings,
     String outputPath,
-  ) => _missing();
+  ) {
+    final ptr = _p(project);
+    return _startTask(
+      (out, a) => _lib.ac_export_start(
+        ptr,
+        jsonEncode(settings.toJson()).toNativeUtf8(allocator: a),
+        outputPath.toNativeUtf8(allocator: a),
+        out,
+      ),
+      (json) => json ?? const {},
+    );
+  }
+}
+
+// --------------------------------------------------------------------------
+// Helper-isolate entry points. They receive only sendable values (strings,
+// ints) and re-open the already loaded library (same module, same engine).
+// Each returns the result code plus the thread-local error message read on
+// the same thread right after the call.
+
+final Map<String, AcBindings> _isolateBindings = {};
+
+AcBindings _bindingsIn(String path) =>
+    _isolateBindings[path] ??= AcBindings(DynamicLibrary.open(path));
+
+String _lastError(AcBindings b) => b.ac_last_error_message().toDartString();
+
+(int, int, String) _nativeCreateEngine(
+  String lib,
+  String appData,
+  String cache,
+  String temp,
+  int logLevel,
+) {
+  final b = _bindingsIn(lib);
+  return using((a) {
+    final cfg = a<AcEngineConfig>();
+    cfg.ref
+      ..structSize = sizeOf<AcEngineConfig>()
+      ..appDataDir = appData.toNativeUtf8(allocator: a)
+      ..cacheDir = cache.toNativeUtf8(allocator: a)
+      ..tempDir = temp.toNativeUtf8(allocator: a)
+      ..cacheQuotaBytes = 0
+      ..maxWorkerThreads = 0
+      ..logLevel = logLevel
+      ..logFn = nullptr
+      ..logUserData = nullptr
+      ..platformOpenFn = nullptr
+      ..platformCloseFn = nullptr
+      ..platformUserData = nullptr
+      ..androidJavaVm = nullptr;
+    final out = a<AcEnginePtr>()..value = nullptr;
+    final rc = b.ac_engine_create(cfg, out);
+    return (rc, out.value.address, rc == 0 ? '' : _lastError(b));
+  });
+}
+
+void _nativeDestroyEngine(String lib, int engine) =>
+    _bindingsIn(lib).ac_engine_destroy(Pointer.fromAddress(engine));
+
+(int, int, String) _nativeCreateProject(
+  String lib,
+  int engine,
+  String dir,
+  String init,
+) {
+  final b = _bindingsIn(lib);
+  return using((a) {
+    final out = a<AcProjectPtr>()..value = nullptr;
+    final rc = b.ac_project_create(
+      Pointer.fromAddress(engine),
+      dir.toNativeUtf8(allocator: a),
+      init.toNativeUtf8(allocator: a),
+      out,
+    );
+    return (rc, out.value.address, rc == 0 ? '' : _lastError(b));
+  });
+}
+
+/// Returns (rc, project address, warnings JSON or error message).
+(int, int, String) _nativeOpenProject(String lib, int engine, String dir) {
+  final b = _bindingsIn(lib);
+  return using((a) {
+    final out = a<AcProjectPtr>()..value = nullptr;
+    final warnings = a<Pointer<Utf8>>()..value = nullptr;
+    final rc = b.ac_project_open(
+      Pointer.fromAddress(engine),
+      dir.toNativeUtf8(allocator: a),
+      out,
+      warnings,
+    );
+    final msg = rc == 0 ? '' : _lastError(b);
+    var text = '';
+    if (warnings.value != nullptr) {
+      text = warnings.value.toDartString();
+      b.ac_string_free(warnings.value);
+    }
+    return (rc, out.value.address, rc == 0 ? text : msg);
+  });
+}
+
+enum _ProjectCall { close, save }
+
+(int, String) _nativeProjectCall(String lib, int project, _ProjectCall call) {
+  final b = _bindingsIn(lib);
+  final p = Pointer<Void>.fromAddress(project);
+  final rc = switch (call) {
+    _ProjectCall.close => b.ac_project_close(p),
+    _ProjectCall.save => b.ac_project_save_now(p),
+  };
+  return (rc, rc == 0 ? '' : _lastError(b));
+}
+
+(int, String) _nativeDuplicate(
+  String lib,
+  int engine,
+  String src,
+  String dst,
+  String name,
+) {
+  final b = _bindingsIn(lib);
+  return using((a) {
+    final rc = b.ac_project_duplicate(
+      Pointer.fromAddress(engine),
+      src.toNativeUtf8(allocator: a),
+      dst.toNativeUtf8(allocator: a),
+      name.toNativeUtf8(allocator: a),
+    );
+    return (rc, rc == 0 ? '' : _lastError(b));
+  });
+}
+
+(int, String) _nativeDelete(String lib, int engine, String dir, bool owned) {
+  final b = _bindingsIn(lib);
+  return using((a) {
+    final rc = b.ac_project_delete(
+      Pointer.fromAddress(engine),
+      dir.toNativeUtf8(allocator: a),
+      owned ? 1 : 0,
+    );
+    return (rc, rc == 0 ? '' : _lastError(b));
+  });
 }

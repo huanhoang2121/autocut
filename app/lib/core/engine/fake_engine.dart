@@ -501,6 +501,13 @@ class FakeEngine implements EngineApi {
   Future<void> closeProject(ProjectHandle project) async {
     final p = _get(project);
     p.autosave?.cancel();
+    // Like the engine: an open transaction is discarded on close, so the
+    // app must commit first (EditorController does).
+    final t = p.transaction;
+    if (t != null) {
+      p.transaction = null;
+      if (p.revision != p.transactionRevision) _restore(p, t.snapshot);
+    }
     if (p.dirty) _save(project, p);
     _open.remove(project.id);
   }
@@ -1072,7 +1079,7 @@ class FakeEngine implements EngineApi {
             ch.noop = true;
             ch.result
               ..['mediaId'] = m['id']
-              ..['reused'] = true;
+              ..['existing'] = true;
             return;
           }
         }
@@ -1097,7 +1104,7 @@ class FakeEngine implements EngineApi {
         ch.created.add(id);
         ch.result
           ..['mediaId'] = id
-          ..['reused'] = false;
+          ..['existing'] = false;
         ch.structure = true;
       case 'clip.insert':
         _insertClip(doc, a, ch);
@@ -1317,7 +1324,7 @@ class FakeEngine implements EngineApi {
       throw const EngineException(AcError.invalidArgument, 'not_visual');
     }
     final src = from['transform'] as Map;
-    var count = 0;
+    final updated = <String>[];
     for (final c in (track['items'] as List).cast<JsonMap>()) {
       if (c['type'] == 'audio' || identical(c, from)) continue;
       final t = c['transform'] as Map;
@@ -1333,10 +1340,11 @@ class FakeEngine implements EngineApi {
         t[k] = src[k];
       }
       ch.changed.add(c['id'] as String);
-      count++;
+      updated.add(c['id'] as String);
     }
-    ch.result['count'] = count;
-    if (count == 0) ch.noop = true;
+    // Same shape as the engine: ids of the clips that were changed.
+    ch.result['updated'] = updated;
+    if (updated.isEmpty) ch.noop = true;
   }
 
   void _detachAudio(JsonMap doc, JsonMap a, _Change ch) {
@@ -1810,6 +1818,6 @@ class _Change {
   /// Valid command that changed nothing (`changed:false`, no undo step).
   bool noop = false;
 
-  /// Command-specific result fields (`mediaId`, `reused`, `count`...).
+  /// Command-specific result fields (`mediaId`, `existing`, `updated`...).
   final JsonMap result = {};
 }

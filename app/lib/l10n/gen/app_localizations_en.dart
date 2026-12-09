@@ -727,4 +727,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errCropTooSmall => 'Crop must keep at least 5% per side';
+
+  @override
+  String get errNotImplemented =>
+      'The current engine does not support this yet';
+
+  @override
+  String get errProjectLocked => 'The project is open in another window';
+
+  @override
+  String get importErrNotImplemented =>
+      'The engine cannot read media yet (built without FFmpeg)';
 }

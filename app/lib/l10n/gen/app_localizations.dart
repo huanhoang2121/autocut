@@ -1396,6 +1396,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Vùng crop tối thiểu 5% mỗi chiều'**
   String get errCropTooSmall;
+
+  /// No description provided for @errNotImplemented.
+  ///
+  /// In vi, this message translates to:
+  /// **'Engine hiện tại chưa hỗ trợ thao tác này'**
+  String get errNotImplemented;
+
+  /// No description provided for @errProjectLocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án đang mở ở cửa sổ khác'**
+  String get errProjectLocked;
+
+  /// No description provided for @importErrNotImplemented.
+  ///
+  /// In vi, this message translates to:
+  /// **'Engine chưa đọc được media (bản chưa có FFmpeg)'**
+  String get importErrNotImplemented;
 }
 
 class _AppLocalizationsDelegate
