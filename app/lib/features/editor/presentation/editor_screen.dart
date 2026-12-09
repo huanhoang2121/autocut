@@ -1,9 +1,11 @@
 // Editor (docs/02-design/screens/editor.html, design-system.md 6.1, 7).
-// Opens the project through EditorController; timeline is FE-6. Preview
-// texture (FE-8) and panels arrive later.
+// Opens the project through EditorController. Timeline (FE-6), media pool +
+// import (FE-5), clip inspector + fake preview with transform box (FE-7).
+// The engine preview texture arrives with FE-8.
 
 import 'dart:async';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,9 +19,16 @@ import '../../../core/engine/engine_api.dart';
 import '../../../core/engine/engine_providers.dart';
 import '../../../core/router/app_router.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../media/application/media_import_controller.dart';
+import '../../media/presentation/media_actions.dart';
+import '../../media/presentation/media_panel.dart';
 import '../../projects/application/projects_controller.dart';
 import '../application/editor_controller.dart';
+import '../application/inspector_ui.dart';
 import '../domain/timeline_geometry.dart';
+import 'engine_error_text.dart';
+import 'inspector/clip_inspector.dart';
+import 'preview/preview_canvas.dart';
 import 'timeline/timeline_view.dart';
 
 class EditorScreen extends ConsumerStatefulWidget {
@@ -34,11 +43,19 @@ class EditorScreen extends ConsumerStatefulWidget {
 
 class _EditorScreenState extends ConsumerState<EditorScreen> {
   final _timelineKey = GlobalKey<TimelineViewState>();
+  final _timelineAreaKey = GlobalKey();
   StreamSubscription<EngineException>? _errorSub;
+  bool _dragging = false;
+  bool _dragOverTimeline = false;
 
   static bool get _apple =>
       defaultTargetPlatform == TargetPlatform.macOS ||
       defaultTargetPlatform == TargetPlatform.iOS;
+
+  static bool get _desktop =>
+      defaultTargetPlatform == TargetPlatform.windows ||
+      defaultTargetPlatform == TargetPlatform.macOS ||
+      defaultTargetPlatform == TargetPlatform.linux;
 
   EditorController get _ctrl =>
       ref.read(editorControllerProvider(widget.projectId).notifier);
@@ -57,27 +74,27 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     context.go(AppRoutes.home);
   }
 
+  void _import({bool toTimeline = false}) => pickAndImportMedia(
+    context,
+    ref,
+    widget.projectId,
+    toTimeline: toTimeline,
+  );
+
   SingleActivator _mod(LogicalKeyboardKey k, {bool shift = false}) =>
       SingleActivator(k, control: !_apple, meta: _apple, shift: shift);
 
   Map<ShortcutActivator, VoidCallback> _bindings(EditorState s) => {
     _mod(LogicalKeyboardKey.keyE): _openExport,
+    _mod(LogicalKeyboardKey.keyI): _import,
     _mod(LogicalKeyboardKey.keyZ): _ctrl.undo,
     _mod(LogicalKeyboardKey.keyZ, shift: true): _ctrl.redo,
     _mod(LogicalKeyboardKey.keyY): _ctrl.redo,
     const SingleActivator(LogicalKeyboardKey.delete): _ctrl.deleteSelection,
     const SingleActivator(LogicalKeyboardKey.backspace): _ctrl.deleteSelection,
     const SingleActivator(LogicalKeyboardKey.escape): _ctrl.clearSelection,
-    const SingleActivator(LogicalKeyboardKey.keyS): () => _ctrl.execute({
-      'cmd': 'clip.split',
-      if (s.selection.length == 1) 'clipId': s.selection.first,
-      'atFl': s.playheadFl,
-    }),
-    _mod(LogicalKeyboardKey.keyD): () {
-      if (s.selection.length == 1) {
-        _ctrl.execute({'cmd': 'clip.duplicate', 'clipId': s.selection.first});
-      }
-    },
+    const SingleActivator(LogicalKeyboardKey.keyS): _ctrl.splitAtPlayhead,
+    _mod(LogicalKeyboardKey.keyD): _ctrl.duplicateSelection,
     _mod(LogicalKeyboardKey.equal): () =>
         _timelineKey.currentState?.zoomBy(1.5),
     _mod(LogicalKeyboardKey.minus): () =>
@@ -86,21 +103,45 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _timelineKey.currentState?.zoomToFit(),
   };
 
+  bool _overTimeline(Offset global) {
+    final box =
+        _timelineAreaKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return false;
+    return (box.localToGlobal(Offset.zero) & box.size).contains(global);
+  }
+
+  /// Files dropped from the OS (desktop, F-002 1): on the timeline they are
+  /// added at the playhead, elsewhere only to the media pool.
+  Future<void> _onDrop(DropDoneDetails d) async {
+    setState(() {
+      _dragging = false;
+      _dragOverTimeline = false;
+    });
+    final paths = [for (final f in d.files) f.path];
+    if (paths.isEmpty) return;
+    await importMediaLocators(
+      context,
+      ref,
+      widget.projectId,
+      paths,
+      toTimeline: _overTimeline(d.globalPosition),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.ac;
     final l = AppLocalizations.of(context);
     final async = ref.watch(editorControllerProvider(widget.projectId));
+    // Keep the import controller alive for the whole editor session.
+    ref.watch(mediaImportProvider(widget.projectId).select((s) => s.running));
     ref.listen(editorControllerProvider(widget.projectId), (prev, next) {
       if (prev?.hasValue != true && next.hasValue) {
         _errorSub?.cancel();
         _errorSub = _ctrl.errors.listen((e) {
           if (!mounted) return;
-          ScaffoldMessenger.of(this.context).showSnackBar(
-            SnackBar(
-              content: Text(l.actionFailed(e.message ?? e.error.wireName)),
-            ),
-          );
+          ScaffoldMessenger.of(this.context)
+              .showSnackBar(SnackBar(content: Text(engineErrorText(l, e))));
         });
       }
     });
@@ -108,7 +149,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     final Widget body;
     switch (async) {
       case AsyncData(:final value):
-        body = CallbackShortcuts(
+        final editor = CallbackShortcuts(
           bindings: _bindings(value),
           child: Focus(
             autofocus: true,
@@ -123,10 +164,17 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                   onUndo: _ctrl.undo,
                   onRedo: _ctrl.redo,
                 );
-                final timeline = TimelineView(
-                  key: _timelineKey,
-                  projectFolder: widget.projectId,
-                  compact: wc.isCompact,
+                final timeline = KeyedSubtree(
+                  key: _timelineAreaKey,
+                  child: TimelineView(
+                    key: _timelineKey,
+                    projectFolder: widget.projectId,
+                    compact: wc.isCompact,
+                    emptyState: _EmptyTimeline(
+                      onImport: () => _import(toTimeline: true),
+                      desktop: _desktop,
+                    ),
+                  ),
                 );
                 if (wc.isCompact) {
                   return _CompactLayout(
@@ -148,6 +196,39 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             ),
           ),
         );
+        body = !_desktop || kIsWeb
+            ? editor
+            : DropTarget(
+                onDragEntered: (_) => setState(() => _dragging = true),
+                onDragUpdated: (d) {
+                  final over = _overTimeline(d.globalPosition);
+                  if (over != _dragOverTimeline) {
+                    setState(() => _dragOverTimeline = over);
+                  }
+                },
+                onDragExited: (_) => setState(() => _dragging = false),
+                onDragDone: _onDrop,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    editor,
+                    if (_dragging)
+                      IgnorePointer(
+                        child: ColoredBox(
+                          color: t.colors.accent.withValues(alpha: 0.08),
+                          child: Center(
+                            child: AcChip(
+                              _dragOverTimeline
+                                  ? l.dropToTimeline
+                                  : l.dropToImport,
+                              accent: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
       case AsyncError(:final error):
         body = AcEmptyState(
           icon: Icons.error_outline,
@@ -166,6 +247,48 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     return Scaffold(
       backgroundColor: t.colors.page,
       body: SafeArea(child: body),
+    );
+  }
+}
+
+/// Empty project (editor.html C8): drop/import entry on the timeline.
+class _EmptyTimeline extends StatelessWidget {
+  const _EmptyTimeline({required this.onImport, required this.desktop});
+
+  final VoidCallback onImport;
+  final bool desktop;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.ac;
+    return Center(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (desktop) Text(l.emptyEditorDrop, style: t.text.titleS),
+            const SizedBox(height: AcSpace.s3),
+            Tooltip(
+              message:
+                  '${l.importMedia}  '
+                  '${AcKbd.format('Mod+I', defaultTargetPlatform)}',
+              child: FilledButton.icon(
+                key: const ValueKey('timeline-import'),
+                onPressed: onImport,
+                icon: const Icon(Icons.add, size: 16),
+                label: Text(l.importMedia),
+              ),
+            ),
+            const SizedBox(height: AcSpace.s3),
+            Text(
+              l.emptyEditorFormats,
+              textAlign: TextAlign.center,
+              style: t.text.caption.copyWith(color: t.colors.text3),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -212,15 +335,31 @@ class _WideLayout extends StatelessWidget {
                 const SizedBox(width: AcLayout.editorRail, child: _Rail()),
                 SizedBox(
                   width: leftWidth,
-                  child: _MediaPanel(projectId: projectId),
+                  child: MediaPanel(
+                    projectId: projectId,
+                    footer: _SampleClipButtons(projectId: projectId),
+                  ),
                 ),
               ],
-              Expanded(child: _PreviewArea(state: state)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: PreviewCanvas(projectId: projectId, state: state),
+                    ),
+                    SizedBox(height: 48, child: _TransportBar(state: state)),
+                  ],
+                ),
+              ),
               // Right panel hides when nothing is selected (screens/README).
               if (state.selection.isNotEmpty)
                 SizedBox(
                   width: rightWidth,
-                  child: _InspectorPanel(state: state),
+                  child: AcPanel(
+                    border: const AcBorderSides(left: true),
+                    child: ClipInspector(projectId: projectId, state: state),
+                  ),
                 ),
             ],
           ),
@@ -231,7 +370,7 @@ class _WideLayout extends StatelessWidget {
   }
 }
 
-class _CompactLayout extends StatelessWidget {
+class _CompactLayout extends ConsumerWidget {
   const _CompactLayout({
     required this.titleBar,
     required this.state,
@@ -245,28 +384,41 @@ class _CompactLayout extends StatelessWidget {
   final String projectId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ui = ref.watch(inspectorUiProvider(projectId));
+    final sheet = ui.sheetOpen && state.selection.isNotEmpty;
     return LayoutBuilder(
-      builder: (context, constraints) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          titleBar,
-          // Preview ~36% of the height (design-system.md 6.1).
-          SizedBox(
-            height: constraints.maxHeight * 0.36,
-            child: _PreviewStage(aspect: state.aspect),
-          ),
-          SizedBox(
-            height: AcLayout.mobileTransport,
-            child: _TransportBar(state: state, compact: true),
-          ),
-          Expanded(child: timeline),
-          SizedBox(
-            height: AcLayout.mobileToolbar,
-            child: _MobileToolbar(projectId: projectId, state: state),
-          ),
-        ],
-      ),
+      builder: (context, constraints) {
+        final h = constraints.maxHeight;
+        // Sheet top stays below the preview (clip-inspector.html B).
+        final sheetHeight = (h * 0.42).clamp(240.0, 380.0);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            titleBar,
+            // Preview ~36% of the height (design-system.md 6.1).
+            SizedBox(
+              height: h * 0.36,
+              child: PreviewCanvas(projectId: projectId, state: state),
+            ),
+            SizedBox(
+              height: AcLayout.mobileTransport,
+              child: _TransportBar(state: state, compact: true),
+            ),
+            Expanded(child: timeline),
+            if (sheet)
+              SizedBox(
+                height: sheetHeight,
+                child: ClipInspectorSheet(projectId: projectId, state: state),
+              )
+            else
+              SizedBox(
+                height: AcLayout.mobileToolbar,
+                child: _MobileToolbar(projectId: projectId, state: state),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -436,145 +588,6 @@ class _SampleClipButtons extends ConsumerWidget {
   }
 }
 
-class _MediaPanel extends StatelessWidget {
-  const _MediaPanel({required this.projectId});
-
-  final String projectId;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final t = context.ac;
-    return AcPanel(
-      border: const AcBorderSides(right: true),
-      padding: EdgeInsets.all(t.panelPadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(l.mediaPanelTitle, style: t.text.titleM)),
-              // TODO(FE-5): import picker.
-              OutlinedButton.icon(
-                onPressed: null,
-                icon: const Icon(Icons.add, size: 16),
-                label: Text(l.importMedia),
-              ),
-            ],
-          ),
-          Expanded(
-            child: AcEmptyState(
-              icon: Icons.perm_media_outlined,
-              title: l.mediaPanelEmpty,
-            ),
-          ),
-          _SampleClipButtons(projectId: projectId),
-        ],
-      ),
-    );
-  }
-}
-
-class _InspectorPanel extends StatelessWidget {
-  const _InspectorPanel({required this.state});
-
-  final EditorState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final t = context.ac;
-    final clip = state.selection.length == 1
-        ? state.timeline.clipById(state.selection.first)
-        : null;
-    final fps = state.timeline.fps;
-    return AcPanel(
-      border: const AcBorderSides(left: true),
-      padding: EdgeInsets.all(t.panelPadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            clip?.name ?? l.selectedCount(state.selection.length),
-            style: t.text.titleS,
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (clip != null) ...[
-            const SizedBox(height: AcSpace.s3),
-            Text(
-              '${formatTimecode(Flicks.toSeconds(clip.startFl), fps)}'
-              ' → ${formatTimecode(Flicks.toSeconds(clip.endFl), fps)}',
-              style: t.text.monoS.copyWith(color: t.colors.text2),
-            ),
-          ],
-          const Spacer(),
-          // TODO(FE-7): clip inspector (clip-inspector.html).
-          Text(
-            l.inspectorEmpty,
-            style: t.text.caption.copyWith(color: t.colors.text3),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ------------------------------------------------------------------ preview
-
-class _PreviewArea extends StatelessWidget {
-  const _PreviewArea({required this.state});
-
-  final EditorState state;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: _PreviewStage(aspect: state.aspect)),
-        SizedBox(height: 48, child: _TransportBar(state: state)),
-      ],
-    );
-  }
-}
-
-/// Canvas at the project aspect on the stage background (PreviewStage).
-/// TODO(FE-8): replace the black box with the engine Texture widget.
-class _PreviewStage extends StatelessWidget {
-  const _PreviewStage({required this.aspect});
-
-  final ProjectAspect aspect;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.ac;
-    return ColoredBox(
-      color: t.colors.page,
-      child: Padding(
-        padding: const EdgeInsets.all(AcSpace.s4),
-        child: Center(
-          child: AspectRatio(
-            key: const ValueKey('preview-canvas'),
-            aspectRatio: aspect.ratio,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Colors.black,
-                border: Border.all(color: t.colors.border),
-              ),
-              child: Center(
-                child: Text(
-                  AppLocalizations.of(context).previewLabel,
-                  style: t.text.caption.copyWith(color: t.colors.text3),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _TransportBar extends StatelessWidget {
   const _TransportBar({required this.state, this.compact = false});
 
@@ -627,6 +640,8 @@ class _TransportBar extends StatelessWidget {
   }
 }
 
+/// Phone bottom toolbar (editor.html B): general tools, or the clip actions
+/// when a clip is selected (Cắt, Âm lượng, Tốc độ, Tách âm, Nhân bản, Xoá).
 class _MobileToolbar extends ConsumerWidget {
   const _MobileToolbar({required this.projectId, required this.state});
 
@@ -638,6 +653,7 @@ class _MobileToolbar extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = context.ac;
     final ctrl = ref.read(editorControllerProvider(projectId).notifier);
+    final ui = ref.read(inspectorUiProvider(projectId).notifier);
     final fake = ref.watch(engineBackendProvider) == EngineBackend.fake;
     Widget tool(IconData icon, String label, VoidCallback? onTap, {Key? key}) =>
         SizedBox(
@@ -663,44 +679,96 @@ class _MobileToolbar extends ConsumerWidget {
             ),
           ),
         );
-    final one = state.selection.length == 1 ? state.selection.first : null;
+    final clips = [
+      for (final id in state.selection) ?state.timeline.clipById(id),
+    ];
+    final one = clips.length == 1 ? clips.first : null;
+    final kind = one?.kind ?? 'multi';
+    final List<Widget> tools;
+    if (clips.isNotEmpty) {
+      tools = [
+        tool(
+          Icons.content_cut,
+          l.actionSplit,
+          ctrl.splitAtPlayhead,
+          key: const ValueKey('mobile-split'),
+        ),
+        tool(
+          Icons.volume_up_outlined,
+          l.toolVolume,
+          clips.any((c) => c.kind != 'image')
+              ? () => ui.open(kind, InspectorTab.audio)
+              : null,
+          key: const ValueKey('mobile-volume'),
+        ),
+        tool(
+          Icons.crop_rotate,
+          l.toolPicture,
+          one != null && one.hasVideo
+              ? () => ui.open(kind, InspectorTab.picture)
+              : null,
+          key: const ValueKey('mobile-picture'),
+        ),
+        // Speed is F-009 (not in this milestone).
+        tool(Icons.speed, l.toolSpeed, null),
+        tool(
+          Icons.call_split,
+          l.toolDetach,
+          one != null && one.canDetachAudio
+              ? () async {
+                  final id = await ctrl.detachAudio(one.id);
+                  if (id != null) ctrl.select({id});
+                }
+              : null,
+          key: const ValueKey('mobile-detach'),
+        ),
+        tool(
+          Icons.copy_outlined,
+          l.actionDuplicate,
+          one == null ? null : ctrl.duplicateSelection,
+          key: const ValueKey('mobile-duplicate'),
+        ),
+        tool(
+          Icons.delete_outline,
+          l.actionDelete,
+          ctrl.deleteSelection,
+          key: const ValueKey('mobile-delete'),
+        ),
+      ];
+    } else {
+      tools = [
+        tool(Icons.content_cut, l.actionSplit, ctrl.splitAtPlayhead),
+        tool(Icons.volume_off_outlined, l.toolMuteWord, null),
+        tool(Icons.music_note_outlined, l.toolMusicRegion, null),
+        tool(
+          Icons.video_library_outlined,
+          l.toolMedia,
+          () => _showMediaSheet(context, projectId),
+          key: const ValueKey('mobile-media'),
+        ),
+        if (fake)
+          tool(
+            Icons.playlist_add,
+            l.sampleClips,
+            () => ctrl.addSampleClips(10),
+            key: const ValueKey('add-sample-10-mobile'),
+          ),
+      ];
+    }
     return AcPanel(
       border: const AcBorderSides(top: true),
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          tool(
-            Icons.content_cut,
-            l.actionSplit,
-            () => ctrl.execute({
-              'cmd': 'clip.split',
-              'clipId': ?one,
-              'atFl': state.playheadFl,
-            }),
-          ),
-          tool(
-            Icons.delete_outline,
-            l.actionDelete,
-            state.selection.isEmpty ? null : ctrl.deleteSelection,
-          ),
-          tool(
-            Icons.copy_outlined,
-            l.actionDuplicate,
-            one == null
-                ? null
-                : () => ctrl.execute({'cmd': 'clip.duplicate', 'clipId': one}),
-          ),
-          tool(Icons.volume_off_outlined, l.toolMuteWord, null),
-          tool(Icons.music_note_outlined, l.toolMusicRegion, null),
-          if (fake)
-            tool(
-              Icons.playlist_add,
-              l.sampleClips,
-              () => ctrl.addSampleClips(10),
-              key: const ValueKey('add-sample-10-mobile'),
-            ),
-        ],
-      ),
+      child: ListView(scrollDirection: Axis.horizontal, children: tools),
     );
   }
 }
+
+/// Phone media pool as a sheet; tapping a row adds it at the playhead.
+Future<void> _showMediaSheet(BuildContext context, String projectId) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.6,
+        child: MediaPanel(projectId: projectId, compact: true),
+      ),
+    );

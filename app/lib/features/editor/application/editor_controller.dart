@@ -2,6 +2,7 @@
 // a TimelineModel, keeps selection/playhead, and sends edit commands.
 
 import 'dart:async';
+import 'dart:ui' show Size;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,6 +10,8 @@ import '../../../core/engine/engine_api.dart';
 import '../../../core/engine/engine_providers.dart';
 import '../../../core/engine/fake_engine.dart';
 import '../../../core/platform/app_paths.dart';
+import '../../media/domain/media_item.dart';
+import '../domain/clip_transform.dart';
 import '../domain/timeline_model.dart';
 
 class EditorState {
@@ -18,6 +21,8 @@ class EditorState {
     required this.name,
     required this.aspect,
     required this.timeline,
+    this.media = const [],
+    this.canvasSize = const Size(1080, 1920),
     this.selection = const {},
     this.playheadFl = 0,
     this.zoom = 1,
@@ -31,6 +36,12 @@ class EditorState {
   final String name;
   final ProjectAspect aspect;
   final TimelineModel timeline;
+
+  /// Project media pool (F-002 6), in import order.
+  final List<MediaItem> media;
+
+  /// Canvas in output pixels (`settings.canvas`, e.g. 1080×1920).
+  final Size canvasSize;
   final Set<String> selection;
   final int playheadFl;
 
@@ -44,6 +55,8 @@ class EditorState {
     String? name,
     ProjectAspect? aspect,
     TimelineModel? timeline,
+    List<MediaItem>? media,
+    Size? canvasSize,
     Set<String>? selection,
     int? playheadFl,
     double? zoom,
@@ -56,6 +69,8 @@ class EditorState {
     name: name ?? this.name,
     aspect: aspect ?? this.aspect,
     timeline: timeline ?? this.timeline,
+    media: media ?? this.media,
+    canvasSize: canvasSize ?? this.canvasSize,
     selection: selection ?? this.selection,
     playheadFl: playheadFl ?? this.playheadFl,
     zoom: zoom ?? this.zoom,
@@ -116,6 +131,7 @@ class EditorController extends AsyncNotifier<EditorState> {
 
   EditorState _fromDoc(EditorState s, JsonMap doc, JsonMap history) {
     final timeline = TimelineModel.fromProjectJson(doc);
+    final canvas = (doc['settings'] as Map?)?['canvas'];
     final ids = <String>{
       for (final t in timeline.tracks)
         for (final c in t.clips) c.id,
@@ -126,6 +142,10 @@ class EditorController extends AsyncNotifier<EditorState> {
         (doc['settings'] as Map?)?['aspect'] as String?,
       ),
       timeline: timeline,
+      media: MediaItem.listFromProjectJson(doc),
+      canvasSize: canvas is List && canvas.length == 2
+          ? Size((canvas[0] as num).toDouble(), (canvas[1] as num).toDouble())
+          : null,
       selection: s.selection.where(ids.contains).toSet(),
       canUndo: history['canUndo'] as bool? ?? false,
       canRedo: history['canRedo'] as bool? ?? false,
@@ -158,8 +178,22 @@ class EditorController extends AsyncNotifier<EditorState> {
 
   EditorState get _s => state.requireValue;
 
+  /// Engine and handle for collaborators (media import).
+  EngineApi get engine => _engine;
+  ProjectHandle get handle => _s.handle;
+
+  /// Reports an error to the UI (snackbar) without running a command.
+  void reportError(EngineException e) {
+    if (!_errors.isClosed) _errors.add(e);
+  }
+
+  /// Re-reads the project after commands sent by collaborators.
+  Future<void> refresh() => _reload();
+
   /// Runs one edit command; reports failures on [errors] and returns null.
   Future<JsonMap?> execute(JsonMap command) async {
+    final begin = _gestureBegin;
+    if (begin != null) await begin;
     try {
       final r = await _engine.execute(_s.handle, command);
       await _reload();
@@ -219,7 +253,173 @@ class EditorController extends AsyncNotifier<EditorState> {
     }
   }
 
+  // ------------------------------------------------------------ gestures
+
+  bool _inGesture = false;
+
+  /// Pending `beginTransaction` of a gesture; commands wait for it so the
+  /// first live value lands inside the transaction.
+  Future<void>? _gestureBegin;
+
+  /// Starts a continuous edit (slider, drag on preview): every command until
+  /// [endGesture] coalesces into one undo step (F-006 5).
+  Future<void> beginGesture(String label) {
+    if (_inGesture) return _gestureBegin ?? Future.value();
+    _inGesture = true;
+    return _gestureBegin = () async {
+      try {
+        await _engine.beginTransaction(_s.handle, label, coalesce: true);
+      } on EngineException catch (e) {
+        _inGesture = false;
+        reportError(e);
+      }
+    }();
+  }
+
+  Future<void> endGesture() async {
+    await _gestureBegin;
+    _gestureBegin = null;
+    if (!_inGesture) return;
+    _inGesture = false;
+    try {
+      await _engine.commitTransaction(_s.handle);
+    } on EngineException catch (e) {
+      reportError(e);
+    }
+    await _reload();
+  }
+
+  /// Interrupted gesture: back to the state before it began (F-005).
+  Future<void> cancelGesture() async {
+    await _gestureBegin;
+    _gestureBegin = null;
+    if (!_inGesture) return;
+    _inGesture = false;
+    try {
+      await _engine.rollbackTransaction(_s.handle);
+    } on EngineException catch (e) {
+      reportError(e);
+    }
+    await _reload();
+  }
+
+  /// Runs [commands] as one undo step.
+  Future<bool> batch(String label, List<JsonMap> commands) async {
+    final h = _s.handle;
+    try {
+      await _engine.beginTransaction(h, label);
+      for (final c in commands) {
+        await _engine.execute(h, c);
+      }
+      await _engine.commitTransaction(h);
+      return true;
+    } on EngineException catch (e) {
+      try {
+        await _engine.rollbackTransaction(h);
+      } on EngineException {
+        // No open transaction.
+      }
+      reportError(e);
+      return false;
+    } finally {
+      await _reload();
+    }
+  }
+
   // ------------------------------------------------------------ edits
+
+  /// Split at the playhead: the single selected clip, else the main-track
+  /// clip under the playhead (F-008 1).
+  Future<void> splitAtPlayhead() => execute({
+    'cmd': 'clip.split',
+    if (_s.selection.length == 1) 'clipId': _s.selection.first,
+    'atFl': _s.playheadFl,
+  });
+
+  Future<void> duplicateSelection() async {
+    if (_s.selection.length != 1) return;
+    await execute({'cmd': 'clip.duplicate', 'clipId': _s.selection.first});
+  }
+
+  Future<void> setVolume(List<String> clipIds, double volume) => execute({
+    'cmd': 'clip.set_volume',
+    'clipIds': clipIds,
+    'volume': volume.clamp(0.0, 4.0),
+  });
+
+  Future<void> setMuted(List<String> clipIds, bool muted) =>
+      execute({'cmd': 'clip.set_muted', 'clipIds': clipIds, 'muted': muted});
+
+  /// Returns the new audio clip id (F-014 3).
+  Future<String?> detachAudio(String clipId) async {
+    final r = await execute({'cmd': 'clip.detach_audio', 'clipId': clipId});
+    return r?['clipId'] as String?;
+  }
+
+  Future<void> setTransform(String clipId, ClipTransform t) => execute({
+    'cmd': 'clip.set_transform',
+    'clipIds': [clipId],
+    ...t.toCommandArgs(),
+  });
+
+  Future<void> setFit(String clipId, bool fill) => execute({
+    'cmd': 'clip.set_fit',
+    'clipIds': [clipId],
+    'fit': fill ? 'fill' : 'fit',
+  });
+
+  Future<void> setCrop(String clipId, CropRect? rect) => execute({
+    'cmd': 'clip.set_crop',
+    'clipId': clipId,
+    'rect': rect == null || rect.isFull ? null : rect.toJson(),
+  });
+
+  Future<void> resetTransform(String clipId) => execute({
+    'cmd': 'clip.reset_transform',
+    'clipIds': [clipId],
+  });
+
+  /// Returns how many clips received the transform (F-013 8).
+  Future<int?> applyTransformToTrack(String fromClipId) async {
+    final r = await execute({
+      'cmd': 'clip.apply_transform_to_track',
+      'fromClipId': fromClipId,
+    });
+    return r == null ? null : (r['count'] as int? ?? 0);
+  }
+
+  /// Inserts [mediaId] on the timeline (drag from the media panel, F-002 6).
+  /// Without [trackId], audio goes to an audio track and the rest to the
+  /// main track.
+  Future<String?> insertMedia(
+    String mediaId, {
+    String? trackId,
+    int? atFl,
+  }) async {
+    final audio = _s.media.any(
+      (m) => m.id == mediaId && m.kind == MediaKind.audio,
+    );
+    final r = await execute({
+      'cmd': 'clip.insert',
+      'mediaId': mediaId,
+      'trackId': ?trackId,
+      'atFl': atFl ?? (audio ? _s.playheadFl : insertPointAtPlayhead()),
+    });
+    final created = (r?['created'] as List?)?.cast<String>();
+    return created == null || created.isEmpty ? null : created.first;
+  }
+
+  /// Main-track insert point for "add at playhead" (F-002 m2): right after
+  /// the clip under the playhead (no split); exactly at a boundary when the
+  /// playhead is on one.
+  int insertPointAtPlayhead() {
+    final main = _s.timeline.trackById('t_main');
+    final ph = _s.playheadFl;
+    if (main == null || main.clips.isEmpty) return 0;
+    final c = main.clipAt(ph);
+    if (c == null) return main.clips.last.endFl;
+    return c.startFl == ph ? ph : c.endFl;
+  }
 
   Future<void> deleteSelection() async {
     if (_s.selection.isEmpty) return;

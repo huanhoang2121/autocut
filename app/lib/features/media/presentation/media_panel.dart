@@ -1,0 +1,467 @@
+// Project media pool (editor.html left panel "Media", F-002 6): import
+// button, progress "x/N" with cancel, accent-insensitive search, failed
+// files with their reason, and media rows that can be dragged onto the
+// timeline (desktop) or tapped to add at the playhead (phone).
+
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design_system/ac_theme.dart';
+import '../../../core/design_system/tokens.dart';
+import '../../../core/design_system/widgets.dart';
+import '../../../core/engine/engine_api.dart';
+import '../../../core/text/vn_fold.dart';
+import '../../../l10n/gen/app_localizations.dart';
+import '../../editor/application/editor_controller.dart';
+import '../../editor/presentation/engine_error_text.dart';
+import '../../editor/presentation/timeline/timeline_painter.dart';
+import '../application/media_import_controller.dart';
+import '../domain/media_item.dart';
+import 'media_actions.dart';
+
+class MediaPanel extends ConsumerStatefulWidget {
+  const MediaPanel({
+    super.key,
+    required this.projectId,
+    this.compact = false,
+    this.footer,
+  });
+
+  final String projectId;
+
+  /// Phone: tap adds to the timeline; no drag.
+  final bool compact;
+  final Widget? footer;
+
+  @override
+  ConsumerState<MediaPanel> createState() => _MediaPanelState();
+}
+
+class _MediaPanelState extends ConsumerState<MediaPanel> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.ac;
+    final state = ref.watch(editorControllerProvider(widget.projectId)).value;
+    final import = ref.watch(mediaImportProvider(widget.projectId));
+    final media = state?.media ?? const <MediaItem>[];
+    final shown = _query.trim().isEmpty
+        ? media
+        : media.where((m) => vnContains(m.name, _query)).toList();
+    final fps = state?.timeline.fps ?? const FrameRate.fps(30);
+
+    return AcPanel(
+      border: widget.compact
+          ? const AcBorderSides.none()
+          : const AcBorderSides(right: true),
+      padding: EdgeInsets.all(t.panelPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(l.mediaPanelTitle, style: t.text.titleM)),
+              Tooltip(
+                message:
+                    '${l.importMedia}  '
+                    '${AcKbd.format('Mod+I', defaultTargetPlatform)}',
+                child: OutlinedButton.icon(
+                  key: const ValueKey('media-import'),
+                  onPressed: import.running
+                      ? null
+                      : () =>
+                            pickAndImportMedia(context, ref, widget.projectId),
+                  icon: const Icon(Icons.add, size: 16),
+                  label: Text(l.importMedia),
+                ),
+              ),
+            ],
+          ),
+          if (import.running) ...[
+            const SizedBox(height: AcSpace.s3),
+            _ImportProgress(projectId: widget.projectId, state: import),
+          ],
+          const SizedBox(height: AcSpace.s3),
+          SizedBox(
+            height: t.controlHeight + 4,
+            child: TextField(
+              key: const ValueKey('media-search'),
+              onChanged: (v) => setState(() => _query = v),
+              style: t.text.bodyS,
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: l.mediaSearchHint,
+                prefixIcon: const Icon(Icons.search, size: 16),
+                prefixIconConstraints: const BoxConstraints(minWidth: 28),
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: AcSpace.s2,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AcSpace.s3),
+          Expanded(
+            child: CustomScrollView(
+              slivers: [
+                if (import.failures.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _FailureList(
+                      failures: import.failures,
+                      onHide: ref
+                          .read(mediaImportProvider(widget.projectId).notifier)
+                          .dismissFailures,
+                    ),
+                  ),
+                if (media.isEmpty && import.failures.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: AcEmptyState(
+                      icon: Icons.perm_media_outlined,
+                      title: l.mediaPanelEmpty,
+                    ),
+                  )
+                else if (shown.isEmpty && media.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AcSpace.s4),
+                      child: Text(
+                        l.mediaNoMatch,
+                        style: t.text.caption.copyWith(color: t.colors.text3),
+                      ),
+                    ),
+                  )
+                else
+                  SliverList.builder(
+                    itemCount: shown.length,
+                    itemBuilder: (context, i) => _MediaRow(
+                      item: shown[i],
+                      fps: fps,
+                      compact: widget.compact,
+                      onAdd: () => ref
+                          .read(
+                            editorControllerProvider(widget.projectId).notifier,
+                          )
+                          .insertMedia(shown[i].id),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          ?widget.footer,
+        ],
+      ),
+    );
+  }
+}
+
+class _ImportProgress extends ConsumerWidget {
+  const _ImportProgress({required this.projectId, required this.state});
+
+  final String projectId;
+  final ImportState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final t = context.ac;
+    return Row(
+      key: const ValueKey('import-progress'),
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l.importing(state.done, state.total),
+                style: t.text.caption.copyWith(color: t.colors.text2),
+              ),
+              const SizedBox(height: AcSpace.s2),
+              LinearProgressIndicator(
+                value: state.total == 0 ? null : state.done / state.total,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: AcSpace.s3),
+        TextButton(
+          key: const ValueKey('import-cancel'),
+          onPressed: ref.read(mediaImportProvider(projectId).notifier).cancel,
+          child: Text(l.cancel),
+        ),
+      ],
+    );
+  }
+}
+
+class _FailureList extends StatelessWidget {
+  const _FailureList({required this.failures, required this.onHide});
+
+  final List<ImportFailure> failures;
+  final VoidCallback onHide;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.ac;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AcSpace.s3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l.importResultFailed(failures.length),
+                  style: t.text.label.copyWith(color: t.colors.danger),
+                ),
+              ),
+              TextButton(
+                key: const ValueKey('import-failures-hide'),
+                onPressed: onHide,
+                child: Text(l.importFailuresHide),
+              ),
+            ],
+          ),
+          // Full-width rows (editor.html 2026-12-07 fix).
+          for (final f in failures)
+            Container(
+              key: ValueKey('import-failure-${f.name}'),
+              margin: const EdgeInsets.only(bottom: AcSpace.s2),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AcSpace.s3,
+                vertical: AcSpace.s2,
+              ),
+              decoration: BoxDecoration(
+                color: t.colors.surface2,
+                borderRadius: BorderRadius.circular(AcRadius.sm),
+                border: Border.all(color: t.colors.danger),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.error_outline, size: 16, color: t.colors.danger),
+                  const SizedBox(width: AcSpace.s3),
+                  // Name and reason on two lines so the reason never gets
+                  // cut in the narrow panel.
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          f.name,
+                          style: t.text.bodyS,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          importErrorText(l, f.error),
+                          style: t.text.caption.copyWith(
+                            color: t.colors.danger,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MediaRow extends StatelessWidget {
+  const _MediaRow({
+    required this.item,
+    required this.fps,
+    required this.compact,
+    required this.onAdd,
+  });
+
+  final MediaItem item;
+  final FrameRate fps;
+  final bool compact;
+  final VoidCallback onAdd;
+
+  String _meta(AppLocalizations l) {
+    switch (item.kind) {
+      case MediaKind.video:
+        final w = item.width, h = item.height;
+        final res = w == null || h == null ? null : '${math.min(w, h)}p';
+        final f = item.fps?.round();
+        return [
+          l.mediaKindVideo,
+          ?(res == null ? null : '$res${f ?? ''}'),
+        ].join(' · ');
+      case MediaKind.image:
+        return [
+          l.mediaKindImage,
+          if (item.width != null) '${item.width}×${item.height}',
+        ].join(' · ');
+      case MediaKind.audio:
+        return l.mediaKindAudio;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.ac;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: AcSpace.s2),
+      child: Row(
+        children: [
+          _Thumb(item: item),
+          const SizedBox(width: AcSpace.s3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name,
+                  style: t.text.bodyS,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  item.offline ? l.mediaOffline : _meta(l),
+                  style: t.text.caption.copyWith(
+                    color: item.offline ? t.colors.warning : t.colors.text3,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          if (item.inUse) ...[
+            const SizedBox(width: AcSpace.s2),
+            AcChip(l.mediaInUse, accent: true),
+          ],
+          if (!compact)
+            AcIconButton(
+              key: ValueKey('media-add-${item.id}'),
+              icon: Icons.playlist_add,
+              tooltip: l.mediaAddToTimeline,
+              onPressed: onAdd,
+            ),
+        ],
+      ),
+    );
+    final tappable = Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        key: ValueKey('media-row-${item.id}'),
+        borderRadius: BorderRadius.circular(AcRadius.sm),
+        // Phone: tap adds at the playhead; desktop: double-click does.
+        onTap: compact ? onAdd : null,
+        onDoubleTap: compact ? null : onAdd,
+        child: row,
+      ),
+    );
+    if (compact) return tappable;
+    return Draggable<MediaDragData>(
+      data: MediaDragData(item.id, item.kind),
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      feedback: Material(
+        color: Colors.transparent,
+        child: Opacity(
+          opacity: 0.85,
+          child: Container(
+            width: 200,
+            padding: const EdgeInsets.all(AcSpace.s2),
+            decoration: BoxDecoration(
+              color: t.colors.surface3,
+              borderRadius: BorderRadius.circular(AcRadius.md),
+              border: Border.all(color: t.colors.accent),
+            ),
+            child: Row(
+              children: [
+                _Thumb(item: item),
+                const SizedBox(width: AcSpace.s3),
+                Expanded(
+                  child: Text(
+                    item.name,
+                    style: t.text.bodyS,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      child: tappable,
+    );
+  }
+}
+
+/// `3:58:12` / `2:41` (media pool durations, editor.html).
+String formatDuration(double seconds) {
+  final total = seconds.floor();
+  final h = total ~/ 3600;
+  final m = (total ~/ 60) % 60;
+  final s = total % 60;
+  String two(int v) => v.toString().padLeft(2, '0');
+  return h > 0 ? '$h:${two(m)}:${two(s)}' : '$m:${two(s)}';
+}
+
+/// 44 px thumbnail (fake picture until engine thumbnails, FE-8).
+class _Thumb extends StatelessWidget {
+  const _Thumb({required this.item});
+
+  final MediaItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.ac;
+    final seed = FakeMediaVisuals.seedOf(item.fingerprint);
+    final dur = item.durationFl > 0
+        ? formatDuration(Flicks.toSeconds(item.durationFl))
+        : null;
+    return SizedBox(
+      width: 44,
+      height: 44,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AcRadius.sm),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(
+              color: item.kind == MediaKind.audio
+                  ? t.colors.surface3
+                  : FakeMediaVisuals.thumbColor(seed, 0, t.brightness),
+            ),
+            if (item.kind != MediaKind.video)
+              Icon(
+                item.kind == MediaKind.audio ? Icons.graphic_eq : Icons.image,
+                size: 18,
+                color: item.kind == MediaKind.audio
+                    ? t.colors.trackAudio
+                    : t.colors.text1,
+              ),
+            if (dur != null)
+              Positioned(
+                right: 2,
+                bottom: 1,
+                child: Text(
+                  dur,
+                  style: t.text.monoS.copyWith(
+                    fontSize: 9,
+                    color: Colors.white,
+                    shadows: const [Shadow(blurRadius: 2)],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -150,6 +150,7 @@ class TimelineTracksPainter extends CustomPainter {
     required this.metrics,
     required this.labelStyle,
     this.preview = TimelinePreview.none,
+    this.mutedLabel = 'Muted',
   });
 
   final TimelineModel model;
@@ -161,6 +162,9 @@ class TimelineTracksPainter extends CustomPainter {
   final TrackMetrics metrics;
   final TextStyle labelStyle;
   final TimelinePreview preview;
+
+  /// Localised text of the muted chip ("◖✕ Đã tắt tiếng").
+  final String mutedLabel;
 
   static const double _barStep = 2.6; // 2 px bar + 0.6 px gap (2.2).
 
@@ -294,12 +298,19 @@ class TimelineTracksPainter extends CustomPainter {
       const Radius.circular(AcRadius.xs),
     );
 
+    // Muted clip: whole clip at 75% (clip-inspector.html note 12).
+    final dimmed = !ghost && clip.hasAudio && clip.muted;
     if (ghost) {
       canvas.saveLayer(
         rect.inflate(8),
         Paint()..color = const Color(0x99000000), // 60% opacity
       );
       canvas.drawShadow(Path()..addRRect(rrect), Colors.black, 4, false);
+    } else if (dimmed) {
+      canvas.saveLayer(
+        rect.inflate(2),
+        Paint()..color = const Color(0xBF000000),
+      );
     }
     canvas.drawRRect(rrect, Paint()..color = palette.clipFill(kind));
 
@@ -342,7 +353,7 @@ class TimelineTracksPainter extends CustomPainter {
       final half = (waveBottom - waveTop) / 2 - 1;
       final gain = clip.muted || lane.track.muted
           ? 0.0
-          : clip.volume.clamp(0.0, 2.0) / 1.0;
+          : clip.volume.clamp(0.0, 4.0);
       final from = math.max(rect.left, 0.0);
       final to = math.min(rect.right, size.width);
       final count = ((to - from) / _barStep).ceil();
@@ -398,6 +409,20 @@ class TimelineTracksPainter extends CustomPainter {
           Paint()..color = c.surface1.withValues(alpha: 0.72),
         );
         tp.paint(canvas, Offset(lx, ly));
+        // Status chips after the name (F-014 4, F-013): volume, mute,
+        // transform.
+        var cx = lx + tp.width + 8;
+        for (final chip in _chipsOf(clip)) {
+          final cp = _LabelCache.get(chip, labelStyle);
+          final r = Rect.fromLTWH(cx - 3, ly - 1, cp.width + 6, cp.height + 2);
+          if (r.right > rect.right - 2) break;
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(r, const Radius.circular(2)),
+            Paint()..color = c.surface3.withValues(alpha: 0.85),
+          );
+          cp.paint(canvas, Offset(cx, ly));
+          cx = r.right + 6;
+        }
       }
     }
     canvas.restore();
@@ -419,7 +444,24 @@ class TimelineTracksPainter extends CustomPainter {
         canvas.drawRect(Rect.fromLTWH(x1 - 4, top, 4, bottom - top), hp);
       }
     }
-    if (ghost) canvas.restore();
+    if (ghost || dimmed) canvas.restore();
+  }
+
+  List<String> _chipsOf(TimelineClip clip) {
+    final out = <String>[];
+    if (clip.hasAudio) {
+      if (clip.muted) {
+        out.add('◖✕ $mutedLabel');
+      } else {
+        final pct = (clip.volume * 100).round();
+        if (pct != 100) out.add('◖ $pct%');
+      }
+    }
+    if (clip.hasVideo && clip.transform.isTransformed) {
+      final pct = (clip.transform.scale * 100).round();
+      out.add(pct == 100 ? '⤢' : '⤢ $pct%');
+    }
+    return out;
   }
 
   @override

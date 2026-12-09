@@ -290,7 +290,8 @@ void main() {
         'locator': 'x.mp4',
         'probe': probe.json,
       });
-      expect(a['created'], b['created']);
+      expect(b['mediaId'], a['mediaId']);
+      expect(b['reused'], isTrue);
       expect(((await e.getJson(p, 'media'))['media'] as List), hasLength(1));
     });
 
@@ -431,7 +432,7 @@ void main() {
         e.execute(p, {
           'cmd': 'clip.set_volume',
           'clipIds': [clipId],
-          'volume': 3,
+          'volume': 4.5, // 0-4 since BE-3 (F-014: up to 400%)
         }),
         throwsA(isA<EngineException>()),
       );

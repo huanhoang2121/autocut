@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:autocut/core/design_system/ac_theme.dart';
 import 'package:autocut/core/platform/app_paths.dart';
+import 'package:autocut/core/platform/media_picker.dart';
 import 'package:autocut/l10n/gen/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,4 +56,22 @@ Directory makeTempRoot() {
     }
   });
   return d;
+}
+
+/// Media picker returning preset locators (no platform dialog).
+class FakeMediaPicker implements MediaPicker {
+  FakeMediaPicker([this.next = const []]);
+
+  /// Returned by the next [pick].
+  List<String> next;
+  int calls = 0;
+
+  @override
+  List<MediaSource> get sources => const [MediaSource.files];
+
+  @override
+  Future<List<String>> pick(MediaSource source) async {
+    calls++;
+    return next;
+  }
 }

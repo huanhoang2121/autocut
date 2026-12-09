@@ -2,9 +2,12 @@
 // (overview §5.2). The engine stays the source of truth; this is only what
 // the timeline needs to draw and hit-test.
 
+import 'dart:ui' show Size;
+
 import 'package:path/path.dart' as p;
 
 import '../../../core/engine/engine_api.dart';
+import 'clip_transform.dart';
 
 enum TrackKind {
   subtitle,
@@ -36,6 +39,11 @@ class TimelineClip {
     required this.fingerprint,
     this.volume = 1,
     this.muted = false,
+    this.sourceHasAudio = true,
+    this.audioDetached = false,
+    this.detachedFrom,
+    this.transform = ClipTransform.identity,
+    this.sourceSize = const Size(1920, 1080),
   });
 
   final String id;
@@ -55,10 +63,30 @@ class TimelineClip {
   final double volume;
   final bool muted;
 
+  /// The media has an audio stream (probe `audio != null`).
+  final bool sourceHasAudio;
+
+  /// Video whose sound was moved to its own audio clip (F-014 3).
+  final bool audioDetached;
+
+  /// For an audio clip made by `clip.detach_audio`: the video clip id.
+  final String? detachedFrom;
+  final ClipTransform transform;
+
+  /// Source picture size in pixels (after metadata rotation).
+  final Size sourceSize;
+
   int get durationFl => srcOutFl - srcInFl;
   int get endFl => startFl + durationFl;
   bool get hasVideo => kind != 'audio';
-  bool get hasAudio => kind != 'image';
+
+  /// Plays sound on this clip (images never; detached videos no longer).
+  bool get hasAudio =>
+      kind == 'audio' || (kind == 'video' && sourceHasAudio && !audioDetached);
+
+  /// `clip.detach_audio` is possible (F-014 3).
+  bool get canDetachAudio =>
+      kind == 'video' && sourceHasAudio && !audioDetached;
 }
 
 class TimelineTrack {
@@ -170,6 +198,11 @@ class TimelineModel {
         final probe = (m['probe'] as Map?) ?? const {};
         final locator = (m['locator'] as Map?)?['absolute'] as String? ?? '';
         final audio = (c['audio'] as Map?) ?? const {};
+        final video = (probe['video'] as Map?) ?? (probe['image'] as Map?);
+        var srcW = (video?['width'] as num?)?.toDouble() ?? 1920;
+        var srcH = (video?['height'] as num?)?.toDouble() ?? 1080;
+        final rotation = (video?['rotation'] as num?)?.toInt() ?? 0;
+        if (rotation % 180 != 0) (srcW, srcH) = (srcH, srcW);
         final clip = TimelineClip(
           id: c['id'] as String,
           trackId: trackId,
@@ -183,6 +216,11 @@ class TimelineModel {
           fingerprint: m['fingerprint'] as String? ?? c['mediaId'] as String,
           volume: (audio['volume'] as num?)?.toDouble() ?? 1,
           muted: audio['muted'] as bool? ?? false,
+          sourceHasAudio: probe.isEmpty || probe['audio'] != null,
+          audioDetached: audio['detached'] as bool? ?? false,
+          detachedFrom: c['detachedFrom'] as String?,
+          transform: ClipTransform.fromJson(c['transform']),
+          sourceSize: Size(srcW, srcH),
         );
         clips.add(clip);
         if (clip.endFl > duration) duration = clip.endFl;

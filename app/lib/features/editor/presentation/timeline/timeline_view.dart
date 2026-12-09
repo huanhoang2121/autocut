@@ -15,7 +15,9 @@ import '../../../../core/design_system/tokens.dart';
 import '../../../../core/design_system/widgets.dart';
 import '../../../../core/engine/engine_api.dart';
 import '../../../../l10n/gen/app_localizations.dart';
+import '../../../media/domain/media_item.dart';
 import '../../application/editor_controller.dart';
+import '../../application/inspector_ui.dart';
 import '../../domain/timeline_geometry.dart';
 import '../../domain/timeline_model.dart';
 import 'timeline_painter.dart';
@@ -27,10 +29,15 @@ class TimelineView extends ConsumerStatefulWidget {
     super.key,
     required this.projectFolder,
     this.compact = false,
+    this.emptyState,
   });
 
   final String projectFolder;
   final bool compact;
+
+  /// Shown over the tracks while the project has no clips (editor.html C8:
+  /// drop/import entry). Defaults to a short hint.
+  final Widget? emptyState;
 
   @override
   ConsumerState<TimelineView> createState() => TimelineViewState();
@@ -57,6 +64,9 @@ class TimelineViewState extends ConsumerState<TimelineView> {
   ClipHit? _hit;
   Set<String> _dragIds = const {};
   Set<String> _baseSelection = const {};
+
+  /// x of a media tile being dragged over the tracks (drop indicator).
+  double? _dropX;
 
   EditorController get _ctrl =>
       ref.read(editorControllerProvider(widget.projectFolder).notifier);
@@ -594,44 +604,71 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       _canvasSize = constraints.biggest;
-                      return Listener(
-                        onPointerSignal: (e) => _onPointerSignal(e, s),
-                        onPointerDown: (e) => _downPos = e.localPosition,
-                        child: RawGestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          gestures: _gestures(s),
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              RepaintBoundary(
-                                child: CustomPaint(
-                                  key: const ValueKey('timeline-canvas'),
-                                  painter: TimelineTracksPainter(
-                                    model: s.timeline,
-                                    layout: layout,
-                                    viewport: vp,
-                                    selection: s.selection,
-                                    playheadFl: s.playheadFl,
-                                    palette: palette,
-                                    metrics: _metrics,
-                                    labelStyle: labelStyle,
-                                    preview: _preview,
-                                  ),
-                                ),
-                              ),
-                              if (s.timeline.clipCount == 0)
-                                IgnorePointer(
-                                  child: Center(
-                                    child: Text(
-                                      AppLocalizations.of(context)
-                                          .timelineEmpty,
-                                      style: t.text.caption.copyWith(
-                                        color: t.colors.text3,
-                                      ),
+                      return DragTarget<MediaDragData>(
+                        onMove: (d) {
+                          final box = context.findRenderObject() as RenderBox?;
+                          if (box == null) return;
+                          setState(
+                            () => _dropX = box.globalToLocal(d.offset).dx,
+                          );
+                        },
+                        onLeave: (_) => setState(() => _dropX = null),
+                        onAcceptWithDetails: (d) {
+                          final box = context.findRenderObject() as RenderBox?;
+                          setState(() => _dropX = null);
+                          if (box == null) return;
+                          _dropMedia(d.data, box.globalToLocal(d.offset), s);
+                        },
+                        builder: (context, _, _) => Listener(
+                          onPointerSignal: (e) => _onPointerSignal(e, s),
+                          onPointerDown: (e) => _downPos = e.localPosition,
+                          child: RawGestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            gestures: _gestures(s),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                RepaintBoundary(
+                                  child: CustomPaint(
+                                    key: const ValueKey('timeline-canvas'),
+                                    painter: TimelineTracksPainter(
+                                      model: s.timeline,
+                                      layout: layout,
+                                      viewport: vp,
+                                      selection: s.selection,
+                                      playheadFl: s.playheadFl,
+                                      palette: palette,
+                                      metrics: _metrics,
+                                      labelStyle: labelStyle,
+                                      preview: _preview,
+                                      mutedLabel: AppLocalizations.of(context)
+                                          .chipMuted,
                                     ),
                                   ),
                                 ),
-                            ],
+                                if (_dropX != null)
+                                  Positioned(
+                                    left: _dropX! - 1,
+                                    top: 0,
+                                    bottom: 0,
+                                    width: 2,
+                                    child: ColoredBox(color: t.colors.accent),
+                                  ),
+                                if (s.timeline.clipCount == 0)
+                                  widget.emptyState ??
+                                      IgnorePointer(
+                                        child: Center(
+                                          child: Text(
+                                            AppLocalizations.of(context)
+                                                .timelineEmpty,
+                                            style: t.text.caption.copyWith(
+                                              color: t.colors.text3,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                              ],
+                            ),
                           ),
                         ),
                       );
@@ -703,7 +740,9 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     TapGestureRecognizer:
         GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
           TapGestureRecognizer.new,
-          (r) => r.onTapUp = (d) => _onTapUp(d, s),
+          (r) => r
+            ..onTapUp = ((d) => _onTapUp(d, s))
+            ..onSecondaryTapUp = ((d) => _onSecondaryTap(d, s)),
         ),
     LongPressGestureRecognizer:
         GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
@@ -727,6 +766,101 @@ class TimelineViewState extends ConsumerState<TimelineView> {
             ..onEnd = ((_) => _onScaleEnd(s)),
         ),
   };
+
+  /// Media tile dropped at [local] (canvas coords): insert on the lane under
+  /// the pointer when it accepts the media, else on the default track.
+  void _dropMedia(MediaDragData data, Offset local, EditorState s) {
+    final vp = _vp;
+    if (vp == null) return;
+    final lane = TrackLayout(
+      s.timeline,
+      _metrics,
+    ).laneAt(local.dy + vp.scrollY);
+    final audio = data.kind == MediaKind.audio;
+    final kind = lane?.track.kind;
+    final accepts = audio
+        ? kind == TrackKind.audio
+        : kind == TrackKind.main || kind == TrackKind.overlay;
+    final fps = s.timeline.fps.value;
+    final frames = (vp.secondsAt(local.dx) * fps).round();
+    _ctrl.insertMedia(
+      data.mediaId,
+      trackId: accepts ? lane!.track.id : null,
+      atFl: Flicks.fromSeconds(math.max(0, frames) / fps),
+    );
+  }
+
+  /// Right-click menu on a clip (editor.html "Menu ngữ cảnh").
+  Future<void> _onSecondaryTap(TapUpDetails d, EditorState s) async {
+    final hit = hitTestClip(
+      layout: TrackLayout(s.timeline, _metrics),
+      viewport: _vp!,
+      point: d.localPosition,
+      edgeSlop: 0,
+    );
+    if (hit == null) return;
+    final clip = hit.clip;
+    if (!s.selection.contains(clip.id)) _ctrl.select({clip.id});
+    final sel = s.selection.contains(clip.id) ? s.selection : {clip.id};
+    final l = AppLocalizations.of(context);
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final pos = overlay.globalToLocal(d.globalPosition);
+    final clips = [for (final id in sel) ?s.timeline.clipById(id)];
+    final audible = clips.where((c) => c.hasAudio).toList();
+    final allMuted = audible.isNotEmpty && audible.every((c) => c.muted);
+    PopupMenuItem<String> item(String v, String text, {bool on = true}) =>
+        PopupMenuItem(
+          value: v,
+          enabled: on,
+          height: 32,
+          child: Text(text, key: ValueKey('clip-menu-$v')),
+        );
+    final action = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx, pos.dy),
+      items: [
+        item('split', l.actionSplit, on: sel.length == 1),
+        item('duplicate', l.actionDuplicate, on: sel.length == 1),
+        item('delete', l.actionDelete),
+        const PopupMenuDivider(),
+        item(
+          'mute',
+          allMuted ? l.menuUnmute : l.menuMute,
+          on: audible.isNotEmpty,
+        ),
+        item(
+          'detach',
+          l.toolDetach,
+          on: sel.length == 1 && clip.canDetachAudio,
+        ),
+        item('volume', l.menuVolume, on: audible.isNotEmpty),
+        item('picture', l.menuPicture, on: sel.length == 1 && clip.hasVideo),
+      ],
+    );
+    if (!mounted || action == null) return;
+    final ui = ref.read(inspectorUiProvider(widget.projectFolder).notifier);
+    switch (action) {
+      case 'split':
+        await _ctrl.execute({
+          'cmd': 'clip.split',
+          'clipId': clip.id,
+          'atFl': s.playheadFl,
+        });
+      case 'duplicate':
+        await _ctrl.execute({'cmd': 'clip.duplicate', 'clipId': clip.id});
+      case 'delete':
+        await _ctrl.deleteSelection();
+      case 'mute':
+        await _ctrl.setMuted([for (final c in audible) c.id], !allMuted);
+      case 'detach':
+        final id = await _ctrl.detachAudio(clip.id);
+        if (id != null) _ctrl.select({id});
+      case 'volume':
+        ui.open(sel.length == 1 ? clip.kind : 'multi', InspectorTab.audio);
+      case 'picture':
+        ui.open(clip.kind, InspectorTab.picture);
+    }
+  }
 
   Future<void> _split(EditorState s) async {
     final sel = s.selection.length == 1 ? s.selection.first : null;

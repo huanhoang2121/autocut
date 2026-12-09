@@ -279,7 +279,7 @@ abstract interface class EngineApi {
     ProjectAspect aspect = ProjectAspect.portrait,
     FrameRate fps = const FrameRate.fps(30),
 
-    /// Proposed `init_json.creatorId` (F-051 4c); not yet in engine-api.md.
+    /// `init_json.creatorId` (F-051 4c, engine-api.md 6.3 BE-4).
     String? creatorId,
   });
   Future<OpenProjectResult> openProject(String dir);

@@ -782,7 +782,7 @@ abstract class AppLocalizations {
   /// No description provided for @sampleHint.
   ///
   /// In vi, this message translates to:
-  /// **'Engine giả: chưa có nhập tệp (FE-5) — dùng clip mẫu để thử timeline.'**
+  /// **'Engine giả: dùng clip mẫu để thử timeline nhanh.'**
   String get sampleHint;
 
   /// No description provided for @projectOpenError.
@@ -802,6 +802,600 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Không đọc được danh sách dự án: {message}'**
   String projectsLoadError(String message);
+
+  /// No description provided for @mediaSearchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm trong media (không dấu cũng được)'**
+  String get mediaSearchHint;
+
+  /// No description provided for @mediaInUse.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dùng'**
+  String get mediaInUse;
+
+  /// No description provided for @mediaKindVideo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video'**
+  String get mediaKindVideo;
+
+  /// No description provided for @mediaKindImage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh'**
+  String get mediaKindImage;
+
+  /// No description provided for @mediaKindAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm thanh'**
+  String get mediaKindAudio;
+
+  /// No description provided for @mediaOffline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiếu tệp'**
+  String get mediaOffline;
+
+  /// No description provided for @mediaAddToTimeline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào timeline'**
+  String get mediaAddToTimeline;
+
+  /// No description provided for @mediaNoMatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có media khớp'**
+  String get mediaNoMatch;
+
+  /// No description provided for @importing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang nhập {done}/{total}'**
+  String importing(int done, int total);
+
+  /// No description provided for @importResultAdded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nhập {n} tệp'**
+  String importResultAdded(int n);
+
+  /// No description provided for @importResultReusedOne.
+  ///
+  /// In vi, this message translates to:
+  /// **'Media đã có trong dự án: {name}'**
+  String importResultReusedOne(String name);
+
+  /// No description provided for @importResultReused.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} media đã có trong dự án'**
+  String importResultReused(int n);
+
+  /// No description provided for @importResultFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} tệp không nhập được'**
+  String importResultFailed(int n);
+
+  /// No description provided for @importOverLimit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ import được 200 file một lần — đã bỏ qua {n} file'**
+  String importOverLimit(int n);
+
+  /// No description provided for @importCancelled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã huỷ nhập — giữ {n} tệp đã xong'**
+  String importCancelled(int n);
+
+  /// No description provided for @importErrUnsupported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Định dạng không hỗ trợ'**
+  String get importErrUnsupported;
+
+  /// No description provided for @importErrCorrupt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp hỏng'**
+  String get importErrCorrupt;
+
+  /// No description provided for @importErrDrm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp được bảo vệ'**
+  String get importErrDrm;
+
+  /// No description provided for @importErrNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy tệp'**
+  String get importErrNotFound;
+
+  /// No description provided for @importErrRead.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được tệp'**
+  String get importErrRead;
+
+  /// No description provided for @importFailuresHide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ẩn'**
+  String get importFailuresHide;
+
+  /// No description provided for @importSourceLibrary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thư viện ảnh'**
+  String get importSourceLibrary;
+
+  /// No description provided for @importSourceFiles.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp'**
+  String get importSourceFiles;
+
+  /// No description provided for @permissionPhotosTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần quyền truy cập ảnh'**
+  String get permissionPhotosTitle;
+
+  /// No description provided for @permissionPhotosBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Autocut cần quyền đọc thư viện ảnh để nhập video. Mở Cài đặt › Autocut › Ảnh và chọn \"Tất cả ảnh\" hoặc \"Ảnh được chọn\" (chỉ những ảnh được chọn mới hiện).'**
+  String get permissionPhotosBody;
+
+  /// No description provided for @gotIt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hiểu'**
+  String get gotIt;
+
+  /// No description provided for @emptyEditorDrop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo tệp vào đây để bắt đầu'**
+  String get emptyEditorDrop;
+
+  /// No description provided for @emptyEditorFormats.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video MP4/MOV/MKV/FLV · ảnh · âm thanh, tối đa 200 tệp'**
+  String get emptyEditorFormats;
+
+  /// No description provided for @dropToImport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thả để nhập vào kho media'**
+  String get dropToImport;
+
+  /// No description provided for @dropToTimeline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thả để thêm vào timeline tại playhead'**
+  String get dropToTimeline;
+
+  /// No description provided for @clipKindVideo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip video'**
+  String get clipKindVideo;
+
+  /// No description provided for @clipKindImage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip ảnh'**
+  String get clipKindImage;
+
+  /// No description provided for @clipKindAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip âm thanh'**
+  String get clipKindAudio;
+
+  /// No description provided for @trackMainLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Track chính'**
+  String get trackMainLong;
+
+  /// No description provided for @inspectorDuration.
+  ///
+  /// In vi, this message translates to:
+  /// **'dài {duration}'**
+  String inspectorDuration(String duration);
+
+  /// No description provided for @inspectorSource.
+  ///
+  /// In vi, this message translates to:
+  /// **'nguồn {size}'**
+  String inspectorSource(String size);
+
+  /// No description provided for @tabPicture.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hình'**
+  String get tabPicture;
+
+  /// No description provided for @tabAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm thanh'**
+  String get tabAudio;
+
+  /// No description provided for @frameLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung'**
+  String get frameLabel;
+
+  /// No description provided for @fitContain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa khung'**
+  String get fitContain;
+
+  /// No description provided for @fitFill.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lấp đầy'**
+  String get fitFill;
+
+  /// No description provided for @positionLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí'**
+  String get positionLabel;
+
+  /// No description provided for @scaleLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phóng'**
+  String get scaleLabel;
+
+  /// No description provided for @rotationLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoay'**
+  String get rotationLabel;
+
+  /// No description provided for @rotate90.
+  ///
+  /// In vi, this message translates to:
+  /// **'90°'**
+  String get rotate90;
+
+  /// No description provided for @flipLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lật'**
+  String get flipLabel;
+
+  /// No description provided for @flipHorizontal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngang'**
+  String get flipHorizontal;
+
+  /// No description provided for @flipVertical.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dọc'**
+  String get flipVertical;
+
+  /// No description provided for @cropLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Crop'**
+  String get cropLabel;
+
+  /// No description provided for @cropNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa crop'**
+  String get cropNone;
+
+  /// No description provided for @cropOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Crop…'**
+  String get cropOpen;
+
+  /// No description provided for @opacityLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ mờ'**
+  String get opacityLabel;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp có'**
+  String get comingSoon;
+
+  /// No description provided for @resetTransform.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt lại'**
+  String get resetTransform;
+
+  /// No description provided for @applyToMainTrack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp cho mọi clip track chính'**
+  String get applyToMainTrack;
+
+  /// No description provided for @appliedToClips.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã áp cho {n} clip'**
+  String appliedToClips(int n);
+
+  /// No description provided for @undoAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn tác'**
+  String get undoAction;
+
+  /// No description provided for @volumeLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm lượng'**
+  String get volumeLabel;
+
+  /// No description provided for @volumeHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'0–400% · 400% ≈ +12 dB'**
+  String get volumeHint;
+
+  /// No description provided for @volumeReset.
+  ///
+  /// In vi, this message translates to:
+  /// **'Về 100%'**
+  String get volumeReset;
+
+  /// No description provided for @muteLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt tiếng'**
+  String get muteLabel;
+
+  /// No description provided for @muteKeeps.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật lại vẫn giữ {percent}%'**
+  String muteKeeps(int percent);
+
+  /// No description provided for @muteMixed.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n}/{total} đang tắt'**
+  String muteMixed(int n, int total);
+
+  /// No description provided for @detachAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tách âm thanh ra track riêng'**
+  String get detachAudio;
+
+  /// No description provided for @detachAudioHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo clip âm cùng vị trí, tốc độ, âm lượng; clip video thành im lặng.'**
+  String get detachAudioHint;
+
+  /// No description provided for @detachNoAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip không có âm thanh'**
+  String get detachNoAudio;
+
+  /// No description provided for @detachAlready.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đây là âm đã tách'**
+  String get detachAlready;
+
+  /// No description provided for @valuesDiffer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giá trị khác nhau'**
+  String get valuesDiffer;
+
+  /// No description provided for @multiPictureHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn 1 clip để chỉnh hình'**
+  String get multiPictureHint;
+
+  /// No description provided for @chipMuted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tắt tiếng'**
+  String get chipMuted;
+
+  /// No description provided for @outsideFrame.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngoài khung'**
+  String get outsideFrame;
+
+  /// No description provided for @previewHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo để di chuyển · kéo góc để phóng · Alt tạm tắt hút'**
+  String get previewHint;
+
+  /// No description provided for @previewHintTouch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo 1 ngón: di chuyển · chụm: phóng · xoay 2 ngón: xoay'**
+  String get previewHintTouch;
+
+  /// No description provided for @snapCenterH.
+  ///
+  /// In vi, this message translates to:
+  /// **'Căn giữa ngang'**
+  String get snapCenterH;
+
+  /// No description provided for @snapCenterV.
+  ///
+  /// In vi, this message translates to:
+  /// **'Căn giữa dọc'**
+  String get snapCenterV;
+
+  /// No description provided for @snapEdgeLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mép trái'**
+  String get snapEdgeLeft;
+
+  /// No description provided for @snapEdgeRight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mép phải'**
+  String get snapEdgeRight;
+
+  /// No description provided for @snapEdgeTop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mép trên'**
+  String get snapEdgeTop;
+
+  /// No description provided for @snapEdgeBottom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mép dưới'**
+  String get snapEdgeBottom;
+
+  /// No description provided for @cropFree.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự do'**
+  String get cropFree;
+
+  /// No description provided for @cropOriginal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gốc'**
+  String get cropOriginal;
+
+  /// No description provided for @cropKeep.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vùng giữ {w} × {h} px · nguồn {sw} × {sh}'**
+  String cropKeep(int w, int h, int sw, int sh);
+
+  /// No description provided for @cropReset.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt lại crop'**
+  String get cropReset;
+
+  /// No description provided for @cropDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xong'**
+  String get cropDone;
+
+  /// No description provided for @menuMute.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt tiếng'**
+  String get menuMute;
+
+  /// No description provided for @menuUnmute.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật tiếng'**
+  String get menuUnmute;
+
+  /// No description provided for @menuVolume.
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm lượng…'**
+  String get menuVolume;
+
+  /// No description provided for @menuPicture.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hình…'**
+  String get menuPicture;
+
+  /// No description provided for @toolVolume.
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm lượng'**
+  String get toolVolume;
+
+  /// No description provided for @toolDetach.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tách âm'**
+  String get toolDetach;
+
+  /// No description provided for @toolPicture.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hình'**
+  String get toolPicture;
+
+  /// No description provided for @toolMedia.
+  ///
+  /// In vi, this message translates to:
+  /// **'Media'**
+  String get toolMedia;
+
+  /// No description provided for @toolSpeed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tốc độ'**
+  String get toolSpeed;
+
+  /// No description provided for @closeLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng'**
+  String get closeLabel;
+
+  /// No description provided for @errClipTooShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn quá ngắn'**
+  String get errClipTooShort;
+
+  /// No description provided for @errNoClipAtPlayhead.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có clip tại playhead'**
+  String get errNoClipAtPlayhead;
+
+  /// No description provided for @errNoAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip không có âm thanh'**
+  String get errNoAudio;
+
+  /// No description provided for @errAlreadyDetached.
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm thanh đã được tách'**
+  String get errAlreadyDetached;
+
+  /// No description provided for @errCropTooSmall.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vùng crop tối thiểu 5% mỗi chiều'**
+  String get errCropTooSmall;
 }
 
 class _AppLocalizationsDelegate

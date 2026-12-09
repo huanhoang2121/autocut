@@ -383,7 +383,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sampleHint =>
-      'Fake engine: file import not built yet (FE-5) — use sample clips to try the timeline.';
+      'Fake engine: add sample clips to try the timeline quickly.';
 
   @override
   String projectOpenError(String message) {
@@ -399,4 +399,332 @@ class AppLocalizationsEn extends AppLocalizations {
   String projectsLoadError(String message) {
     return 'Could not read the project list: $message';
   }
+
+  @override
+  String get mediaSearchHint => 'Search media (accents optional)';
+
+  @override
+  String get mediaInUse => 'In use';
+
+  @override
+  String get mediaKindVideo => 'Video';
+
+  @override
+  String get mediaKindImage => 'Image';
+
+  @override
+  String get mediaKindAudio => 'Audio';
+
+  @override
+  String get mediaOffline => 'File missing';
+
+  @override
+  String get mediaAddToTimeline => 'Add to timeline';
+
+  @override
+  String get mediaNoMatch => 'No matching media';
+
+  @override
+  String importing(int done, int total) {
+    return 'Importing $done/$total';
+  }
+
+  @override
+  String importResultAdded(int n) {
+    return 'Imported $n files';
+  }
+
+  @override
+  String importResultReusedOne(String name) {
+    return 'Media already in the project: $name';
+  }
+
+  @override
+  String importResultReused(int n) {
+    return '$n media already in the project';
+  }
+
+  @override
+  String importResultFailed(int n) {
+    return '$n files could not be imported';
+  }
+
+  @override
+  String importOverLimit(int n) {
+    return 'Only 200 files can be imported at once — skipped $n files';
+  }
+
+  @override
+  String importCancelled(int n) {
+    return 'Import cancelled — kept $n finished files';
+  }
+
+  @override
+  String get importErrUnsupported => 'Unsupported format';
+
+  @override
+  String get importErrCorrupt => 'Damaged file';
+
+  @override
+  String get importErrDrm => 'Protected file';
+
+  @override
+  String get importErrNotFound => 'File not found';
+
+  @override
+  String get importErrRead => 'Cannot read the file';
+
+  @override
+  String get importFailuresHide => 'Hide';
+
+  @override
+  String get importSourceLibrary => 'Photo library';
+
+  @override
+  String get importSourceFiles => 'Files';
+
+  @override
+  String get permissionPhotosTitle => 'Photo access needed';
+
+  @override
+  String get permissionPhotosBody =>
+      'Autocut needs access to your photo library to import videos. Open Settings › Autocut › Photos and choose \"All Photos\" or \"Selected Photos\" (only selected items will be shown).';
+
+  @override
+  String get gotIt => 'Got it';
+
+  @override
+  String get emptyEditorDrop => 'Drop files here to start';
+
+  @override
+  String get emptyEditorFormats =>
+      'Video MP4/MOV/MKV/FLV · images · audio, up to 200 files';
+
+  @override
+  String get dropToImport => 'Drop to import into the media pool';
+
+  @override
+  String get dropToTimeline => 'Drop to add to the timeline at the playhead';
+
+  @override
+  String get clipKindVideo => 'Video clip';
+
+  @override
+  String get clipKindImage => 'Image clip';
+
+  @override
+  String get clipKindAudio => 'Audio clip';
+
+  @override
+  String get trackMainLong => 'Main track';
+
+  @override
+  String inspectorDuration(String duration) {
+    return 'length $duration';
+  }
+
+  @override
+  String inspectorSource(String size) {
+    return 'source $size';
+  }
+
+  @override
+  String get tabPicture => 'Picture';
+
+  @override
+  String get tabAudio => 'Audio';
+
+  @override
+  String get frameLabel => 'Frame';
+
+  @override
+  String get fitContain => 'Fit';
+
+  @override
+  String get fitFill => 'Fill';
+
+  @override
+  String get positionLabel => 'Position';
+
+  @override
+  String get scaleLabel => 'Scale';
+
+  @override
+  String get rotationLabel => 'Rotate';
+
+  @override
+  String get rotate90 => '90°';
+
+  @override
+  String get flipLabel => 'Flip';
+
+  @override
+  String get flipHorizontal => 'Horizontal';
+
+  @override
+  String get flipVertical => 'Vertical';
+
+  @override
+  String get cropLabel => 'Crop';
+
+  @override
+  String get cropNone => 'Not cropped';
+
+  @override
+  String get cropOpen => 'Crop…';
+
+  @override
+  String get opacityLabel => 'Opacity';
+
+  @override
+  String get comingSoon => 'Coming soon';
+
+  @override
+  String get resetTransform => 'Reset';
+
+  @override
+  String get applyToMainTrack => 'Apply to all main-track clips';
+
+  @override
+  String appliedToClips(int n) {
+    return 'Applied to $n clips';
+  }
+
+  @override
+  String get undoAction => 'Undo';
+
+  @override
+  String get volumeLabel => 'Volume';
+
+  @override
+  String get volumeHint => '0–400% · 400% ≈ +12 dB';
+
+  @override
+  String get volumeReset => 'Reset to 100%';
+
+  @override
+  String get muteLabel => 'Mute';
+
+  @override
+  String muteKeeps(int percent) {
+    return 'Unmuting keeps $percent%';
+  }
+
+  @override
+  String muteMixed(int n, int total) {
+    return '$n/$total muted';
+  }
+
+  @override
+  String get detachAudio => 'Detach audio to its own track';
+
+  @override
+  String get detachAudioHint =>
+      'Creates an audio clip with the same position, speed and volume; the video clip becomes silent.';
+
+  @override
+  String get detachNoAudio => 'This clip has no audio';
+
+  @override
+  String get detachAlready => 'This audio is already detached';
+
+  @override
+  String get valuesDiffer => 'Different values';
+
+  @override
+  String get multiPictureHint => 'Select one clip to edit the picture';
+
+  @override
+  String get chipMuted => 'Muted';
+
+  @override
+  String get outsideFrame => 'Outside frame';
+
+  @override
+  String get previewHint =>
+      'Drag to move · drag a corner to scale · hold Alt to disable snapping';
+
+  @override
+  String get previewHintTouch =>
+      'One finger: move · pinch: scale · twist: rotate';
+
+  @override
+  String get snapCenterH => 'Centre horizontally';
+
+  @override
+  String get snapCenterV => 'Centre vertically';
+
+  @override
+  String get snapEdgeLeft => 'Left edge';
+
+  @override
+  String get snapEdgeRight => 'Right edge';
+
+  @override
+  String get snapEdgeTop => 'Top edge';
+
+  @override
+  String get snapEdgeBottom => 'Bottom edge';
+
+  @override
+  String get cropFree => 'Free';
+
+  @override
+  String get cropOriginal => 'Original';
+
+  @override
+  String cropKeep(int w, int h, int sw, int sh) {
+    return 'Keep $w × $h px · source $sw × $sh';
+  }
+
+  @override
+  String get cropReset => 'Reset crop';
+
+  @override
+  String get cropDone => 'Done';
+
+  @override
+  String get menuMute => 'Mute';
+
+  @override
+  String get menuUnmute => 'Unmute';
+
+  @override
+  String get menuVolume => 'Volume…';
+
+  @override
+  String get menuPicture => 'Picture…';
+
+  @override
+  String get toolVolume => 'Volume';
+
+  @override
+  String get toolDetach => 'Detach';
+
+  @override
+  String get toolPicture => 'Picture';
+
+  @override
+  String get toolMedia => 'Media';
+
+  @override
+  String get toolSpeed => 'Speed';
+
+  @override
+  String get closeLabel => 'Close';
+
+  @override
+  String get errClipTooShort => 'Segment too short';
+
+  @override
+  String get errNoClipAtPlayhead => 'No clip at the playhead';
+
+  @override
+  String get errNoAudio => 'This clip has no audio';
+
+  @override
+  String get errAlreadyDetached => 'Audio already detached';
+
+  @override
+  String get errCropTooSmall => 'Crop must keep at least 5% per side';
 }

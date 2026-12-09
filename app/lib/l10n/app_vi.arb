@@ -205,7 +205,7 @@
   "projectUnreadable": "Không đọc được dự án",
   "sampleClips": "Thêm 10 clip mẫu",
   "sampleClipsPerf": "Thêm 200 clip mẫu",
-  "sampleHint": "Engine giả: chưa có nhập tệp (FE-5) — dùng clip mẫu để thử timeline.",
+  "sampleHint": "Engine giả: dùng clip mẫu để thử timeline nhanh.",
   "projectOpenError": "Không mở được dự án: {message}",
   "@projectOpenError": {
     "placeholders": {
@@ -229,5 +229,210 @@
         "type": "String"
       }
     }
-  }
+  },
+  "mediaSearchHint": "Tìm trong media (không dấu cũng được)",
+  "mediaInUse": "Đang dùng",
+  "mediaKindVideo": "Video",
+  "mediaKindImage": "Ảnh",
+  "mediaKindAudio": "Âm thanh",
+  "mediaOffline": "Thiếu tệp",
+  "mediaAddToTimeline": "Thêm vào timeline",
+  "mediaNoMatch": "Không có media khớp",
+  "importing": "Đang nhập {done}/{total}",
+  "@importing": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "importResultAdded": "Đã nhập {n} tệp",
+  "@importResultAdded": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "importResultReusedOne": "Media đã có trong dự án: {name}",
+  "@importResultReusedOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "importResultReused": "{n} media đã có trong dự án",
+  "@importResultReused": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "importResultFailed": "{n} tệp không nhập được",
+  "@importResultFailed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "importOverLimit": "Chỉ import được 200 file một lần — đã bỏ qua {n} file",
+  "@importOverLimit": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "importCancelled": "Đã huỷ nhập — giữ {n} tệp đã xong",
+  "@importCancelled": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "importErrUnsupported": "Định dạng không hỗ trợ",
+  "importErrCorrupt": "Tệp hỏng",
+  "importErrDrm": "Tệp được bảo vệ",
+  "importErrNotFound": "Không tìm thấy tệp",
+  "importErrRead": "Không đọc được tệp",
+  "importFailuresHide": "Ẩn",
+  "importSourceLibrary": "Thư viện ảnh",
+  "importSourceFiles": "Tệp",
+  "permissionPhotosTitle": "Cần quyền truy cập ảnh",
+  "permissionPhotosBody": "Autocut cần quyền đọc thư viện ảnh để nhập video. Mở Cài đặt › Autocut › Ảnh và chọn \"Tất cả ảnh\" hoặc \"Ảnh được chọn\" (chỉ những ảnh được chọn mới hiện).",
+  "gotIt": "Đã hiểu",
+  "emptyEditorDrop": "Kéo tệp vào đây để bắt đầu",
+  "emptyEditorFormats": "Video MP4/MOV/MKV/FLV · ảnh · âm thanh, tối đa 200 tệp",
+  "dropToImport": "Thả để nhập vào kho media",
+  "dropToTimeline": "Thả để thêm vào timeline tại playhead",
+  "clipKindVideo": "Clip video",
+  "clipKindImage": "Clip ảnh",
+  "clipKindAudio": "Clip âm thanh",
+  "trackMainLong": "Track chính",
+  "inspectorDuration": "dài {duration}",
+  "@inspectorDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "inspectorSource": "nguồn {size}",
+  "@inspectorSource": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "tabPicture": "Hình",
+  "tabAudio": "Âm thanh",
+  "frameLabel": "Khung",
+  "fitContain": "Vừa khung",
+  "fitFill": "Lấp đầy",
+  "positionLabel": "Vị trí",
+  "scaleLabel": "Phóng",
+  "rotationLabel": "Xoay",
+  "rotate90": "90°",
+  "flipLabel": "Lật",
+  "flipHorizontal": "Ngang",
+  "flipVertical": "Dọc",
+  "cropLabel": "Crop",
+  "cropNone": "Chưa crop",
+  "cropOpen": "Crop…",
+  "opacityLabel": "Độ mờ",
+  "comingSoon": "Sắp có",
+  "resetTransform": "Đặt lại",
+  "applyToMainTrack": "Áp cho mọi clip track chính",
+  "appliedToClips": "Đã áp cho {n} clip",
+  "@appliedToClips": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "undoAction": "Hoàn tác",
+  "volumeLabel": "Âm lượng",
+  "volumeHint": "0–400% · 400% ≈ +12 dB",
+  "volumeReset": "Về 100%",
+  "muteLabel": "Tắt tiếng",
+  "muteKeeps": "Bật lại vẫn giữ {percent}%",
+  "@muteKeeps": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "muteMixed": "{n}/{total} đang tắt",
+  "@muteMixed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "detachAudio": "Tách âm thanh ra track riêng",
+  "detachAudioHint": "Tạo clip âm cùng vị trí, tốc độ, âm lượng; clip video thành im lặng.",
+  "detachNoAudio": "Clip không có âm thanh",
+  "detachAlready": "Đây là âm đã tách",
+  "valuesDiffer": "Giá trị khác nhau",
+  "multiPictureHint": "Chọn 1 clip để chỉnh hình",
+  "chipMuted": "Đã tắt tiếng",
+  "outsideFrame": "Ngoài khung",
+  "previewHint": "Kéo để di chuyển · kéo góc để phóng · Alt tạm tắt hút",
+  "previewHintTouch": "Kéo 1 ngón: di chuyển · chụm: phóng · xoay 2 ngón: xoay",
+  "snapCenterH": "Căn giữa ngang",
+  "snapCenterV": "Căn giữa dọc",
+  "snapEdgeLeft": "Mép trái",
+  "snapEdgeRight": "Mép phải",
+  "snapEdgeTop": "Mép trên",
+  "snapEdgeBottom": "Mép dưới",
+  "cropFree": "Tự do",
+  "cropOriginal": "Gốc",
+  "cropKeep": "Vùng giữ {w} × {h} px · nguồn {sw} × {sh}",
+  "@cropKeep": {
+    "placeholders": {
+      "w": {
+        "type": "int"
+      },
+      "h": {
+        "type": "int"
+      },
+      "sw": {
+        "type": "int"
+      },
+      "sh": {
+        "type": "int"
+      }
+    }
+  },
+  "cropReset": "Đặt lại crop",
+  "cropDone": "Xong",
+  "menuMute": "Tắt tiếng",
+  "menuUnmute": "Bật tiếng",
+  "menuVolume": "Âm lượng…",
+  "menuPicture": "Hình…",
+  "toolVolume": "Âm lượng",
+  "toolDetach": "Tách âm",
+  "toolPicture": "Hình",
+  "toolMedia": "Media",
+  "toolSpeed": "Tốc độ",
+  "closeLabel": "Đóng",
+  "errClipTooShort": "Đoạn quá ngắn",
+  "errNoClipAtPlayhead": "Không có clip tại playhead",
+  "errNoAudio": "Clip không có âm thanh",
+  "errAlreadyDetached": "Âm thanh đã được tách",
+  "errCropTooSmall": "Vùng crop tối thiểu 5% mỗi chiều"
 }

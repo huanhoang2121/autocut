@@ -455,8 +455,8 @@ class FakeEngine implements EngineApi {
           'p_${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}'
           '$_runTag',
       'name': name.trim(),
-      // Proposed field (not yet in engine-api.md): creator for F-051 4c.
-      'creatorId': creatorId,
+      // Absent until set (engine-api.md 6.3 `project.set_creator`).
+      'creatorId': ?creatorId,
       'settings': {
         'aspect': aspect.wire,
         'canvas': [aspect.canvasWidth, aspect.canvasHeight],
@@ -651,12 +651,27 @@ class FakeEngine implements EngineApi {
         ..addAll(before);
       rethrow;
     }
+    if (change.noop) {
+      return {
+        'ok': true,
+        'changed': false,
+        'created': change.created,
+        'revision': p.revision,
+        ...change.result,
+      };
+    }
     if (p.transaction == null) {
       p.undo.add(_HistoryStep(_labelOf(cmd), before));
       p.redo.clear();
     }
     _afterChange(project, p, change);
-    return {'ok': true, 'created': change.created, 'revision': p.revision};
+    return {
+      'ok': true,
+      'changed': true,
+      'created': change.created,
+      'revision': p.revision,
+      ...change.result,
+    };
   }
 
   void _afterChange(ProjectHandle h, _OpenProject p, _Change change) {
@@ -1029,6 +1044,17 @@ class FakeEngine implements EngineApi {
         s['aspect'] = aspect.wire;
         s['canvas'] = [aspect.canvasWidth, aspect.canvasHeight];
         ch.changed.add(doc['id'] as String);
+      case 'project.set_creator':
+        final id = a['creatorId'];
+        if (id != null && (id is! String || id.isEmpty || id.length > 200)) {
+          throw const EngineException(AcError.invalidArgument, 'bad_creator');
+        }
+        if (id == null) {
+          doc.remove('creatorId');
+        } else {
+          doc['creatorId'] = id;
+        }
+        ch.changed.add(doc['id'] as String);
       case 'project.set_fps':
         final fps = FrameRate.fromJson(a['fps']);
         if (fps.num <= 0 || fps.den <= 0) {
@@ -1042,7 +1068,11 @@ class FakeEngine implements EngineApi {
         final fp = probe['fingerprint'];
         for (final m in (doc['media'] as List).cast<JsonMap>()) {
           if (m['fingerprint'] == fp) {
-            ch.created.add(m['id'] as String);
+            // Same content already in the project: reuse (F-002 6, m6).
+            ch.noop = true;
+            ch.result
+              ..['mediaId'] = m['id']
+              ..['reused'] = true;
             return;
           }
         }
@@ -1062,8 +1092,12 @@ class FakeEngine implements EngineApi {
           },
           'fingerprint': fp,
           'probe': _deepCopy(probe),
+          'status': 'online',
         });
         ch.created.add(id);
+        ch.result
+          ..['mediaId'] = id
+          ..['reused'] = false;
         ch.structure = true;
       case 'clip.insert':
         _insertClip(doc, a, ch);
@@ -1117,10 +1151,49 @@ class FakeEngine implements EngineApi {
         ch.changed.add(track['id'] as String);
       case 'clip.set_volume':
         final v = _arg<num>(a, 'volume').toDouble();
-        if (v < 0 || v > 2) {
-          throw const EngineException(AcError.invalidArgument, 'volume_range');
+        if (v < 0 || v > 4) {
+          throw const EngineException(
+            AcError.invalidArgument,
+            'volume_out_of_range',
+          );
         }
         _forClips(doc, a, ch, (c) => (c['audio'] as Map)['volume'] = v);
+      case 'clip.set_transform':
+        _forVisualClips(doc, a, ch, (c) => _setTransform(c, a));
+      case 'clip.set_fit':
+        final fit = _arg<String>(a, 'fit');
+        if (fit != 'fit' && fit != 'fill') {
+          throw const EngineException(AcError.invalidArgument, 'bad_fit');
+        }
+        _forVisualClips(
+          doc,
+          a,
+          ch,
+          (c) => (c['transform'] as Map)['fit'] = fit,
+        );
+      case 'clip.set_crop':
+        final rect = a['rect'];
+        _forVisualClips(doc, a, ch, (c) {
+          (c['transform'] as Map)['crop'] = rect == null
+              ? null
+              : _checkCrop((rect as Map).cast<String, Object?>());
+        });
+      case 'clip.reset_transform':
+        _forVisualClips(doc, a, ch, (c) {
+          final t = c['transform'] as Map;
+          t
+            ..['x'] = 0.0
+            ..['y'] = 0.0
+            ..['scale'] = 1.0
+            ..['rotationDeg'] = 0
+            ..['flipH'] = false
+            ..['flipV'] = false
+            ..['crop'] = null;
+        });
+      case 'clip.apply_transform_to_track':
+        _applyTransformToTrack(doc, a, ch);
+      case 'clip.detach_audio':
+        _detachAudio(doc, a, ch);
       case 'clip.set_muted':
         final m = _arg<bool>(a, 'muted');
         _forClips(doc, a, ch, (c) => (c['audio'] as Map)['muted'] = m);
@@ -1151,33 +1224,232 @@ class FakeEngine implements EngineApi {
     }
   }
 
+  /// Runs [f] on `clipId` or every id in `clipIds`; audio clips have no
+  /// picture (`not_visual`).
+  void _forVisualClips(
+    JsonMap doc,
+    JsonMap a,
+    _Change ch,
+    void Function(JsonMap clip) f,
+  ) {
+    final ids = a['clipIds'] is List
+        ? (a['clipIds'] as List).cast<String>()
+        : [_arg<String>(a, 'clipId')];
+    for (final id in ids) {
+      final found = _findClip(doc, id);
+      if (found == null) {
+        throw const EngineException(AcError.notFound, 'clip_not_found');
+      }
+      final clip = found.$2;
+      if (clip['type'] == 'audio') {
+        throw const EngineException(AcError.invalidArgument, 'not_visual');
+      }
+      f(clip);
+      ch.changed.add(id);
+    }
+  }
+
+  static void _setTransform(JsonMap clip, JsonMap a) {
+    final t = (clip['transform'] as Map).cast<String, Object?>();
+    double? num_(String k) => (a[k] as num?)?.toDouble();
+    final scale = num_('scale');
+    if (scale != null) {
+      if (scale < 0.1 - 1e-9 || scale > 5 + 1e-9) {
+        throw const EngineException(
+          AcError.invalidArgument,
+          'scale_out_of_range',
+        );
+      }
+      t['scale'] = scale;
+    }
+    final rot = num_('rotationDeg');
+    if (rot != null) {
+      if (rot < -360 || rot > 360) {
+        throw const EngineException(
+          AcError.invalidArgument,
+          'rotation_out_of_range',
+        );
+      }
+      t['rotationDeg'] = rot;
+    }
+    for (final k in const ['x', 'y']) {
+      final v = num_(k);
+      if (v == null) continue;
+      if (v.abs() > 10) {
+        throw const EngineException(
+          AcError.invalidArgument,
+          'position_out_of_range',
+        );
+      }
+      t[k] = v;
+    }
+    for (final k in const ['flipH', 'flipV']) {
+      if (a[k] is bool) t[k] = a[k];
+    }
+    (clip['transform'] as Map).addAll(t);
+  }
+
+  /// Crop rect in source fractions; each side >= 5% (F-013 4).
+  static JsonMap _checkCrop(JsonMap r) {
+    final x = (r['x'] as num?)?.toDouble();
+    final y = (r['y'] as num?)?.toDouble();
+    final w = (r['w'] as num?)?.toDouble();
+    final h = (r['h'] as num?)?.toDouble();
+    if (x == null || y == null || w == null || h == null) {
+      throw const EngineException(AcError.invalidArgument, 'bad_arg:rect');
+    }
+    if (w < 0.05 - 1e-9 || h < 0.05 - 1e-9) {
+      throw const EngineException(AcError.invalidArgument, 'crop_too_small');
+    }
+    if (x < -1e-9 || y < -1e-9 || x + w > 1 + 1e-9 || y + h > 1 + 1e-9) {
+      throw const EngineException(AcError.invalidArgument, 'crop_out_of_range');
+    }
+    return {'x': x, 'y': y, 'w': w, 'h': h};
+  }
+
+  void _applyTransformToTrack(JsonMap doc, JsonMap a, _Change ch) {
+    final found = _findClip(doc, _arg<String>(a, 'fromClipId'));
+    if (found == null) {
+      throw const EngineException(AcError.notFound, 'clip_not_found');
+    }
+    final (track, from) = found;
+    if (from['type'] == 'audio') {
+      throw const EngineException(AcError.invalidArgument, 'not_visual');
+    }
+    final src = from['transform'] as Map;
+    var count = 0;
+    for (final c in (track['items'] as List).cast<JsonMap>()) {
+      if (c['type'] == 'audio' || identical(c, from)) continue;
+      final t = c['transform'] as Map;
+      // Position/scale/rotation/flip only; crop is per clip (F-013 8).
+      for (final k in const [
+        'x',
+        'y',
+        'scale',
+        'rotationDeg',
+        'flipH',
+        'flipV',
+      ]) {
+        t[k] = src[k];
+      }
+      ch.changed.add(c['id'] as String);
+      count++;
+    }
+    ch.result['count'] = count;
+    if (count == 0) ch.noop = true;
+  }
+
+  void _detachAudio(JsonMap doc, JsonMap a, _Change ch) {
+    final found = _findClip(doc, _arg<String>(a, 'clipId'));
+    if (found == null) {
+      throw const EngineException(AcError.notFound, 'clip_not_found');
+    }
+    final (_, clip) = found;
+    final audio = clip['audio'] as Map;
+    if (clip['type'] != 'video') {
+      throw EngineException(
+        AcError.invalidArgument,
+        clip['detachedFrom'] != null ? 'already_detached' : 'no_audio',
+      );
+    }
+    final media = _media(doc, clip['mediaId'] as String);
+    if ((media['probe'] as Map)['audio'] == null) {
+      throw const EngineException(AcError.invalidArgument, 'no_audio');
+    }
+    if (audio['detached'] == true) {
+      throw const EngineException(AcError.invalidArgument, 'already_detached');
+    }
+    audio['detached'] = true;
+    final id = _newId('c');
+    final detached = <String, Object?>{
+      'id': id,
+      'type': 'audio',
+      'mediaId': clip['mediaId'],
+      'startFl': clip['startFl'],
+      'srcInFl': clip['srcInFl'],
+      'srcOutFl': clip['srcOutFl'],
+      'speed': _deepCopy((clip['speed'] as Map).cast<String, Object?>()),
+      'audio': {
+        'volume': audio['volume'],
+        'muted': audio['muted'],
+        'detached': false,
+      },
+      'muteRegions': _deepCopy({'r': clip['muteRegions']})['r'],
+      'detachedFrom': clip['id'],
+    };
+    clip['muteRegions'] = <Object?>[];
+    _placeOnSecondary(doc, _audioTrack(doc, ch), detached, ch);
+    ch.created.add(id);
+    ch.changed.add(clip['id'] as String);
+    ch.result['clipId'] = id;
+  }
+
+  /// First audio track, created when the project has none.
+  JsonMap _audioTrack(JsonMap doc, _Change ch) => _tracks(doc).firstWhere(
+    (t) => t['type'] == 'audio',
+    orElse: () {
+      final t = <String, Object?>{
+        'id': _newId('t'),
+        'type': 'audio',
+        'items': <Object?>[],
+      };
+      (doc['tracks'] as List).add(t);
+      ch.structure = true;
+      return t;
+    },
+  );
+
   String _insertClip(JsonMap doc, JsonMap a, _Change ch) {
     final media = _media(doc, _arg<String>(a, 'mediaId'));
     final probe = (media['probe'] as Map).cast<String, Object?>();
-    final kind = media['kind'] as String;
-    final atFl = (a['atFl'] as int?) ?? 0;
-    if (atFl < 0) {
+    final mediaKind = media['kind'] as String;
+    // `kind:"audio"` inserts the sound of a video on an audio track.
+    final audioOnly = a['kind'] == 'audio';
+    if (audioOnly && probe['audio'] == null) {
+      throw const EngineException(AcError.invalidArgument, 'no_audio');
+    }
+    final clipKind = audioOnly ? 'audio' : mediaKind;
+    final atFl = a['atFl'] as int?;
+    if (atFl != null && atFl < 0) {
       throw const EngineException(AcError.invalidArgument, 'negative_time');
     }
-    final duration = kind == 'image'
-        ? _imageDefaultFl
-        : probe['durationFl'] as int;
+    final srcDur = probe['durationFl'] as int;
+    final int srcIn;
+    final int srcOut;
+    if (mediaKind == 'image') {
+      final d = (a['durationFl'] as int?) ?? _imageDefaultFl;
+      if (d < _minClipFl) {
+        throw const EngineException(AcError.invalidArgument, 'clip_too_short');
+      }
+      srcIn = 0;
+      srcOut = d;
+    } else {
+      srcIn = ((a['srcInFl'] as int?) ?? 0).clamp(0, srcDur);
+      srcOut = ((a['srcOutFl'] as int?) ?? srcDur).clamp(srcIn, srcDur);
+      if (srcOut - srcIn < _minClipFl) {
+        throw const EngineException(AcError.invalidArgument, 'clip_too_short');
+      }
+    }
 
     JsonMap track;
     final trackId = a['trackId'] as String?;
+    final trackType = a['trackType'] as String?;
     if (trackId != null) {
       track = _track(doc, trackId);
-    } else if (kind == 'audio') {
+    } else if (clipKind == 'audio' || trackType == 'audio') {
       // Audio-only media goes to an audio track (engine-api.md 6.3).
+      track = _audioTrack(doc, ch);
+    } else if (trackType == 'overlay') {
       track = _tracks(doc).firstWhere(
-        (t) => t['type'] == 'audio',
+        (t) => t['type'] == 'overlay',
         orElse: () {
           final t = <String, Object?>{
             'id': _newId('t'),
-            'type': 'audio',
+            'type': 'overlay',
             'items': <Object?>[],
           };
-          (doc['tracks'] as List).add(t);
+          final tracks = doc['tracks'] as List;
+          tracks.insert(tracks.indexOf(_track(doc, 't_main')), t);
           ch.structure = true;
           return t;
         },
@@ -1185,53 +1457,68 @@ class FakeEngine implements EngineApi {
     } else {
       track = _track(doc, 't_main');
     }
+    if (!_trackAccepts(track['type'] as String, clipKind)) {
+      throw const EngineException(
+        AcError.invalidArgument,
+        'track_type_mismatch',
+      );
+    }
 
     final id = _newId('c');
     final clip = <String, Object?>{
       'id': id,
-      'type': kind,
+      'type': clipKind,
       'mediaId': media['id'],
-      'startFl': atFl,
-      'srcInFl': 0,
-      'srcOutFl': duration,
+      'startFl': atFl ?? 0,
+      'srcInFl': srcIn,
+      'srcOutFl': srcOut,
       'speed': {'num': 10, 'den': 10, 'keepPitch': true},
-      'transform': {
-        'fit': 'fit',
-        'x': 0.0,
-        'y': 0.0,
-        'scale': 1.0,
-        'rotationDeg': 0,
-        'flipH': false,
-        'flipV': false,
-        'crop': null,
-      },
+      if (clipKind != 'audio')
+        'transform': {
+          'fit': 'fit',
+          'x': 0.0,
+          'y': 0.0,
+          'scale': 1.0,
+          'rotationDeg': 0,
+          'flipH': false,
+          'flipV': false,
+          'crop': null,
+        },
       'audio': {'volume': 1.0, 'muted': false, 'detached': false},
       'muteRegions': <Object?>[],
       'layout': null,
     };
     final items = (track['items'] as List).cast<JsonMap>();
     if (track['type'] == 'main') {
-      // Insert at the clip boundary nearest at/after atFl, then ripple.
-      var index = items.length;
-      for (var i = 0; i < items.length; i++) {
-        if (_endOf(items[i]) > atFl) {
-          final c = items[i];
-          final mid = (c['startFl'] as int) + _durOf(c) ~/ 2;
-          index = atFl <= mid ? i : i + 1;
-          break;
-        }
-      }
+      // Missing atFl appends; otherwise the nearest boundary (midpoint
+      // rule), then ripple.
+      final index = atFl == null
+          ? items.length
+          : _mainInsertIndexAfter(items, atFl);
       items.insert(index, clip);
       _ripple(track);
+      ch.changed.add(track['id'] as String);
     } else {
-      items.add(clip);
-      items.sort(
-        (x, y) => (x['startFl'] as int).compareTo(y['startFl'] as int),
-      );
+      if (atFl == null) {
+        clip['startFl'] = items.isEmpty ? 0 : _endOf(items.last);
+      }
+      _placeOnSecondary(doc, track, clip, ch);
     }
     ch.created.add(id);
-    ch.changed.add(track['id'] as String);
     return id;
+  }
+
+  /// Insert index for a main-track drop at [atFl]: the boundary nearest
+  /// to [atFl] inside the clip under it.
+  static int _mainInsertIndexAfter(List<JsonMap> items, int atFl) {
+    for (var i = 0; i < items.length; i++) {
+      if (_endOf(items[i]) > atFl) {
+        final c = items[i];
+        final mid = (c['startFl'] as int) + _durOf(c) ~/ 2;
+        return atFl <= mid ? i : i + 1;
+      }
+    }
+    return items.length;
   }
 
   static bool _trackAccepts(String trackType, String clipKind) =>
@@ -1316,9 +1603,7 @@ class FakeEngine implements EngineApi {
   void _moveMany(JsonMap doc, JsonMap a, _Change ch) {
     final ids = _arg<List>(a, 'clipIds').cast<String>();
     var delta = _arg<int>(a, 'deltaFl');
-    if ((a['trackDelta'] as int? ?? 0) != 0) {
-      throw const EngineException(AcError.notImplemented, 'fake:trackDelta');
-    }
+    final trackDelta = a['trackDelta'] as int? ?? 0;
     final found = <(JsonMap, JsonMap)>[];
     for (final id in ids) {
       final f = _findClip(doc, id);
@@ -1336,6 +1621,13 @@ class FakeEngine implements EngineApi {
       (x, y) => (x.$2['startFl'] as int).compareTo(y.$2['startFl'] as int),
     );
     final main = found.where((f) => f.$1['type'] == 'main').toList();
+    if (main.isNotEmpty && trackDelta != 0) {
+      // Only secondary-track clips change track (engine-api.md 6.3, BE-3).
+      throw const EngineException(
+        AcError.invalidArgument,
+        'track_type_mismatch',
+      );
+    }
     if (main.isNotEmpty) {
       final track = main.first.$1;
       final items = (track['items'] as List).cast<JsonMap>();
@@ -1352,18 +1644,49 @@ class FakeEngine implements EngineApi {
       _ripple(track);
       ch.changed.add(track['id'] as String);
     }
-    for (final (track, clip) in found.where((f) => f.$1['type'] != 'main')) {
-      final items = (track['items'] as List).cast<JsonMap>()..remove(clip);
+    final secondary = found.where((f) => f.$1['type'] != 'main').toList();
+    // Remove all first so moved clips never collide with each other.
+    for (final (track, clip) in secondary) {
+      (track['items'] as List).remove(clip);
+    }
+    for (final (track, clip) in secondary) {
+      var target = track;
+      if (trackDelta != 0) {
+        final same = _tracks(doc)
+            .where((t) => t['type'] == track['type'])
+            .toList();
+        final index = same.indexOf(track) + trackDelta;
+        if (index < 0 || index >= same.length) {
+          // Past the last/first track of this type: a new track.
+          target = <String, Object?>{
+            'id': _newId('t'),
+            'type': track['type'],
+            'items': <Object?>[],
+          };
+          final tracks = doc['tracks'] as List;
+          tracks.insert(
+            index < 0
+                ? tracks.indexOf(same.first)
+                : tracks.indexOf(same.last) + 1,
+            target,
+          );
+          ch.structure = true;
+        } else {
+          target = same[index];
+        }
+      }
+      final items = (target['items'] as List).cast<JsonMap>();
       final start = (clip['startFl'] as int) + delta;
-      final others = items.where((c) => !ids.contains(c['id'])).toList();
-      if (_overlaps(others, start, start + _durOf(clip))) {
+      if (_overlaps(items, start, start + _durOf(clip))) {
         throw const EngineException(AcError.invalidState, 'overlap');
       }
       clip['startFl'] = start;
       items
         ..add(clip)
         ..sort((x, y) => (x['startFl'] as int).compareTo(y['startFl'] as int));
-      ch.changed.add(track['id'] as String);
+      ch.changed
+        ..add(track['id'] as String)
+        ..add(target['id'] as String);
     }
     ch.changed.addAll(ids);
   }
@@ -1483,4 +1806,10 @@ class _Change {
   final Set<String> removed = {};
   final List<String> created = [];
   bool structure = false;
+
+  /// Valid command that changed nothing (`changed:false`, no undo step).
+  bool noop = false;
+
+  /// Command-specific result fields (`mediaId`, `reused`, `count`...).
+  final JsonMap result = {};
 }

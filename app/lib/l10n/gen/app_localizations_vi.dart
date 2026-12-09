@@ -382,8 +382,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sampleClipsPerf => 'Thêm 200 clip mẫu';
 
   @override
-  String get sampleHint =>
-      'Engine giả: chưa có nhập tệp (FE-5) — dùng clip mẫu để thử timeline.';
+  String get sampleHint => 'Engine giả: dùng clip mẫu để thử timeline nhanh.';
 
   @override
   String projectOpenError(String message) {
@@ -399,4 +398,332 @@ class AppLocalizationsVi extends AppLocalizations {
   String projectsLoadError(String message) {
     return 'Không đọc được danh sách dự án: $message';
   }
+
+  @override
+  String get mediaSearchHint => 'Tìm trong media (không dấu cũng được)';
+
+  @override
+  String get mediaInUse => 'Đang dùng';
+
+  @override
+  String get mediaKindVideo => 'Video';
+
+  @override
+  String get mediaKindImage => 'Ảnh';
+
+  @override
+  String get mediaKindAudio => 'Âm thanh';
+
+  @override
+  String get mediaOffline => 'Thiếu tệp';
+
+  @override
+  String get mediaAddToTimeline => 'Thêm vào timeline';
+
+  @override
+  String get mediaNoMatch => 'Không có media khớp';
+
+  @override
+  String importing(int done, int total) {
+    return 'Đang nhập $done/$total';
+  }
+
+  @override
+  String importResultAdded(int n) {
+    return 'Đã nhập $n tệp';
+  }
+
+  @override
+  String importResultReusedOne(String name) {
+    return 'Media đã có trong dự án: $name';
+  }
+
+  @override
+  String importResultReused(int n) {
+    return '$n media đã có trong dự án';
+  }
+
+  @override
+  String importResultFailed(int n) {
+    return '$n tệp không nhập được';
+  }
+
+  @override
+  String importOverLimit(int n) {
+    return 'Chỉ import được 200 file một lần — đã bỏ qua $n file';
+  }
+
+  @override
+  String importCancelled(int n) {
+    return 'Đã huỷ nhập — giữ $n tệp đã xong';
+  }
+
+  @override
+  String get importErrUnsupported => 'Định dạng không hỗ trợ';
+
+  @override
+  String get importErrCorrupt => 'Tệp hỏng';
+
+  @override
+  String get importErrDrm => 'Tệp được bảo vệ';
+
+  @override
+  String get importErrNotFound => 'Không tìm thấy tệp';
+
+  @override
+  String get importErrRead => 'Không đọc được tệp';
+
+  @override
+  String get importFailuresHide => 'Ẩn';
+
+  @override
+  String get importSourceLibrary => 'Thư viện ảnh';
+
+  @override
+  String get importSourceFiles => 'Tệp';
+
+  @override
+  String get permissionPhotosTitle => 'Cần quyền truy cập ảnh';
+
+  @override
+  String get permissionPhotosBody =>
+      'Autocut cần quyền đọc thư viện ảnh để nhập video. Mở Cài đặt › Autocut › Ảnh và chọn \"Tất cả ảnh\" hoặc \"Ảnh được chọn\" (chỉ những ảnh được chọn mới hiện).';
+
+  @override
+  String get gotIt => 'Đã hiểu';
+
+  @override
+  String get emptyEditorDrop => 'Kéo tệp vào đây để bắt đầu';
+
+  @override
+  String get emptyEditorFormats =>
+      'Video MP4/MOV/MKV/FLV · ảnh · âm thanh, tối đa 200 tệp';
+
+  @override
+  String get dropToImport => 'Thả để nhập vào kho media';
+
+  @override
+  String get dropToTimeline => 'Thả để thêm vào timeline tại playhead';
+
+  @override
+  String get clipKindVideo => 'Clip video';
+
+  @override
+  String get clipKindImage => 'Clip ảnh';
+
+  @override
+  String get clipKindAudio => 'Clip âm thanh';
+
+  @override
+  String get trackMainLong => 'Track chính';
+
+  @override
+  String inspectorDuration(String duration) {
+    return 'dài $duration';
+  }
+
+  @override
+  String inspectorSource(String size) {
+    return 'nguồn $size';
+  }
+
+  @override
+  String get tabPicture => 'Hình';
+
+  @override
+  String get tabAudio => 'Âm thanh';
+
+  @override
+  String get frameLabel => 'Khung';
+
+  @override
+  String get fitContain => 'Vừa khung';
+
+  @override
+  String get fitFill => 'Lấp đầy';
+
+  @override
+  String get positionLabel => 'Vị trí';
+
+  @override
+  String get scaleLabel => 'Phóng';
+
+  @override
+  String get rotationLabel => 'Xoay';
+
+  @override
+  String get rotate90 => '90°';
+
+  @override
+  String get flipLabel => 'Lật';
+
+  @override
+  String get flipHorizontal => 'Ngang';
+
+  @override
+  String get flipVertical => 'Dọc';
+
+  @override
+  String get cropLabel => 'Crop';
+
+  @override
+  String get cropNone => 'Chưa crop';
+
+  @override
+  String get cropOpen => 'Crop…';
+
+  @override
+  String get opacityLabel => 'Độ mờ';
+
+  @override
+  String get comingSoon => 'Sắp có';
+
+  @override
+  String get resetTransform => 'Đặt lại';
+
+  @override
+  String get applyToMainTrack => 'Áp cho mọi clip track chính';
+
+  @override
+  String appliedToClips(int n) {
+    return 'Đã áp cho $n clip';
+  }
+
+  @override
+  String get undoAction => 'Hoàn tác';
+
+  @override
+  String get volumeLabel => 'Âm lượng';
+
+  @override
+  String get volumeHint => '0–400% · 400% ≈ +12 dB';
+
+  @override
+  String get volumeReset => 'Về 100%';
+
+  @override
+  String get muteLabel => 'Tắt tiếng';
+
+  @override
+  String muteKeeps(int percent) {
+    return 'Bật lại vẫn giữ $percent%';
+  }
+
+  @override
+  String muteMixed(int n, int total) {
+    return '$n/$total đang tắt';
+  }
+
+  @override
+  String get detachAudio => 'Tách âm thanh ra track riêng';
+
+  @override
+  String get detachAudioHint =>
+      'Tạo clip âm cùng vị trí, tốc độ, âm lượng; clip video thành im lặng.';
+
+  @override
+  String get detachNoAudio => 'Clip không có âm thanh';
+
+  @override
+  String get detachAlready => 'Đây là âm đã tách';
+
+  @override
+  String get valuesDiffer => 'Giá trị khác nhau';
+
+  @override
+  String get multiPictureHint => 'Chọn 1 clip để chỉnh hình';
+
+  @override
+  String get chipMuted => 'Đã tắt tiếng';
+
+  @override
+  String get outsideFrame => 'Ngoài khung';
+
+  @override
+  String get previewHint =>
+      'Kéo để di chuyển · kéo góc để phóng · Alt tạm tắt hút';
+
+  @override
+  String get previewHintTouch =>
+      'Kéo 1 ngón: di chuyển · chụm: phóng · xoay 2 ngón: xoay';
+
+  @override
+  String get snapCenterH => 'Căn giữa ngang';
+
+  @override
+  String get snapCenterV => 'Căn giữa dọc';
+
+  @override
+  String get snapEdgeLeft => 'Mép trái';
+
+  @override
+  String get snapEdgeRight => 'Mép phải';
+
+  @override
+  String get snapEdgeTop => 'Mép trên';
+
+  @override
+  String get snapEdgeBottom => 'Mép dưới';
+
+  @override
+  String get cropFree => 'Tự do';
+
+  @override
+  String get cropOriginal => 'Gốc';
+
+  @override
+  String cropKeep(int w, int h, int sw, int sh) {
+    return 'Vùng giữ $w × $h px · nguồn $sw × $sh';
+  }
+
+  @override
+  String get cropReset => 'Đặt lại crop';
+
+  @override
+  String get cropDone => 'Xong';
+
+  @override
+  String get menuMute => 'Tắt tiếng';
+
+  @override
+  String get menuUnmute => 'Bật tiếng';
+
+  @override
+  String get menuVolume => 'Âm lượng…';
+
+  @override
+  String get menuPicture => 'Hình…';
+
+  @override
+  String get toolVolume => 'Âm lượng';
+
+  @override
+  String get toolDetach => 'Tách âm';
+
+  @override
+  String get toolPicture => 'Hình';
+
+  @override
+  String get toolMedia => 'Media';
+
+  @override
+  String get toolSpeed => 'Tốc độ';
+
+  @override
+  String get closeLabel => 'Đóng';
+
+  @override
+  String get errClipTooShort => 'Đoạn quá ngắn';
+
+  @override
+  String get errNoClipAtPlayhead => 'Không có clip tại playhead';
+
+  @override
+  String get errNoAudio => 'Clip không có âm thanh';
+
+  @override
+  String get errAlreadyDetached => 'Âm thanh đã được tách';
+
+  @override
+  String get errCropTooSmall => 'Vùng crop tối thiểu 5% mỗi chiều';
 }
