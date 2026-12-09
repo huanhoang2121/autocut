@@ -23,8 +23,8 @@
 | miniaudio | Thiết bị ra âm thanh preview | MIT-0 / Public domain (lựa chọn) | Tĩnh (header) | Đề xuất | |
 | Signalsmith Stretch | Co giãn tốc độ giữ cao độ (F-009) | MIT | Tĩnh | Đề xuất | Thay thế: SoundTouch (LGPL-2.1, liên kết động) |
 | nlohmann/json 3.12.0 | JSON tài liệu dự án, lệnh | MIT | Header | **Dùng** (BE-3, 2026-12-07) | FetchContent `json.tar.xz`, SHA-256 `42f6e95c…dfff7aa` ghim trong `engine/cmake/AutocutDependencies.cmake`; có thể đổi yyjson (MIT) nếu cần tốc độ |
-| xxHash | Vân tay media; XXH3-128 toàn vẹn từng mục của gói `.acpkg` (ADR-010) | BSD-2-Clause | Tĩnh | Đề xuất | |
-| zlib-ng | CRC-32 tăng tốc phần cứng (PCLMUL / ARMv8 CRC) cho mục ZIP64 của gói `.acpkg` (F-073, ADR-010); có thể dùng làm zlib cho FFmpeg | Zlib | Tĩnh | Đề xuất | Thêm 2026-12-05; nếu FFmpeg đã kèm zlib thì dùng chung một bản |
+| xxHash 0.8.3 | Vân tay media; XXH3-128 toàn vẹn từng mục của gói `.acpkg` (ADR-010) | BSD-2-Clause | Tĩnh (header, biên dịch trong `src/package/hash.cpp`) | **Dùng** (BE-11, 2026-12-09) | FetchContent `v0.8.3.tar.gz`, SHA-256 `aae608df…c7f29a80` ghim trong `engine/cmake/AutocutDependencies.cmake`; không dùng CMake của thượng nguồn. Chưa bật bộ chọn AVX2 lúc chạy (`xxh_x86dispatch`) — xem S6 |
+| zlib-ng 2.2.4 | CRC-32 tăng tốc phần cứng (PCLMUL / ARMv8 CRC) cho mục ZIP64 của gói `.acpkg` (F-073, ADR-010); có thể dùng làm zlib cho FFmpeg | Zlib | Tĩnh (link vào DLL engine; bản iOS tĩnh thì app phải link thêm) | **Dùng** (BE-11, 2026-12-09) | FetchContent `2.2.4.tar.gz`, SHA-256 `a73343c3…fb90f5a3`; API gốc (`ZLIB_COMPAT=OFF`), dò CPU lúc chạy, tắt test/gzFile/cài đặt. Nếu FFmpeg (DevOps) build kèm zlib thì cân nhắc dùng chung một bản |
 | libwebp / libjpeg-turbo / libpng | Ảnh (nếu không qua FFmpeg/HĐH) | BSD-3 / IJG+BSD-3+zlib / libpng | Tĩnh | Đề xuất | Chỉ thêm nếu cần |
 
 ## 2. Engine — AI

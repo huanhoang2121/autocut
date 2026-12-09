@@ -190,7 +190,7 @@ ac_result Session::begin_transaction(const std::string& label, bool coalesce, st
     if (error) *error = "transaction_active: a transaction is already open";
     return AC_ERR_INVALID_STATE;
   }
-  tx_ = Transaction{label, coalesce, current_, current_, {}};
+  tx_ = Transaction{label, coalesce, current_, current_, {}, revision_};
   return AC_OK;
 }
 
@@ -303,6 +303,7 @@ void Session::set_ui(const UiState& ui) {
 
 SessionState Session::state() const {
   std::lock_guard<std::mutex> lock(mutex_);
+  if (tx_) return SessionState{tx_->base, tx_->base_revision, ui_, ui_seq_};
   return SessionState{current_, revision_, ui_, ui_seq_};
 }
 

@@ -30,6 +30,7 @@ engine/
   src/core/                  flicks, task_queue + cancel, logger, json_util
   src/model/                 Tài liệu dự án, lệnh, giao dịch, undo/redo (BE-3)
   src/persist/               Lưu/mở thư mục dự án, ghi nguyên tử, khoá, summary, migrate (BE-4)
+  src/package/               Container gói .acpkg: ZIP64 STORE, XXH3-128 + CRC-32, manifest, .part (BE-11; chưa nối API C)
   tests/fixtures/            File mẫu (dự án theo từng formatVersion)
   src/version.h.in           -> build/<preset>/generated/ac_version.h ("0.1.0+<git hash>")
   cmake/                     Tuỳ chọn trình biên dịch, tích hợp FFmpeg (BE-2)
@@ -41,7 +42,8 @@ engine/
 ## Build và chạy test trên Windows
 
 Cần: Visual Studio 2026 (MSVC, Windows SDK 10.0.26100), CMake ≥ 3.25, Ninja, Git, mạng lần đầu
-(FetchContent tải GoogleTest 1.17.0 và nlohmann/json 3.12.0, đều ghim SHA-256).
+(FetchContent tải GoogleTest 1.17.0, nlohmann/json 3.12.0, xxHash 0.8.3 và zlib-ng 2.2.4, đều ghim SHA-256).
+Bản iOS là thư viện tĩnh: app phải link thêm `libz-ng.a` (target `zlib` của zlib-ng) cùng `libautocut_engine.a`.
 
 Mở **x64 Native Tools Command Prompt** (hoặc gọi `vcvars64.bat`), rồi:
 

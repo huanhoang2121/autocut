@@ -73,6 +73,40 @@ TEST_F(History, ContinuousGestureIsOneUndoStep) {
   EXPECT_DOUBLE_EQ(clip(a).audio.volume, 1.0);
 }
 
+TEST_F(History, EmptyTransactionCreatesNoUndoStep) {
+  append(add_video("a", 10 * S));
+  const size_t depth = session_.undo_depth();
+  const int64_t rev = session_.revision();
+  ASSERT_EQ(session_.begin_transaction("nothing", true, nullptr), AC_OK);
+  ASSERT_EQ(session_.commit_transaction(nullptr), AC_OK);
+  EXPECT_EQ(session_.undo_depth(), depth);
+  EXPECT_EQ(session_.revision(), rev);
+  // A transaction whose commands end where they started is empty too.
+  const auto a = session_.snapshot()->main_track().items[0]->id;
+  ASSERT_EQ(session_.begin_transaction("there and back", true, nullptr), AC_OK);
+  ok({{"cmd", "clip.set_volume"}, {"clipIds", {a}}, {"volume", 0.5}});
+  ok({{"cmd", "clip.set_volume"}, {"clipIds", {a}}, {"volume", 1.0}});
+  ASSERT_EQ(session_.commit_transaction(nullptr), AC_OK);
+  EXPECT_EQ(session_.undo_depth(), depth);
+  EXPECT_NE(session_.history_json()["undoLabel"], "there and back");
+}
+
+TEST_F(History, PersistedStateInsideTransactionIsTheStartingPoint) {
+  const auto a = append(add_video("a", 10 * S));
+  const ac::model::SessionState before = session_.state();
+  ASSERT_EQ(session_.begin_transaction("gesture", true, nullptr), AC_OK);
+  ok({{"cmd", "clip.set_volume"}, {"clipIds", {a}}, {"volume", 0.3}});
+  ok({{"cmd", "clip.set_volume"}, {"clipIds", {a}}, {"volume", 0.2}});
+  const ac::model::SessionState mid = session_.state();
+  EXPECT_EQ(mid.doc, before.doc);  // autosave never sees a half-done gesture
+  EXPECT_EQ(mid.revision, before.revision);
+  EXPECT_GT(session_.revision(), before.revision);  // while the UI sees the live value
+  ASSERT_EQ(session_.commit_transaction(nullptr), AC_OK);
+  const ac::model::SessionState after = session_.state();
+  EXPECT_EQ(after.revision, session_.revision());
+  EXPECT_DOUBLE_EQ(after.doc->main_track().items[0]->audio.volume, 0.2);
+}
+
 TEST_F(History, CoalescedDragReplacesPreviousCommand) {
   const auto a = append(add_video("a", 2 * S));
   const auto b = append(add_video("b", 2 * S));

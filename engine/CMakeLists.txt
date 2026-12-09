@@ -73,6 +73,11 @@ set(AC_ENGINE_SOURCES
   src/api/project_runtime.cpp
   src/persist/file_io.cpp
   src/persist/project_store.cpp
+  src/package/hash.cpp
+  src/package/byte_io.cpp
+  src/package/zip64.cpp
+  src/package/package_writer.cpp
+  src/package/package_reader.cpp
   src/model/types.cpp
   src/model/json_io.cpp
   src/model/editor.cpp
@@ -95,7 +100,7 @@ set_target_properties(autocut_engine_obj PROPERTIES
   VISIBILITY_INLINES_HIDDEN ON)
 ac_set_warnings(autocut_engine_obj)
 find_package(Threads REQUIRED)
-target_link_libraries(autocut_engine_obj PUBLIC Threads::Threads nlohmann_json::nlohmann_json)
+target_link_libraries(autocut_engine_obj PUBLIC Threads::Threads nlohmann_json::nlohmann_json ac_xxhash zlib)
 if(AC_WITH_FFMPEG)
   target_link_libraries(autocut_engine_obj PUBLIC autocut::ffmpeg)
   target_compile_definitions(autocut_engine_obj PUBLIC AC_HAVE_FFMPEG=1
@@ -108,7 +113,9 @@ else()
   add_library(autocut_engine STATIC $<TARGET_OBJECTS:autocut_engine_obj>)
 endif()
 target_include_directories(autocut_engine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
-target_link_libraries(autocut_engine PRIVATE Threads::Threads)
+# zlib-ng (static) is linked into the shared library. For the iOS static
+# library the app must also link zlib-ng (DevOps: see engine/README.md).
+target_link_libraries(autocut_engine PRIVATE Threads::Threads zlib)
 if(AC_WITH_FFMPEG)
   target_link_libraries(autocut_engine PRIVATE autocut::ffmpeg)
 endif()

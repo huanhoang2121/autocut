@@ -429,6 +429,34 @@ TEST_F(PersistApi, AutosaveAfterDebounceWithoutClose) {
   EXPECT_TRUE(lr.doc.find_clip(clip, &ti, &ii));
 }
 
+TEST_F(PersistApi, AutosaveInsideTransactionWritesTheStateBeforeIt) {
+  create(dir_, &project_);
+  ASSERT_EQ(ac_project_set_autosave_delay(project_, 100), AC_OK);
+  const Json m = add_media("D:/a.mp4", 30 * S, "f1");
+  const std::string clip = exec({{"cmd", "clip.insert"}, {"mediaId", m["mediaId"]}})["clipId"];
+  ASSERT_TRUE(wait_for(AC_EVENT_PROJECT_SAVED, std::chrono::seconds(5)));
+  drain();
+  const fs::path file = fs::u8path(dir_) / "project.acproj";
+  auto saved_volume = [&] {
+    const Json j = Json::parse(slurp(file));
+    return j["tracks"][0]["items"][0]["audio"]["volume"].get<double>();
+  };
+  ASSERT_EQ(ac_project_begin_transaction(project_, "drag", 1), AC_OK);
+  exec({{"cmd", "clip.set_volume"}, {"clipIds", {clip}}, {"volume", 0.5}});
+  exec({{"cmd", "project.set_ui_state"}, {"playheadFl", 3 * S}});  // UI change: forces a save mid-gesture
+  std::vector<Ev> seen;
+  ASSERT_TRUE(wait_for(AC_EVENT_PROJECT_SAVED, std::chrono::seconds(5), &seen));
+  EXPECT_EQ(seen.back().value, 2);              // revision at the start of the transaction
+  EXPECT_DOUBLE_EQ(saved_volume(), 1.0);        // not the half-done gesture
+  ASSERT_EQ(ac_project_save_now(project_), AC_OK);  // explicit save in a transaction: same rule
+  EXPECT_DOUBLE_EQ(saved_volume(), 1.0);
+  ASSERT_EQ(ac_project_commit_transaction(project_), AC_OK);
+  seen.clear();
+  ASSERT_TRUE(wait_for(AC_EVENT_PROJECT_SAVED, std::chrono::seconds(5), &seen));
+  EXPECT_DOUBLE_EQ(saved_volume(), 0.5);
+  EXPECT_EQ(seen.back().value, ac_project_get_revision(project_));
+}
+
 TEST_F(PersistApi, ContinuousEditingStillSavesWithinFiveSeconds) {
   create(dir_, &project_);
   ASSERT_EQ(ac_project_set_autosave_delay(project_, 5000), AC_OK);  // worst case debounce

@@ -70,6 +70,8 @@ class Session {
   DocumentPtr snapshot() const;
   UiState ui() const;
   void set_ui(const UiState& ui);  // restore after open; does not bump ui_sequence
+  // What autosave persists. Inside an open transaction this is the document
+  // as it was when the transaction began (never a half-done gesture/batch).
   SessionState state() const;
   bool in_transaction() const;
   size_t undo_depth() const;
@@ -91,6 +93,7 @@ class Session {
     DocumentPtr base;
     DocumentPtr before_last;  // state before the last command (coalescing)
     std::string last_key;
+    int64_t base_revision = 0;  // revision of `base` (what autosave writes meanwhile)
   };
 
   // Sets current_ (lock held); returns the change set to publish.
