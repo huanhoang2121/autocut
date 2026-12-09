@@ -79,5 +79,13 @@ Mỗi tính năng có mã `F-xxx` (ví dụ `F-001 Cắt clip`) dùng xuyên su�
 - App nhắc cài lại trên iPhone trước 2 ngày khi sắp hết hạn 7 ngày.
 - Encoder phần cứng lỗi khi xuất → tự chuyển sang encoder phần mềm nhưng phải báo rõ cho người dùng.
 
+## Quyết định đã chốt (2026-12-09) — F-075 kênh điều khiển cho trợ lý AI
+- App đang mở có kênh điều khiển cục bộ (MCP + CLI `autocut`) để AI/script đọc và sửa timeline realtime; mốc **M2**, chỉ Windows + macOS.
+- Server trong app Flutter (qua EngineApi, cùng đường thao tác tay); chỉ IPC cục bộ (named pipe / unix socket), **không mở HTTP** ở bản đầu; mặc định tắt, có token.
+- AI được tự xuất video không hỏi (không ghi đè); xoá ≥ 10 clip hoặc > 30% thời lượng, đổi khung hình/fps, mở dự án khác → người dùng xác nhận trong app.
+- AI chỉ undo bước do AI tạo; nhiều bước = một batch nguyên tử (1 bước undo), không khoá thao tác của người dùng.
+- Kết nối mới không cần bấm "Cho phép" (token là đủ; có tuỳ chọn bật). AI được đọc phụ đề/transcript và từ tục đã gắn cờ; có lệnh nhập media ngay đợt đầu.
+- Không làm điều khiển từ máy khác và chế độ không giao diện ở MVP.
+
 ## Phạm vi
 Nguồn sự thật về tính năng là `docs/01-requirements/backlog.md`.
