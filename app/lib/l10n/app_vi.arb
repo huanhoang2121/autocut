@@ -61,6 +61,7 @@
   "previewLabel": "Preview",
   "inspectorEmpty": "Chọn clip hoặc vùng để xem thuộc tính",
   "play": "Phát",
+  "pause": "Tạm dừng",
   "toStart": "Về đầu",
   "toEnd": "Tới cuối",
   "prevFrame": "Lùi 1 khung",

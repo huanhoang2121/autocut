@@ -157,6 +157,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get play => 'Play';
 
   @override
+  String get pause => 'Pause';
+
+  @override
   String get toStart => 'Go to start';
 
   @override

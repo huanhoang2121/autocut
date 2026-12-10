@@ -52,4 +52,9 @@ class PreviewTextureChannel {
   /// released. The preview may be destroyed afterwards.
   Future<void> dispose(int textureId) =>
       _channel.invokeMethod<void>('disposeTexture', {'textureId': textureId});
+
+  /// After `ac_preview_destroy` returned: the plugin frees its frame_ready
+  /// target (the engine may call it until destroy returns, 5.3).
+  Future<void> releasePreview(int previewAddress) => _channel
+      .invokeMethod<void>('releasePreview', {'preview': previewAddress});
 }

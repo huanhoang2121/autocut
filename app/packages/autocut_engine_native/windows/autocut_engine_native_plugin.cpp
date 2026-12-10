@@ -85,10 +85,28 @@ constexpr UINT_PTR kTimerBase = 0x41430000;
 
 // --------------------------------------------------------------- texture
 
+// frame_ready target. Since BE-7 the engine may call frame_ready until
+// ac_preview_destroy returns (engine-api 5.3), so this outlives the texture:
+// the plugin keeps it until Dart reports the preview destroyed
+// (releasePreview).
+struct FrameSink {
+  explicit FrameSink(flutter::TextureRegistrar* r) : registrar(r) {}
+  flutter::TextureRegistrar* registrar;
+  std::atomic<int64_t> texture_id{-1};
+};
+
+// Engine render thread.
+void OnFrameReady(void* user_data, int64_t /*frame_time*/) {
+  auto* sink = static_cast<FrameSink*>(user_data);
+  const int64_t id = sink->texture_id.load();
+  if (id >= 0) sink->registrar->MarkTextureFrameAvailable(id);
+}
+
 class PreviewTexture : public std::enable_shared_from_this<PreviewTexture> {
  public:
-  PreviewTexture(flutter::TextureRegistrar* registrar, ac_preview* preview)
-      : registrar_(registrar), preview_(preview) {}
+  PreviewTexture(flutter::TextureRegistrar* registrar, ac_preview* preview,
+                 std::shared_ptr<FrameSink> sink)
+      : registrar_(registrar), preview_(preview), sink_(std::move(sink)) {}
 
   ~PreviewTexture() = default;
 
@@ -127,7 +145,8 @@ class PreviewTexture : public std::enable_shared_from_this<PreviewTexture> {
     }
     luid_ = adapter_luid;
     id_ = registrar_->RegisterTexture(variant_.get());
-    g_fns.set_frame_ready(preview_, &PreviewTexture::OnFrameReady, this);
+    sink_->texture_id = id_.load();
+    g_fns.set_frame_ready(preview_, &OnFrameReady, sink_.get());
     return std::string();
   }
 
@@ -146,6 +165,7 @@ class PreviewTexture : public std::enable_shared_from_this<PreviewTexture> {
   // Flutter finished with the texture.
   void BeginDispose(std::function<void()> done) {
     closing_ = true;
+    sink_->texture_id = -1;
     g_fns.set_frame_ready(preview_, nullptr, nullptr);
     SetOutput(AC_OUTPUT_NONE, 0);
     const int64_t id = id_.exchange(-1);
@@ -168,14 +188,6 @@ class PreviewTexture : public std::enable_shared_from_this<PreviewTexture> {
     return g_fns.set_output(preview_, &t) == AC_OK;
   }
 
-  // Engine render thread.
-  static void OnFrameReady(void* user_data, int64_t /*frame_time*/) {
-    auto* self = static_cast<PreviewTexture*>(user_data);
-    const int64_t id = self->id_.load();
-    if (id >= 0 && !self->closing_) {
-      self->registrar_->MarkTextureFrameAvailable(id);
-    }
-  }
 
   struct ReleaseCtx {
     std::shared_ptr<PreviewTexture> owner;
@@ -231,6 +243,7 @@ class PreviewTexture : public std::enable_shared_from_this<PreviewTexture> {
   ac_preview* preview_;
   std::unique_ptr<flutter::TextureVariant> variant_;
   std::atomic<int64_t> id_{-1};
+  std::shared_ptr<FrameSink> sink_;
   std::atomic<bool> closing_{false};
   std::atomic<int> outstanding_{0};
   bool gpu_ = false;
@@ -288,6 +301,12 @@ class AutocutEngineNativePlugin : public flutter::Plugin {
     int retries = 0;
   };
 
+  std::shared_ptr<FrameSink> SinkFor(ac_preview* preview) {
+    auto& sink = sinks_[reinterpret_cast<intptr_t>(preview)];
+    if (!sink) sink = std::make_shared<FrameSink>(registrar_->texture_registrar());
+    return sink;
+  }
+
   HWND TopWindow() const {
     auto* view = registrar_->GetView();
     HWND child = view != nullptr ? view->GetNativeWindow() : nullptr;
@@ -328,7 +347,7 @@ class AutocutEngineNativePlugin : public flutter::Plugin {
       int64_t luid = 0;
       const bool have = AdapterLuid(&luid);
       auto tex =
-          std::make_shared<PreviewTexture>(registrar_->texture_registrar(), preview);
+          std::make_shared<PreviewTexture>(registrar_->texture_registrar(), preview, SinkFor(preview));
       const std::string err = tex->Start(luid, have, w, h);
       if (!err.empty()) {
         result->Error("set_output_failed", err);
@@ -353,6 +372,10 @@ class AutocutEngineNativePlugin : public flutter::Plugin {
       } else {
         result->Error("set_output_failed", err);
       }
+    } else if (method == "releasePreview") {
+      // ac_preview_destroy has returned: no more frame_ready calls.
+      sinks_.erase(static_cast<intptr_t>(ArgInt(*args, "preview")));
+      result->Success();
     } else if (method == "disposeTexture") {
       const int64_t id = ArgInt(*args, "textureId");
       auto it = textures_.find(id);
@@ -404,6 +427,7 @@ class AutocutEngineNativePlugin : public flutter::Plugin {
   int window_proc_id_ = -1;
   std::map<int64_t, std::shared_ptr<PreviewTexture>> textures_;
   std::map<int64_t, PendingDispose> pending_;
+  std::map<intptr_t, std::shared_ptr<FrameSink>> sinks_;
   int64_t next_dispose_ = 1;
 };
 

@@ -24,12 +24,15 @@ class _PreviewEngine extends FakeEngine {
 
   final log = <String>[];
   final seeks = <int>[];
+  int? pos;
+  var playState = PlaybackState.paused;
 
   @override
   Future<int> createPreview(
     ProjectHandle project, {
     int maxWidth = 0,
     int maxHeight = 0,
+    bool enableAudio = true,
   }) async {
     log.add('create');
     return 7;
@@ -46,7 +49,25 @@ class _PreviewEngine extends FakeEngine {
   void stepPreview(int preview, int frames) {}
 
   @override
-  int previewPosition(int preview) => seeks.isEmpty ? 0 : seeks.last;
+  int previewPosition(int preview) => pos ?? (seeks.isEmpty ? 0 : seeks.last);
+
+  @override
+  void playPreview(int preview) {
+    log.add('play');
+    playState = PlaybackState.playing;
+  }
+
+  @override
+  void pausePreview(int preview) {
+    log.add('pause');
+    playState = PlaybackState.paused;
+  }
+
+  @override
+  void setPreviewRate(int preview, double rate) => log.add('rate $rate');
+
+  @override
+  PlaybackState previewState(int preview) => playState;
 
   @override
   void setPreviewOutputCpu(int preview, int width, int height) {}
@@ -153,7 +174,7 @@ void main() {
     await tester.pump();
     expect(s().playheadFl, 0, reason: 'clamped at the start');
 
-    // An edit re-seeks at the current position.
+    // Edits need no seek: the engine re-renders by itself (BE-7).
     ctrl.setPlayhead(frame * 10);
     await tester.pump();
     final n = engine.seeks.length;
@@ -161,15 +182,52 @@ void main() {
     ctrl.select({first.id});
     unawaited(ctrl.deleteSelection());
     await tester.pumpAndSettle();
-    expect(engine.seeks.length, greaterThan(n));
-    expect(engine.seeks.last, s().playheadFl);
+    expect(engine.seeks.length, n);
 
-    // Leaving the editor: texture disposed before the preview is destroyed.
+    // Play: the playhead follows the engine position, frame-quantized,
+    // without seeking back.
+    await tester.tap(find.byKey(const ValueKey('transport-play')));
+    await tester.pump();
+    expect(engine.log.last, 'play');
+    expect(find.byIcon(Icons.pause), findsOneWidget);
+    engine.pos = frame * 15 + frame ~/ 2;
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(s().playheadFl, frame * 15);
+    expect(engine.seeks.length, n, reason: 'following is not a seek');
+    // Dragging the playhead while playing = seek, playback continues.
+    ctrl.setPlayhead(frame * 3);
+    engine.pos = frame * 3;
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(engine.seeks.last, frame * 3);
+    expect(engine.log.last, 'play');
+    // Space pauses; a frame step while playing pauses first.
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(engine.log.last, 'pause');
+    expect(find.byIcon(Icons.play_arrow), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(engine.log.last, 'play');
+    engine.pos = null;
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(engine.log.last, 'pause');
+    expect(s().playheadFl, frame * 4);
+    // Shift+→ = one second.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(s().playheadFl, frame * 34);
+
+    // Leaving the editor: texture disposed, preview destroyed, then the
+    // plugin frees its frame_ready target.
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
-    expect(calls.last.method, 'disposeTexture');
-    expect((calls.last.arguments as Map)['textureId'], 42);
-    expect(engine.log, ['create', 'destroy']);
+    final tail = calls.map((m) => m.method).toList();
+    expect(tail.sublist(tail.length - 2), ['disposeTexture', 'releasePreview']);
+    expect(engine.log.first, 'create');
+    expect(engine.log.last, 'destroy');
   });
 
   testWidgets('no engine preview: fake frame painter stays', (tester) async {

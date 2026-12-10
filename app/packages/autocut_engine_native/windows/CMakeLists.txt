@@ -29,7 +29,7 @@ apply_standard_settings(${PLUGIN_NAME})
 set_target_properties(${PLUGIN_NAME} PROPERTIES CXX_VISIBILITY_PRESET hidden)
 target_compile_definitions(${PLUGIN_NAME} PRIVATE FLUTTER_PLUGIN_IMPL)
 # FlutterView::GetGraphicsAdapter is marked deprecated but is what 5.2 uses.
-target_compile_options(${PLUGIN_NAME} PRIVATE /wd4996 /utf-8)
+target_compile_options(${PLUGIN_NAME} PRIVATE /wd4996)
 target_include_directories(${PLUGIN_NAME}
   INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include"
   PRIVATE "${AUTOCUT_ENGINE_SOURCE_DIR}/include")

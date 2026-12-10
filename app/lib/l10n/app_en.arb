@@ -47,6 +47,7 @@
   "previewLabel": "Preview",
   "inspectorEmpty": "Select a clip or region to see its properties",
   "play": "Play",
+  "pause": "Pause",
   "toStart": "Go to start",
   "toEnd": "Go to end",
   "prevFrame": "Previous frame",

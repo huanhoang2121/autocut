@@ -268,6 +268,24 @@ class WaveformInfo {
 /// The engine contract. All calls are asynchronous so that blocking engine
 /// functions (open/close/save) can move off the UI isolate without changing
 /// callers. Every non-OK result throws [EngineException].
+/// `AC_PLAYBACK_*`.
+enum PlaybackState {
+  stopped,
+  playing,
+  paused,
+  buffering;
+
+  static PlaybackState fromCode(int c) => switch (c) {
+    1 => playing,
+    2 => paused,
+    3 => buffering,
+    _ => stopped,
+  };
+
+  /// Playing or about to (buffering).
+  bool get isActive => this == playing || this == buffering;
+}
+
 abstract interface class EngineApi {
   /// `ac_get_abi_version()` split into major/minor.
   (int major, int minor) get abiVersion;
@@ -339,6 +357,7 @@ abstract interface class EngineApi {
     ProjectHandle project, {
     int maxWidth = 0,
     int maxHeight = 0,
+    bool enableAudio = true,
   });
 
   /// Native `ac_preview*` address for the texture plugin.
@@ -350,6 +369,17 @@ abstract interface class EngineApi {
 
   /// `ac_preview_step`: rounds down to the frame grid, then ±[frames].
   void stepPreview(int preview, int frames);
+
+  /// `ac_preview_play`: PAUSED → BUFFERING → PLAYING (reported by
+  /// [EngineEventType.playbackState]); at the end it restarts from 0.
+  void playPreview(int preview);
+  void pausePreview(int preview);
+
+  /// `ac_preview_set_rate`, 0.25–4 (INVALID_ARGUMENT outside).
+  void setPreviewRate(int preview, double rate);
+
+  /// `ac_preview_get_state`.
+  PlaybackState previewState(int preview);
 
   /// `ac_preview_get_position` (lock-free).
   int previewPosition(int preview);
@@ -363,7 +393,7 @@ abstract interface class EngineApi {
   Future<Uint8List> readPreviewPixels(int preview, int width, int height);
 
   /// `ac_preview_get_stats` as a map (framesPresented, framesDropped,
-  /// renderMsP95, decodeMsP95, hwDecodeActive, fpsActual).
+  /// renderMsP95, decodeMsP95, hwDecodeActive, fpsActual, avOffsetMs).
   JsonMap previewStats(int preview);
 
   /// `ac_preview_destroy` (BLOCKING, run off the UI isolate). The texture

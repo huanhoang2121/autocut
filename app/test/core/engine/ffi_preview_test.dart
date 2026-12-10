@@ -95,7 +95,7 @@ void main() {
     });
     clipId =
         ((inserted['created'] ?? inserted['clipIds']) as List).first as String;
-    preview = await engine.createPreview(project);
+    preview = await engine.createPreview(project, enableAudio: false);
     engine.setPreviewOutputCpu(preview, w, h);
   });
 
@@ -171,6 +171,76 @@ void main() {
       final s = engine.previewStats(preview);
       expect(s['framesPresented'], greaterThan(0));
       expect(s['renderMsP95'], isA<double>());
+    });
+
+    test('edits re-render without a seek (BE-7)', () async {
+      await seekAndRead(Flicks.fromSeconds(0.5));
+      final before = engine.previewStats(preview)['framesPresented']! as int;
+      await engine.execute(project, {
+        'cmd': 'clip.set_transform',
+        'clipId': clipId,
+        'x': 0.25,
+      });
+      await nextFrame(before);
+      await engine.undo(project);
+    });
+
+    test('play advances, emits PLAYBACK_STATE, pause stops', () async {
+      final states = <PlaybackState>[];
+      final sub = engine.events
+          .where((e) => e.type == EngineEventType.playbackState)
+          .listen((e) => states.add(PlaybackState.fromCode(e.valueI64)));
+      engine.seekPreview(preview, 0);
+      engine.playPreview(preview);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(engine.previewState(preview).isActive, isTrue);
+      final p1 = engine.previewPosition(preview);
+      expect(p1, greaterThan(Flicks.fromSeconds(0.1)));
+      engine.pausePreview(preview);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(engine.previewState(preview), PlaybackState.paused);
+      final p2 = engine.previewPosition(preview);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(engine.previewPosition(preview), p2);
+      await sub.cancel();
+      expect(states, contains(PlaybackState.playing));
+      expect(states.last, PlaybackState.paused);
+      final s = engine.previewStats(preview);
+      expect(s['avOffsetMs'], isA<double>());
+    });
+
+    test(
+      'playback stops at the end; play at the end restarts from 0',
+      () async {
+        engine.setPreviewRate(preview, 4);
+        engine.seekPreview(preview, Flicks.fromSeconds(1.5));
+        engine.playPreview(preview);
+        final sw = Stopwatch()..start();
+        while (engine.previewState(preview) != PlaybackState.paused) {
+          if (sw.elapsed > const Duration(seconds: 5)) fail('did not stop');
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        final end = engine.previewPosition(preview);
+        expect(end, greaterThan(Flicks.fromSeconds(1.9)));
+        engine.playPreview(preview);
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(engine.previewPosition(preview), lessThan(end));
+        engine.pausePreview(preview);
+        engine.setPreviewRate(preview, 1);
+      },
+    );
+
+    test('set_rate outside 0.25–4 is rejected', () {
+      expect(
+        () => engine.setPreviewRate(preview, 8),
+        throwsA(
+          isA<EngineException>().having(
+            (e) => e.error,
+            'error',
+            AcError.invalidArgument,
+          ),
+        ),
+      );
     });
   });
 }

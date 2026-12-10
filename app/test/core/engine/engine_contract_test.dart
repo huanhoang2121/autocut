@@ -362,10 +362,14 @@ void main() {
             await expectLater(e.probe('D:/a.mp4').result, notImpl);
           }
           final h = await e.createProject(p.join(root.path, 'p1'), name: 'X');
-          await expectLater(
-            e.estimateExport(h, const ExportSettings()),
-            notImpl,
-          );
+          // BE-8 (in progress) implements the estimate first: either a
+          // result or NOT_IMPLEMENTED, never a crash.
+          try {
+            expect(await e.estimateExport(h, const ExportSettings()), isMap);
+          } on EngineException catch (x) {
+            expect(x.error, AcError.notImplemented);
+          }
+          // Empty timeline: NOT_IMPLEMENTED before BE-8, INVALID_STATE after.
           await expectLater(
             e
                 .startExport(
@@ -374,7 +378,13 @@ void main() {
                   p.join(root.path, 'o.mp4'),
                 )
                 .result,
-            notImpl,
+            throwsA(
+              isA<EngineException>().having(
+                (x) => x.error,
+                'error',
+                anyOf(AcError.notImplemented, AcError.invalidState),
+              ),
+            ),
           );
           await e.closeProject(h);
         },

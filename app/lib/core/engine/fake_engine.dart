@@ -451,6 +451,7 @@ class FakeEngine implements EngineApi {
     ProjectHandle project, {
     int maxWidth = 0,
     int maxHeight = 0,
+    bool enableAudio = true,
   }) async => throw _noPreview;
 
   @override
@@ -462,6 +463,18 @@ class FakeEngine implements EngineApi {
 
   @override
   void stepPreview(int preview, int frames) => throw _noPreview;
+
+  @override
+  void playPreview(int preview) => throw _noPreview;
+
+  @override
+  void pausePreview(int preview) => throw _noPreview;
+
+  @override
+  void setPreviewRate(int preview, double rate) => throw _noPreview;
+
+  @override
+  PlaybackState previewState(int preview) => throw _noPreview;
 
   @override
   int previewPosition(int preview) => throw _noPreview;

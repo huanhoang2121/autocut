@@ -157,6 +157,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get play => 'Phát';
 
   @override
+  String get pause => 'Tạm dừng';
+
+  @override
   String get toStart => 'Về đầu';
 
   @override

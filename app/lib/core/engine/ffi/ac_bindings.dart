@@ -551,6 +551,26 @@ class AcPreviewBindings {
             Int32 Function(AcPreviewPtr, Int64, Int32),
             int Function(AcPreviewPtr, int, int)
           >('ac_preview_seek'),
+      ac_preview_play = lib
+          .lookupFunction<
+            Int32 Function(AcPreviewPtr),
+            int Function(AcPreviewPtr)
+          >('ac_preview_play'),
+      ac_preview_pause = lib
+          .lookupFunction<
+            Int32 Function(AcPreviewPtr),
+            int Function(AcPreviewPtr)
+          >('ac_preview_pause'),
+      ac_preview_set_rate = lib
+          .lookupFunction<
+            Int32 Function(AcPreviewPtr, Double),
+            int Function(AcPreviewPtr, double)
+          >('ac_preview_set_rate'),
+      ac_preview_get_state = lib
+          .lookupFunction<
+            Int32 Function(AcPreviewPtr),
+            int Function(AcPreviewPtr)
+          >('ac_preview_get_state', isLeaf: true),
       ac_preview_step = lib
           .lookupFunction<
             Int32 Function(AcPreviewPtr, Int32),
@@ -580,6 +600,10 @@ class AcPreviewBindings {
   ac_preview_read_pixels;
   final int Function(AcPreviewPtr, int, int) ac_preview_seek;
   final int Function(AcPreviewPtr, int) ac_preview_step;
+  final int Function(AcPreviewPtr) ac_preview_play;
+  final int Function(AcPreviewPtr) ac_preview_pause;
+  final int Function(AcPreviewPtr, double) ac_preview_set_rate;
+  final int Function(AcPreviewPtr) ac_preview_get_state;
   final int Function(AcPreviewPtr) ac_preview_get_position;
   final int Function(AcPreviewPtr, Pointer<AcPreviewStats>)
   ac_preview_get_stats;

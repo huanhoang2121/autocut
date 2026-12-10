@@ -459,12 +459,14 @@ class FfiEngine implements EngineApi {
     ProjectHandle project, {
     int maxWidth = 0,
     int maxHeight = 0,
+    bool enableAudio = true,
   }) async {
     _pv;
     final lib = _libraryPath;
     final address = _p(project).address;
     final (rc, preview, msg) = await Isolate.run(
-      () => _nativeCreatePreview(lib, address, maxWidth, maxHeight),
+      () =>
+          _nativeCreatePreview(lib, address, maxWidth, maxHeight, enableAudio),
     );
     if (rc != 0) throw _error(rc, msg);
     final id = _nextPreview++;
@@ -482,6 +484,20 @@ class FfiEngine implements EngineApi {
   @override
   void stepPreview(int preview, int frames) =>
       _check(_pv.ac_preview_step(_pr(preview), frames));
+
+  @override
+  void playPreview(int preview) => _check(_pv.ac_preview_play(_pr(preview)));
+
+  @override
+  void pausePreview(int preview) => _check(_pv.ac_preview_pause(_pr(preview)));
+
+  @override
+  void setPreviewRate(int preview, double rate) =>
+      _check(_pv.ac_preview_set_rate(_pr(preview), rate));
+
+  @override
+  PlaybackState previewState(int preview) =>
+      PlaybackState.fromCode(_pv.ac_preview_get_state(_pr(preview)));
 
   @override
   int previewPosition(int preview) => _pv.ac_preview_get_position(_pr(preview));
@@ -529,6 +545,7 @@ class FfiEngine implements EngineApi {
       'decodeMsP95': r.decodeMsP95,
       'hwDecodeActive': r.hwDecodeActive == 1,
       'fpsActual': r.fpsActual,
+      'avOffsetMs': r.avOffsetMs,
     };
   });
 
@@ -901,6 +918,7 @@ enum _ProjectCall { close, save }
   int project,
   int maxWidth,
   int maxHeight,
+  bool enableAudio,
 ) {
   final b = _bindingsIn(lib);
   final pv = AcPreviewBindings(DynamicLibrary.open(lib));
@@ -909,7 +927,7 @@ enum _ProjectCall { close, save }
       ..ref.structSize = sizeOf<AcPreviewConfig>()
       ..ref.maxWidth = maxWidth
       ..ref.maxHeight = maxHeight
-      ..ref.enableAudio = 0;
+      ..ref.enableAudio = enableAudio ? 1 : 0;
     final out = a<AcPreviewPtr>()..value = nullptr;
     final rc = pv.ac_preview_create(Pointer.fromAddress(project), cfg, out);
     return (rc, out.value.address, rc == 0 ? '' : _lastError(b));

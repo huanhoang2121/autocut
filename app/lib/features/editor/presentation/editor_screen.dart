@@ -4,6 +4,7 @@
 // The engine preview texture arrives with FE-8.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/foundation.dart';
@@ -24,6 +25,7 @@ import '../../media/presentation/media_actions.dart';
 import '../../media/presentation/media_panel.dart';
 import '../../projects/application/projects_controller.dart';
 import '../application/editor_controller.dart';
+import '../application/playback_controller.dart';
 import '../application/inspector_ui.dart';
 import '../domain/timeline_geometry.dart';
 import 'engine_error_text.dart';
@@ -104,8 +106,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _timelineKey.currentState?.zoomToFit(),
   };
 
-  /// ←/→ step one frame, Home/End jump (F-007). Ignored while a text field
-  /// has focus so caret movement keeps working.
+  /// Space play/pause, ←/→ one frame, Shift+←/→ one second, Home/End
+  /// (F-007, design-system 8.5; J/K/L wait for Q-F007-2). Ignored while a
+  /// text field has focus so typing and caret movement keep working.
   KeyEventResult _onTransportKey(FocusNode _, KeyEvent e) {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
     if (HardwareKeyboard.instance.isControlPressed ||
@@ -120,14 +123,29 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       return KeyEventResult.ignored;
     }
     final k = e.logicalKey;
-    if (k == LogicalKeyboardKey.arrowLeft) {
-      _ctrl.stepFrames(-1);
+    final playback = ref.read(
+      playbackControllerProvider(widget.projectId).notifier,
+    );
+    final shift = HardwareKeyboard.instance.isShiftPressed;
+    void step(int frames) {
+      playback.stopForStep();
+      _ctrl.stepFrames(frames);
+    }
+
+    final s = ref.read(editorControllerProvider(widget.projectId)).value;
+    final fps = s == null ? 30 : s.timeline.fps.num / s.timeline.fps.den;
+    final second = math.max(1, fps.round());
+    if (k == LogicalKeyboardKey.space) {
+      if (e is KeyDownEvent) playback.toggle();
+    } else if (k == LogicalKeyboardKey.arrowLeft) {
+      step(shift ? -second : -1);
     } else if (k == LogicalKeyboardKey.arrowRight) {
-      _ctrl.stepFrames(1);
+      step(shift ? second : 1);
     } else if (k == LogicalKeyboardKey.home && e is KeyDownEvent) {
+      playback.stopForStep();
       _ctrl.setPlayhead(0);
     } else if (k == LogicalKeyboardKey.end && e is KeyDownEvent) {
-      _ctrl.stepFrames(1 << 30);
+      step(1 << 30);
     } else {
       return KeyEventResult.ignored;
     }
@@ -641,6 +659,15 @@ class _TransportBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ctrl = ref.read(editorControllerProvider(projectId).notifier);
+    final playback = ref.read(playbackControllerProvider(projectId).notifier);
+    final playing = ref.watch(
+      playbackControllerProvider(projectId).select((p) => p.playing),
+    );
+    void step(int frames) {
+      playback.stopForStep();
+      ctrl.stepFrames(frames);
+    }
+
     final l = AppLocalizations.of(context);
     final t = context.ac;
     final fps = state.timeline.fps;
@@ -664,32 +691,37 @@ class _TransportBar extends ConsumerWidget {
             AcIconButton(
               icon: Icons.skip_previous,
               tooltip: l.toStart,
-              onPressed: () => ctrl.setPlayhead(0),
+              onPressed: () {
+                playback.stopForStep();
+                ctrl.setPlayhead(0);
+              },
             ),
           AcIconButton(
             key: const ValueKey('transport-prev-frame'),
             icon: Icons.chevron_left,
             tooltip: l.prevFrame,
             shortcut: '←',
-            onPressed: () => ctrl.stepFrames(-1),
+            onPressed: () => step(-1),
           ),
           AcIconButton(
-            icon: Icons.play_arrow,
-            tooltip: l.play,
+            key: const ValueKey('transport-play'),
+            icon: playing ? Icons.pause : Icons.play_arrow,
+            tooltip: playing ? l.pause : l.play,
             shortcut: 'Space',
+            onPressed: playback.toggle,
           ),
           AcIconButton(
             key: const ValueKey('transport-next-frame'),
             icon: Icons.chevron_right,
             tooltip: l.nextFrame,
             shortcut: '→',
-            onPressed: () => ctrl.stepFrames(1),
+            onPressed: () => step(1),
           ),
           if (!compact)
             AcIconButton(
               icon: Icons.skip_next,
               tooltip: l.toEnd,
-              onPressed: () => ctrl.stepFrames(1 << 30),
+              onPressed: () => step(1 << 30),
             ),
           const Spacer(),
         ],

@@ -377,6 +377,12 @@ abstract class AppLocalizations {
   /// **'Phát'**
   String get play;
 
+  /// No description provided for @pause.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm dừng'**
+  String get pause;
+
   /// No description provided for @toStart.
   ///
   /// In vi, this message translates to:
