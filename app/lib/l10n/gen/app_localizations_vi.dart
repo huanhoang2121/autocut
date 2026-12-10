@@ -739,4 +739,184 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get importErrNotImplemented =>
       'Engine chưa đọc được media (bản chưa có FFmpeg)';
+
+  @override
+  String get exportFolderChange => 'Đổi…';
+
+  @override
+  String get exportFolderPick => 'Chọn thư mục xuất';
+
+  @override
+  String exportFileInfo(String size, String bytes) {
+    return '$size · MP4 H.264 · AAC 48 kHz · ≈ $bytes';
+  }
+
+  @override
+  String get exportEstimating => 'Đang ước tính dung lượng…';
+
+  @override
+  String exportNameTaken(String name) {
+    return 'Đã có tệp trùng tên — sẽ lưu thành $name';
+  }
+
+  @override
+  String get exportNameInvalid => 'Tên tệp không hợp lệ';
+
+  @override
+  String get encoderHwUnavailable =>
+      'Máy này không có bộ mã hoá phần cứng hỗ trợ cấu hình đã chọn.';
+
+  @override
+  String get encoderSwUnavailable =>
+      'Bản dựng này không có bộ mã hoá phần mềm (x264).';
+
+  @override
+  String get encoderAutoSelected =>
+      'Được chọn tự động cho lần xuất này. Cài đặt mặc định không đổi.';
+
+  @override
+  String encoderSlowEta(String time) {
+    return 'Ước tính khoảng $time (chế độ chậm)';
+  }
+
+  @override
+  String preflightOffline(String n, String names) {
+    return '$n clip thiếu tệp: $names';
+  }
+
+  @override
+  String get preflightOfflineDetail =>
+      'Đoạn đó sẽ xuất ra khung đen và im lặng.';
+
+  @override
+  String get preflightOfflineAccept => 'Vẫn xuất';
+
+  @override
+  String get preflightOk => 'Không có gì cần chú ý';
+
+  @override
+  String get preflightLoading => 'Đang kiểm tra…';
+
+  @override
+  String exportDiskFree(String drive, String free) {
+    return 'Ổ $drive còn $free · máy không ngủ khi xuất';
+  }
+
+  @override
+  String exportDiskLow(String drive, String free, String need) {
+    return 'Ổ $drive chỉ còn $free, cần khoảng $need';
+  }
+
+  @override
+  String get exportEmptyTooltip => 'Thêm clip vào track chính để xuất';
+
+  @override
+  String get exportRunningTitle => 'Đang xuất…';
+
+  @override
+  String get exportEncoding => 'Đang mã hoá';
+
+  @override
+  String get exportEncodingSoftware => 'Đang mã hoá (phần mềm)';
+
+  @override
+  String exportEta(String time) {
+    return 'còn ~$time';
+  }
+
+  @override
+  String get exportLockedNote =>
+      'Chỉnh sửa tạm khoá trong lúc xuất. Máy sẽ không ngủ.';
+
+  @override
+  String get exportCancelRun => 'Huỷ xuất';
+
+  @override
+  String get exportCancelTitle => 'Huỷ xuất?';
+
+  @override
+  String get exportCancelBody =>
+      'Tệp đang xuất dở sẽ bị xoá. Dự án không thay đổi.';
+
+  @override
+  String get exportContinue => 'Tiếp tục xuất';
+
+  @override
+  String get encoderSoftwareLabel => 'Phần mềm (Chất lượng cao)';
+
+  @override
+  String exportFallbackRuntime(String pct) {
+    return 'Bộ mã hoá phần cứng gặp lỗi ở $pct% — app đã tự chuyển sang bộ mã hoá phần mềm và xuất lại từ đầu. Chậm hơn, chất lượng không giảm.';
+  }
+
+  @override
+  String get exportFallbackInit =>
+      'Bộ mã hoá phần cứng gặp lỗi khi khởi động — app đã tự chuyển sang bộ mã hoá phần mềm. Chậm hơn, chất lượng không giảm.';
+
+  @override
+  String get exportDoneTitle => 'Đã xuất xong';
+
+  @override
+  String exportDoneInfo(String file, String size, String time) {
+    return '$file · $size · mất $time';
+  }
+
+  @override
+  String get exportDoneFallback =>
+      'Lần này đã xuất bằng bộ mã hoá phần mềm vì bộ mã hoá phần cứng gặp lỗi. Nếu lặp lại, chọn sẵn \"Chất lượng cao\".';
+
+  @override
+  String get exportOpenFile => 'Mở tệp';
+
+  @override
+  String get exportOpenFolder => 'Mở thư mục';
+
+  @override
+  String get exportBackToEdit => 'Quay lại dựng';
+
+  @override
+  String get exportFailedTitle => 'Không xuất được';
+
+  @override
+  String get exportFailedNote =>
+      'Tệp dở đã được xoá; dự án không bị ảnh hưởng.';
+
+  @override
+  String get exportChangeFolder => 'Đổi thư mục';
+
+  @override
+  String get exportRetry => 'Thử lại';
+
+  @override
+  String get exportErrDiskFull => 'Ổ đĩa đã hết dung lượng.';
+
+  @override
+  String get exportErrIo => 'Không ghi được tệp vào thư mục đã chọn.';
+
+  @override
+  String get exportErrEncoder =>
+      'Bộ mã hoá không xuất được video với cấu hình này.';
+
+  @override
+  String get exportErrGpu => 'Không dùng được card đồ hoạ để dựng video.';
+
+  @override
+  String get exportErrBusy => 'Đang có một lần xuất khác chạy.';
+
+  @override
+  String get exportErrUnsupported => 'Máy này không hỗ trợ cấu hình đã chọn.';
+
+  @override
+  String get exportErrNotImplemented =>
+      'Engine trên nền tảng này chưa xuất được video.';
+
+  @override
+  String durationSeconds(String s) {
+    return '$s giây';
+  }
+
+  @override
+  String durationMinutes(String m, String s) {
+    return '$m phút $s giây';
+  }
 }

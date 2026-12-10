@@ -741,4 +741,186 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get importErrNotImplemented =>
       'The engine cannot read media yet (built without FFmpeg)';
+
+  @override
+  String get exportFolderChange => 'Change…';
+
+  @override
+  String get exportFolderPick => 'Choose export folder';
+
+  @override
+  String exportFileInfo(String size, String bytes) {
+    return '$size · MP4 H.264 · AAC 48 kHz · ≈ $bytes';
+  }
+
+  @override
+  String get exportEstimating => 'Estimating size…';
+
+  @override
+  String exportNameTaken(String name) {
+    return 'A file with this name exists — will save as $name';
+  }
+
+  @override
+  String get exportNameInvalid => 'Invalid file name';
+
+  @override
+  String get encoderHwUnavailable =>
+      'This device has no hardware encoder for the chosen settings.';
+
+  @override
+  String get encoderSwUnavailable =>
+      'This build has no software encoder (x264).';
+
+  @override
+  String get encoderAutoSelected =>
+      'Selected automatically for this export. Your default is unchanged.';
+
+  @override
+  String encoderSlowEta(String time) {
+    return 'About $time (slow mode)';
+  }
+
+  @override
+  String preflightOffline(String n, String names) {
+    return '$n clip(s) missing files: $names';
+  }
+
+  @override
+  String get preflightOfflineDetail =>
+      'Those parts will export as black frames and silence.';
+
+  @override
+  String get preflightOfflineAccept => 'Export anyway';
+
+  @override
+  String get preflightOk => 'Nothing needs attention';
+
+  @override
+  String get preflightLoading => 'Checking…';
+
+  @override
+  String exportDiskFree(String drive, String free) {
+    return 'Drive $drive has $free free · the computer stays awake while exporting';
+  }
+
+  @override
+  String exportDiskLow(String drive, String free, String need) {
+    return 'Drive $drive has only $free, about $need needed';
+  }
+
+  @override
+  String get exportEmptyTooltip => 'Add clips to the main track to export';
+
+  @override
+  String get exportRunningTitle => 'Exporting…';
+
+  @override
+  String get exportEncoding => 'Encoding';
+
+  @override
+  String get exportEncodingSoftware => 'Encoding (software)';
+
+  @override
+  String exportEta(String time) {
+    return '~$time left';
+  }
+
+  @override
+  String get exportLockedNote =>
+      'Editing is locked while exporting. The computer stays awake.';
+
+  @override
+  String get exportCancelRun => 'Cancel export';
+
+  @override
+  String get exportCancelTitle => 'Cancel export?';
+
+  @override
+  String get exportCancelBody =>
+      'The partial file will be deleted. The project is unchanged.';
+
+  @override
+  String get exportContinue => 'Keep exporting';
+
+  @override
+  String get encoderSoftwareLabel => 'Software (High quality)';
+
+  @override
+  String exportFallbackRuntime(String pct) {
+    return 'The hardware encoder failed at $pct% — switched to the software encoder and restarted. Slower, same quality.';
+  }
+
+  @override
+  String get exportFallbackInit =>
+      'The hardware encoder failed to start — switched to the software encoder. Slower, same quality.';
+
+  @override
+  String get exportDoneTitle => 'Export finished';
+
+  @override
+  String exportDoneInfo(String file, String size, String time) {
+    return '$file · $size · took $time';
+  }
+
+  @override
+  String get exportDoneFallback =>
+      'This export used the software encoder because the hardware encoder failed. If it happens again, choose \"High quality\".';
+
+  @override
+  String get exportOpenFile => 'Open file';
+
+  @override
+  String get exportOpenFolder => 'Open folder';
+
+  @override
+  String get exportBackToEdit => 'Back to editing';
+
+  @override
+  String get exportFailedTitle => 'Export failed';
+
+  @override
+  String get exportFailedNote =>
+      'The partial file was deleted; the project is unaffected.';
+
+  @override
+  String get exportChangeFolder => 'Change folder';
+
+  @override
+  String get exportRetry => 'Try again';
+
+  @override
+  String get exportErrDiskFull => 'The drive is full.';
+
+  @override
+  String get exportErrIo => 'Could not write the file to the chosen folder.';
+
+  @override
+  String get exportErrEncoder =>
+      'The encoder could not export with these settings.';
+
+  @override
+  String get exportErrGpu =>
+      'The graphics card could not be used to render the video.';
+
+  @override
+  String get exportErrBusy => 'Another export is running.';
+
+  @override
+  String get exportErrUnsupported =>
+      'This device does not support the chosen settings.';
+
+  @override
+  String get exportErrNotImplemented =>
+      'The engine cannot export on this platform yet.';
+
+  @override
+  String durationSeconds(String s) {
+    return '$s s';
+  }
+
+  @override
+  String durationMinutes(String m, String s) {
+    return '$m min $s s';
+  }
 }

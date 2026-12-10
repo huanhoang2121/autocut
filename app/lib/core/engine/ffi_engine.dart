@@ -289,9 +289,22 @@ class FfiEngine implements EngineApi {
   Future<void> setAppState(EngineAppState state) async =>
       _check(_lib.ac_engine_set_app_state(_e, state.code));
 
+  JsonMap? _caps;
+
+  /// The first call probes the OS encoders (~100–300 ms, engine-api 4.4):
+  /// run off the UI isolate, then cached.
   @override
-  Future<JsonMap> getCapabilities() async =>
-      _json((out, _) => _lib.ac_engine_get_capabilities(_e, out));
+  Future<JsonMap> getCapabilities() async {
+    final cached = _caps;
+    if (cached != null) return cached;
+    final lib = _libraryPath;
+    final engine = _e.address;
+    final (rc, json, msg) = await Isolate.run(
+      () => _nativeCapabilities(lib, engine),
+    );
+    if (rc != 0) throw _error(rc, msg);
+    return _caps = _decode(json);
+  }
 
   // ------------------------------------------------------------ tasks
 
@@ -937,4 +950,18 @@ enum _ProjectCall { close, save }
 void _nativeDestroyPreview(String lib, int preview) {
   AcPreviewBindings(DynamicLibrary.open(lib))
       .ac_preview_destroy(Pointer.fromAddress(preview));
+}
+
+(int, String?, String) _nativeCapabilities(String lib, int engine) {
+  final b = _bindingsIn(lib);
+  return using((a) {
+    final out = a<Pointer<Utf8>>()..value = nullptr;
+    final rc = b.ac_engine_get_capabilities(Pointer.fromAddress(engine), out);
+    if (rc != 0) return (rc, null, _lastError(b));
+    final s = out.value;
+    if (s == nullptr) return (rc, null, '');
+    final text = s.toDartString();
+    b.ac_string_free(s);
+    return (rc, text, '');
+  });
 }

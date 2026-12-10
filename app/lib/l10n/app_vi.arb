@@ -438,5 +438,155 @@
   "errCropTooSmall": "Vùng crop tối thiểu 5% mỗi chiều",
   "errNotImplemented": "Engine hiện tại chưa hỗ trợ thao tác này",
   "errProjectLocked": "Dự án đang mở ở cửa sổ khác",
-  "importErrNotImplemented": "Engine chưa đọc được media (bản chưa có FFmpeg)"
+  "importErrNotImplemented": "Engine chưa đọc được media (bản chưa có FFmpeg)",
+  "exportFolderChange": "Đổi…",
+  "exportFolderPick": "Chọn thư mục xuất",
+  "exportFileInfo": "{size} · MP4 H.264 · AAC 48 kHz · ≈ {bytes}",
+  "@exportFileInfo": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "bytes": {
+        "type": "String"
+      }
+    }
+  },
+  "exportEstimating": "Đang ước tính dung lượng…",
+  "exportNameTaken": "Đã có tệp trùng tên — sẽ lưu thành {name}",
+  "@exportNameTaken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNameInvalid": "Tên tệp không hợp lệ",
+  "encoderHwUnavailable": "Máy này không có bộ mã hoá phần cứng hỗ trợ cấu hình đã chọn.",
+  "encoderSwUnavailable": "Bản dựng này không có bộ mã hoá phần mềm (x264).",
+  "encoderAutoSelected": "Được chọn tự động cho lần xuất này. Cài đặt mặc định không đổi.",
+  "encoderSlowEta": "Ước tính khoảng {time} (chế độ chậm)",
+  "@encoderSlowEta": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "preflightOffline": "{n} clip thiếu tệp: {names}",
+  "@preflightOffline": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "preflightOfflineDetail": "Đoạn đó sẽ xuất ra khung đen và im lặng.",
+  "preflightOfflineAccept": "Vẫn xuất",
+  "preflightOk": "Không có gì cần chú ý",
+  "preflightLoading": "Đang kiểm tra…",
+  "exportDiskFree": "Ổ {drive} còn {free} · máy không ngủ khi xuất",
+  "@exportDiskFree": {
+    "placeholders": {
+      "drive": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "exportDiskLow": "Ổ {drive} chỉ còn {free}, cần khoảng {need}",
+  "@exportDiskLow": {
+    "placeholders": {
+      "drive": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      },
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "exportEmptyTooltip": "Thêm clip vào track chính để xuất",
+  "exportRunningTitle": "Đang xuất…",
+  "exportEncoding": "Đang mã hoá",
+  "exportEncodingSoftware": "Đang mã hoá (phần mềm)",
+  "exportEta": "còn ~{time}",
+  "@exportEta": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "exportLockedNote": "Chỉnh sửa tạm khoá trong lúc xuất. Máy sẽ không ngủ.",
+  "exportCancelRun": "Huỷ xuất",
+  "exportCancelTitle": "Huỷ xuất?",
+  "exportCancelBody": "Tệp đang xuất dở sẽ bị xoá. Dự án không thay đổi.",
+  "exportContinue": "Tiếp tục xuất",
+  "encoderSoftwareLabel": "Phần mềm (Chất lượng cao)",
+  "exportFallbackRuntime": "Bộ mã hoá phần cứng gặp lỗi ở {pct}% — app đã tự chuyển sang bộ mã hoá phần mềm và xuất lại từ đầu. Chậm hơn, chất lượng không giảm.",
+  "@exportFallbackRuntime": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFallbackInit": "Bộ mã hoá phần cứng gặp lỗi khi khởi động — app đã tự chuyển sang bộ mã hoá phần mềm. Chậm hơn, chất lượng không giảm.",
+  "exportDoneTitle": "Đã xuất xong",
+  "exportDoneInfo": "{file} · {size} · mất {time}",
+  "@exportDoneInfo": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "exportDoneFallback": "Lần này đã xuất bằng bộ mã hoá phần mềm vì bộ mã hoá phần cứng gặp lỗi. Nếu lặp lại, chọn sẵn \"Chất lượng cao\".",
+  "exportOpenFile": "Mở tệp",
+  "exportOpenFolder": "Mở thư mục",
+  "exportBackToEdit": "Quay lại dựng",
+  "exportFailedTitle": "Không xuất được",
+  "exportFailedNote": "Tệp dở đã được xoá; dự án không bị ảnh hưởng.",
+  "exportChangeFolder": "Đổi thư mục",
+  "exportRetry": "Thử lại",
+  "exportErrDiskFull": "Ổ đĩa đã hết dung lượng.",
+  "exportErrIo": "Không ghi được tệp vào thư mục đã chọn.",
+  "exportErrEncoder": "Bộ mã hoá không xuất được video với cấu hình này.",
+  "exportErrGpu": "Không dùng được card đồ hoạ để dựng video.",
+  "exportErrBusy": "Đang có một lần xuất khác chạy.",
+  "exportErrUnsupported": "Máy này không hỗ trợ cấu hình đã chọn.",
+  "exportErrNotImplemented": "Engine trên nền tảng này chưa xuất được video.",
+  "durationSeconds": "{s} giây",
+  "@durationSeconds": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "durationMinutes": "{m} phút {s} giây",
+  "@durationMinutes": {
+    "placeholders": {
+      "m": {
+        "type": "String"
+      },
+      "s": {
+        "type": "String"
+      }
+    }
+  }
 }

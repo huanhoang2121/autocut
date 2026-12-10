@@ -1420,6 +1420,300 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Engine chưa đọc được media (bản chưa có FFmpeg)'**
   String get importErrNotImplemented;
+
+  /// No description provided for @exportFolderChange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi…'**
+  String get exportFolderChange;
+
+  /// No description provided for @exportFolderPick.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn thư mục xuất'**
+  String get exportFolderPick;
+
+  /// No description provided for @exportFileInfo.
+  ///
+  /// In vi, this message translates to:
+  /// **'{size} · MP4 H.264 · AAC 48 kHz · ≈ {bytes}'**
+  String exportFileInfo(String size, String bytes);
+
+  /// No description provided for @exportEstimating.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang ước tính dung lượng…'**
+  String get exportEstimating;
+
+  /// No description provided for @exportNameTaken.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có tệp trùng tên — sẽ lưu thành {name}'**
+  String exportNameTaken(String name);
+
+  /// No description provided for @exportNameInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên tệp không hợp lệ'**
+  String get exportNameInvalid;
+
+  /// No description provided for @encoderHwUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này không có bộ mã hoá phần cứng hỗ trợ cấu hình đã chọn.'**
+  String get encoderHwUnavailable;
+
+  /// No description provided for @encoderSwUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản dựng này không có bộ mã hoá phần mềm (x264).'**
+  String get encoderSwUnavailable;
+
+  /// No description provided for @encoderAutoSelected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Được chọn tự động cho lần xuất này. Cài đặt mặc định không đổi.'**
+  String get encoderAutoSelected;
+
+  /// No description provided for @encoderSlowEta.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ước tính khoảng {time} (chế độ chậm)'**
+  String encoderSlowEta(String time);
+
+  /// No description provided for @preflightOffline.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} clip thiếu tệp: {names}'**
+  String preflightOffline(String n, String names);
+
+  /// No description provided for @preflightOfflineDetail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn đó sẽ xuất ra khung đen và im lặng.'**
+  String get preflightOfflineDetail;
+
+  /// No description provided for @preflightOfflineAccept.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vẫn xuất'**
+  String get preflightOfflineAccept;
+
+  /// No description provided for @preflightOk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có gì cần chú ý'**
+  String get preflightOk;
+
+  /// No description provided for @preflightLoading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang kiểm tra…'**
+  String get preflightLoading;
+
+  /// No description provided for @exportDiskFree.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ổ {drive} còn {free} · máy không ngủ khi xuất'**
+  String exportDiskFree(String drive, String free);
+
+  /// No description provided for @exportDiskLow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ổ {drive} chỉ còn {free}, cần khoảng {need}'**
+  String exportDiskLow(String drive, String free, String need);
+
+  /// No description provided for @exportEmptyTooltip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm clip vào track chính để xuất'**
+  String get exportEmptyTooltip;
+
+  /// No description provided for @exportRunningTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xuất…'**
+  String get exportRunningTitle;
+
+  /// No description provided for @exportEncoding.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang mã hoá'**
+  String get exportEncoding;
+
+  /// No description provided for @exportEncodingSoftware.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang mã hoá (phần mềm)'**
+  String get exportEncodingSoftware;
+
+  /// No description provided for @exportEta.
+  ///
+  /// In vi, this message translates to:
+  /// **'còn ~{time}'**
+  String exportEta(String time);
+
+  /// No description provided for @exportLockedNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉnh sửa tạm khoá trong lúc xuất. Máy sẽ không ngủ.'**
+  String get exportLockedNote;
+
+  /// No description provided for @exportCancelRun.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ xuất'**
+  String get exportCancelRun;
+
+  /// No description provided for @exportCancelTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ xuất?'**
+  String get exportCancelTitle;
+
+  /// No description provided for @exportCancelBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp đang xuất dở sẽ bị xoá. Dự án không thay đổi.'**
+  String get exportCancelBody;
+
+  /// No description provided for @exportContinue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục xuất'**
+  String get exportContinue;
+
+  /// No description provided for @encoderSoftwareLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phần mềm (Chất lượng cao)'**
+  String get encoderSoftwareLabel;
+
+  /// No description provided for @exportFallbackRuntime.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ mã hoá phần cứng gặp lỗi ở {pct}% — app đã tự chuyển sang bộ mã hoá phần mềm và xuất lại từ đầu. Chậm hơn, chất lượng không giảm.'**
+  String exportFallbackRuntime(String pct);
+
+  /// No description provided for @exportFallbackInit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ mã hoá phần cứng gặp lỗi khi khởi động — app đã tự chuyển sang bộ mã hoá phần mềm. Chậm hơn, chất lượng không giảm.'**
+  String get exportFallbackInit;
+
+  /// No description provided for @exportDoneTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xuất xong'**
+  String get exportDoneTitle;
+
+  /// No description provided for @exportDoneInfo.
+  ///
+  /// In vi, this message translates to:
+  /// **'{file} · {size} · mất {time}'**
+  String exportDoneInfo(String file, String size, String time);
+
+  /// No description provided for @exportDoneFallback.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần này đã xuất bằng bộ mã hoá phần mềm vì bộ mã hoá phần cứng gặp lỗi. Nếu lặp lại, chọn sẵn \"Chất lượng cao\".'**
+  String get exportDoneFallback;
+
+  /// No description provided for @exportOpenFile.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở tệp'**
+  String get exportOpenFile;
+
+  /// No description provided for @exportOpenFolder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở thư mục'**
+  String get exportOpenFolder;
+
+  /// No description provided for @exportBackToEdit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại dựng'**
+  String get exportBackToEdit;
+
+  /// No description provided for @exportFailedTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không xuất được'**
+  String get exportFailedTitle;
+
+  /// No description provided for @exportFailedNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp dở đã được xoá; dự án không bị ảnh hưởng.'**
+  String get exportFailedNote;
+
+  /// No description provided for @exportChangeFolder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi thư mục'**
+  String get exportChangeFolder;
+
+  /// No description provided for @exportRetry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử lại'**
+  String get exportRetry;
+
+  /// No description provided for @exportErrDiskFull.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ổ đĩa đã hết dung lượng.'**
+  String get exportErrDiskFull;
+
+  /// No description provided for @exportErrIo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không ghi được tệp vào thư mục đã chọn.'**
+  String get exportErrIo;
+
+  /// No description provided for @exportErrEncoder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ mã hoá không xuất được video với cấu hình này.'**
+  String get exportErrEncoder;
+
+  /// No description provided for @exportErrGpu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không dùng được card đồ hoạ để dựng video.'**
+  String get exportErrGpu;
+
+  /// No description provided for @exportErrBusy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang có một lần xuất khác chạy.'**
+  String get exportErrBusy;
+
+  /// No description provided for @exportErrUnsupported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này không hỗ trợ cấu hình đã chọn.'**
+  String get exportErrUnsupported;
+
+  /// No description provided for @exportErrNotImplemented.
+  ///
+  /// In vi, this message translates to:
+  /// **'Engine trên nền tảng này chưa xuất được video.'**
+  String get exportErrNotImplemented;
+
+  /// No description provided for @durationSeconds.
+  ///
+  /// In vi, this message translates to:
+  /// **'{s} giây'**
+  String durationSeconds(String s);
+
+  /// No description provided for @durationMinutes.
+  ///
+  /// In vi, this message translates to:
+  /// **'{m} phút {s} giây'**
+  String durationMinutes(String m, String s);
 }
 
 class _AppLocalizationsDelegate
