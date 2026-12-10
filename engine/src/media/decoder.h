@@ -37,6 +37,9 @@ ac_result build_keyframe_index(const std::string& path_utf8, const ac::core::Can
 struct DecoderOptions {
   bool prefer_hw = true;
   int threads = 0;  // software decode threads, 0 = auto
+  // Hardware device to decode on (e.g. the compositor's D3D11 device, for
+  // zero-copy). Null = the process-wide shared device. Not owned.
+  AVBufferRef* hw_device = nullptr;
 };
 
 class VideoDecoder {

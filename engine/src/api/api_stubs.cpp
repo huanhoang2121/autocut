@@ -33,7 +33,6 @@ ac_result engine_not_implemented(ac_engine* engine, const char* fn, const char* 
   return not_implemented(fn, work_item);
 }
 
-constexpr const char* kBE6 = "BE-6 preview";
 constexpr const char* kExport = "M1 export";
 constexpr const char* kJobs = "export jobs (ADR-011)";
 constexpr const char* kPackage = "BE-11 project package (F-073)";
@@ -59,68 +58,6 @@ extern "C" {
 // --- Project lifecycle --------------------------------------------------------
 // --- Project editing ----------------------------------------------------------
 // --- Preview ------------------------------------------------------------------
-AC_API ac_result ac_preview_create(ac_project* /*project*/, const ac_preview_config* /*config*/,
-                                   ac_preview** out_preview) {
-  AC_STUB("ac_preview_create", kBE6, clear_out(out_preview));
-}
-
-AC_API void ac_preview_destroy(ac_preview* /*preview*/) { ac::api::clear_error(); }
-
-AC_API ac_result ac_preview_set_output(ac_preview* /*preview*/, const ac_output_target* /*target*/) {
-  AC_STUB("ac_preview_set_output", kBE6, (void)0);
-}
-
-AC_API ac_result ac_preview_set_frame_ready_callback(ac_preview* /*preview*/, ac_frame_ready_fn /*fn*/,
-                                                     void* /*user_data*/) {
-  AC_STUB("ac_preview_set_frame_ready_callback", kBE6, (void)0);
-}
-
-AC_API ac_result ac_preview_acquire_frame(ac_preview* /*preview*/, ac_native_frame* /*out_frame*/) {
-  AC_STUB("ac_preview_acquire_frame", kBE6, (void)0);
-}
-
-AC_API ac_result ac_preview_release_frame(ac_preview* /*preview*/, uint64_t /*frame_id*/) {
-  AC_STUB("ac_preview_release_frame", kBE6, (void)0);
-}
-
-AC_API ac_result ac_preview_read_pixels(ac_preview* /*preview*/, uint8_t* /*dst*/, int32_t /*dst_stride*/,
-                                        int32_t /*width*/, int32_t /*height*/) {
-  AC_STUB("ac_preview_read_pixels", kBE6, (void)0);
-}
-
-AC_API ac_result ac_preview_play(ac_preview* /*preview*/) { AC_STUB("ac_preview_play", kBE6, (void)0); }
-
-AC_API ac_result ac_preview_pause(ac_preview* /*preview*/) { AC_STUB("ac_preview_pause", kBE6, (void)0); }
-
-AC_API ac_result ac_preview_seek(ac_preview* /*preview*/, int64_t /*timeline_time*/, int32_t /*seek_mode*/) {
-  AC_STUB("ac_preview_seek", kBE6, (void)0);
-}
-
-AC_API ac_result ac_preview_step(ac_preview* /*preview*/, int32_t /*frames*/) {
-  AC_STUB("ac_preview_step", kBE6, (void)0);
-}
-
-AC_API int64_t ac_preview_get_position(ac_preview* /*preview*/) {
-  set_error(AC_ERR_NOT_IMPLEMENTED, "ac_preview_get_position: not implemented yet (%s)", kBE6);
-  return 0;
-}
-
-AC_API int32_t ac_preview_get_state(ac_preview* /*preview*/) {
-  set_error(AC_ERR_NOT_IMPLEMENTED, "ac_preview_get_state: not implemented yet (%s)", kBE6);
-  return AC_PLAYBACK_STOPPED;
-}
-
-AC_API ac_result ac_preview_set_rate(ac_preview* /*preview*/, double /*rate*/) {
-  AC_STUB("ac_preview_set_rate", kBE6, (void)0);
-}
-
-AC_API ac_result ac_preview_get_stats(ac_preview* /*preview*/, ac_preview_stats* /*out_stats*/) {
-  AC_STUB("ac_preview_get_stats", kBE6, (void)0);
-}
-
-AC_API ac_result ac_preview_reset_stats(ac_preview* /*preview*/) {
-  AC_STUB("ac_preview_reset_stats", kBE6, (void)0);
-}
 
 // --- Export -------------------------------------------------------------------
 AC_API ac_result ac_export_estimate(ac_project* /*project*/, const char* /*settings_json*/, char** out_json) {

@@ -1,0 +1,109 @@
+#include "render/layout.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <string>
+
+namespace ac::render {
+
+namespace {
+
+constexpr double kPi = 3.14159265358979323846;
+
+// Display-space uv (after the stream rotation) -> texture uv.
+Vec2 display_to_texture(Vec2 d, int rotation) {
+  switch (rotation) {
+    case 90:
+      return {d.y, 1.0 - d.x};
+    case 180:
+      return {1.0 - d.x, 1.0 - d.y};
+    case 270:
+      return {1.0 - d.y, d.x};
+    default:
+      return d;
+  }
+}
+
+}  // namespace
+
+Quad layout_quad(const model::Transform& t, int32_t cw, int32_t ch, double tex_w, double tex_h, int rot) {
+  const bool swap = rot == 90 || rot == 270;
+  const double sw = std::max(1.0, swap ? tex_h : tex_w);  // displayed source size
+  const double sh = std::max(1.0, swap ? tex_w : tex_h);
+  const model::CropRect c = t.crop.value_or(model::CropRect{});
+  const double vw = sw * c.w;  // visible (cropped) size in source pixels
+  const double vh = sh * c.h;
+  const double fx = cw / vw;
+  const double fy = ch / vh;
+  const double base = t.fit == model::FitMode::Fill ? std::max(fx, fy) : std::min(fx, fy);
+  const double s = base * t.scale;
+  const double hw = vw * s / 2.0;
+  const double hh = vh * s / 2.0;
+  const Vec2 centre{cw / 2.0 + t.x * cw, ch / 2.0 + t.y * ch};
+  const double a = t.rotation_deg * kPi / 180.0;  // clockwise on screen (y down)
+  const double ca = std::cos(a);
+  const double sa = std::sin(a);
+  const Vec2 local[4] = {{-hw, -hh}, {hw, -hh}, {-hw, hh}, {hw, hh}};
+  // Display uv of each corner (crop + flips), then into texture space.
+  double u0 = c.x, u1 = c.x + c.w, v0 = c.y, v1 = c.y + c.h;
+  if (t.flip_h) std::swap(u0, u1);
+  if (t.flip_v) std::swap(v0, v1);
+  const Vec2 duv[4] = {{u0, v0}, {u1, v0}, {u0, v1}, {u1, v1}};
+  Quad q;
+  for (int i = 0; i < 4; ++i) {
+    q.pos[i] = {centre.x + local[i].x * ca - local[i].y * sa, centre.y + local[i].x * sa + local[i].y * ca};
+    q.uv[i] = display_to_texture(duv[i], rot);
+  }
+  return q;
+}
+
+int64_t source_time(const model::Clip& c, int64_t t) {
+  const int64_t rel = std::max<int64_t>(0, t - c.start_fl);
+  int64_t s = c.src_in_fl + rel * c.speed.num / std::max<int64_t>(1, c.speed.den);
+  if (c.src_out_fl > c.src_in_fl) s = std::min(s, c.src_out_fl - 1);
+  return s;
+}
+
+std::vector<Layer> layers_at(const model::Document& doc, int64_t t) {
+  std::vector<Layer> out;
+  int64_t end = 0;
+  for (const auto& tr : doc.tracks) end = std::max(end, tr->end_fl());
+  if (end > 0 && t >= end) t = end - std::max<int64_t>(1, doc.frame_fl());
+  t = std::max<int64_t>(0, t);
+  for (size_t ti = 0; ti < doc.tracks.size(); ++ti) {
+    const model::Track& tr = *doc.tracks[ti];
+    if (tr.hidden || (tr.type != model::TrackType::Main && tr.type != model::TrackType::Overlay)) continue;
+    for (const auto& cp : tr.items) {
+      const model::Clip& c = *cp;
+      if (t < c.start_fl || t >= c.end_fl()) continue;
+      if (c.type != model::ClipType::Video && c.type != model::ClipType::Image) continue;
+      const model::MediaRef* m = doc.find_media(c.media_id);
+      if (m == nullptr) continue;
+      Layer l;
+      l.clip = &c;
+      l.media = m;
+      l.source_fl = c.type == model::ClipType::Image ? 0 : source_time(c, t);
+      l.track_index = static_cast<int>(ti);
+      out.push_back(l);
+      break;  // clips on one track do not overlap
+    }
+  }
+  return out;
+}
+
+std::array<float, 4> parse_rgba(const std::string& s) {
+  std::array<float, 4> c{0, 0, 0, 1};
+  if (s.size() != 7 && s.size() != 9) return c;
+  if (s[0] != '#') return c;
+  for (size_t i = 1; i < s.size(); ++i) {
+    if (!std::isxdigit(static_cast<unsigned char>(s[i]))) return c;
+  }
+  for (size_t i = 1; i < s.size(); i += 2) {
+    const int v = std::stoi(s.substr(i, 2), nullptr, 16);
+    c[(i - 1) / 2] = static_cast<float>(v) / 255.0f;
+  }
+  return c;
+}
+
+}  // namespace ac::render

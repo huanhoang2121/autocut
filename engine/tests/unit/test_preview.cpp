@@ -1,0 +1,450 @@
+// BE-6 spike S2: preview on Windows (D3D11) — offscreen render, pixel checks,
+// DXGI shared-handle interop as Flutter would open it.
+#include <gtest/gtest.h>
+
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <condition_variable>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <mutex>
+#include <random>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+#include "api/preview_internal.h"
+#include "autocut_engine.h"
+#include "core/flicks.h"
+
+#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#include <d3d11.h>
+#include <wrl/client.h>
+
+#include "media/decoder.h"
+extern "C" {
+#include <libswscale/swscale.h>
+}
+#endif
+
+using namespace std::chrono_literals;
+namespace fs = std::filesystem;
+using Json = nlohmann::json;
+
+namespace {
+
+constexpr int64_t S = ac::core::kFlicksPerSecond;
+
+std::string fixture(const char* name) {
+  return (fs::u8path(AC_TEST_FIXTURES_DIR) / "media" / name).u8string();
+}
+
+struct FrameSignal {
+  std::mutex m;
+  std::condition_variable cv;
+  int64_t count = 0;
+  int64_t last_time = -1;
+};
+
+void on_frame(void* ud, int64_t t) {
+  auto* s = static_cast<FrameSignal*>(ud);
+  std::lock_guard<std::mutex> lock(s->m);
+  ++s->count;
+  s->last_time = t;
+  s->cv.notify_all();
+}
+
+class PreviewTest : public ::testing::Test {
+ protected:
+  void SetUp() override {
+    std::random_device rd;
+    root_ = fs::temp_directory_path() / fs::u8path(u8"autocut_preview_xem_tr\u01B0\u1EDBc_" + std::to_string(rd()));
+    fs::create_directories(root_);
+    const std::string app = (root_ / "app").u8string(), cache = (root_ / "cache").u8string(),
+                      temp = (root_ / "temp").u8string();
+    ac_engine_config c;
+    std::memset(&c, 0, sizeof(c));
+    c.struct_size = sizeof(c);
+    c.app_data_dir = app.c_str();
+    c.cache_dir = cache.c_str();
+    c.temp_dir = temp.c_str();
+    c.log_level = AC_LOG_WARN;
+    c.max_worker_threads = 2;
+    ASSERT_EQ(ac_engine_create(&c, &engine_), AC_OK) << ac_last_error_message();
+  }
+  void TearDown() override {
+    for (ac_preview* p : previews_) ac_preview_destroy(p);
+    if (project_ != nullptr) ac_project_close(project_);
+    if (engine_ != nullptr) ac_engine_destroy(engine_);
+    std::error_code ec;
+    fs::remove_all(root_, ec);
+  }
+
+  Json exec(const Json& cmd) {
+    char* out = nullptr;
+    EXPECT_EQ(ac_project_execute(project_, cmd.dump().c_str(), &out), AC_OK) << ac_last_error_message() << cmd.dump();
+    Json j = out != nullptr ? Json::parse(out) : Json();
+    ac_string_free(out);
+    return j;
+  }
+
+  // Project (aspect) with one clip of `media` on the main track; returns the clip id.
+  std::string make_project(const char* aspect, const std::string& media, const Json& probe) {
+    const Json init = {{"name", "p"}, {"aspect", aspect}, {"fps", {{"num", 30}, {"den", 1}}}};
+    EXPECT_EQ(ac_project_create(engine_, (root_ / "proj").u8string().c_str(), init.dump().c_str(), &project_), AC_OK)
+        << ac_last_error_message();
+    const Json m = exec({{"cmd", "media.add"}, {"locator", media}, {"probe", probe}});
+    return exec({{"cmd", "clip.insert"}, {"mediaId", m["mediaId"]}})["clipId"];
+  }
+
+  ac_preview* make_preview(FrameSignal* sig) {
+    ac_preview_config cfg;
+    std::memset(&cfg, 0, sizeof(cfg));
+    cfg.struct_size = sizeof(cfg);
+    ac_preview* p = nullptr;
+    EXPECT_EQ(ac_preview_create(project_, &cfg, &p), AC_OK) << ac_last_error_message();
+    if (p != nullptr) {
+      previews_.push_back(p);
+      EXPECT_EQ(ac_preview_set_frame_ready_callback(p, &on_frame, sig), AC_OK);
+    }
+    return p;
+  }
+
+  static bool set_output(ac_preview* p, int32_t kind, int w, int h) {
+    ac_output_target t;
+    std::memset(&t, 0, sizeof(t));
+    t.struct_size = sizeof(t);
+    t.kind = kind;
+    t.width = w;
+    t.height = h;
+    return ac_preview_set_output(p, &t) == AC_OK;
+  }
+
+  // Seeks and waits for the frame; returns the RGBA image.
+  std::vector<uint8_t> render_at(ac_preview* p, FrameSignal* sig, int64_t t, int w, int h) {
+    int64_t before;
+    {
+      std::lock_guard<std::mutex> lock(sig->m);
+      before = sig->count;
+    }
+    EXPECT_EQ(ac_preview_seek(p, t, AC_SEEK_EXACT), AC_OK);
+    std::unique_lock<std::mutex> lock(sig->m);
+    const bool ok = sig->cv.wait_for(lock, 10s, [&] { return sig->count > before && sig->last_time == t; });
+    EXPECT_TRUE(ok) << "no frame for t=" << t;
+    lock.unlock();
+    std::vector<uint8_t> px(static_cast<size_t>(w) * h * 4);
+    EXPECT_EQ(ac_preview_read_pixels(p, px.data(), w * 4, w, h), AC_OK) << ac_last_error_message();
+    return px;
+  }
+
+  Json probe(const std::string& path) {
+    ac_task_id task = 0;
+    EXPECT_EQ(ac_media_probe_start(engine_, path.c_str(), &task), AC_OK);
+    const auto deadline = std::chrono::steady_clock::now() + 10s;
+    while (std::chrono::steady_clock::now() < deadline) {
+      ac_event ev;
+      if (ac_engine_poll_event(engine_, &ev) == 1) {
+        Json j;
+        const bool done = ev.task_id == task && ev.type == AC_EVENT_TASK_COMPLETED;
+        if (done) j = Json::parse(ev.json);
+        ac_event_dispose(&ev);
+        if (done) return j;
+      } else {
+        std::this_thread::sleep_for(1ms);
+      }
+    }
+    ADD_FAILURE() << "probe timeout";
+    return Json();
+  }
+
+  fs::path root_;
+  ac_engine* engine_ = nullptr;
+  ac_project* project_ = nullptr;
+  std::vector<ac_preview*> previews_;
+};
+
+// Mean absolute difference per channel (RGB) over rows [y0, y1).
+double mad(const std::vector<uint8_t>& a, const std::vector<uint8_t>& b, int w, int y0, int y1, int x0 = 0,
+           int x1 = -1) {
+  if (x1 < 0) x1 = w;
+  double sum = 0;
+  int64_t n = 0;
+  for (int y = y0; y < y1; ++y) {
+    for (int x = x0; x < x1; ++x) {
+      for (int c = 0; c < 3; ++c) {
+        const size_t i = (static_cast<size_t>(y) * w + x) * 4 + c;
+        sum += std::abs(static_cast<int>(a[i]) - static_cast<int>(b[i]));
+        ++n;
+      }
+    }
+  }
+  return n > 0 ? sum / n : 0.0;
+}
+
+double mean_luma(const std::vector<uint8_t>& a, int w, int y0, int y1) {
+  double sum = 0;
+  int64_t n = 0;
+  for (int y = y0; y < y1; ++y) {
+    for (int x = 0; x < w; ++x) {
+      const size_t i = (static_cast<size_t>(y) * w + x) * 4;
+      sum += (a[i] + a[i + 1] + a[i + 2]) / 3.0;
+      ++n;
+    }
+  }
+  return n > 0 ? sum / n : 0.0;
+}
+
+}  // namespace
+
+#if !(defined(_WIN32) && defined(AC_HAVE_FFMPEG))
+
+TEST_F(PreviewTest, NotAvailableOnThisBuild) {
+  ASSERT_EQ(ac_project_create(engine_, (root_ / "proj").u8string().c_str(),
+                              R"({"name":"p","aspect":"9:16","fps":{"num":30,"den":1}})", &project_),
+            AC_OK);
+  ac_preview_config cfg;
+  std::memset(&cfg, 0, sizeof(cfg));
+  cfg.struct_size = sizeof(cfg);
+  ac_preview* p = reinterpret_cast<ac_preview*>(0x1);
+  EXPECT_EQ(ac_preview_create(project_, &cfg, &p), AC_ERR_NOT_IMPLEMENTED);
+  EXPECT_EQ(p, nullptr);
+  EXPECT_NE(std::string(ac_last_error_message()).find("BE-6"), std::string::npos);
+}
+
+#else
+
+namespace {
+
+// Reference: the frame at `t` decoded in software and scaled with swscale.
+std::vector<uint8_t> reference_frame(const std::string& path, int64_t t, int w, int h) {
+  std::unique_ptr<ac::media::VideoDecoder> d;
+  std::string msg;
+  ac::media::DecoderOptions o;
+  o.prefer_hw = false;
+  EXPECT_EQ(ac::media::VideoDecoder::open(path, o, &d, &msg), AC_OK) << msg;
+  EXPECT_EQ(d->seek(t, &msg), AC_OK);
+  ac::media::FramePtr held(av_frame_alloc());
+  while (d->next(&msg) == ac::media::VideoDecoder::Status::Frame) {
+    if (d->frame_time_fl() > t) break;
+    av_frame_unref(held.get());
+    av_frame_ref(held.get(), d->frame());
+  }
+  std::vector<uint8_t> out(static_cast<size_t>(w) * h * 4);
+  SwsContext* s = sws_getContext(held->width, held->height, static_cast<AVPixelFormat>(held->format), w, h,
+                                 AV_PIX_FMT_RGBA, SWS_BILINEAR, nullptr, nullptr, nullptr);
+  uint8_t* planes[4] = {out.data(), nullptr, nullptr, nullptr};
+  const int strides[4] = {w * 4, 0, 0, 0};
+  sws_scale(s, held->data, held->linesize, 0, held->height, planes, strides);
+  sws_freeContext(s);
+  return out;
+}
+
+}  // namespace
+
+TEST_F(PreviewTest, RendersFitLetterboxAndMatchesSoftwareReference) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  make_project("9:16", v, probe(v));
+  FrameSignal sig;
+  ac_preview* p = make_preview(&sig);
+  ASSERT_NE(p, nullptr);
+  ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 270, 480));
+  const auto img = render_at(p, &sig, S, 270, 480);
+  std::printf("[ preview ] adapter: %s\n", ac::api::preview_adapter_name(p));
+
+  // 320x180 fitted into 270x480: 270x151.9 centred -> rows 164..316 hold video.
+  EXPECT_LT(mean_luma(img, 270, 0, 160), 1.0);    // black above
+  EXPECT_LT(mean_luma(img, 270, 322, 480), 1.0);  // black below
+  EXPECT_GT(mean_luma(img, 270, 170, 310), 20.0);
+  const auto ref = reference_frame(v, S, 270, 152);
+  std::vector<uint8_t> crop(img.begin() + 164 * 270 * 4, img.begin() + (164 + 152) * 270 * 4);
+  const double d = mad(crop, ref, 270, 4, 148, 4, 266);
+  std::printf("[ preview ] GPU vs swscale reference: mean abs diff %.2f / 255\n", d);
+  EXPECT_LT(d, 12.0);
+  EXPECT_EQ(ac_preview_get_position(p), S);
+  EXPECT_EQ(ac_preview_get_state(p), AC_PLAYBACK_PAUSED);
+}
+
+TEST_F(PreviewTest, HardwareAndSoftwareDecodeRenderTheSame) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  const Json pr = probe(v);
+  make_project("16:9", v, pr);
+  FrameSignal s1, s2;
+  ac_preview* hw = make_preview(&s1);
+  ac_preview* sw = make_preview(&s2);
+  ac::api::preview_force_software_decode(sw, true);
+  ASSERT_TRUE(set_output(hw, AC_OUTPUT_CPU_RGBA, 320, 180));
+  ASSERT_TRUE(set_output(sw, AC_OUTPUT_CPU_RGBA, 320, 180));
+  for (int64_t t : {int64_t{0}, S / 2 + S / 30, 3 * S / 2}) {
+    const auto a = render_at(hw, &s1, t, 320, 180);
+    const auto b = render_at(sw, &s2, t, 320, 180);
+    EXPECT_LT(mad(a, b, 320, 0, 180), 3.0) << "t=" << t;
+  }
+  ac_preview_stats st;
+  std::memset(&st, 0, sizeof(st));
+  st.struct_size = sizeof(st);
+  ASSERT_EQ(ac_preview_get_stats(hw, &st), AC_OK);
+  EXPECT_EQ(st.frames_presented, 3);
+  if (pr["video"]["hwDecodable"].get<bool>()) EXPECT_EQ(st.hw_decode_active, 1);
+  ASSERT_EQ(ac_preview_get_stats(sw, &st), AC_OK);
+  EXPECT_EQ(st.hw_decode_active, 0);
+}
+
+TEST_F(PreviewTest, TransformsMoveTheImage) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  const std::string clip = make_project("16:9", v, probe(v));
+  FrameSignal sig;
+  ac_preview* p = make_preview(&sig);
+  ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 320, 180));
+  const auto full = render_at(p, &sig, S, 320, 180);
+  EXPECT_GT(mean_luma(full, 320, 0, 20), 5.0);  // fit fills a 16:9 canvas
+
+  exec({{"cmd", "clip.set_transform"}, {"clipId", clip}, {"scale", 0.5}, {"x", 0.25}, {"y", 0.0}});
+  const auto moved = render_at(p, &sig, S, 320, 180);
+  EXPECT_LT(mean_luma(moved, 320, 0, 40), 1.0);  // top quarter now black
+  // Left half black, right half = the image at half size centred at x = 240.
+  double left = 0;
+  for (int y = 50; y < 130; ++y) {
+    for (int x = 0; x < 150; ++x) left += moved[(static_cast<size_t>(y) * 320 + x) * 4];
+  }
+  EXPECT_LT(left / (80 * 150), 1.0);
+  EXPECT_GT(mean_luma(moved, 320, 60, 120), 5.0);
+
+  exec({{"cmd", "clip.reset_transform"}, {"clipId", clip}});
+  exec({{"cmd", "clip.set_crop"}, {"clipId", clip}, {"rect", {{"x", 0.0}, {"y", 0.0}, {"w", 0.5}, {"h", 1.0}}}});
+  const auto cropped = render_at(p, &sig, S, 320, 180);
+  // Left half of the source (160x180) fitted: 160x180 centred -> columns 80..240.
+  EXPECT_LT(mad(cropped, std::vector<uint8_t>(cropped.size(), 0), 320, 0, 180, 0, 75), 1.0);
+  EXPECT_GT(mean_luma(cropped, 320, 0, 180), 5.0);
+}
+
+TEST_F(PreviewTest, SharedTextureOpensOnAnotherDeviceLikeFlutter) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  make_project("9:16", v, probe(v));
+  FrameSignal sig;
+  ac_preview* p = make_preview(&sig);
+  ac_native_frame f;
+  std::memset(&f, 0, sizeof(f));
+  f.struct_size = sizeof(f);
+  EXPECT_EQ(ac_preview_acquire_frame(p, &f), AC_ERR_INVALID_STATE);  // no DXGI output yet
+  ASSERT_TRUE(set_output(p, AC_OUTPUT_WIN_DXGI_SHARED, 270, 480));
+  const auto cpu = render_at(p, &sig, S / 2, 270, 480);
+  ASSERT_EQ(ac_preview_acquire_frame(p, &f), AC_OK) << ac_last_error_message();
+  EXPECT_EQ(f.width, 270);
+  EXPECT_EQ(f.height, 480);
+  EXPECT_EQ(f.frame_time, S / 2);
+  ASSERT_NE(f.handle, nullptr);
+
+  // A second device (Flutter's ANGLE device stand-in) opens the legacy shared handle.
+  using Microsoft::WRL::ComPtr;
+  ComPtr<ID3D11Device> dev;
+  ComPtr<ID3D11DeviceContext> ctx;
+  ASSERT_TRUE(SUCCEEDED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+                                          nullptr, 0, D3D11_SDK_VERSION, &dev, nullptr, &ctx)));
+  ComPtr<ID3D11Texture2D> shared;
+  ASSERT_TRUE(SUCCEEDED(dev->OpenSharedResource(static_cast<HANDLE>(f.handle), IID_PPV_ARGS(&shared))));
+  D3D11_TEXTURE2D_DESC d{};
+  shared->GetDesc(&d);
+  EXPECT_EQ(d.Format, DXGI_FORMAT_B8G8R8A8_UNORM);
+  d.Usage = D3D11_USAGE_STAGING;
+  d.BindFlags = 0;
+  d.MiscFlags = 0;
+  d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+  ComPtr<ID3D11Texture2D> staging;
+  ASSERT_TRUE(SUCCEEDED(dev->CreateTexture2D(&d, nullptr, &staging)));
+  ctx->CopyResource(staging.Get(), shared.Get());
+  D3D11_MAPPED_SUBRESOURCE m{};
+  ASSERT_TRUE(SUCCEEDED(ctx->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &m)));
+  int mismatches = 0;
+  for (int y = 0; y < 480; ++y) {
+    const auto* row = static_cast<const uint8_t*>(m.pData) + static_cast<size_t>(y) * m.RowPitch;
+    for (int x = 0; x < 270; ++x) {
+      const size_t i = (static_cast<size_t>(y) * 270 + x) * 4;
+      if (row[4 * x + 2] != cpu[i] || row[4 * x + 1] != cpu[i + 1] || row[4 * x] != cpu[i + 2]) ++mismatches;
+    }
+  }
+  ctx->Unmap(staging.Get(), 0);
+  EXPECT_EQ(mismatches, 0);
+
+  // Held frames are not overwritten: render twice more, the first handle keeps its content.
+  ac_native_frame f2;
+  std::memset(&f2, 0, sizeof(f2));
+  f2.struct_size = sizeof(f2);
+  render_at(p, &sig, S, 270, 480);
+  ASSERT_EQ(ac_preview_acquire_frame(p, &f2), AC_OK);
+  EXPECT_NE(f2.frame_id, f.frame_id);
+  EXPECT_NE(f2.handle, f.handle);
+  render_at(p, &sig, 3 * S / 2, 270, 480);  // the third slot
+  EXPECT_EQ(ac_preview_release_frame(p, f.frame_id), AC_OK);
+  EXPECT_EQ(ac_preview_release_frame(p, f2.frame_id), AC_OK);
+  EXPECT_EQ(ac_preview_release_frame(p, f2.frame_id), AC_ERR_NOT_FOUND);
+}
+
+TEST_F(PreviewTest, StepSeekAndProjectCloseOrder) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  make_project("9:16", v, probe(v));
+  FrameSignal sig;
+  ac_preview* p = make_preview(&sig);
+  ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 90, 160));
+  render_at(p, &sig, S / 3 + 5, 90, 160);
+  EXPECT_EQ(ac_preview_step(p, 3), AC_OK);
+  EXPECT_EQ(ac_preview_get_position(p), S / 3 + 3 * S / 30);  // snapped to frame 10, +3
+  EXPECT_EQ(ac_preview_play(p), AC_ERR_NOT_IMPLEMENTED);
+  EXPECT_EQ(ac_preview_seek(p, 0, 7), AC_ERR_INVALID_ARGUMENT);
+  // Wrong order (project closed first) must not crash: the preview goes inert.
+  ASSERT_EQ(ac_project_close(project_), AC_OK);
+  project_ = nullptr;
+  EXPECT_EQ(ac_preview_seek(p, 0, AC_SEEK_EXACT), AC_ERR_INVALID_STATE);
+}
+
+// Manual benchmark: AC_BENCH_MEDIA=<1080p file>; 16:9 canvas, 1920x1080 shared output.
+TEST_F(PreviewTest, BenchRenderLatency) {
+  const char* path = std::getenv("AC_BENCH_MEDIA");
+  if (path == nullptr || *path == '\0') GTEST_SKIP() << "set AC_BENCH_MEDIA=<file> to run";
+  make_project("16:9", path, probe(path));
+  for (const bool force_sw : {false, true}) {
+    FrameSignal sig;
+    ac_preview* p = make_preview(&sig);
+    ac::api::preview_force_software_decode(p, force_sw);
+    ASSERT_TRUE(set_output(p, AC_OUTPUT_WIN_DXGI_SHARED, 1920, 1080));
+    render_at(p, &sig, 0, 1920, 1080);
+    ac_preview_reset_stats(p);
+    const auto t0 = std::chrono::steady_clock::now();
+    int64_t frames = 0;
+    for (int64_t i = 1; i < 120; ++i, ++frames) {  // sequential frames (forward decode)
+      std::unique_lock<std::mutex> lock(sig.m);
+      const int64_t before = sig.count;
+      lock.unlock();
+      ac_preview_seek(p, i * S / 30, AC_SEEK_EXACT);
+      lock.lock();
+      sig.cv.wait_for(lock, 5s, [&] { return sig.count > before && sig.last_time == i * S / 30; });
+    }
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    ac_preview_stats st;
+    std::memset(&st, 0, sizeof(st));
+    st.struct_size = sizeof(st);
+    ac_preview_get_stats(p, &st);
+    std::printf("[ bench ] %s: %lld sequential frames in %.0f ms (%.1f fps), render p95 %.2f ms, decode+upload p95 %.2f ms, adapter %s\n",
+                force_sw ? "sw" : (st.hw_decode_active ? "hw zero-copy" : "hw->sw"), static_cast<long long>(frames), ms,
+                frames * 1000.0 / ms, st.render_ms_p95, st.decode_ms_p95, ac::api::preview_adapter_name(p));
+    // Random seeks.
+    std::mt19937 rng(1);
+    const auto r0 = std::chrono::steady_clock::now();
+    for (int i = 0; i < 20; ++i) {
+      const int64_t t = static_cast<int64_t>(rng() % 140) * S / 30;
+      std::unique_lock<std::mutex> lock(sig.m);
+      const int64_t before = sig.count;
+      lock.unlock();
+      ac_preview_seek(p, t, AC_SEEK_EXACT);
+      lock.lock();
+      sig.cv.wait_for(lock, 5s, [&] { return sig.count > before && sig.last_time == t; });
+    }
+    std::printf("[ bench ] %s: random seek avg %.1f ms\n", force_sw ? "sw" : "hw",
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - r0).count() / 20);
+  }
+}
+
+#endif

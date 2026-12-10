@@ -135,6 +135,45 @@ Chi tiết từng nền tảng: ADR-003 §"Hiển thị trong Flutter". Khi cử
 
 Thứ tự huỷ bắt buộc: output (plugin) → preview → project → engine.
 
+### 5.1 Đã cài đặt — spike S2 phía Windows (BE-6, 2026-12-10)
+
+**Phạm vi:** `ac_preview_create/destroy`, `set_output` (`AC_OUTPUT_WIN_DXGI_SHARED`, `AC_OUTPUT_CPU_RGBA`, `AC_OUTPUT_NONE`), `set_frame_ready_callback`, `acquire_frame/release_frame`, `read_pixels`, `seek` (EXACT và SCRUB đều dựng khung chính xác), `step`, `get_position`, `get_state` (luôn `PAUSED`), `pause` (không làm gì), `get_stats/reset_stats`. **Chưa có (BE-7):** `play`, `set_rate` → `AC_ERR_NOT_IMPLEMENTED`; audio. macOS/iOS/Android và engine không kèm FFmpeg: mọi hàm preview trả `AC_ERR_NOT_IMPLEMENTED`.
+
+**Hành vi:**
+- Mỗi preview có **một luồng render riêng**; `seek`/`step` chỉ ghi vị trí rồi trả ngay, luồng render dựng khung tại vị trí **mới nhất** (yêu cầu cũ bị gộp) rồi gọi `frame_ready(user_data, frame_time)` trên luồng render.
+- Khung ra = canvas dự án (`aspect`, 1080p) **vừa khít giữa** output, phần thừa màu đen (letterbox) — FE nên đặt `Texture` đúng tỉ lệ canvas. `ac_preview_config.max_width/max_height` (> 0) thu nhỏ output theo tỉ lệ; 0 = không giới hạn.
+- Lớp vẽ: track chính rồi các track overlay theo thứ tự trong tài liệu (track sau nằm trên), bỏ track ẩn; track text/subtitle **chưa vẽ** (chưa có renderer chữ). Media offline/không mở được → bỏ lớp đó (chưa có ảnh "media offline").
+- Biến đổi (F-003/F-013): fit/fill tính trên **phần sau crop**; `x,y` = độ lệch tâm theo bề rộng/cao canvas, **y hướng xuống**; `rotationDeg` theo chiều kim đồng hồ; lật; xoay luồng (`video.rotation`) và SAR được áp. Nền canvas = `settings.background` kiểu `color` (`#RRGGBBAA`).
+- Decode: HW (D3D11VA) **zero-copy trên chính device của compositor** (copy GPU lát mảng NV12/P010 → texture đọc được), không có HW thì phần mềm (YUV420P tải lên 3 mặt phẳng, định dạng khác qua swscale → RGBA). YUV→RGB theo BT.601/709 và dải hẹp/đầy đủ của khung.
+- Tài liệu đổi (lệnh sửa) **không tự dựng lại khung** ở spike này: FE gọi lại `ac_preview_seek(vị trí hiện tại)` sau mỗi thay đổi (BE-7 sẽ tự dựng lại theo `PROJECT_CHANGED`).
+- `set_output(DXGI_SHARED)`: vòng 3 texture `B8G8R8A8_UNORM`, `D3D11_RESOURCE_MISC_SHARED` (**handle chia sẻ kiểu cũ** `IDXGIResource::GetSharedHandle` — đúng loại Flutter/ANGLE mở được), tạo trên adapter `adapter_luid` (0 = mặc định; LUID không có → khung không dựng được, `acquire_frame` báo `NOT_FOUND` kèm lý do `adapter_not_found`). Không có GPU dùng được → WARP (phần mềm). Engine **chờ GPU xong** (event query) trước khi công bố khung → không cần keyed mutex.
+- `acquire_frame`: khung mới nhất, mỗi lần gọi tăng tham chiếu; khung đang bị giữ **không bao giờ bị ghi đè**; nếu host giữ hết khung thì lần dựng đó bị bỏ (`frames_dropped`) và tự dựng lại khi có `release_frame`. `acquire_frame` khi output không phải DXGI → `AC_ERR_INVALID_STATE`; chưa có khung → `NOT_FOUND`. `release_frame` id lạ/đã nhả → `NOT_FOUND`. Đổi output/kích thước: khung đang giữ vẫn sống tới khi nhả.
+- `read_pixels(dst, stride, w, h)`: dùng được với **mọi** output (đọc ngược khung mới nhất, RGBA8); `w,h` phải đúng kích thước khung, `stride ≥ w·4`. BLOCKING ngắn (copy GPU→CPU).
+- `step(n)`: làm tròn vị trí xuống lưới khung theo fps dự án rồi ±n khung. Seek quá cuối → hiện khung cuối.
+- Đóng project trước preview (sai thứ tự): preview thành vô hiệu (`seek`… → `AC_ERR_INVALID_STATE`), không treo/crash; vẫn phải `ac_preview_destroy`. Huỷ preview khi host còn giữ khung: texture bị giải phóng — plugin phải nhả hết khung trước.
+- `get_stats`: `frames_presented`, `frames_dropped`, `render_ms_p95` (từ lúc bắt đầu dựng tới GPU xong), `decode_ms_p95` (giải mã + tải lên), `hw_decode_active`, `fps_actual` (khung/giây từ lần reset), `render_scale_pct` = 100, `av_offset_ms` = 0.
+
+**Số đo (i5-1135G7 / Iris Xe, Release, canvas 16:9, output 1920×1080 DXGI):**
+
+| Nguồn 1080p30 | Khung liên tiếp | `render_ms_p95` | Seek ngẫu nhiên (TB) |
+|---|---|---|---|
+| H.264, HW zero-copy | 246 khung/s | 3,6 ms | 48 ms |
+| H.264, SW | 271 khung/s | 4,3 ms | 248 ms |
+| HEVC, HW zero-copy | 194 khung/s | 16,5 ms | 44 ms |
+| HEVC, SW | 94 khung/s | 14,1 ms | 497 ms |
+
+So với ảnh tham chiếu (giải mã SW + swscale): sai khác trung bình 2,75/255; HW và SW cho cùng ảnh (sai khác < 3/255).
+
+### 5.2 Plugin Windows (`autocut_native`, Dev FE làm — engine không đụng `app/`)
+
+1. `createTexture(previewPtr, w, h)` (MethodChannel): lấy adapter của Flutter: `registrar->GetView()->GetGraphicsAdapter()` → `IDXGIAdapter::GetDesc().AdapterLuid` → `adapter_luid = ((int64_t)HighPart << 32) | LowPart`.
+2. Tạo `flutter::TextureVariant` loại `flutter::GpuSurfaceTexture(kFlutterDesktopGpuSurfaceTypeDxgiSharedHandle, callback)`, `RegisterTexture` → `textureId` trả về Dart.
+3. `ac_preview_set_frame_ready_callback(preview, cb, ctx)`; trong `cb` gọi `texture_registrar->MarkTextureFrameAvailable(textureId)` (được gọi từ luồng render engine — hàm này an toàn đa luồng).
+4. `ac_preview_set_output(preview, {kind = AC_OUTPUT_WIN_DXGI_SHARED, width, height, adapter_luid})`; đổi kích thước widget → gọi lại với kích thước mới.
+5. Callback lấy descriptor của `GpuSurfaceTexture` (luồng raster): `ac_preview_acquire_frame` → điền `FlutterDesktopGpuSurfaceDescriptor{struct_size, handle = frame.handle, width, height, visible_width = width, visible_height = height, format = kFlutterDesktopPixelFormatBGRA8888, release_callback, release_context}`; `release_callback(ctx)` → `ac_preview_release_frame(frame_id)`. Chưa có khung (`NOT_FOUND`) → trả `nullptr`.
+6. `disposeTexture`: `ac_preview_set_output(NONE)` → `UnregisterTexture` (chờ callback xong) → đảm bảo mọi khung đã nhả → Dart gọi `ac_preview_destroy`.
+7. Dart: sau mỗi lệnh sửa gọi `ac_preview_seek(vị trí)` để dựng lại (tạm thời, tới BE-7). Không có GPU/ANGLE lỗi: dùng `AC_OUTPUT_CPU_RGBA` + `ac_preview_read_pixels` + `PixelBufferTexture` làm dự phòng.
+
 ## 6. Tài liệu dự án: đọc và lệnh sửa (DRAFT)
 
 ### 6.1 Đọc
@@ -419,6 +458,7 @@ app/lib/core/engine/
 |---|---|---|
 | 0.1 | 2026-12-04 | Bản nháp đầu: nền tảng chung, M1 (dự án, probe, thumbnail, waveform, lệnh timeline, preview, export), phác thảo M2/M3 |
 | 0.2 | 2026-12-04 | ABI 0.2 (chỉ thêm, không phá vỡ): export thêm `encoder` (`system`/`x264`/`x265`), `encoderPreset`, `allowFallback`; kết quả estimate thêm `encoder`, `rateControl`, `estimateConfidence`, `relativeSpeed`; kết quả export thêm `encoder{requested,used,fallback}`; capabilities thêm `build.ffmpegFlavor` và `encode.<codec>.encoders` (thay cờ `hw` phẳng — FE cập nhật cách đọc); `ac_model_verify` nhận locator (gồm `fd:` cho asset Android) + `verify` quick/full, `AC_ERR_MODEL_MISSING` đổi nghĩa thành "gói app thiếu/hỏng mô hình". Không thêm mã lỗi mới. Lỗi "trình tải lỗi thời" của downloader nằm ở tầng Dart (ADR-007), không qua engine |
+| 0.5 (cài đặt BE-6, spike S2 Windows) | 2026-12-10 | Không đổi ABI/chữ ký. **Đã cài đặt** preview trên Windows (D3D11) theo §5.1: seek/step dựng khung, output DXGI shared (vòng 3 texture, handle kiểu cũ) và CPU RGBA, acquire/release, read_pixels (mọi output), stats. Hướng dẫn plugin Windows §5.2. **Hành vi cần FE biết:** `play`/`set_rate` vẫn `NOT_IMPLEMENTED` (BE-7); `get_state` = `PAUSED`; `pause` = OK; chưa tự dựng lại khi tài liệu đổi (FE gọi lại `seek`); đóng project trước preview → preview vô hiệu (`INVALID_STATE`) thay vì lỗi bộ nhớ; nền tảng khác → `NOT_IMPLEMENTED` |
 | 0.5 (cài đặt BE-5) | 2026-12-10 | Không đổi ABI/chữ ký. **Đã cài đặt** `ac_thumbnails_start` (§7.3) và `ac_waveform_open/close/get_info/prioritize/read` (§8) + cache manager — chi tiết hành vi ở hai mục đó. Bổ sung: `THUMBNAIL_READY.json.fromCache`, kết quả task `{"produced","cacheHits"}`; `WAVEFORM_UPDATED.json` thêm `locator`, `readyFraction`; `ac_waveform_read` ngoài phạm vi → `INVALID_ARGUMENT`; `ac_waveform_open` chặn ngắn (mở header). Không kèm FFmpeg → các hàm mở/tạo trả `NOT_IMPLEMENTED`. Ghi rõ `video.rotation` (§7.1) = số độ **theo chiều kim đồng hồ** cần xoay để hiển thị đúng |
 | 0.5 (cài đặt BE-2) | 2026-12-09 | Không đổi ABI/chữ ký. **Đã cài đặt** `ac_media_probe_start` (§7.1, chi tiết hành vi ngay dưới schema) khi engine build kèm FFmpeg; không kèm FFmpeg → `AC_ERR_NOT_IMPLEMENTED` ngay. Capabilities `decode` nay có giá trị thật (`{"h264":"hw","hevc":"hw","vp9":"hw","av1":"hw"}`, `"sw"` khi không có phần cứng; `{}` khi không có FFmpeg). Bổ sung vào JSON probe: `image.codec`, `image.rotation`; cảnh báo `video_codec_unsupported_ignored`, `audio_codec_unsupported_ignored`, `fps_unknown_assumed_30`. Decode SW/HW (D3D11VA) + chỉ mục keyframe là C++ nội bộ (dùng cho BE-5/BE-6), chưa có hàm C mới |
 | 0.5 (cài đặt BE-11 + BE-4 bổ sung) | 2026-12-09 | Không đổi ABI/chữ ký/JSON. BE-11: lớp container `.acpkg` trong engine (C++ nội bộ, §13 ghi chú trạng thái) — **chưa nối API C**, `ac_package_*` vẫn `NOT_IMPLEMENTED`. BE-4 bổ sung: autosave/`save_now`/`close` trong giao dịch đang mở ghi tài liệu tại lúc bắt đầu giao dịch (§6.6) |

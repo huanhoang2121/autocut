@@ -52,6 +52,8 @@ class ProjectRuntime {
 
   // Last known status of a media item; false when not checked yet ("probing").
   bool media_status(const std::string& media_id, MediaStatus* out) const;
+  // Resolves a media locator to a readable file now (platformRef, relative, absolute).
+  MediaStatus resolve(const model::Json& locator) const;
   // Re-checks every media item (e.g. after the app returns to foreground).
   void recheck_media();
 
@@ -63,7 +65,6 @@ class ProjectRuntime {
   using Clock = std::chrono::steady_clock;
   void run();
   void check_media(bool all);
-  MediaStatus resolve(const model::Json& locator) const;
 
   ac_engine* engine_;
   const std::filesystem::path dir_;

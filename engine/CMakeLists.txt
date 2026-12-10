@@ -79,6 +79,9 @@ set(AC_ENGINE_SOURCES
   src/media/thumbnails.cpp
   src/media/waveform.cpp
   src/cache/cache_manager.cpp
+  src/render/layout.cpp
+  src/gfx/d3d11_compositor.cpp
+  src/api/api_preview.cpp
   src/persist/file_io.cpp
   src/persist/project_store.cpp
   src/package/hash.cpp
@@ -109,6 +112,10 @@ set_target_properties(autocut_engine_obj PROPERTIES
 ac_set_warnings(autocut_engine_obj)
 find_package(Threads REQUIRED)
 target_link_libraries(autocut_engine_obj PUBLIC Threads::Threads nlohmann_json::nlohmann_json ac_xxhash zlib)
+if(WIN32)
+  # BE-6 preview: D3D11 compositor, DXGI shared textures, runtime shader compile.
+  target_link_libraries(autocut_engine_obj PUBLIC d3d11 dxgi d3dcompiler)
+endif()
 if(AC_WITH_FFMPEG)
   target_link_libraries(autocut_engine_obj PUBLIC autocut::ffmpeg)
   target_compile_definitions(autocut_engine_obj PUBLIC AC_HAVE_FFMPEG=1
@@ -124,6 +131,9 @@ target_include_directories(autocut_engine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/in
 # zlib-ng (static) is linked into the shared library. For the iOS static
 # library the app must also link zlib-ng (DevOps: see engine/README.md).
 target_link_libraries(autocut_engine PRIVATE Threads::Threads zlib)
+if(WIN32)
+  target_link_libraries(autocut_engine PRIVATE d3d11 dxgi d3dcompiler)
+endif()
 if(AC_WITH_FFMPEG)
   target_link_libraries(autocut_engine PRIVATE autocut::ffmpeg)
 endif()

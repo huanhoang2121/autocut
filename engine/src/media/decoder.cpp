@@ -135,12 +135,13 @@ ac_result VideoDecoder::open_codec(bool hw, std::string* message) {
         break;
       }
     }
-    AVBufferRef* dev = shared_hw_device();
+    AVBufferRef* dev = options_.hw_device != nullptr ? options_.hw_device : shared_hw_device();
     if (hw_pix_fmt_ != AV_PIX_FMT_NONE && dev != nullptr) {
       codec_->hw_device_ctx = av_buffer_ref(dev);
       if (codec_->hw_device_ctx == nullptr) return AC_ERR_NO_MEMORY;
       codec_->get_format = &VideoDecoder::get_format;
       codec_->thread_count = 1;  // hwaccel decodes on the GPU; frame threads only add latency
+      codec_->extra_hw_frames = 4;  // callers may hold a few decoded surfaces (preview)
       hw_requested_ = true;
     }
   }

@@ -94,3 +94,10 @@ Engine dùng bộ vòng **3 texture đầu ra** (triple buffering) để render 
 2. Video 1080p30 HW decode → 3 lớp (1 nguồn F-064 + 2 overlay) + nền mờ + 5 text → đo khung rớt 60 s trên 4 máy tham chiếu; riêng S20 FE Exynos thêm phép đo **10 phút liên tục** (giảm xung nhiệt).
 3. Độ trễ scrub (khung gần nhất / khung chính xác).
 4. Đánh giá sokol_gfx với OES/NV12; quyết định sokol hay tự viết.
+
+## Kết quả spike S2 — phía Windows (BE-6, 2026-12-10)
+
+- **Backend Windows viết thẳng bằng D3D11, không dùng sokol_gfx.** Lý do: các phần khó đều là việc riêng của D3D11 — device trên đúng adapter (LUID của Flutter), texture mảng NV12/P010 của D3D11VA (zero-copy bằng `CopySubresourceRegion` sang texture đọc được trên **cùng device**), handle chia sẻ kiểu cũ cho ANGLE, event query để chờ GPU. Phần compositor còn lại rất nhỏ (1 vertex + 1 pixel shader HLSL biên dịch lúc chạy bằng `d3dcompiler_47.dll` của Windows, quad không cần vertex buffer). Toán bố cục (fit/fill/crop/xoay/lật/xoay luồng) và chọn lớp theo thời gian nằm ở `render/layout` — thuần C++, dùng chung cho Metal/GLES sau này. Quyết định sokol cho Metal/GLES để lại tới spike Apple.
+- **Interop Flutter Windows:** `GpuSurfaceTexture` loại `kFlutterDesktopGpuSurfaceTypeDxgiSharedHandle`, kiểu kéo (pull), vòng 3 texture BGRA8 `MISC_SHARED`; đã kiểm bằng test mở handle trên device thứ hai (thay cho ANGLE) và so từng pixel (khớp 100%). Đồng bộ: engine chờ GPU xong trước khi công bố khung, khung host đang giữ không bị ghi đè → không cần keyed mutex. Chưa chạy trong app Flutter thật (chờ plugin FE-3).
+- **Số đo** (i5-1135G7/Iris Xe, 1080p → 1920×1080): H.264 HW zero-copy 246 khung/s (p95 3,6 ms), HEVC HW 194 khung/s (p95 16,5 ms); seek ngẫu nhiên HW ≈ 45 ms, SW 250–500 ms → preview dùng HW mặc định; thumbnail khổ nhỏ vẫn SW (BE-5).
+- Còn mở: renderer chữ (F-015), lớp "media offline", tự dựng lại khi tài liệu đổi và playback (BE-7), proxy cho 4K/60.

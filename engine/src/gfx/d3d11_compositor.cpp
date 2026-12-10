@@ -1,0 +1,541 @@
+#include "gfx/d3d11_compositor.h"
+
+#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+
+#include <d3dcompiler.h>
+#include <dxgi1_2.h>
+
+#include <algorithm>
+#include <cstring>
+#include <thread>
+#include <vector>
+
+extern "C" {
+#include <libavutil/hwcontext_d3d11va.h>
+#include <libavutil/pixdesc.h>
+#include <libswscale/swscale.h>
+}
+
+namespace ac::gfx {
+
+namespace {
+
+constexpr const char* kShader = R"(
+cbuffer Layer : register(b0) {
+  float4 pos[4];
+  float4 uv[4];
+  float4 m0;
+  float4 m1;
+  float4 m2;
+  int mode;
+  float opacity;
+  float2 pad;
+};
+struct VSOut { float4 p : SV_Position; float2 uv : TEXCOORD0; };
+VSOut vs_main(uint id : SV_VertexID) {
+  VSOut o;
+  o.p = float4(pos[id].xy, 0, 1);
+  o.uv = uv[id].xy;
+  return o;
+}
+Texture2D t0 : register(t0);
+Texture2D t1 : register(t1);
+Texture2D t2 : register(t2);
+SamplerState s0 : register(s0);
+float4 ps_main(VSOut i) : SV_Target {
+  float4 c;
+  if (mode == 3) {
+    c = m0;
+  } else if (mode == 2) {
+    c = t0.Sample(s0, i.uv);
+  } else {
+    float y = t0.Sample(s0, i.uv).r;
+    float2 cbcr = mode == 1 ? t1.Sample(s0, i.uv).rg : float2(t1.Sample(s0, i.uv).r, t2.Sample(s0, i.uv).r);
+    float4 yuv = float4(y, cbcr, 1);
+    c = float4(saturate(dot(m0, yuv)), saturate(dot(m1, yuv)), saturate(dot(m2, yuv)), 1);
+  }
+  c.a *= opacity;
+  return c;
+}
+)";
+
+struct LayerConstants {
+  float pos[4][4];
+  float uv[4][4];
+  float m[3][4];
+  int32_t mode;
+  float opacity;
+  float pad[2];
+};
+static_assert(sizeof(LayerConstants) % 16 == 0, "cbuffer size");
+
+std::string hr_text(const char* what, HRESULT hr) {
+  char buf[96];
+  std::snprintf(buf, sizeof(buf), "%s failed (hr=0x%08lX)", what, static_cast<unsigned long>(hr));
+  return buf;
+}
+
+void set_msg(std::string* m, std::string s) {
+  if (m != nullptr) *m = std::move(s);
+}
+
+std::string narrow(const wchar_t* w) {
+  std::string out;
+  const int n = WideCharToMultiByte(CP_UTF8, 0, w, -1, nullptr, 0, nullptr, nullptr);
+  if (n > 1) {
+    out.resize(static_cast<size_t>(n - 1));
+    WideCharToMultiByte(CP_UTF8, 0, w, -1, out.data(), n, nullptr, nullptr);
+  }
+  return out;
+}
+
+}  // namespace
+
+// --- D3D11Context ----------------------------------------------------------------
+
+D3D11Context::~D3D11Context() {
+  ff_device_.reset();  // releases FFmpeg's reference before ours
+}
+
+std::unique_ptr<D3D11Context> D3D11Context::create(int64_t luid, std::string* message) {
+  std::unique_ptr<D3D11Context> c(new D3D11Context());
+  ComPtr<IDXGIAdapter1> adapter;
+  if (luid != 0) {
+    ComPtr<IDXGIFactory1> factory;
+    if (SUCCEEDED(CreateDXGIFactory1(IID_PPV_ARGS(&factory)))) {
+      ComPtr<IDXGIAdapter1> a;
+      for (UINT i = 0; factory->EnumAdapters1(i, &a) != DXGI_ERROR_NOT_FOUND; ++i) {
+        DXGI_ADAPTER_DESC1 d{};
+        a->GetDesc1(&d);
+        const int64_t l = (static_cast<int64_t>(d.AdapterLuid.HighPart) << 32) |
+                          static_cast<int64_t>(d.AdapterLuid.LowPart);
+        if (l == luid) {
+          adapter = a;
+          break;
+        }
+        a.Reset();
+      }
+    }
+    if (!adapter) {
+      set_msg(message, "adapter_not_found: no adapter with the requested LUID");
+      return nullptr;
+    }
+  }
+  const D3D_FEATURE_LEVEL levels[] = {D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_1};
+  const UINT base_flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
+  const auto try_create = [&](IDXGIAdapter* a, D3D_DRIVER_TYPE type, UINT flags) {
+    return D3D11CreateDevice(a, type, nullptr, flags, levels, ARRAYSIZE(levels), D3D11_SDK_VERSION,
+                             &c->device_, nullptr, &c->context_);
+  };
+  const D3D_DRIVER_TYPE type = adapter ? D3D_DRIVER_TYPE_UNKNOWN : D3D_DRIVER_TYPE_HARDWARE;
+  bool video = true;
+  HRESULT hr = try_create(adapter.Get(), type, base_flags | D3D11_CREATE_DEVICE_VIDEO_SUPPORT);
+  if (FAILED(hr)) {
+    video = false;
+    hr = try_create(adapter.Get(), type, base_flags);
+  }
+  if (FAILED(hr) && !adapter) {
+    c->warp_ = true;
+    hr = try_create(nullptr, D3D_DRIVER_TYPE_WARP, base_flags);
+  }
+  if (FAILED(hr)) {
+    set_msg(message, hr_text("D3D11CreateDevice", hr));
+    return nullptr;
+  }
+  // Decoder (FFmpeg) and compositor may touch the immediate context from
+  // different threads later (BE-7): serialise it.
+  ComPtr<ID3D10Multithread> mt;
+  if (SUCCEEDED(c->context_.As(&mt))) mt->SetMultithreadProtected(TRUE);
+
+  ComPtr<IDXGIDevice> dxgi;
+  ComPtr<IDXGIAdapter> used;
+  if (SUCCEEDED(c->device_.As(&dxgi)) && SUCCEEDED(dxgi->GetAdapter(&used))) {
+    DXGI_ADAPTER_DESC d{};
+    used->GetDesc(&d);
+    c->adapter_name_ = narrow(d.Description);
+    c->luid_ = (static_cast<int64_t>(d.AdapterLuid.HighPart) << 32) | static_cast<int64_t>(d.AdapterLuid.LowPart);
+  }
+
+  if (video) {
+    AVBufferRef* ref = av_hwdevice_ctx_alloc(AV_HWDEVICE_TYPE_D3D11VA);
+    if (ref != nullptr) {
+      auto* dc = reinterpret_cast<AVHWDeviceContext*>(ref->data);
+      auto* d3d = static_cast<AVD3D11VADeviceContext*>(dc->hwctx);
+      d3d->device = c->device_.Get();
+      d3d->device->AddRef();  // released by FFmpeg when the context is freed
+      if (av_hwdevice_ctx_init(ref) >= 0) {
+        c->ff_device_.reset(ref);
+      } else {
+        av_buffer_unref(&ref);
+      }
+    }
+  }
+  return c;
+}
+
+// --- Colour ------------------------------------------------------------------------
+
+std::array<float, 12> yuv_matrix(const AVFrame* f) {
+  const AVPixFmtDescriptor* d = av_pix_fmt_desc_get(static_cast<AVPixelFormat>(f->format));
+  const bool jpeg_fmt = f->format == AV_PIX_FMT_YUVJ420P;
+  const bool full = f->color_range == AVCOL_RANGE_JPEG || jpeg_fmt;
+  bool bt709 = f->colorspace == AVCOL_SPC_BT709;
+  if (f->colorspace == AVCOL_SPC_UNSPECIFIED) bt709 = f->height >= 720;
+  (void)d;
+  // Coefficients: R = Y + a*V, G = Y - b*U - c*V, B = Y + e*U.
+  const double kr = bt709 ? 0.2126 : 0.299;
+  const double kb = bt709 ? 0.0722 : 0.114;
+  const double kg = 1.0 - kr - kb;
+  double a = 2.0 * (1.0 - kr);
+  double e = 2.0 * (1.0 - kb);
+  double b = e * kb / kg;
+  double c = a * kr / kg;
+  double ys = 1.0, yo = 0.0, cs = 1.0;
+  if (!full) {
+    ys = 255.0 / 219.0;
+    yo = -16.0 / 255.0 * ys;
+    cs = 255.0 / 224.0;
+  }
+  a *= cs;
+  b *= cs;
+  c *= cs;
+  e *= cs;
+  // rgb = row . (y, u, v, 1), with u, v centred at 0.5.
+  return {static_cast<float>(ys), 0.0f, static_cast<float>(a), static_cast<float>(yo - 0.5 * a),
+          static_cast<float>(ys), static_cast<float>(-b), static_cast<float>(-c), static_cast<float>(yo + 0.5 * (b + c)),
+          static_cast<float>(ys), static_cast<float>(e), 0.0f, static_cast<float>(yo - 0.5 * e)};
+}
+
+// --- FrameUploader -------------------------------------------------------------------
+
+FrameUploader::FrameUploader() = default;
+FrameUploader::~FrameUploader() {
+  if (sws_ != nullptr) sws_freeContext(sws_);
+}
+
+bool FrameUploader::ensure(D3D11Context& ctx, int plane, DXGI_FORMAT fmt, int w, int h, bool dynamic) {
+  D3D11_TEXTURE2D_DESC& d = desc_[plane];
+  if (tex_[plane] && d.Width == static_cast<UINT>(w) && d.Height == static_cast<UINT>(h) && d.Format == fmt) {
+    return true;
+  }
+  tex_[plane].Reset();
+  srv_[plane].Reset();
+  d = D3D11_TEXTURE2D_DESC{};
+  d.Width = static_cast<UINT>(w);
+  d.Height = static_cast<UINT>(h);
+  d.MipLevels = 1;
+  d.ArraySize = 1;
+  d.Format = fmt;
+  d.SampleDesc.Count = 1;
+  d.Usage = dynamic ? D3D11_USAGE_DYNAMIC : D3D11_USAGE_DEFAULT;
+  d.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+  d.CPUAccessFlags = dynamic ? D3D11_CPU_ACCESS_WRITE : 0;
+  if (FAILED(ctx.device()->CreateTexture2D(&d, nullptr, &tex_[plane]))) return false;
+  return SUCCEEDED(ctx.device()->CreateShaderResourceView(tex_[plane].Get(), nullptr, &srv_[plane]));
+}
+
+bool FrameUploader::upload(D3D11Context& ctx, const AVFrame* f, FrameTexture* out, std::string* message) {
+  *out = FrameTexture{};
+  double sar = 1.0;
+  if (f->sample_aspect_ratio.num > 0 && f->sample_aspect_ratio.den > 0) sar = av_q2d(f->sample_aspect_ratio);
+  out->width = f->width * sar;
+  out->height = f->height;
+  out->yuv_to_rgb = yuv_matrix(f);
+  ID3D11DeviceContext* dc = ctx.context();
+
+  if (f->format == AV_PIX_FMT_D3D11) {
+    // Zero-copy path: GPU copy of the decoder's array slice into a sampleable texture.
+    auto* src = reinterpret_cast<ID3D11Texture2D*>(f->data[0]);
+    const auto index = static_cast<UINT>(reinterpret_cast<intptr_t>(f->data[1]));
+    D3D11_TEXTURE2D_DESC sd{};
+    src->GetDesc(&sd);
+    ComPtr<ID3D11Device> src_dev;
+    src->GetDevice(&src_dev);
+    if (src_dev.Get() != ctx.device()) {
+      set_msg(message, "hardware frame from another D3D11 device");
+      return false;
+    }
+    const UINT w = static_cast<UINT>(f->width) & ~1u;
+    const UINT h = static_cast<UINT>(f->height) & ~1u;
+    if (!hw_tex_ || hw_desc_.Width != w || hw_desc_.Height != h || hw_desc_.Format != sd.Format) {
+      hw_tex_.Reset();
+      hw_srv_[0].Reset();
+      hw_srv_[1].Reset();
+      hw_desc_ = D3D11_TEXTURE2D_DESC{};
+      hw_desc_.Width = w;
+      hw_desc_.Height = h;
+      hw_desc_.MipLevels = 1;
+      hw_desc_.ArraySize = 1;
+      hw_desc_.Format = sd.Format;  // NV12 or P010
+      hw_desc_.SampleDesc.Count = 1;
+      hw_desc_.Usage = D3D11_USAGE_DEFAULT;
+      hw_desc_.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+      HRESULT hr = ctx.device()->CreateTexture2D(&hw_desc_, nullptr, &hw_tex_);
+      if (FAILED(hr)) {
+        set_msg(message, hr_text("CreateTexture2D(NV12)", hr));
+        return false;
+      }
+      const bool p010 = sd.Format == DXGI_FORMAT_P010;
+      D3D11_SHADER_RESOURCE_VIEW_DESC v{};
+      v.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+      v.Texture2D.MipLevels = 1;
+      v.Format = p010 ? DXGI_FORMAT_R16_UNORM : DXGI_FORMAT_R8_UNORM;
+      hr = ctx.device()->CreateShaderResourceView(hw_tex_.Get(), &v, &hw_srv_[0]);
+      v.Format = p010 ? DXGI_FORMAT_R16G16_UNORM : DXGI_FORMAT_R8G8_UNORM;
+      if (SUCCEEDED(hr)) hr = ctx.device()->CreateShaderResourceView(hw_tex_.Get(), &v, &hw_srv_[1]);
+      if (FAILED(hr)) {
+        hw_tex_.Reset();
+        set_msg(message, hr_text("CreateShaderResourceView(NV12)", hr));
+        return false;
+      }
+    }
+    const D3D11_BOX box{0, 0, 0, w, h, 1};
+    dc->CopySubresourceRegion(hw_tex_.Get(), 0, 0, 0, 0, src, index, &box);
+    out->mode = 1;
+    out->srv[0] = hw_srv_[0].Get();
+    out->srv[1] = hw_srv_[1].Get();
+    out->hardware = true;
+    return true;
+  }
+
+  const auto write_plane = [&](int plane, const uint8_t* data, int linesize, int row_bytes, int rows) {
+    D3D11_MAPPED_SUBRESOURCE m{};
+    if (FAILED(dc->Map(tex_[plane].Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &m))) return false;
+    for (int y = 0; y < rows; ++y) {
+      std::memcpy(static_cast<uint8_t*>(m.pData) + static_cast<size_t>(y) * m.RowPitch,
+                  data + static_cast<ptrdiff_t>(y) * linesize, static_cast<size_t>(row_bytes));
+    }
+    dc->Unmap(tex_[plane].Get(), 0);
+    return true;
+  };
+
+  if (f->format == AV_PIX_FMT_YUV420P || f->format == AV_PIX_FMT_YUVJ420P) {
+    const int cw = (f->width + 1) / 2;
+    const int ch = (f->height + 1) / 2;
+    if (!ensure(ctx, 0, DXGI_FORMAT_R8_UNORM, f->width, f->height, true) ||
+        !ensure(ctx, 1, DXGI_FORMAT_R8_UNORM, cw, ch, true) || !ensure(ctx, 2, DXGI_FORMAT_R8_UNORM, cw, ch, true) ||
+        !write_plane(0, f->data[0], f->linesize[0], f->width, f->height) ||
+        !write_plane(1, f->data[1], f->linesize[1], cw, ch) || !write_plane(2, f->data[2], f->linesize[2], cw, ch)) {
+      set_msg(message, "YUV upload failed");
+      return false;
+    }
+    out->mode = 0;
+    for (int i = 0; i < 3; ++i) out->srv[i] = srv_[i].Get();
+    return true;
+  }
+
+  // Any other software format: convert to RGBA on the CPU (images, 4:2:2, 10-bit SW).
+  sws_ = sws_getCachedContext(sws_, f->width, f->height, static_cast<AVPixelFormat>(f->format), f->width, f->height,
+                              AV_PIX_FMT_RGBA, SWS_POINT, nullptr, nullptr, nullptr);
+  if (sws_ == nullptr || !ensure(ctx, 0, DXGI_FORMAT_R8G8B8A8_UNORM, f->width, f->height, true)) {
+    set_msg(message, "RGBA conversion failed");
+    return false;
+  }
+  D3D11_MAPPED_SUBRESOURCE m{};
+  if (FAILED(dc->Map(tex_[0].Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &m))) {
+    set_msg(message, "RGBA upload failed");
+    return false;
+  }
+  uint8_t* planes[4] = {static_cast<uint8_t*>(m.pData), nullptr, nullptr, nullptr};
+  const int strides[4] = {static_cast<int>(m.RowPitch), 0, 0, 0};
+  sws_scale(sws_, f->data, f->linesize, 0, f->height, planes, strides);
+  dc->Unmap(tex_[0].Get(), 0);
+  out->mode = 2;
+  out->srv[0] = srv_[0].Get();
+  return true;
+}
+
+// --- Compositor -----------------------------------------------------------------------
+
+bool Compositor::init(D3D11Context& ctx, std::string* message) {
+  ctx_ = &ctx;
+  ID3D11Device* dev = ctx.device();
+  ComPtr<ID3DBlob> vsb, psb, err;
+  HRESULT hr = D3DCompile(kShader, std::strlen(kShader), "autocut_compositor", nullptr, nullptr, "vs_main", "vs_4_0",
+                          D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &vsb, &err);
+  if (SUCCEEDED(hr)) {
+    hr = D3DCompile(kShader, std::strlen(kShader), "autocut_compositor", nullptr, nullptr, "ps_main", "ps_4_0",
+                    D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &psb, &err);
+  }
+  if (FAILED(hr)) {
+    set_msg(message, std::string("shader compile failed: ") +
+                         (err ? static_cast<const char*>(err->GetBufferPointer()) : hr_text("D3DCompile", hr)));
+    return false;
+  }
+  hr = dev->CreateVertexShader(vsb->GetBufferPointer(), vsb->GetBufferSize(), nullptr, &vs_);
+  if (SUCCEEDED(hr)) hr = dev->CreatePixelShader(psb->GetBufferPointer(), psb->GetBufferSize(), nullptr, &ps_);
+  D3D11_BUFFER_DESC bd{};
+  bd.ByteWidth = sizeof(LayerConstants);
+  bd.Usage = D3D11_USAGE_DYNAMIC;
+  bd.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+  bd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+  if (SUCCEEDED(hr)) hr = dev->CreateBuffer(&bd, nullptr, &cb_);
+  D3D11_SAMPLER_DESC sd{};
+  sd.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+  sd.AddressU = sd.AddressV = sd.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+  sd.MaxLOD = D3D11_FLOAT32_MAX;
+  if (SUCCEEDED(hr)) hr = dev->CreateSamplerState(&sd, &sampler_);
+  D3D11_BLEND_DESC bl{};
+  bl.RenderTarget[0].BlendEnable = TRUE;
+  bl.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
+  bl.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+  bl.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
+  bl.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
+  bl.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;
+  bl.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
+  bl.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+  if (SUCCEEDED(hr)) hr = dev->CreateBlendState(&bl, &blend_);
+  D3D11_RASTERIZER_DESC rd{};
+  rd.FillMode = D3D11_FILL_SOLID;
+  rd.CullMode = D3D11_CULL_NONE;  // flips/rotation change the winding
+  rd.DepthClipEnable = TRUE;
+  if (SUCCEEDED(hr)) hr = dev->CreateRasterizerState(&rd, &raster_);
+  D3D11_QUERY_DESC qd{D3D11_QUERY_EVENT, 0};
+  if (SUCCEEDED(hr)) hr = dev->CreateQuery(&qd, &done_);
+  if (FAILED(hr)) {
+    set_msg(message, hr_text("compositor init", hr));
+    return false;
+  }
+  return true;
+}
+
+std::shared_ptr<RenderTarget> Compositor::make_target(int32_t w, int32_t h, bool shared, std::string* message) {
+  auto t = std::make_shared<RenderTarget>();
+  D3D11_TEXTURE2D_DESC d{};
+  d.Width = static_cast<UINT>(w);
+  d.Height = static_cast<UINT>(h);
+  d.MipLevels = 1;
+  d.ArraySize = 1;
+  d.Format = DXGI_FORMAT_B8G8R8A8_UNORM;  // what Flutter's DXGI surface expects
+  d.SampleDesc.Count = 1;
+  d.Usage = D3D11_USAGE_DEFAULT;
+  d.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+  d.MiscFlags = shared ? D3D11_RESOURCE_MISC_SHARED : 0;
+  HRESULT hr = ctx_->device()->CreateTexture2D(&d, nullptr, &t->texture);
+  if (SUCCEEDED(hr)) hr = ctx_->device()->CreateRenderTargetView(t->texture.Get(), nullptr, &t->rtv);
+  if (SUCCEEDED(hr) && shared) {
+    ComPtr<IDXGIResource> res;
+    hr = t->texture.As(&res);
+    if (SUCCEEDED(hr)) hr = res->GetSharedHandle(&t->shared_handle);
+  }
+  if (FAILED(hr)) {
+    set_msg(message, hr_text("render target", hr));
+    return nullptr;
+  }
+  t->width = w;
+  t->height = h;
+  return t;
+}
+
+void Compositor::begin(RenderTarget& target, const std::array<int32_t, 4>& r, int32_t cw, int32_t ch,
+                       const std::array<float, 4>& background) {
+  ID3D11DeviceContext* dc = ctx_->context();
+  const float black[4] = {0, 0, 0, 1};
+  dc->ClearRenderTargetView(target.rtv.Get(), black);
+  ID3D11RenderTargetView* rtv = target.rtv.Get();
+  dc->OMSetRenderTargets(1, &rtv, nullptr);
+  const D3D11_VIEWPORT vp{static_cast<float>(r[0]), static_cast<float>(r[1]), static_cast<float>(r[2]),
+                          static_cast<float>(r[3]), 0.0f, 1.0f};
+  dc->RSSetViewports(1, &vp);
+  dc->RSSetState(raster_.Get());
+  const float factor[4] = {0, 0, 0, 0};
+  dc->OMSetBlendState(blend_.Get(), factor, 0xffffffff);
+  dc->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+  dc->IASetInputLayout(nullptr);
+  dc->VSSetShader(vs_.Get(), nullptr, 0);
+  dc->PSSetShader(ps_.Get(), nullptr, 0);
+  dc->VSSetConstantBuffers(0, 1, cb_.GetAddressOf());
+  dc->PSSetConstantBuffers(0, 1, cb_.GetAddressOf());
+  ID3D11SamplerState* s = sampler_.Get();
+  dc->PSSetSamplers(0, 1, &s);
+  cw_ = std::max(1, cw);
+  ch_ = std::max(1, ch);
+  // Background fill of the canvas.
+  FrameTexture solid;
+  solid.mode = 3;
+  solid.yuv_to_rgb = {background[0], background[1], background[2], background[3], 0, 0, 0, 0, 0, 0, 0, 0};
+  ac::render::Quad q;
+  q.pos = {ac::render::Vec2{0, 0}, {static_cast<double>(cw_), 0}, {0, static_cast<double>(ch_)},
+           {static_cast<double>(cw_), static_cast<double>(ch_)}};
+  draw(solid, q, 1.0f);
+}
+
+void Compositor::draw(const FrameTexture& tex, const ac::render::Quad& q, float opacity) {
+  ID3D11DeviceContext* dc = ctx_->context();
+  D3D11_MAPPED_SUBRESOURCE m{};
+  if (FAILED(dc->Map(cb_.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &m))) return;
+  LayerConstants k{};
+  for (int i = 0; i < 4; ++i) {
+    k.pos[i][0] = static_cast<float>(q.pos[i].x / cw_ * 2.0 - 1.0);
+    k.pos[i][1] = static_cast<float>(1.0 - q.pos[i].y / ch_ * 2.0);
+    k.uv[i][0] = static_cast<float>(q.uv[i].x);
+    k.uv[i][1] = static_cast<float>(q.uv[i].y);
+  }
+  for (int r = 0; r < 3; ++r) {
+    for (int c = 0; c < 4; ++c) k.m[r][c] = tex.yuv_to_rgb[static_cast<size_t>(r * 4 + c)];
+  }
+  k.mode = tex.mode;
+  k.opacity = opacity;
+  std::memcpy(m.pData, &k, sizeof(k));
+  dc->Unmap(cb_.Get(), 0);
+  ID3D11ShaderResourceView* srv[3] = {tex.srv[0], tex.srv[1], tex.srv[2]};
+  dc->PSSetShaderResources(0, 3, srv);
+  dc->Draw(4, 0);
+  ID3D11ShaderResourceView* none[3] = {nullptr, nullptr, nullptr};
+  dc->PSSetShaderResources(0, 3, none);
+}
+
+void Compositor::finish() {
+  ID3D11DeviceContext* dc = ctx_->context();
+  dc->OMSetRenderTargets(0, nullptr, nullptr);
+  dc->End(done_.Get());
+  dc->Flush();
+  BOOL done = FALSE;
+  while (dc->GetData(done_.Get(), &done, sizeof(done), 0) == S_FALSE) std::this_thread::yield();
+}
+
+bool Compositor::read_rgba(RenderTarget& t, uint8_t* dst, int32_t stride, std::string* message) {
+  ID3D11DeviceContext* dc = ctx_->context();
+  D3D11_TEXTURE2D_DESC d{};
+  if (staging_) staging_->GetDesc(&d);
+  if (!staging_ || d.Width != static_cast<UINT>(t.width) || d.Height != static_cast<UINT>(t.height)) {
+    staging_.Reset();
+    d = D3D11_TEXTURE2D_DESC{};
+    d.Width = static_cast<UINT>(t.width);
+    d.Height = static_cast<UINT>(t.height);
+    d.MipLevels = 1;
+    d.ArraySize = 1;
+    d.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    d.SampleDesc.Count = 1;
+    d.Usage = D3D11_USAGE_STAGING;
+    d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    const HRESULT hr = ctx_->device()->CreateTexture2D(&d, nullptr, &staging_);
+    if (FAILED(hr)) {
+      set_msg(message, hr_text("staging texture", hr));
+      return false;
+    }
+  }
+  dc->CopyResource(staging_.Get(), t.texture.Get());
+  D3D11_MAPPED_SUBRESOURCE m{};
+  const HRESULT hr = dc->Map(staging_.Get(), 0, D3D11_MAP_READ, 0, &m);
+  if (FAILED(hr)) {
+    set_msg(message, hr_text("Map(staging)", hr));
+    return false;
+  }
+  for (int32_t y = 0; y < t.height; ++y) {
+    const uint8_t* s = static_cast<const uint8_t*>(m.pData) + static_cast<size_t>(y) * m.RowPitch;
+    uint8_t* o = dst + static_cast<ptrdiff_t>(y) * stride;
+    for (int32_t x = 0; x < t.width; ++x) {
+      o[4 * x + 0] = s[4 * x + 2];
+      o[4 * x + 1] = s[4 * x + 1];
+      o[4 * x + 2] = s[4 * x + 0];
+      o[4 * x + 3] = s[4 * x + 3];
+    }
+  }
+  dc->Unmap(staging_.Get(), 0);
+  return true;
+}
+
+}  // namespace ac::gfx
+
+#endif

@@ -10,6 +10,7 @@
 
 #include "api/api_util.h"
 #include "api/engine_impl.h"
+#include "api/preview_internal.h"
 #include "api/project_impl.h"
 #include "autocut_engine.h"
 #include "model/json_io.h"
@@ -133,6 +134,7 @@ void close_projects_of(ac_engine* engine) {
   }
   for (ac_project* p : victims) {
     p->runtime->save_now();  // best effort: failures are reported as PROJECT_SAVE_FAILED
+    detach_previews_of(p);
     delete p;
   }
 }
@@ -279,6 +281,7 @@ extern "C" AC_API ac_result ac_project_close(ac_project* project) {
       if (ac::api::registry().erase(project) == 0)
         return set_error(AC_ERR_INVALID_ARGUMENT, "ac_project_close: invalid project handle");
     }
+    ac::api::detach_previews_of(project);
     delete project;  // stops the worker, releases .lock
     return AC_OK;
   });
