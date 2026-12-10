@@ -2,6 +2,7 @@
 // a TimelineModel, keeps selection/playhead, and sends edit commands.
 
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show Size;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -238,6 +239,21 @@ class EditorController extends AsyncNotifier<EditorState> {
     final v = fl < 0 ? 0 : fl;
     if (v == _s.playheadFl) return;
     state = AsyncData(_s.copyWith(playheadFl: v));
+  }
+
+  /// Moves the playhead by [frames] on the project frame grid (F-007 step,
+  /// same rule as `ac_preview_step`: round down to the grid, then ±n). Clamped
+  /// to [0, last frame]. The preview follows through the playhead seek.
+  void stepFrames(int frames) {
+    final fps = _s.timeline.fps;
+    final flPerFrame = Flicks.perSecond * fps.den / fps.num;
+    final cur = (_s.playheadFl / flPerFrame + 1e-6).floor();
+    final lastFrame = math.max(
+      0,
+      (_s.timeline.durationFl / flPerFrame - 1e-6).ceil() - 1,
+    );
+    final next = (cur + frames).clamp(0, lastFrame);
+    setPlayhead((next * flPerFrame).round());
   }
 
   /// Persists playhead/zoom (not part of undo, F-006).

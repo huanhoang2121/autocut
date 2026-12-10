@@ -1,6 +1,7 @@
-// Preview stage (editor.html, clip-inspector.html A/C4) on top of a FAKE
-// frame: until the engine texture (FE-8) exists, each visible clip is drawn
-// as a coloured card with its name so position/scale/rotation/flip/crop are
+// Preview stage (editor.html, clip-inspector.html A/C4). The frame is the
+// real engine preview texture (FE-8) where available; otherwise (fake
+// engine, platforms without the plugin) each visible clip is drawn as a
+// coloured card with its name so position/scale/rotation/flip/crop are
 // visible. The TransformBox edits the selected clip directly (F-013 1-3):
 // drag = move (snaps to centre/edges, Alt disables), corners = uniform
 // scale, top knob = rotate (snaps to 0/90/180/270 within 3°), two fingers =
@@ -21,6 +22,7 @@ import '../../domain/clip_transform.dart';
 import '../../domain/timeline_model.dart';
 import '../../application/media_visuals.dart';
 import 'crop_editor.dart';
+import 'engine_preview_view.dart';
 
 class PreviewCanvas extends ConsumerStatefulWidget {
   const PreviewCanvas({
@@ -278,17 +280,26 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                     clipBehavior: Clip.none,
                     children: [
                       Positioned.fill(
-                        child: CustomPaint(
-                          painter: _FramePainter(
-                            clips: visible,
-                            transformOf: _transformOf,
-                            selectedId: sel?.id,
-                            brightness: t.brightness,
-                            border: t.colors.border,
-                            labelStyle: t.text.caption.copyWith(
-                              color: Colors.white,
+                        child: EnginePreviewView(
+                          projectId: widget.projectId,
+                          state: widget.state,
+                          size: canvas,
+                          fallback: CustomPaint(
+                            painter: _FramePainter(
+                              clips: visible,
+                              transformOf: _transformOf,
+                              selectedId: sel?.id,
+                              brightness: t.brightness,
+                              border: t.colors.border,
+                              labelStyle: t.text.caption.copyWith(
+                                color: Colors.white,
+                              ),
                             ),
                           ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: CustomPaint(
                           foregroundPainter: selBox == null
                               ? null
                               : _BoxPainter(

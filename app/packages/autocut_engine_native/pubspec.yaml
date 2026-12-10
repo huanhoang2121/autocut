@@ -14,7 +14,7 @@ dependencies:
 flutter:
   plugin:
     platforms:
-      # FFI plugin: no method channel, only ships the native library.
-      # macOS / iOS / Android follow with DevOps-3 (engine build per platform).
+      # Ships the engine DLL (+ FFmpeg) and the preview texture channel
+      # "autocut/preview". macOS / iOS / Android follow (DevOps-3, FE-8).
       windows:
-        ffiPlugin: true
+        pluginClass: AutocutEngineNativePluginCApi

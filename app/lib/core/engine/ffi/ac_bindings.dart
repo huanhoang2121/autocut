@@ -455,3 +455,132 @@ class AcBindings {
   )
   ac_export_start;
 }
+
+// ---------------------------------------------------------------- preview
+
+/// Opaque `ac_preview*`.
+typedef AcPreviewPtr = Pointer<Void>;
+
+/// `AC_OUTPUT_*`.
+abstract final class AcOutputKind {
+  static const none = 0;
+  static const winDxgiShared = 3;
+  static const cpuRgba = 4;
+}
+
+final class AcPreviewConfig extends Struct {
+  @Uint32()
+  external int structSize;
+  @Int32()
+  external int maxWidth;
+  @Int32()
+  external int maxHeight;
+  @Int32()
+  external int enableAudio;
+}
+
+final class AcOutputTarget extends Struct {
+  @Uint32()
+  external int structSize;
+  @Int32()
+  external int kind;
+  @Int32()
+  external int width;
+  @Int32()
+  external int height;
+  external Pointer<Void> nativeWindow;
+  @Int64()
+  external int adapterLuid;
+}
+
+final class AcPreviewStats extends Struct {
+  @Uint32()
+  external int structSize;
+  @Double()
+  external double fpsActual;
+  @Int64()
+  external int framesPresented;
+  @Int64()
+  external int framesDropped;
+  @Double()
+  external double decodeMsP95;
+  @Double()
+  external double renderMsP95;
+  @Double()
+  external double avOffsetMs;
+  @Int32()
+  external int renderScalePct;
+  @Int32()
+  external int hwDecodeActive;
+}
+
+/// Preview functions (engine-api.md 5). Kept apart from [AcBindings] so an
+/// engine build without them still loads everything else.
+class AcPreviewBindings {
+  AcPreviewBindings(DynamicLibrary lib)
+    : ac_preview_create = lib
+          .lookupFunction<
+            Int32 Function(
+              AcProjectPtr,
+              Pointer<AcPreviewConfig>,
+              Pointer<AcPreviewPtr>,
+            ),
+            int Function(
+              AcProjectPtr,
+              Pointer<AcPreviewConfig>,
+              Pointer<AcPreviewPtr>,
+            )
+          >('ac_preview_create'),
+      ac_preview_destroy = lib
+          .lookupFunction<
+            Void Function(AcPreviewPtr),
+            void Function(AcPreviewPtr)
+          >('ac_preview_destroy'),
+      ac_preview_set_output = lib
+          .lookupFunction<
+            Int32 Function(AcPreviewPtr, Pointer<AcOutputTarget>),
+            int Function(AcPreviewPtr, Pointer<AcOutputTarget>)
+          >('ac_preview_set_output'),
+      ac_preview_read_pixels = lib
+          .lookupFunction<
+            Int32 Function(AcPreviewPtr, Pointer<Uint8>, Int32, Int32, Int32),
+            int Function(AcPreviewPtr, Pointer<Uint8>, int, int, int)
+          >('ac_preview_read_pixels'),
+      ac_preview_seek = lib
+          .lookupFunction<
+            Int32 Function(AcPreviewPtr, Int64, Int32),
+            int Function(AcPreviewPtr, int, int)
+          >('ac_preview_seek'),
+      ac_preview_step = lib
+          .lookupFunction<
+            Int32 Function(AcPreviewPtr, Int32),
+            int Function(AcPreviewPtr, int)
+          >('ac_preview_step'),
+      ac_preview_get_position = lib
+          .lookupFunction<
+            Int64 Function(AcPreviewPtr),
+            int Function(AcPreviewPtr)
+          >('ac_preview_get_position', isLeaf: true),
+      ac_preview_get_stats = lib
+          .lookupFunction<
+            Int32 Function(AcPreviewPtr, Pointer<AcPreviewStats>),
+            int Function(AcPreviewPtr, Pointer<AcPreviewStats>)
+          >('ac_preview_get_stats');
+
+  final int Function(
+    AcProjectPtr,
+    Pointer<AcPreviewConfig>,
+    Pointer<AcPreviewPtr>,
+  )
+  ac_preview_create;
+  final void Function(AcPreviewPtr) ac_preview_destroy;
+  final int Function(AcPreviewPtr, Pointer<AcOutputTarget>)
+  ac_preview_set_output;
+  final int Function(AcPreviewPtr, Pointer<Uint8>, int, int, int)
+  ac_preview_read_pixels;
+  final int Function(AcPreviewPtr, int, int) ac_preview_seek;
+  final int Function(AcPreviewPtr, int) ac_preview_step;
+  final int Function(AcPreviewPtr) ac_preview_get_position;
+  final int Function(AcPreviewPtr, Pointer<AcPreviewStats>)
+  ac_preview_get_stats;
+}

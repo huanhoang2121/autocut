@@ -3,11 +3,11 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  autocut_engine_native
   desktop_drop
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST
-  autocut_engine_native
   jni
 )
 

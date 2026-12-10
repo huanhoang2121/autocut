@@ -440,6 +440,49 @@ class FakeEngine implements EngineApi {
     'fake_engine_no_waveform',
   );
 
+  // Preview: the fake engine has no renderer; the UI paints fake frames.
+  static const _noPreview = EngineException(
+    AcError.notImplemented,
+    'not_implemented',
+  );
+
+  @override
+  Future<int> createPreview(
+    ProjectHandle project, {
+    int maxWidth = 0,
+    int maxHeight = 0,
+  }) async => throw _noPreview;
+
+  @override
+  int previewAddress(int preview) => throw _noPreview;
+
+  @override
+  void seekPreview(int preview, int timeFl, {bool scrub = false}) =>
+      throw _noPreview;
+
+  @override
+  void stepPreview(int preview, int frames) => throw _noPreview;
+
+  @override
+  int previewPosition(int preview) => throw _noPreview;
+
+  @override
+  void setPreviewOutputCpu(int preview, int width, int height) =>
+      throw _noPreview;
+
+  @override
+  Future<Uint8List> readPreviewPixels(
+    int preview,
+    int width,
+    int height,
+  ) async => throw _noPreview;
+
+  @override
+  JsonMap previewStats(int preview) => throw _noPreview;
+
+  @override
+  Future<void> destroyPreview(int preview) async {}
+
   @override
   Future<int> openWaveform(String locator) async => throw _noWaveform;
 

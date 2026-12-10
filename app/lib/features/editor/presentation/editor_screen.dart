@@ -94,6 +94,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     const SingleActivator(LogicalKeyboardKey.backspace): _ctrl.deleteSelection,
     const SingleActivator(LogicalKeyboardKey.escape): _ctrl.clearSelection,
     const SingleActivator(LogicalKeyboardKey.keyS): _ctrl.splitAtPlayhead,
+
     _mod(LogicalKeyboardKey.keyD): _ctrl.duplicateSelection,
     _mod(LogicalKeyboardKey.equal): () =>
         _timelineKey.currentState?.zoomBy(1.5),
@@ -102,6 +103,36 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     const SingleActivator(LogicalKeyboardKey.keyZ, shift: true): () =>
         _timelineKey.currentState?.zoomToFit(),
   };
+
+  /// ←/→ step one frame, Home/End jump (F-007). Ignored while a text field
+  /// has focus so caret movement keeps working.
+  KeyEventResult _onTransportKey(FocusNode _, KeyEvent e) {
+    if (e is KeyUpEvent) return KeyEventResult.ignored;
+    if (HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed ||
+        HardwareKeyboard.instance.isAltPressed) {
+      return KeyEventResult.ignored;
+    }
+    final focus = FocusManager.instance.primaryFocus?.context;
+    if (focus != null &&
+        (focus.widget is EditableText ||
+            focus.findAncestorWidgetOfExactType<EditableText>() != null)) {
+      return KeyEventResult.ignored;
+    }
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.arrowLeft) {
+      _ctrl.stepFrames(-1);
+    } else if (k == LogicalKeyboardKey.arrowRight) {
+      _ctrl.stepFrames(1);
+    } else if (k == LogicalKeyboardKey.home && e is KeyDownEvent) {
+      _ctrl.setPlayhead(0);
+    } else if (k == LogicalKeyboardKey.end && e is KeyDownEvent) {
+      _ctrl.stepFrames(1 << 30);
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
 
   bool _overTimeline(Offset global) {
     final box =
@@ -153,6 +184,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           bindings: _bindings(value),
           child: Focus(
             autofocus: true,
+            onKeyEvent: _onTransportKey,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final wc = AcWindowClass.of(constraints.maxWidth);
@@ -348,7 +380,10 @@ class _WideLayout extends StatelessWidget {
                     Expanded(
                       child: PreviewCanvas(projectId: projectId, state: state),
                     ),
-                    SizedBox(height: 48, child: _TransportBar(state: state)),
+                    SizedBox(
+                      height: 48,
+                      child: _TransportBar(projectId: projectId, state: state),
+                    ),
                   ],
                 ),
               ),
@@ -403,7 +438,11 @@ class _CompactLayout extends ConsumerWidget {
             ),
             SizedBox(
               height: AcLayout.mobileTransport,
-              child: _TransportBar(state: state, compact: true),
+              child: _TransportBar(
+                projectId: projectId,
+                state: state,
+                compact: true,
+              ),
             ),
             Expanded(child: timeline),
             if (sheet)
@@ -588,14 +627,20 @@ class _SampleClipButtons extends ConsumerWidget {
   }
 }
 
-class _TransportBar extends StatelessWidget {
-  const _TransportBar({required this.state, this.compact = false});
+class _TransportBar extends ConsumerWidget {
+  const _TransportBar({
+    required this.projectId,
+    required this.state,
+    this.compact = false,
+  });
 
+  final String projectId;
   final EditorState state;
   final bool compact;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ctrl = ref.read(editorControllerProvider(projectId).notifier);
     final l = AppLocalizations.of(context);
     final t = context.ac;
     final fps = state.timeline.fps;
@@ -616,11 +661,17 @@ class _TransportBar extends StatelessWidget {
           ),
           const Spacer(),
           if (!compact)
-            AcIconButton(icon: Icons.skip_previous, tooltip: l.toStart),
+            AcIconButton(
+              icon: Icons.skip_previous,
+              tooltip: l.toStart,
+              onPressed: () => ctrl.setPlayhead(0),
+            ),
           AcIconButton(
+            key: const ValueKey('transport-prev-frame'),
             icon: Icons.chevron_left,
             tooltip: l.prevFrame,
             shortcut: '←',
+            onPressed: () => ctrl.stepFrames(-1),
           ),
           AcIconButton(
             icon: Icons.play_arrow,
@@ -628,11 +679,18 @@ class _TransportBar extends StatelessWidget {
             shortcut: 'Space',
           ),
           AcIconButton(
+            key: const ValueKey('transport-next-frame'),
             icon: Icons.chevron_right,
             tooltip: l.nextFrame,
             shortcut: '→',
+            onPressed: () => ctrl.stepFrames(1),
           ),
-          if (!compact) AcIconButton(icon: Icons.skip_next, tooltip: l.toEnd),
+          if (!compact)
+            AcIconButton(
+              icon: Icons.skip_next,
+              tooltip: l.toEnd,
+              onPressed: () => ctrl.stepFrames(1 << 30),
+            ),
           const Spacer(),
         ],
       ),

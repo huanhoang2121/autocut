@@ -329,6 +329,47 @@ abstract interface class EngineApi {
   );
   void closeWaveform(int waveform);
 
+  // --- Preview (engine-api.md 5) -------------------------------------------
+
+  /// `ac_preview_create` for [project]. Returns a preview id. The platform
+  /// texture plugin is attached with [previewAddress]. Throws
+  /// NOT_IMPLEMENTED where the engine has no preview (fake engine, engine
+  /// without FFmpeg, non-Windows for now).
+  Future<int> createPreview(
+    ProjectHandle project, {
+    int maxWidth = 0,
+    int maxHeight = 0,
+  });
+
+  /// Native `ac_preview*` address for the texture plugin.
+  int previewAddress(int preview);
+
+  /// `ac_preview_seek` (returns immediately; the frame is rendered on the
+  /// engine's render thread).
+  void seekPreview(int preview, int timeFl, {bool scrub = false});
+
+  /// `ac_preview_step`: rounds down to the frame grid, then ±[frames].
+  void stepPreview(int preview, int frames);
+
+  /// `ac_preview_get_position` (lock-free).
+  int previewPosition(int preview);
+
+  /// `AC_OUTPUT_CPU_RGBA` output of [width]×[height] (tests / CPU readback
+  /// without the plugin).
+  void setPreviewOutputCpu(int preview, int width, int height);
+
+  /// `ac_preview_read_pixels`: latest frame as RGBA8, `width*4` per row.
+  /// Throws NOT_FOUND while no frame has been rendered.
+  Future<Uint8List> readPreviewPixels(int preview, int width, int height);
+
+  /// `ac_preview_get_stats` as a map (framesPresented, framesDropped,
+  /// renderMsP95, decodeMsP95, hwDecodeActive, fpsActual).
+  JsonMap previewStats(int preview);
+
+  /// `ac_preview_destroy` (BLOCKING, run off the UI isolate). The texture
+  /// plugin must have released its output first (5.2 step 6).
+  Future<void> destroyPreview(int preview);
+
   // --- Project lifecycle ---------------------------------------------------
 
   Future<ProjectHandle> createProject(

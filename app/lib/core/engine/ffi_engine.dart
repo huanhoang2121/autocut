@@ -255,6 +255,14 @@ class FfiEngine implements EngineApi {
     _lib.ac_engine_set_wakeup_callback(engine, nullptr, nullptr);
     _engine = nullptr;
     _projects.clear();
+    // Previews must go before their projects/engine (5: output → preview →
+    // project → engine).
+    final previews = _previews.values.map((p) => p.address).toList();
+    _previews.clear();
+    for (final p in previews) {
+      final lib = _libraryPath;
+      await Isolate.run(() => _nativeDestroyPreview(lib, p));
+    }
     // Handles stay readable after destroy but must still be closed (8).
     for (final w in _waveforms.values) {
       _lib.ac_waveform_close(w);
@@ -422,6 +430,115 @@ class FfiEngine implements EngineApi {
   void closeWaveform(int waveform) {
     final w = _waveforms.remove(waveform);
     if (w != null) _lib.ac_waveform_close(w);
+  }
+  // ------------------------------------------------------------ preview
+
+  AcPreviewBindings? _previewBindings;
+  final Map<int, AcPreviewPtr> _previews = {};
+  int _nextPreview = 1;
+
+  AcPreviewBindings get _pv {
+    final b = _previewBindings;
+    if (b != null) return b;
+    _lib; // loads FFmpeg + the engine first
+    try {
+      return _previewBindings = AcPreviewBindings(
+        DynamicLibrary.open(_libraryPath),
+      );
+    } on ArgumentError {
+      throw const EngineException(AcError.notImplemented, 'not_implemented');
+    }
+  }
+
+  AcPreviewPtr _pr(int id) =>
+      _previews[id] ??
+      (throw const EngineException(AcError.invalidArgument, 'unknown_preview'));
+
+  @override
+  Future<int> createPreview(
+    ProjectHandle project, {
+    int maxWidth = 0,
+    int maxHeight = 0,
+  }) async {
+    _pv;
+    final lib = _libraryPath;
+    final address = _p(project).address;
+    final (rc, preview, msg) = await Isolate.run(
+      () => _nativeCreatePreview(lib, address, maxWidth, maxHeight),
+    );
+    if (rc != 0) throw _error(rc, msg);
+    final id = _nextPreview++;
+    _previews[id] = Pointer.fromAddress(preview);
+    return id;
+  }
+
+  @override
+  int previewAddress(int preview) => _pr(preview).address;
+
+  @override
+  void seekPreview(int preview, int timeFl, {bool scrub = false}) =>
+      _check(_pv.ac_preview_seek(_pr(preview), timeFl, scrub ? 1 : 0));
+
+  @override
+  void stepPreview(int preview, int frames) =>
+      _check(_pv.ac_preview_step(_pr(preview), frames));
+
+  @override
+  int previewPosition(int preview) => _pv.ac_preview_get_position(_pr(preview));
+
+  @override
+  void setPreviewOutputCpu(int preview, int width, int height) => using((a) {
+    final t = a<AcOutputTarget>()
+      ..ref.structSize = sizeOf<AcOutputTarget>()
+      ..ref.kind = AcOutputKind.cpuRgba
+      ..ref.width = width
+      ..ref.height = height
+      ..ref.nativeWindow = nullptr
+      ..ref.adapterLuid = 0;
+    _check(_pv.ac_preview_set_output(_pr(preview), t));
+  });
+
+  @override
+  Future<Uint8List> readPreviewPixels(
+    int preview,
+    int width,
+    int height,
+  ) async {
+    // Short blocking GPU readback; fine on the calling isolate for tests and
+    // the CPU fallback sizes.
+    final p = _pr(preview);
+    final size = width * height * 4;
+    final buf = calloc<Uint8>(size);
+    try {
+      _check(_pv.ac_preview_read_pixels(p, buf, width * 4, width, height));
+      return Uint8List.fromList(buf.asTypedList(size));
+    } finally {
+      calloc.free(buf);
+    }
+  }
+
+  @override
+  JsonMap previewStats(int preview) => using((a) {
+    final st = a<AcPreviewStats>()..ref.structSize = sizeOf<AcPreviewStats>();
+    _check(_pv.ac_preview_get_stats(_pr(preview), st));
+    final r = st.ref;
+    return {
+      'framesPresented': r.framesPresented,
+      'framesDropped': r.framesDropped,
+      'renderMsP95': r.renderMsP95,
+      'decodeMsP95': r.decodeMsP95,
+      'hwDecodeActive': r.hwDecodeActive == 1,
+      'fpsActual': r.fpsActual,
+    };
+  });
+
+  @override
+  Future<void> destroyPreview(int preview) async {
+    final p = _previews.remove(preview);
+    if (p == null) return;
+    final lib = _libraryPath;
+    final address = p.address;
+    await Isolate.run(() => _nativeDestroyPreview(lib, address));
   }
 
   // ------------------------------------------------------------ projects
@@ -777,4 +894,29 @@ enum _ProjectCall { close, save }
     );
     return (rc, out.value.address, rc == 0 ? '' : _lastError(b));
   });
+}
+
+(int, int, String) _nativeCreatePreview(
+  String lib,
+  int project,
+  int maxWidth,
+  int maxHeight,
+) {
+  final b = _bindingsIn(lib);
+  final pv = AcPreviewBindings(DynamicLibrary.open(lib));
+  return using((a) {
+    final cfg = a<AcPreviewConfig>()
+      ..ref.structSize = sizeOf<AcPreviewConfig>()
+      ..ref.maxWidth = maxWidth
+      ..ref.maxHeight = maxHeight
+      ..ref.enableAudio = 0;
+    final out = a<AcPreviewPtr>()..value = nullptr;
+    final rc = pv.ac_preview_create(Pointer.fromAddress(project), cfg, out);
+    return (rc, out.value.address, rc == 0 ? '' : _lastError(b));
+  });
+}
+
+void _nativeDestroyPreview(String lib, int preview) {
+  AcPreviewBindings(DynamicLibrary.open(lib))
+      .ac_preview_destroy(Pointer.fromAddress(preview));
 }

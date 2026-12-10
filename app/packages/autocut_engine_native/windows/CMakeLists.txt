@@ -19,6 +19,22 @@ set(AUTOCUT_ENGINE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/../../engine"
   CACHE PATH "Autocut engine source folder")
 get_filename_component(AUTOCUT_ENGINE_SOURCE_DIR "${AUTOCUT_ENGINE_SOURCE_DIR}" ABSOLUTE)
 
+# Preview texture plugin (FE-8, engine-api.md 5.2). Engine functions are
+# resolved at runtime from autocut_engine.dll; only the header is used here.
+set(PLUGIN_NAME "autocut_engine_native_plugin")
+add_library(${PLUGIN_NAME} SHARED
+  "autocut_engine_native_plugin.cpp"
+  "include/autocut_engine_native/autocut_engine_native_plugin_c_api.h")
+apply_standard_settings(${PLUGIN_NAME})
+set_target_properties(${PLUGIN_NAME} PROPERTIES CXX_VISIBILITY_PRESET hidden)
+target_compile_definitions(${PLUGIN_NAME} PRIVATE FLUTTER_PLUGIN_IMPL)
+# FlutterView::GetGraphicsAdapter is marked deprecated but is what 5.2 uses.
+target_compile_options(${PLUGIN_NAME} PRIVATE /wd4996 /utf-8)
+target_include_directories(${PLUGIN_NAME}
+  INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include"
+  PRIVATE "${AUTOCUT_ENGINE_SOURCE_DIR}/include")
+target_link_libraries(${PLUGIN_NAME} PRIVATE flutter flutter_wrapper_plugin)
+
 # Picks the first existing DLL among the given build folders.
 function(_ac_pick out)
   set(${out} "" PARENT_SCOPE)
