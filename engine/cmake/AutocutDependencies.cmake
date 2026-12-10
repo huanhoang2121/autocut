@@ -27,6 +27,19 @@ FetchContent_MakeAvailable(xxhash)
 add_library(ac_xxhash INTERFACE)
 target_include_directories(ac_xxhash SYSTEM INTERFACE "${xxhash_SOURCE_DIR}")
 
+# miniaudio 0.11.22 (Unlicense / MIT-0) — audio output device and playback clock
+# for preview (BE-7). Single header; the implementation is compiled once in
+# src/audio/miniaudio_impl.c with decoding/encoding/engine features disabled.
+# Offline: -DFETCHCONTENT_SOURCE_DIR_MINIAUDIO=<extracted miniaudio dir>
+FetchContent_Declare(miniaudio
+  URL https://github.com/mackron/miniaudio/archive/refs/tags/0.11.22.tar.gz
+  URL_HASH SHA256=bcb07bfb27e6fa94d34da73ba2d5642d4940b208ec2a660dbf4e52e6b7cd492f
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+  SOURCE_SUBDIR ac-header-only-no-cmake)
+FetchContent_MakeAvailable(miniaudio)
+add_library(ac_miniaudio INTERFACE)
+target_include_directories(ac_miniaudio SYSTEM INTERFACE "${miniaudio_SOURCE_DIR}")
+
 # zlib-ng 2.2.4 (Zlib license) — hardware-accelerated CRC-32 (PCLMUL / ARMv8 CRC)
 # for ZIP entries of .acpkg packages (ADR-010). Native API (ZLIB_COMPAT=OFF),
 # static, runtime CPU detection, no tests/tools/install.

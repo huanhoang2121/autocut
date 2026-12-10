@@ -20,7 +20,7 @@
 | HarfBuzz | Shaping text tiếng Việt | MIT ("Old MIT") | Tĩnh | Đề xuất | |
 | FreeType | Raster glyph | FreeType License (FTL) (chọn FTL, không GPLv2) | Tĩnh | Đề xuất | Cần dòng ghi công theo FTL |
 | utf8proc | Chuẩn hoá Unicode NFC | MIT | Tĩnh | Đề xuất | NFR-04 |
-| miniaudio | Thiết bị ra âm thanh preview | MIT-0 / Public domain (lựa chọn) | Tĩnh (header) | Đề xuất | |
+| miniaudio 0.11.22 | Thiết bị ra âm thanh preview + đồng hồ phát (BE-7) | MIT-0 / Public domain (lựa chọn) | Tĩnh (header, biên dịch trong `src/audio/miniaudio_impl.c`) | **Dùng** (BE-7, 2026-12-10) | FetchContent `0.11.22.tar.gz`, SHA-256 `bcb07bfb…6b7cd492f` ghim trong `engine/cmake/AutocutDependencies.cmake`; chỉ dùng API thiết bị mức thấp (tắt decoding/encoding/generation/resource manager/node graph/engine). macOS/iOS cần framework CoreAudio/AudioToolbox (đã thêm vào CMake) |
 | Signalsmith Stretch | Co giãn tốc độ giữ cao độ (F-009) | MIT | Tĩnh | Đề xuất | Thay thế: SoundTouch (LGPL-2.1, liên kết động) |
 | nlohmann/json 3.12.0 | JSON tài liệu dự án, lệnh | MIT | Header | **Dùng** (BE-3, 2026-12-07) | FetchContent `json.tar.xz`, SHA-256 `42f6e95c…dfff7aa` ghim trong `engine/cmake/AutocutDependencies.cmake`; có thể đổi yyjson (MIT) nếu cần tốc độ |
 | xxHash 0.8.3 | Vân tay media; XXH3-128 toàn vẹn từng mục của gói `.acpkg` (ADR-010) | BSD-2-Clause | Tĩnh (header, biên dịch trong `src/package/hash.cpp`) | **Dùng** (BE-11, 2026-12-09) | FetchContent `v0.8.3.tar.gz`, SHA-256 `aae608df…c7f29a80` ghim trong `engine/cmake/AutocutDependencies.cmake`; không dùng CMake của thượng nguồn. Chưa bật bộ chọn AVX2 lúc chạy (`xxh_x86dispatch`) — xem S6 |

@@ -79,7 +79,9 @@ ac_project* finish_open(ac_engine* engine, std::unique_ptr<ac_project> project, 
   project->session = std::make_unique<ac::model::Session>(doc, random_seed());
   project->session->set_ui(ui);
   const std::string project_id = doc.id;
-  project->session->set_listener([engine, project_id](int64_t revision, const ac::model::ChangeSet& changes) {
+  project->session->set_listener([engine, project_id, handle = project.get()](int64_t revision,
+                                                                             const ac::model::ChangeSet& changes) {
+    ac::api::previews_on_project_changed(handle);  // re-render the current frame (BE-7)
     OwnedEvent ev;
     ev.type = AC_EVENT_PROJECT_CHANGED;
     ev.object_id = project_id;

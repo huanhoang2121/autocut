@@ -82,6 +82,10 @@ set(AC_ENGINE_SOURCES
   src/render/layout.cpp
   src/gfx/d3d11_compositor.cpp
   src/api/api_preview.cpp
+  src/audio/mixer.cpp
+  src/audio/audio_reader.cpp
+  src/audio/audio_output.cpp
+  src/audio/miniaudio_impl.c
   src/persist/file_io.cpp
   src/persist/project_store.cpp
   src/package/hash.cpp
@@ -110,11 +114,32 @@ set_target_properties(autocut_engine_obj PROPERTIES
   CXX_VISIBILITY_PRESET hidden
   VISIBILITY_INLINES_HIDDEN ON)
 ac_set_warnings(autocut_engine_obj)
+
+# The public C header must stay pure ASCII (FE native plugins compile it on
+# non-UTF-8 code pages: MSVC C4819). Also checked by AbiHeader.IsPureAscii.
+file(READ "${PROJECT_SOURCE_DIR}/include/autocut_engine.h" _ac_header_hex HEX)
+# Drop every ASCII byte (hex 00..7f); anything left means a byte >= 0x80.
+string(REGEX REPLACE "[0-7][0-9a-f]" "" _ac_header_non_ascii "${_ac_header_hex}")
+if(NOT _ac_header_non_ascii STREQUAL "")
+  message(FATAL_ERROR "include/autocut_engine.h must be pure ASCII (found bytes >= 0x80)")
+endif()
 find_package(Threads REQUIRED)
-target_link_libraries(autocut_engine_obj PUBLIC Threads::Threads nlohmann_json::nlohmann_json ac_xxhash zlib)
+target_link_libraries(autocut_engine_obj PUBLIC Threads::Threads nlohmann_json::nlohmann_json ac_xxhash ac_miniaudio zlib)
+# Third-party single-file implementation: compiled without our warning flags.
+if(MSVC)
+  set_source_files_properties(src/audio/miniaudio_impl.c PROPERTIES COMPILE_OPTIONS "/W0")
+else()
+  set_source_files_properties(src/audio/miniaudio_impl.c PROPERTIES COMPILE_OPTIONS "-w")
+endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "Android")
+  target_link_libraries(autocut_engine_obj PUBLIC ${CMAKE_DL_LIBS} m)
+elseif(APPLE)
+  # miniaudio Core Audio backend.
+  target_link_libraries(autocut_engine_obj PUBLIC "-framework CoreAudio" "-framework AudioToolbox" "-framework CoreFoundation")
+endif()
 if(WIN32)
   # BE-6 preview: D3D11 compositor, DXGI shared textures, runtime shader compile.
-  target_link_libraries(autocut_engine_obj PUBLIC d3d11 dxgi d3dcompiler)
+  target_link_libraries(autocut_engine_obj PUBLIC d3d11 dxgi d3dcompiler winmm)
 endif()
 if(AC_WITH_FFMPEG)
   target_link_libraries(autocut_engine_obj PUBLIC autocut::ffmpeg)
@@ -132,7 +157,7 @@ target_include_directories(autocut_engine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/in
 # library the app must also link zlib-ng (DevOps: see engine/README.md).
 target_link_libraries(autocut_engine PRIVATE Threads::Threads zlib)
 if(WIN32)
-  target_link_libraries(autocut_engine PRIVATE d3d11 dxgi d3dcompiler)
+  target_link_libraries(autocut_engine PRIVATE d3d11 dxgi d3dcompiler winmm)
 endif()
 if(AC_WITH_FFMPEG)
   target_link_libraries(autocut_engine PRIVATE autocut::ffmpeg)

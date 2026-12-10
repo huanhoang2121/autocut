@@ -1,5 +1,5 @@
 /*
- * autocut_engine.h — Public C API of the Autocut video engine.
+ * autocut_engine.h - Public C API of the Autocut video engine.
  *
  * STATUS: DRAFT v0.5 (2026-12-07). Implemented: versioning, errors, memory
  * helpers, engine lifecycle, events and task control (BE-1); project editing,
@@ -94,7 +94,7 @@ enum {
   AC_ERR_ABI_MISMATCH = 20,
   AC_ERR_NOT_IMPLEMENTED = 21,
   AC_ERR_FILE_TOO_LARGE = 22,    /* [0.3] destination file system cannot hold a file
-                                    this large (e.g. FAT32 4 GiB limit) — F-073 */
+                                    this large (e.g. FAT32 4 GiB limit) - F-073 */
   AC_ERR_INTERNAL = 99
 };
 
@@ -176,7 +176,7 @@ AC_API void ac_engine_destroy(ac_engine* engine);
 /* JSON describing device capabilities: GPU backend, hw decoders, available
  * encoders per codec ("system" hw/OS encoder, "x264"/"x265" only in the GPL
  * FFmpeg flavor), FFmpeg build flavor, max export resolution/fps, AI
- * availability. Schema: engine-api.md §4.4. */
+ * availability. Schema: engine-api.md sec. 4.4. */
 AC_API ac_result ac_engine_get_capabilities(ac_engine* engine, char** out_json);
 
 enum {
@@ -231,16 +231,16 @@ enum {
   /* AI (M2/M3) */
   AC_EVENT_STEM_READY = 40,       /* [SKETCH] json: {"clipId":..,"range":[..]} */
   AC_EVENT_MODEL_STATE = 41,      /* [SKETCH] json: {"modelId":..,"state":..} */
-  /* export jobs [0.4 DRAFT] — object_id = job id */
-  AC_EVENT_EXPORT_JOB_STATE = 50,    /* json: job status (engine-api.md §16.4) */
+  /* export jobs [0.4 DRAFT] - object_id = job id */
+  AC_EVENT_EXPORT_JOB_STATE = 50,    /* json: job status (engine-api.md sec. 16.4) */
   AC_EVENT_EXPORT_JOB_PROGRESS = 51, /* progress (whole job), eta_ms, value_i64 = items done,
                                         json: {"itemId":..,"itemProgress":..} */
-  AC_EVENT_EXPORT_ITEM_DONE = 52,    /* error, json: item result (engine-api.md §16.4) */
+  AC_EVENT_EXPORT_ITEM_DONE = 52,    /* error, json: item result (engine-api.md sec. 16.4) */
   /* [0.5] The engine switched from the requested encoder to the software
    * fallback (allowFallback=true, F-023). Emitted ONCE per output file, at the
    * moment of the switch, for ac_export_start (task_id set, object_id NULL) and
    * for export jobs (task_id 0, object_id = job id). error = the encoder error
-   * that triggered it (usually AC_ERR_ENCODER). json (engine-api.md §7.2):
+   * that triggered it (usually AC_ERR_ENCODER). json (engine-api.md sec. 7.2):
    * {"itemId":"hl05"|null,"requested":"system","failed":"h264_mediacodec",
    *  "used":"x264"|"openh264","stage":"init"|"runtime","restartedFromFl":0,
    *  "reasonCode":"session_invalid"|"init_failed"|"encode_error"|..}
@@ -282,7 +282,7 @@ AC_API ac_result ac_task_set_priority(ac_engine* engine, ac_task_id task, int32_
 /* Media probe, thumbnails [STABLE-M1 / DRAFT]                               */
 /* ------------------------------------------------------------------------- */
 /* Async probe of a file path or platform locator. Result JSON (engine-api.md
- * §7.1): duration, streams, codecs, size, rotation, fps, vfr, audio, fingerprint.
+ * sec. 7.1): duration, streams, codecs, size, rotation, fps, vfr, audio, fingerprint.
  * Failure codes: AC_ERR_UNSUPPORTED_FORMAT, AC_ERR_CORRUPT_FILE, AC_ERR_DRM_PROTECTED,
  * AC_ERR_NOT_FOUND. [STABLE-M1] */
 AC_API ac_result ac_media_probe_start(ac_engine* engine, const char* locator, ac_task_id* out_task);
@@ -368,7 +368,7 @@ AC_API ac_result ac_project_duplicate(ac_engine* engine, const char* src_dir, co
 /* Project editing: commands, transactions, undo [DRAFT]                     */
 /* ------------------------------------------------------------------------- */
 /* Executes one edit command. command_json = {"cmd":"clip.split", ...}; command
- * catalogue and schemas in engine-api.md §6. Fast (in-memory), never blocks.
+ * catalogue and schemas in engine-api.md sec. 6. Fast (in-memory), never blocks.
  * out_result_json (may be NULL) receives e.g. ids of created objects.
  * Outside a transaction each successful command is one undo step. */
 AC_API ac_result ac_project_execute(ac_project* project, const char* command_json, char** out_result_json);
@@ -388,7 +388,7 @@ AC_API ac_result ac_project_get_history(ac_project* project, char** out_json);
 /* Current document revision (increments on every change, including undo). */
 AC_API int64_t ac_project_get_revision(ac_project* project);
 /* Read model as JSON. query: "project" (whole document), "summary",
- * "object:<id>", "track:<id>", "media". engine-api.md §6.1. */
+ * "object:<id>", "track:<id>", "media". engine-api.md sec. 6.1. */
 AC_API ac_result ac_project_get_json(ac_project* project, const char* query, char** out_json);
 
 /* ------------------------------------------------------------------------- */
@@ -481,14 +481,14 @@ AC_API ac_result ac_preview_reset_stats(ac_preview* preview);
 /* ------------------------------------------------------------------------- */
 /* Export (F-023) [DRAFT]                                                    */
 /* ------------------------------------------------------------------------- */
-/* settings_json (engine-api.md §7.2):
+/* settings_json (engine-api.md sec. 7.2):
  *   {"shortSide":1080,"fps":{"num":30,"den":1},"videoCodec":"h264"|"hevc",
  *    "encoder":"system"|"x264"|"x265",          (default "system" = hw/OS encoder)
  *    "encoderPreset":"fast"|"balanced"|"best",   (default "balanced")
  *    "quality":"low"|"recommended"|"high",       (bitrate for system, CRF+VBV for x264/x265)
  *    "allowFallback":true,                        (default true: system failure -> x264 / OpenH264)
  *    "audio":{"codec":"aac","sampleRate":48000,"channels":2}}
- * Fallback (decided 2026-12-07, F-023): allowed by default but NEVER silent —
+ * Fallback (decided 2026-12-07, F-023): allowed by default but NEVER silent -
  * AC_EVENT_EXPORT_ENCODER_FALLBACK is emitted when it happens and the result
  * carries encoder.fallback=true + fallbackReason. A runtime failure restarts
  * the output (single export: from the start; job item: the item from its start)
@@ -519,9 +519,9 @@ AC_API ac_result ac_export_start(ac_project* project, const char* settings_json,
  * survive process death and resume from a per-segment checkpoint (ADR-011).
  * Job ids are engine-generated strings, stable across restarts.
  *
- * job_json (engine-api.md §16.2):
+ * job_json (engine-api.md sec. 16.2):
  *   {"label":"Highlight 28/11",
- *    "settings":{...export settings §7.2...},
+ *    "settings":{...export settings sec. 7.2...},
  *    "items":[{"itemId":"hl05","rangeFl":[start,end]|null,"name":"11282026_HL05.mp4"}],
  *    "destination":{"kind":"path","dir":"D:/Videos/11282026"} | {"kind":"staging"},
  *    "ifExists":"skip"|"fail",            (never overwrites; default "skip")
@@ -532,7 +532,7 @@ AC_API ac_result ac_export_start(ac_project* project, const char* settings_json,
  * / duplicate item ids / names invalid on any OS). */
 AC_API ac_result ac_export_job_submit(ac_project* project, const char* job_json, char** out_job_id);
 
-/* JSON array of all known jobs with status (§16.4). After engine start the job
+/* JSON array of all known jobs with status (sec. 16.4). After engine start the job
  * index is loaded asynchronously; this call waits for it (BLOCKING, bounded,
  * typically < 50 ms). Jobs found "running" OR "paused" (any reason, e.g. iOS
  * app_background) from a dead process are reported as "paused" with reason
@@ -569,7 +569,7 @@ enum {
 };
 enum {
   AC_JOB_REASON_NONE = 0,
-  AC_JOB_REASON_USER = 1,            /* ac_export_job_pause(…, 0) */
+  AC_JOB_REASON_USER = 1,            /* ac_export_job_pause(..., 0) */
   AC_JOB_REASON_APP_BACKGROUND = 2,  /* BACKGROUND without grant; auto-resumes on FOREGROUND */
   AC_JOB_REASON_SYSTEM_EXPIRED = 3,  /* grant revoked (Android FGS onTimeout) */
   AC_JOB_REASON_INTERRUPTED = 4,     /* process died (incl. iOS killing a paused app); found at
@@ -606,7 +606,7 @@ typedef void (*ac_job_observer_fn)(void* user_data, const ac_job_status* status)
 AC_API ac_result ac_export_job_set_observer(ac_engine* engine, ac_job_observer_fn fn, void* user_data);
 
 /* ------------------------------------------------------------------------- */
-/* M2/M3 sketches [SKETCH] — signatures will change                          */
+/* M2/M3 sketches [SKETCH] - signatures will change                          */
 /* ------------------------------------------------------------------------- */
 /* F-054: find word bounds around a click on a clip (source-time analysis).
  * Result: {"start":..,"end":..,"flags":["estimated"],"noSpeech":false} */
@@ -651,14 +651,14 @@ AC_API ac_result ac_media_transcode_start(ac_engine* engine, const char* input_l
 /* ------------------------------------------------------------------------- */
 /* Project package .acpkg (F-073, ADR-010) [DRAFT, added in 0.3]             */
 /* ------------------------------------------------------------------------- */
-/* All package functions work on a project DIRECTORY (closed, or open — then the
+/* All package functions work on a project DIRECTORY (closed, or open - then the
  * last SAVED state is used, like ac_project_duplicate). If the project is open
  * with unsaved changes, call ac_project_save_now first (F-073 item 1).
  * Package tasks are pure I/O: they keep running when the app state is
- * BACKGROUND (mobile keep-alive is the platform plugin's job, ADR-010 §9).
+ * BACKGROUND (mobile keep-alive is the platform plugin's job, ADR-010 sec. 9).
  * Locators: absolute path, or "fd:<n>" (Android SAF ParcelFileDescriptor; the
  * engine dup()s it; the caller owns naming/deleting the SAF document).
- * JSON schemas: engine-api.md §13. */
+ * JSON schemas: engine-api.md sec. 13. */
 
 /* Estimates both package kinds and checks the destination.
  * options_json: {"destination":"<dir or fd: locator>"|null, "paddingFl":1411200000,
@@ -679,8 +679,8 @@ AC_API ac_result ac_package_export_estimate_start(ac_engine* engine, const char*
  *   {"kind":"full"|"used_ranges", "paddingFl":1411200000, "includeStems":false,
  *    "missingMedia":"fail"|"mark_missing",   (default "fail" -> AC_ERR_MEDIA_OFFLINE)
  *    "uniqueName":true,                       (path output: add " (2)", " (3)"... atomically)
- *    "verify":"structure"|"full"}             (default "structure" — decided 2026-12-07: no full
- *                                             re-read; "full" = user option "kiểm kỹ", re-reads
+ *    "verify":"structure"|"full"}             (default "structure" - decided 2026-12-07: no full
+ *                                             re-read; "full" = user option "thorough check", re-reads
  *                                             the whole package and compares hashes, ~2x slower)
  * Path output: writes "<output>.part", fsync, renames on success; deleted on
  * cancel/failure. fd output: written from offset 0, must be seekable
@@ -714,8 +714,8 @@ AC_API ac_result ac_package_export_start(ac_engine* engine, const char* project_
 AC_API ac_result ac_package_inspect_start(ac_engine* engine, const char* package_locator,
                                           const char* options_json, ac_task_id* out_task);
 
-/* Imports into a NEW project (never overwrites — Q-F073-2).
- * options_json: {"name":"<name> (nhập 05-12-2026 10:30)"|null, "reserveBytes":1073741824,
+/* Imports into a NEW project (never overwrites - Q-F073-2).
+ * options_json: {"name":"<name> (imported 05-12-2026 10:30)"|null, "reserveBytes":1073741824,
  *                "mediaStoreDir":null, "onDamagedMedia":"ask"|"import_rest"|"fail"}
  * Result: {"state":"done","projectDir":..,"projectId":..,"importedBytes":..,
  *          "reusedMedia":[..],"warnings":[..],"creatorConflicts":[{"creator":..}],
@@ -723,7 +723,7 @@ AC_API ac_result ac_package_inspect_start(ac_engine* engine, const char* package
  *          "packageBytes":..,"packageReleased":true}          [0.5]
  * [0.5] Before TASK_COMPLETED (also for "awaiting_confirmation") the engine has
  * closed every handle to the package and never reads it again (finish works
- * from staging), so the host may delete the package file right away — the FE
+ * from staging), so the host may delete the package file right away - the FE
  * offers this on phones after a successful import (decided 2026-12-07);
  * packageBytes = space it frees. Deleting is done by the host (Files/SAF/Inbox
  * ownership), not by the engine.
@@ -756,7 +756,7 @@ AC_API ac_result ac_project_delete(ac_engine* engine, const char* project_dir, i
 /* Volume keyframes + music level by scene (F-071, M3) [SKETCH, added in 0.3]*/
 /* ------------------------------------------------------------------------- */
 /* Volume keyframes live in the document (clip.audio.volumeKeyframes) and are
- * edited with commands (engine-api.md §6.5): clip.volume_kf.set|add|update|
+ * edited with commands (engine-api.md sec. 6.5): clip.volume_kf.set|add|update|
  * move|delete|clear, scene.set_kind|clear_kind, music.auto_volume.apply.
  * Keyframe gain is linear (0..2), multiplied after the clip volume (F-014),
  * evaluated per sample in preview and export (same audio graph). */
@@ -775,7 +775,7 @@ AC_API ac_result ac_project_delete(ac_engine* engine, const char* project_dir, i
 AC_API ac_result ac_music_scene_analyze_start(ac_project* project, const char* params_json,
                                               ac_task_id* out_task);
 
-/* Samples the effective keyframe gain (linear, keyframes only — excludes clip
+/* Samples the effective keyframe gain (linear, keyframes only - excludes clip
  * volume/mute/fades) of a clip at `count` evenly spaced TIMELINE times in
  * [t0, t1] into gains_out (caller-allocated). Non-blocking; Dart leaf call OK.
  * Used by the FE to draw the volume line exactly as the engine plays it. */

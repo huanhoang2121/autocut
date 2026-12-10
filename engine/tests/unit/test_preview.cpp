@@ -8,6 +8,7 @@
 #include <condition_variable>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <filesystem>
 #include <mutex>
 #include <random>
@@ -126,15 +127,27 @@ class PreviewTest : public ::testing::Test {
 
   // Seeks and waits for the frame; returns the RGBA image.
   std::vector<uint8_t> render_at(ac_preview* p, FrameSignal* sig, int64_t t, int w, int h) {
-    int64_t before;
-    {
-      std::lock_guard<std::mutex> lock(sig->m);
-      before = sig->count;
+    // Let automatic re-renders of earlier edits (BE-7) finish first, so the
+    // frame awaited below is the one rendered after this seek.
+    int64_t before = -1;
+    for (;;) {
+      {
+        std::lock_guard<std::mutex> lock(sig->m);
+        if (sig->count == before) break;
+        before = sig->count;
+      }
+      std::this_thread::sleep_for(40ms);
     }
     EXPECT_EQ(ac_preview_seek(p, t, AC_SEEK_EXACT), AC_OK);
     std::unique_lock<std::mutex> lock(sig->m);
     const bool ok = sig->cv.wait_for(lock, 10s, [&] { return sig->count > before && sig->last_time == t; });
     EXPECT_TRUE(ok) << "no frame for t=" << t;
+    // A render already in flight (older document) may have produced that
+    // frame: the seek guarantees one more render, so wait until frames stop.
+    for (int64_t seen = -1; sig->count != seen;) {
+      seen = sig->count;
+      sig->cv.wait_for(lock, 60ms, [&] { return sig->count != seen; });
+    }
     lock.unlock();
     std::vector<uint8_t> px(static_cast<size_t>(w) * h * 4);
     EXPECT_EQ(ac_preview_read_pixels(p, px.data(), w * 4, w, h), AC_OK) << ac_last_error_message();
@@ -161,6 +174,11 @@ class PreviewTest : public ::testing::Test {
     return Json();
   }
 
+  // Frame callbacks may still fire until the preview is destroyed (BE-7
+  // re-renders on document changes): signals live as long as the fixture.
+  FrameSignal& new_signal() { return signals_.emplace_back(); }
+
+  std::deque<FrameSignal> signals_;  // destroyed after TearDown
   fs::path root_;
   ac_engine* engine_ = nullptr;
   ac_project* project_ = nullptr;
@@ -248,7 +266,7 @@ std::vector<uint8_t> reference_frame(const std::string& path, int64_t t, int w, 
 TEST_F(PreviewTest, RendersFitLetterboxAndMatchesSoftwareReference) {
   const std::string v = fixture("h264_aac_320x180_2s.mp4");
   make_project("9:16", v, probe(v));
-  FrameSignal sig;
+  FrameSignal& sig = new_signal();
   ac_preview* p = make_preview(&sig);
   ASSERT_NE(p, nullptr);
   ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 270, 480));
@@ -272,7 +290,8 @@ TEST_F(PreviewTest, HardwareAndSoftwareDecodeRenderTheSame) {
   const std::string v = fixture("h264_aac_320x180_2s.mp4");
   const Json pr = probe(v);
   make_project("16:9", v, pr);
-  FrameSignal s1, s2;
+  FrameSignal& s1 = new_signal();
+  FrameSignal& s2 = new_signal();
   ac_preview* hw = make_preview(&s1);
   ac_preview* sw = make_preview(&s2);
   ac::api::preview_force_software_decode(sw, true);
@@ -287,7 +306,7 @@ TEST_F(PreviewTest, HardwareAndSoftwareDecodeRenderTheSame) {
   std::memset(&st, 0, sizeof(st));
   st.struct_size = sizeof(st);
   ASSERT_EQ(ac_preview_get_stats(hw, &st), AC_OK);
-  EXPECT_EQ(st.frames_presented, 3);
+  EXPECT_GE(st.frames_presented, 3);  // + re-renders on document changes (media status) since BE-7
   if (pr["video"]["hwDecodable"].get<bool>()) EXPECT_EQ(st.hw_decode_active, 1);
   ASSERT_EQ(ac_preview_get_stats(sw, &st), AC_OK);
   EXPECT_EQ(st.hw_decode_active, 0);
@@ -296,7 +315,7 @@ TEST_F(PreviewTest, HardwareAndSoftwareDecodeRenderTheSame) {
 TEST_F(PreviewTest, TransformsMoveTheImage) {
   const std::string v = fixture("h264_aac_320x180_2s.mp4");
   const std::string clip = make_project("16:9", v, probe(v));
-  FrameSignal sig;
+  FrameSignal& sig = new_signal();
   ac_preview* p = make_preview(&sig);
   ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 320, 180));
   const auto full = render_at(p, &sig, S, 320, 180);
@@ -324,7 +343,7 @@ TEST_F(PreviewTest, TransformsMoveTheImage) {
 TEST_F(PreviewTest, SharedTextureOpensOnAnotherDeviceLikeFlutter) {
   const std::string v = fixture("h264_aac_320x180_2s.mp4");
   make_project("9:16", v, probe(v));
-  FrameSignal sig;
+  FrameSignal& sig = new_signal();
   ac_preview* p = make_preview(&sig);
   ac_native_frame f;
   std::memset(&f, 0, sizeof(f));
@@ -386,18 +405,208 @@ TEST_F(PreviewTest, SharedTextureOpensOnAnotherDeviceLikeFlutter) {
 TEST_F(PreviewTest, StepSeekAndProjectCloseOrder) {
   const std::string v = fixture("h264_aac_320x180_2s.mp4");
   make_project("9:16", v, probe(v));
-  FrameSignal sig;
+  FrameSignal& sig = new_signal();
   ac_preview* p = make_preview(&sig);
   ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 90, 160));
   render_at(p, &sig, S / 3 + 5, 90, 160);
   EXPECT_EQ(ac_preview_step(p, 3), AC_OK);
   EXPECT_EQ(ac_preview_get_position(p), S / 3 + 3 * S / 30);  // snapped to frame 10, +3
-  EXPECT_EQ(ac_preview_play(p), AC_ERR_NOT_IMPLEMENTED);
   EXPECT_EQ(ac_preview_seek(p, 0, 7), AC_ERR_INVALID_ARGUMENT);
   // Wrong order (project closed first) must not crash: the preview goes inert.
   ASSERT_EQ(ac_project_close(project_), AC_OK);
   project_ = nullptr;
   EXPECT_EQ(ac_preview_seek(p, 0, AC_SEEK_EXACT), AC_ERR_INVALID_STATE);
+}
+
+namespace {
+
+ac_preview* make_preview_cfg(ac_project* project, int32_t enable_audio) {
+  ac_preview_config cfg;
+  std::memset(&cfg, 0, sizeof(cfg));
+  cfg.struct_size = sizeof(cfg);
+  cfg.enable_audio = enable_audio;
+  ac_preview* p = nullptr;
+  EXPECT_EQ(ac_preview_create(project, &cfg, &p), AC_OK) << ac_last_error_message();
+  return p;
+}
+
+bool wait_state(ac_preview* p, int32_t state, std::chrono::milliseconds timeout) {
+  const auto deadline = std::chrono::steady_clock::now() + timeout;
+  while (std::chrono::steady_clock::now() < deadline) {
+    if (ac_preview_get_state(p) == state) return true;
+    std::this_thread::sleep_for(2ms);
+  }
+  return false;
+}
+
+// PLAYBACK_STATE events (state, position) drained from the engine queue.
+std::vector<std::pair<int64_t, int64_t>> drain_playback_events(ac_engine* engine) {
+  std::vector<std::pair<int64_t, int64_t>> out;
+  ac_event ev;
+  while (ac_engine_poll_event(engine, &ev) == 1) {
+    if (ev.type == AC_EVENT_PLAYBACK_STATE) out.emplace_back(ev.value_i64, ev.value2_i64);
+    ac_event_dispose(&ev);
+  }
+  return out;
+}
+
+}  // namespace
+
+TEST_F(PreviewTest, PlaybackWallClockPauseAndRate) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  make_project("16:9", v, probe(v));
+  ac_preview* p = make_preview_cfg(project_, 0);
+  previews_.push_back(p);
+  FrameSignal& sig = new_signal();
+  ASSERT_EQ(ac_preview_set_frame_ready_callback(p, &on_frame, &sig), AC_OK);
+  ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 160, 90));
+  render_at(p, &sig, 0, 160, 90);
+  drain_playback_events(engine_);
+  ASSERT_EQ(ac_preview_reset_stats(p), AC_OK);
+
+  const auto secs_since = [](std::chrono::steady_clock::time_point t0) {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+  };
+  auto t0 = std::chrono::steady_clock::now();
+  ASSERT_EQ(ac_preview_play(p), AC_OK);
+  EXPECT_EQ(ac_preview_get_state(p), AC_PLAYBACK_PLAYING);  // wall clock: no buffering
+  std::this_thread::sleep_for(500ms);
+  const double wall1 = secs_since(t0);
+  const int64_t at = ac_preview_get_position(p);
+  EXPECT_NEAR(static_cast<double>(at) / S, wall1, 0.15);
+  ASSERT_EQ(ac_preview_pause(p), AC_OK);
+  EXPECT_EQ(ac_preview_get_state(p), AC_PLAYBACK_PAUSED);
+  const int64_t paused = ac_preview_get_position(p);
+  std::this_thread::sleep_for(80ms);
+  EXPECT_EQ(ac_preview_get_position(p), paused);
+  ac_preview_stats st;
+  std::memset(&st, 0, sizeof(st));
+  st.struct_size = sizeof(st);
+  ASSERT_EQ(ac_preview_get_stats(p, &st), AC_OK);
+  std::printf("[ info ] wall clock 0.5 s: presented %lld, dropped %lld, av offset %.1f ms, render p95 %.2f ms\n",
+              static_cast<long long>(st.frames_presented), static_cast<long long>(st.frames_dropped), st.av_offset_ms,
+              st.render_ms_p95);
+  EXPECT_GE(st.frames_presented, 10);  // ~15 frames at 30 fps
+  EXPECT_LE(st.frames_dropped, 5);
+  EXPECT_LT(std::fabs(st.av_offset_ms), 50.0);
+  const auto evs = drain_playback_events(engine_);
+  ASSERT_EQ(evs.size(), 2u);
+  EXPECT_EQ(evs[0].first, AC_PLAYBACK_PLAYING);
+  EXPECT_EQ(evs[1].first, AC_PLAYBACK_PAUSED);
+  EXPECT_EQ(evs[1].second, paused);
+
+  EXPECT_EQ(ac_preview_set_rate(p, 0.0), AC_ERR_INVALID_ARGUMENT);
+  ASSERT_EQ(ac_preview_set_rate(p, 2.0), AC_OK);
+  t0 = std::chrono::steady_clock::now();
+  ASSERT_EQ(ac_preview_play(p), AC_OK);
+  std::this_thread::sleep_for(250ms);
+  ASSERT_EQ(ac_preview_pause(p), AC_OK);
+  const double wall2 = secs_since(t0);
+  const int64_t moved = ac_preview_get_position(p) - paused;
+  EXPECT_NEAR(static_cast<double>(moved) / S, 2.0 * wall2, 0.15);  // 2x
+
+  // Step pauses and moves on the frame grid.
+  ASSERT_EQ(ac_preview_play(p), AC_OK);
+  ASSERT_EQ(ac_preview_step(p, 1), AC_OK);
+  EXPECT_EQ(ac_preview_get_state(p), AC_PLAYBACK_PAUSED);
+  EXPECT_EQ(ac_preview_get_position(p) % (S / 30), 0);
+}
+
+TEST_F(PreviewTest, PlaybackStopsAtTheEndAndRestartsFromZero) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  make_project("16:9", v, probe(v));
+  ac_preview* p = make_preview_cfg(project_, 0);
+  previews_.push_back(p);
+  ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 160, 90));
+  ASSERT_EQ(ac_preview_seek(p, 2 * S - S / 5, AC_SEEK_EXACT), AC_OK);
+  ASSERT_EQ(ac_preview_play(p), AC_OK);
+  ASSERT_TRUE(wait_state(p, AC_PLAYBACK_PAUSED, 3000ms));
+  EXPECT_EQ(ac_preview_get_position(p), 2 * S);
+  const auto evs = drain_playback_events(engine_);
+  ASSERT_FALSE(evs.empty());
+  EXPECT_EQ(evs.back().first, AC_PLAYBACK_PAUSED);
+  EXPECT_EQ(evs.back().second, 2 * S);
+  ASSERT_EQ(ac_preview_play(p), AC_OK);  // at the end: from the start
+  std::this_thread::sleep_for(100ms);
+  EXPECT_LT(ac_preview_get_position(p), S / 2);
+  ASSERT_EQ(ac_preview_pause(p), AC_OK);
+}
+
+TEST_F(PreviewTest, AudioClockOnNullDevice) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  make_project("16:9", v, probe(v));
+  ac::api::preview_use_null_audio_device(true);
+  ac_preview* p = make_preview_cfg(project_, 1);
+  ac::api::preview_use_null_audio_device(false);
+  previews_.push_back(p);
+  EXPECT_STREQ(ac::api::preview_audio_backend(p), "Null");
+  ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 160, 90));
+  ASSERT_EQ(ac_preview_play(p), AC_OK);
+  ASSERT_TRUE(wait_state(p, AC_PLAYBACK_PLAYING, 2000ms)) << "stuck buffering";
+  const auto t0 = std::chrono::steady_clock::now();
+  const int64_t p0 = ac_preview_get_position(p);
+  std::this_thread::sleep_for(500ms);
+  const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+  const double played = static_cast<double>(ac_preview_get_position(p) - p0) / S;
+  int64_t c_played = 0, c_latency = 0, c_underrun = 0;
+  ac::api::preview_audio_counters(p, &c_played, &c_latency, &c_underrun);
+  std::printf("[ info ] null device: clock %.3f s in %.3f s wall; device played %lld, latency %lld, underrun %lld\n",
+              played, wall, static_cast<long long>(c_played), static_cast<long long>(c_latency),
+              static_cast<long long>(c_underrun));
+  EXPECT_NEAR(played, wall, 0.12);  // the device clock runs at real time
+  ac_preview_stats st;
+  std::memset(&st, 0, sizeof(st));
+  st.struct_size = sizeof(st);
+  ASSERT_EQ(ac_preview_get_stats(p, &st), AC_OK);
+  EXPECT_LT(std::fabs(st.av_offset_ms), 60.0);
+  // Seek while playing re-anchors the clock there.
+  ASSERT_EQ(ac_preview_seek(p, S / 4, AC_SEEK_EXACT), AC_OK);
+  std::this_thread::sleep_for(150ms);
+  const int64_t after = ac_preview_get_position(p);
+  EXPECT_GE(after, S / 4);
+  EXPECT_LT(after, S / 4 + S / 4);
+  ASSERT_EQ(ac_preview_pause(p), AC_OK);
+}
+
+TEST_F(PreviewTest, EditRerendersWithoutSeekAndScrubShowsKeyframeFirst) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  const std::string clip = make_project("16:9", v, probe(v));
+  FrameSignal& sig = new_signal();
+  ac_preview* p = make_preview(&sig);
+  ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 320, 180));
+  render_at(p, &sig, S, 320, 180);
+  int64_t before;
+  {
+    std::lock_guard<std::mutex> lock(sig.m);
+    before = sig.count;
+  }
+  exec({{"cmd", "clip.set_transform"}, {"clipId", clip}, {"scale", 0.5}, {"x", 0.25}, {"y", 0.0}});
+  {
+    std::unique_lock<std::mutex> lock(sig.m);
+    ASSERT_TRUE(sig.cv.wait_for(lock, 5s, [&] { return sig.count > before && sig.last_time == S; }));
+  }
+  std::vector<uint8_t> px(320 * 180 * 4);
+  ASSERT_EQ(ac_preview_read_pixels(p, px.data(), 320 * 4, 320, 180), AC_OK);
+  EXPECT_LT(mean_luma(px, 320, 0, 40), 1.0);  // the edit is visible without a seek
+
+  exec({{"cmd", "clip.reset_transform"}, {"clipId", clip}});
+  render_at(p, &sig, 0, 320, 180);
+  {
+    std::lock_guard<std::mutex> lock(sig.m);
+    before = sig.count;
+  }
+  // 1.4 s from 0: seek; keyframe (1.0 s) shown first, then the exact frame.
+  const int64_t target = S * 14 / 10;
+  ASSERT_EQ(ac_preview_seek(p, target, AC_SEEK_SCRUB), AC_OK);
+  const auto t0 = std::chrono::steady_clock::now();
+  {
+    std::unique_lock<std::mutex> lock(sig.m);
+    ASSERT_TRUE(sig.cv.wait_for(lock, 5s, [&] { return sig.count >= before + 2; }));
+  }
+  const double exact_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+  EXPECT_LT(exact_ms, 200.0);  // F-007
+  ASSERT_EQ(ac_preview_read_pixels(p, px.data(), 320 * 4, 320, 180), AC_OK);
+  EXPECT_LT(mad(px, reference_frame(v, target, 320, 180), 320, 0, 180), 6.0);
 }
 
 // Manual benchmark: AC_BENCH_MEDIA=<1080p file>; 16:9 canvas, 1920x1080 shared output.
@@ -406,7 +615,7 @@ TEST_F(PreviewTest, BenchRenderLatency) {
   if (path == nullptr || *path == '\0') GTEST_SKIP() << "set AC_BENCH_MEDIA=<file> to run";
   make_project("16:9", path, probe(path));
   for (const bool force_sw : {false, true}) {
-    FrameSignal sig;
+    FrameSignal& sig = new_signal();
     ac_preview* p = make_preview(&sig);
     ac::api::preview_force_software_decode(p, force_sw);
     ASSERT_TRUE(set_output(p, AC_OUTPUT_WIN_DXGI_SHARED, 1920, 1080));
@@ -444,6 +653,57 @@ TEST_F(PreviewTest, BenchRenderLatency) {
     }
     std::printf("[ bench ] %s: random seek avg %.1f ms\n", force_sw ? "sw" : "hw",
                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - r0).count() / 20);
+  }
+}
+
+
+// Manual benchmark: AC_BENCH_MEDIA=<1080p file>; playback on the system audio
+// device for 3 s (fps, drops, A/V offset) and scrub latency (first / exact frame).
+TEST_F(PreviewTest, BenchPlaybackAndScrub) {
+  const char* path = std::getenv("AC_BENCH_MEDIA");
+  if (path == nullptr || *path == '\0') GTEST_SKIP() << "set AC_BENCH_MEDIA=<file> to run";
+  make_project("16:9", path, probe(path));
+  for (const bool force_sw : {false, true}) {
+    FrameSignal& sig = new_signal();
+    ac_preview* p = make_preview_cfg(project_, 1);
+    previews_.push_back(p);
+    ac::api::preview_force_software_decode(p, force_sw);
+    ASSERT_EQ(ac_preview_set_frame_ready_callback(p, &on_frame, &sig), AC_OK);
+    ASSERT_TRUE(set_output(p, AC_OUTPUT_WIN_DXGI_SHARED, 1920, 1080));
+    render_at(p, &sig, 0, 1920, 1080);
+    ac_preview_reset_stats(p);
+    ASSERT_EQ(ac_preview_play(p), AC_OK);
+    std::this_thread::sleep_for(3s);
+    ac_preview_pause(p);
+    ac_preview_stats st;
+    std::memset(&st, 0, sizeof(st));
+    st.struct_size = sizeof(st);
+    ac_preview_get_stats(p, &st);
+    std::printf("[ bench ] %s playback (audio '%s'): %.1f fps, presented %lld, dropped %lld, render p95 %.2f ms, av offset %.1f ms\n",
+                force_sw ? "sw" : "hw", ac::api::preview_audio_backend(p), st.fps_actual,
+                static_cast<long long>(st.frames_presented), static_cast<long long>(st.frames_dropped),
+                st.render_ms_p95, st.av_offset_ms);
+    std::mt19937 rng(2);
+    double first_sum = 0, exact_sum = 0, exact_max = 0;
+    for (int i = 0; i < 20; ++i) {
+      const int64_t t = static_cast<int64_t>(rng() % 140) * S / 30;
+      std::unique_lock<std::mutex> lock(sig.m);
+      const int64_t before = sig.count;
+      lock.unlock();
+      const auto t0 = std::chrono::steady_clock::now();
+      ac_preview_seek(p, t, AC_SEEK_SCRUB);
+      lock.lock();
+      sig.cv.wait_for(lock, 5s, [&] { return sig.count > before; });
+      const double first = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+      const bool second = sig.cv.wait_for(lock, 1s, [&] { return sig.count > before + 1; });
+      const double exact =
+          second ? std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() : first;
+      first_sum += first;
+      exact_sum += exact;
+      exact_max = std::max(exact_max, exact);
+    }
+    std::printf("[ bench ] %s scrub: first frame avg %.1f ms, exact avg %.1f ms, exact max %.1f ms\n",
+                force_sw ? "sw" : "hw", first_sum / 20, exact_sum / 20, exact_max);
   }
 }
 

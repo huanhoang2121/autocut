@@ -1,0 +1,62 @@
+// Audio graph M1 (BE-7, F-014): per clip volume 0..4 (linear), clip/track mute,
+// sum of every audible clip at 48 kHz stereo float, then a peak limiter. Pure
+// code: media samples come from SourceReader objects supplied by the caller.
+#pragma once
+
+#include <cstdint>
+#include <functional>
+#include <vector>
+
+#include "model/types.h"
+
+namespace ac::audio {
+
+inline constexpr int kRate = 48000;
+inline constexpr int kChannels = 2;
+inline constexpr int64_t kFlicksPerSample = 14700;  // 705,600,000 / 48,000
+
+inline int64_t fl_to_sample(int64_t fl) { return fl >= 0 ? fl / kFlicksPerSample : -((-fl + kFlicksPerSample - 1) / kFlicksPerSample); }
+inline int64_t sample_to_fl(int64_t s) { return s * kFlicksPerSample; }
+
+// Media audio at 48 kHz stereo interleaved float, addressed by source sample.
+class SourceReader {
+ public:
+  virtual ~SourceReader() = default;
+  // Writes `frames` frames starting at source sample `pos` (silence where the
+  // media has no audio, e.g. past its end). Returns false on a fatal error.
+  virtual bool read(int64_t pos, int frames, float* out) = 0;
+};
+
+using ReaderProvider = std::function<SourceReader*(const model::MediaRef& media)>;
+
+// Effective linear gain of a clip (0 when it or its track is muted or it
+// carries no audio: images, text, video whose audio was detached, media
+// without an audio stream).
+float clip_gain(const model::Document& doc, const model::Track& track, const model::Clip& clip);
+
+// Brick-wall peak limiter (instant attack, ~80 ms release), stereo-linked.
+class Limiter {
+ public:
+  explicit Limiter(float ceiling = 0.98f);
+  void process(float* interleaved, int frames);
+  void reset() { gain_ = 1.0f; }
+  float gain() const { return gain_; }
+
+ private:
+  float ceiling_;
+  float gain_ = 1.0f;
+  float release_;
+};
+
+class Mixer {
+ public:
+  // Mixes timeline samples [start, start + frames) into `out` (overwritten).
+  void mix(const model::Document& doc, int64_t start, int frames, float* out, const ReaderProvider& readers);
+  Limiter& limiter() { return limiter_; }
+
+ private:
+  std::vector<float> src_;
+  Limiter limiter_;
+};
+
+}  // namespace ac::audio

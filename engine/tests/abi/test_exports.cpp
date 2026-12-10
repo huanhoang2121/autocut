@@ -70,3 +70,16 @@ TEST(Exports, LinkedCallsWork) {
   EXPECT_EQ(ac_engine_create(nullptr, nullptr), AC_ERR_INVALID_ARGUMENT);
   EXPECT_STRNE(ac_last_error_message(), "");
 }
+
+// The public header must be pure ASCII: host compilers on non-UTF-8 code pages
+// (MSVC C4819, e.g. cp932) would otherwise warn/fail without /utf-8.
+TEST(AbiHeader, IsPureAscii) {
+  std::ifstream in(AC_ENGINE_HEADER_PATH, std::ios::binary);
+  ASSERT_TRUE(in.good());
+  int line = 1;
+  char c = 0;
+  while (in.get(c)) {
+    if (c == '\n') ++line;
+    ASSERT_EQ(static_cast<unsigned char>(c) & 0x80, 0) << "non-ASCII byte at line " << line;
+  }
+}

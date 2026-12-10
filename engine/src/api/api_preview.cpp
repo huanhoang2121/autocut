@@ -2,8 +2,13 @@
 // One render thread per preview renders the frame at the requested timeline
 // time into a ring of BGRA8 targets: legacy-shared textures for Flutter
 // (AC_OUTPUT_WIN_DXGI_SHARED, pull via acquire/release) or plain textures read
-// back by ac_preview_read_pixels (AC_OUTPUT_CPU_RGBA). Playback (play/pause/
-// rate, audio clock) is BE-7; seek/step render single frames.
+// back by ac_preview_read_pixels (AC_OUTPUT_CPU_RGBA).
+// Playback (BE-7): an audio thread mixes the timeline (audio/mixer) into a
+// miniaudio device whose played-frame count is the master clock; without audio
+// (enable_audio = 0 or no device) a steady_clock is the clock. While playing,
+// the render thread wakes every few ms, publishes the clock position and
+// renders when the frame index at project fps changes (late frames are
+// skipped and counted as dropped).
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -26,17 +31,24 @@
 
 #if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
 #define AC_HAVE_PREVIEW 1
+#include "audio/audio_output.h"
+#include "audio/audio_reader.h"
+#include "audio/mixer.h"
 #include "gfx/d3d11_compositor.h"
+// clang-format off
+#include <windows.h>
+#include <timeapi.h>
+// clang-format on
 #include "media/decoder.h"
 #include "render/layout.h"
 #endif
 
 using ac::api::guard;
+using ac::api::OwnedEvent;
 using ac::api::set_error;
 
 namespace {
 [[maybe_unused]] constexpr const char* kNotHere = "GPU preview is implemented for Windows (D3D11) only so far (BE-6 spike S2)";
-[[maybe_unused]] constexpr const char* kBE7 = "playback is BE-7";
 }  // namespace
 
 #if defined(AC_HAVE_PREVIEW)
@@ -45,7 +57,12 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 constexpr int64_t kForwardDecodeLimitFl = 2 * ac::core::kFlicksPerSecond;  // seek instead beyond this
+constexpr int64_t kScrubForwardLimitFl = ac::core::kFlicksPerSecond / 2;   // scrub: keyframe first beyond this
 constexpr int kRingSize = 3;
+constexpr auto kPlayTick = std::chrono::milliseconds(4);  // clock publish period while playing
+constexpr int kAudioChunk = 480;                          // 10 ms
+constexpr int kAudioTarget = ac::audio::kRate * 3 / 20;   // keep 150 ms queued
+std::atomic<bool> g_null_audio{false};
 
 double ms_since(Clock::time_point t0) {
   return std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
@@ -75,15 +92,19 @@ class FrameSource {
     return held_ && next_ ? AC_OK : AC_ERR_NO_MEMORY;
   }
 
-  // The frame covering source time t (last frame with time <= t).
-  ac_result frame_at(int64_t t, const AVFrame** out, std::string* msg) {
+  // The frame covering source time t (last frame with time <= t). fast (scrub):
+  // when t needs a seek, return the first frame after it (nearest keyframe)
+  // and set *approx; a later exact call decodes forward from there.
+  ac_result frame_at(int64_t t, const AVFrame** out, std::string* msg, bool fast = false, bool* approx = nullptr) {
+    if (approx != nullptr) *approx = false;
     const bool have = held_->buf[0] != nullptr;
     const bool have_next = next_->buf[0] != nullptr;
     if (have && (image_ || (held_t_ <= t && (have_next ? t < next_t_ : eof_)))) {
       *out = held_.get();
       return AC_OK;
     }
-    const bool forward = have && t >= held_t_ && t - held_t_ <= kForwardDecodeLimitFl && !eof_;
+    const int64_t limit = fast ? kScrubForwardLimitFl : kForwardDecodeLimitFl;
+    const bool forward = have && t >= held_t_ && t - held_t_ <= limit && !eof_;
     if (forward && have_next) {
       av_frame_unref(held_.get());
       av_frame_move_ref(held_.get(), next_.get());
@@ -109,6 +130,10 @@ class FrameSource {
         if (av_frame_ref(held_.get(), dec_->frame()) < 0) return AC_ERR_NO_MEMORY;
         held_t_ = ft;
         if (image_) break;
+        if (fast && !forward) {
+          if (approx != nullptr) *approx = ft != t;
+          break;
+        }
         continue;
       }
       if (av_frame_ref(next_.get(), dec_->frame()) < 0) return AC_ERR_NO_MEMORY;
@@ -177,6 +202,26 @@ struct ac_preview {
   std::atomic<int64_t> position{0};
   std::mutex gpu;  // device use: render thread and read_pixels
 
+  // Playback (BE-7), guarded by m.
+  std::string project_id;
+  int32_t state = AC_PLAYBACK_PAUSED;
+  bool playing = false;
+  double rate = 1.0;
+  uint64_t play_gen = 0;        // bumps whenever the clock is re-anchored
+  int64_t anchor_fl = 0;        // timeline time at the clock origin
+  Clock::time_point wall_t0;    // wall-clock origin (no audio device)
+  bool clock_running = false;   // audio: device started for play_gen
+  bool scrub_pending = false;   // next render may show the nearest keyframe first
+  std::vector<double> av_offsets;
+  std::string audio_backend;
+  std::unique_ptr<ac::audio::AudioOutput> audio;  // null: wall clock
+  std::thread audio_thread;
+
+  // Audio-thread only.
+  std::map<std::string, std::unique_ptr<ac::audio::FfmpegAudioReader>> readers;
+  std::set<std::string> failed_readers;
+  ac::audio::Mixer mixer;
+
   // Render-thread only.
   std::unique_ptr<ac::gfx::D3D11Context> gfx;
   std::unique_ptr<ac::gfx::Compositor> comp;
@@ -189,8 +234,50 @@ struct ac_preview {
     cv.notify_all();
   }
   void run();
+  void audio_run();
   void apply_output(const ac_output_target& out);
-  void render(int64_t t);
+  bool render(int64_t t, bool fast = false);  // true if a layer showed an approximate (scrub) frame
+
+  // Clock position, m held.
+  int64_t clock_locked() const {
+    if (!playing) return position.load();
+    if (audio) {
+      if (!clock_running) return anchor_fl;
+      const int64_t played = std::max<int64_t>(0, audio->frames_played() - audio->latency_frames());
+      return anchor_fl + std::llround(static_cast<double>(played) * rate * ac::audio::kFlicksPerSample);
+    }
+    const double secs = std::chrono::duration<double>(Clock::now() - wall_t0).count();
+    return anchor_fl + std::llround(secs * rate * static_cast<double>(ac::core::kFlicksPerSecond));
+  }
+  // Re-anchors the clock at `t` (m held): seek / rate change while playing.
+  void reanchor_locked(int64_t t) {
+    anchor_fl = t;
+    wall_t0 = Clock::now();
+    ++play_gen;
+    clock_running = false;
+    if (audio) state = AC_PLAYBACK_BUFFERING;
+  }
+  void emit_state_locked() {
+    if (project == nullptr) return;
+    OwnedEvent ev;
+    ev.type = AC_EVENT_PLAYBACK_STATE;
+    ev.object_id = project_id;
+    ev.value_i64 = state;
+    ev.value2_i64 = position.load();
+    project->engine->events.push(std::move(ev));
+  }
+  // m held. Returns true if it was playing.
+  bool pause_locked() {
+    if (!playing) return false;
+    position.store(clock_locked());
+    playing = false;
+    clock_running = false;
+    ++play_gen;
+    state = AC_PLAYBACK_PAUSED;
+    emit_state_locked();
+    request_render();
+    return true;
+  }
 };
 
 namespace {
@@ -215,6 +302,7 @@ void stop_thread(ac_preview* p) {
     p->cv.notify_all();
   }
   if (p->thread.joinable()) p->thread.join();
+  if (p->audio_thread.joinable()) p->audio_thread.join();
 }
 
 }  // namespace
@@ -268,7 +356,7 @@ void ac_preview::apply_output(const ac_output_target& out) {
   }
 }
 
-void ac_preview::render(int64_t t) {
+bool ac_preview::render(int64_t t, bool fast) {
   std::shared_ptr<Slot> slot;
   {
     std::lock_guard<std::mutex> lock(m);
@@ -281,10 +369,11 @@ void ac_preview::render(int64_t t) {
     if (!slot) {  // host holds every frame: retry when one is released
       ++dropped;
       starved = true;
-      return;
+      return false;
     }
   }
-  if (project == nullptr) return;
+  if (project == nullptr) return false;
+  bool approx_any = false;
   const ac::model::DocumentPtr doc = project->session->snapshot();
   const auto t0 = Clock::now();
   double decode_total = 0;
@@ -321,7 +410,9 @@ void ac_preview::render(int64_t t) {
       FrameSource& src = *it->second;
       const auto d0 = Clock::now();
       const AVFrame* frame = nullptr;
-      if (src.frame_at(l.source_fl, &frame, &msg) != AC_OK) continue;
+      bool approx = false;
+      if (src.frame_at(l.source_fl, &frame, &msg, fast, &approx) != AC_OK) continue;
+      approx_any = approx_any || approx;
       ac::gfx::FrameTexture tex;
       if (!src.uploader().upload(*gfx, frame, &tex, &msg)) continue;
       decode_total += ms_since(d0);
@@ -351,36 +442,215 @@ void ac_preview::render(int64_t t) {
     ud = on_frame_ud;
   }
   if (cb != nullptr) cb(ud, t);
+  return approx_any;
 }
 
 void ac_preview::run() {
+  int64_t last_index = -1;
+  uint64_t last_gen = 0;
+  bool fine_timer = false;  // 1 ms system timer while playing (default ~15.6 ms)
+  const auto set_fine_timer = [&](bool on) {
+    if (on == fine_timer) return;
+    fine_timer = on;
+    if (on) {
+      timeBeginPeriod(1);
+    } else {
+      timeEndPeriod(1);
+    }
+  };
   for (;;) {
     ac_output_target out{};
     bool do_output = false;
-    int64_t t = 0;
     bool do_render = false;
+    bool fast = false;
+    bool is_playing = false;
+    uint64_t gen = 0;
+    int64_t t = 0;
+    ac::model::DocumentPtr doc;
     {
       std::unique_lock<std::mutex> lock(m);
-      cv.wait(lock, [&] { return stop || dirty || output_dirty; });
+      const auto pred = [&] { return stop || dirty || output_dirty; };
+      if (playing) {
+        cv.wait_for(lock, kPlayTick, pred);
+      } else {
+        cv.wait(lock, pred);
+      }
       if (stop) break;
       do_output = output_dirty;
       out = output;
       output_dirty = false;
       do_render = dirty || do_output;
       dirty = false;
+      fast = do_render && scrub_pending && !playing;
+      scrub_pending = false;
+      is_playing = playing;
+      gen = play_gen;
+    }
+    set_fine_timer(is_playing);
+    if (do_output) apply_output(out);
+    if (project == nullptr) continue;
+    if (is_playing) {
+      doc = project->session->snapshot();
+      const int64_t frame = doc->frame_fl();
+      const int64_t end = doc->duration_fl();
+      bool ended = false;
+      {
+        std::lock_guard<std::mutex> lock(m);
+        if (!playing || play_gen != gen) continue;  // paused / re-anchored meanwhile
+        t = clock_locked();
+        if (t >= end) {  // end of timeline: stop on the end position
+          t = end;
+          position.store(end);
+          playing = false;
+          clock_running = false;
+          ++play_gen;
+          state = AC_PLAYBACK_PAUSED;
+          emit_state_locked();
+          ended = true;
+        } else {
+          position.store(t);
+        }
+      }
+      if (gen != last_gen) {
+        last_gen = gen;
+        last_index = -1;
+      }
+      if (ended) {
+        do_render = true;
+        last_index = -1;
+      } else {
+        const int64_t index = t / frame;
+        if (index == last_index && !do_render) continue;
+        if (last_index >= 0 && index > last_index + 1) {
+          std::lock_guard<std::mutex> lock(m);
+          dropped += index - last_index - 1;
+        }
+        last_index = index;
+        t = index * frame;
+        do_render = true;
+      }
+    } else {
+      last_index = -1;
       t = position.load();
     }
-    if (do_output) apply_output(out);
     bool has_target = false;
     {
       std::lock_guard<std::mutex> lock(m);
       has_target = !ring.empty();
     }
-    if (do_render && has_target) render(t);
+    if (!do_render || !has_target) continue;
+    const bool approx = render(t, fast);
+    std::lock_guard<std::mutex> lock(m);
+    if (is_playing && playing && play_gen == gen) {
+      av_offsets.push_back(static_cast<double>(t - clock_locked()) * 1000.0 /
+                           static_cast<double>(ac::core::kFlicksPerSecond));
+      if (av_offsets.size() > 240) av_offsets.erase(av_offsets.begin());
+    }
+    if (fast && approx && !dirty) dirty = true;  // scrub: now the exact frame
   }
+  set_fine_timer(false);
   std::lock_guard<std::mutex> g(gpu);
   sources.clear();  // decoders hold device surfaces: release before the device
   comp.reset();
+}
+
+void ac_preview::audio_run() {
+  using ac::audio::kChannels;
+  uint64_t gen = 0;
+  bool active = false;
+  double feed = 0;  // timeline position of the next output frame, in samples
+  double r = 1.0;
+  std::vector<float> mixed, outbuf(static_cast<size_t>(kAudioChunk) * kChannels);
+  const ac::audio::ReaderProvider provider = [this](const ac::model::MediaRef& media) -> ac::audio::SourceReader* {
+    auto it = readers.find(media.id);
+    if (it != readers.end()) return it->second.get();
+    if (failed_readers.count(media.id) != 0) return nullptr;
+    const ac::api::ProjectRuntime::MediaStatus st = project->runtime->resolve(media.locator);
+    std::unique_ptr<ac::audio::FfmpegAudioReader> rd;
+    std::string msg;
+    if (st.status != "online" || ac::audio::FfmpegAudioReader::open(st.resolved_path, &rd, &msg) != AC_OK) {
+      failed_readers.insert(media.id);
+      return nullptr;
+    }
+    return readers.emplace(media.id, std::move(rd)).first->second.get();
+  };
+  for (;;) {
+    bool restart = false;
+    {
+      std::unique_lock<std::mutex> lock(m);
+      if (playing) {
+        cv.wait_for(lock, std::chrono::milliseconds(5), [&] { return stop || !playing || play_gen != gen; });
+      } else {
+        cv.wait(lock, [&] { return stop || playing; });
+      }
+      if (stop) break;
+      if (!playing) {
+        active = false;
+        lock.unlock();
+        audio->stop();
+        continue;
+      }
+      // Publish the clock here too: the render thread may be busy (first
+      // frame: device + decoder creation) and get_position must keep moving.
+      if (active && play_gen == gen && clock_running) position.store(clock_locked());
+      if (!active || play_gen != gen) {
+        gen = play_gen;
+        feed = static_cast<double>(anchor_fl) / ac::audio::kFlicksPerSample;
+        r = rate;
+        restart = true;
+        active = true;
+      }
+    }
+    if (restart) {
+      audio->stop();
+      audio->clear();
+      mixer.limiter().reset();
+    }
+    if (project == nullptr) continue;
+    // Top up the device queue.
+    while (audio->buffered_frames() < kAudioTarget && audio->free_frames() >= kAudioChunk) {
+      const ac::model::DocumentPtr doc = project->session->snapshot();
+      if (r == 1.0) {
+        mixer.mix(*doc, std::llround(feed), kAudioChunk, outbuf.data(), provider);
+      } else {
+        // Rate != 1: mix the timeline span, resample linearly (pitch follows rate).
+        const int64_t first = static_cast<int64_t>(std::floor(feed));
+        const int need = static_cast<int>(std::ceil(kAudioChunk * r)) + 2;
+        mixed.resize(static_cast<size_t>(need) * kChannels);
+        mixer.mix(*doc, first, need, mixed.data(), provider);
+        for (int i = 0; i < kAudioChunk; ++i) {
+          const double pos = feed + i * r - static_cast<double>(first);
+          const int k = std::min(need - 2, static_cast<int>(pos));
+          const float w = static_cast<float>(pos - k);
+          for (int ch = 0; ch < kChannels; ++ch) {
+            const float a = mixed[static_cast<size_t>(k) * kChannels + ch];
+            const float b = mixed[static_cast<size_t>(k + 1) * kChannels + ch];
+            outbuf[static_cast<size_t>(i) * kChannels + ch] = a + (b - a) * w;
+          }
+        }
+      }
+      audio->write(outbuf.data(), kAudioChunk);
+      feed += kAudioChunk * r;
+    }
+    if (!audio->running()) {  // prefilled: start the device and the clock
+      std::lock_guard<std::mutex> lock(m);
+      if (!playing || play_gen != gen) continue;
+      if (!audio->start()) {  // device lost: fall back to the wall clock
+        audio_backend.clear();
+        last_error = "audio device start failed; playing without sound";
+        wall_t0 = Clock::now();
+        audio.reset();  // only this thread uses the device besides clock reads under m
+        state = AC_PLAYBACK_PLAYING;
+        emit_state_locked();
+        break;
+      }
+      clock_running = true;
+      state = AC_PLAYBACK_PLAYING;
+      emit_state_locked();
+    }
+  }
+  if (audio) audio->stop();
+  readers.clear();
 }
 
 namespace ac::api {
@@ -411,6 +681,33 @@ const char* preview_adapter_name(ac_preview* p) {
   return p->adapter.c_str();
 }
 
+void previews_on_project_changed(ac_project* project) {
+  std::lock_guard<std::mutex> reg(preview_registry_mutex());
+  for (ac_preview* p : preview_registry()) {
+    if (p->project != project) continue;
+    std::lock_guard<std::mutex> lock(p->m);
+    p->request_render();  // same position, new document
+  }
+}
+
+void preview_use_null_audio_device(bool use_null) { g_null_audio.store(use_null); }
+
+const char* preview_audio_backend(ac_preview* p) {
+  if (!is_live(p)) return "";
+  std::lock_guard<std::mutex> lock(p->m);
+  return p->audio_backend.c_str();
+}
+
+void preview_audio_counters(ac_preview* p, int64_t* played, int64_t* latency, int64_t* underrun) {
+  *played = *latency = *underrun = 0;
+  if (!is_live(p)) return;
+  std::lock_guard<std::mutex> lock(p->m);
+  if (!p->audio) return;
+  *played = p->audio->frames_played();
+  *latency = p->audio->latency_frames();
+  *underrun = p->audio->underrun_frames();
+}
+
 }  // namespace ac::api
 
 #define AC_CHECK_PREVIEW(fn, p)                                                            \
@@ -435,7 +732,18 @@ AC_API ac_result ac_preview_create(ac_project* project, const ac_preview_config*
     auto p = std::make_unique<ac_preview>();
     p->project = project;
     p->config = *config;
+    p->project_id = project->session->snapshot()->id;
+    if (config->enable_audio != 0) {
+      std::string msg;
+      p->audio = ac::audio::AudioOutput::open(g_null_audio.load(), &msg);
+      if (p->audio) {
+        p->audio_backend = p->audio->backend_name();
+      } else {
+        p->last_error = msg + "; playing without sound (wall clock)";
+      }
+    }
     p->thread = std::thread([raw = p.get()] { raw->run(); });
+    if (p->audio) p->audio_thread = std::thread([raw = p.get()] { raw->audio_run(); });
     {
       std::lock_guard<std::mutex> lock(preview_registry_mutex());
       preview_registry().insert(p.get());
@@ -577,7 +885,13 @@ AC_API ac_result ac_preview_seek(ac_preview* preview, int64_t timeline_time, int
       return set_error(AC_ERR_INVALID_ARGUMENT, "ac_preview_seek: unknown seek_mode");
     }
     std::lock_guard<std::mutex> lock(preview->m);
-    preview->position.store(std::max<int64_t>(0, timeline_time));
+    const int64_t t = std::max<int64_t>(0, timeline_time);
+    preview->position.store(t);
+    if (preview->playing) {
+      preview->reanchor_locked(t);
+    } else {
+      preview->scrub_pending = seek_mode == AC_SEEK_SCRUB;
+    }
     preview->request_render();
     return AC_OK;
   });
@@ -588,6 +902,7 @@ AC_API ac_result ac_preview_step(ac_preview* preview, int32_t frames) {
     AC_CHECK_PREVIEW("ac_preview_step", preview);
     const int64_t frame = preview->project->session->snapshot()->frame_fl();
     std::lock_guard<std::mutex> lock(preview->m);
+    preview->pause_locked();  // step always pauses (F-007)
     // Snap to the frame grid, then move.
     const int64_t cur = preview->position.load() / frame * frame;
     preview->position.store(std::max<int64_t>(0, cur + static_cast<int64_t>(frames) * frame));
@@ -606,27 +921,54 @@ AC_API int32_t ac_preview_get_state(ac_preview* preview) {
     set_error(AC_ERR_INVALID_ARGUMENT, "ac_preview_get_state: invalid handle");
     return AC_PLAYBACK_STOPPED;
   }
-  return AC_PLAYBACK_PAUSED;  // no playback before BE-7
+  std::lock_guard<std::mutex> lock(preview->m);
+  return preview->project == nullptr ? AC_PLAYBACK_STOPPED : preview->state;
 }
 
 AC_API ac_result ac_preview_play(ac_preview* preview) {
   return guard(__func__, [&]() -> ac_result {
     AC_CHECK_PREVIEW("ac_preview_play", preview);
-    return set_error(AC_ERR_NOT_IMPLEMENTED, "ac_preview_play: not implemented yet (%s)", kBE7);
+    const ac::model::DocumentPtr doc = preview->project->session->snapshot();
+    std::lock_guard<std::mutex> lock(preview->m);
+    if (preview->playing) return AC_OK;
+    // At (or within a frame of) the end: start over from 0.
+    if (preview->position.load() >= doc->duration_fl() - doc->frame_fl()) preview->position.store(0);
+    preview->playing = true;
+    preview->reanchor_locked(preview->position.load());
+    preview->state = preview->audio ? AC_PLAYBACK_BUFFERING : AC_PLAYBACK_PLAYING;
+    preview->emit_state_locked();
+    preview->request_render();
+    return AC_OK;
   });
 }
 
 AC_API ac_result ac_preview_pause(ac_preview* preview) {
   return guard(__func__, [&]() -> ac_result {
     AC_CHECK_PREVIEW("ac_preview_pause", preview);
-    return AC_OK;  // never playing yet
+    std::lock_guard<std::mutex> lock(preview->m);
+    preview->pause_locked();
+    return AC_OK;
   });
 }
 
-AC_API ac_result ac_preview_set_rate(ac_preview* preview, double /*rate*/) {
+AC_API ac_result ac_preview_set_rate(ac_preview* preview, double rate) {
   return guard(__func__, [&]() -> ac_result {
     AC_CHECK_PREVIEW("ac_preview_set_rate", preview);
-    return set_error(AC_ERR_NOT_IMPLEMENTED, "ac_preview_set_rate: not implemented yet (%s)", kBE7);
+    if (!(rate >= 0.25 && rate <= 4.0)) {
+      return set_error(AC_ERR_INVALID_ARGUMENT, "ac_preview_set_rate: rate must be in [0.25, 4.0]");
+    }
+    std::lock_guard<std::mutex> lock(preview->m);
+    if (preview->rate == rate) return AC_OK;
+    if (preview->playing) {
+      const int64_t t = preview->clock_locked();
+      preview->position.store(t);
+      preview->rate = rate;
+      preview->reanchor_locked(t);
+      preview->cv.notify_all();
+    } else {
+      preview->rate = rate;
+    }
+    return AC_OK;
   });
 }
 
@@ -647,6 +989,11 @@ AC_API ac_result ac_preview_get_stats(ac_preview* preview, ac_preview_stats* out
     out->decode_ms_p95 = p95(preview->decode_ms);
     out->render_ms_p95 = p95(preview->render_ms);
     out->render_scale_pct = 100;
+    if (!preview->av_offsets.empty()) {
+      double sum = 0;
+      for (double v : preview->av_offsets) sum += v;
+      out->av_offset_ms = sum / static_cast<double>(preview->av_offsets.size());
+    }
     out->hw_decode_active = preview->hw_all ? 1 : 0;
     return AC_OK;
   });
@@ -658,6 +1005,7 @@ AC_API ac_result ac_preview_reset_stats(ac_preview* preview) {
     std::lock_guard<std::mutex> lock(preview->m);
     preview->render_ms.clear();
     preview->decode_ms.clear();
+    preview->av_offsets.clear();
     preview->presented = preview->dropped = 0;
     preview->stats_t0 = Clock::now();
     return AC_OK;
@@ -676,6 +1024,10 @@ namespace ac::api {
 void detach_previews_of(ac_project*) {}
 void preview_force_software_decode(ac_preview*, bool) {}
 const char* preview_adapter_name(ac_preview*) { return ""; }
+void previews_on_project_changed(ac_project*) {}
+void preview_use_null_audio_device(bool) {}
+const char* preview_audio_backend(ac_preview*) { return ""; }
+void preview_audio_counters(ac_preview*, int64_t* a, int64_t* b, int64_t* c) { *a = *b = *c = 0; }
 }  // namespace ac::api
 
 #define AC_PREVIEW_UNAVAILABLE(fn) \
