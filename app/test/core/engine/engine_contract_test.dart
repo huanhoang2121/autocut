@@ -18,16 +18,7 @@ import 'package:autocut/features/projects/data/project_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-String? _engineDll() {
-  final env = Platform.environment['AUTOCUT_ENGINE_LIB'];
-  if (env != null && File(env).existsSync()) return File(env).absolute.path;
-  if (!Platform.isWindows) return null;
-  for (final preset in ['windows-msvc-debug', 'windows-msvc-release']) {
-    final f = File('../engine/build/$preset/bin/autocut_engine.dll');
-    if (f.existsSync()) return f.absolute.path;
-  }
-  return null;
-}
+import '../../helpers.dart';
 
 /// Probe JSON as the engine will return it (engine-api.md 7.1).
 JsonMap _probe(String locator, {num seconds = 4, bool audio = true}) => {
@@ -58,7 +49,7 @@ class _Backend {
 }
 
 void main() {
-  final dll = _engineDll();
+  final dll = findEngineDll();
   final backends = [
     _Backend(
       'FakeEngine',
@@ -367,7 +358,9 @@ void main() {
               AcError.notImplemented,
             ),
           );
-          await expectLater(e.probe('D:/a.mp4').result, notImpl);
+          if (!engineDllHasFfmpeg(dll!)) {
+            await expectLater(e.probe('D:/a.mp4').result, notImpl);
+          }
           final h = await e.createProject(p.join(root.path, 'p1'), name: 'X');
           await expectLater(
             e.estimateExport(h, const ExportSettings()),

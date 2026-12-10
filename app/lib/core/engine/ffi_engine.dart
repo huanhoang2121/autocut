@@ -66,6 +66,7 @@ class FfiEngine implements EngineApi {
   AcBindings get _lib => _bindings ??= _load(_libraryPath);
 
   static AcBindings _load(String path) {
+    _preloadFfmpeg(path);
     try {
       return AcBindings(DynamicLibrary.open(path));
     } on ArgumentError catch (e) {
@@ -74,6 +75,36 @@ class FfiEngine implements EngineApi {
         'engine_library_not_found',
         '$path: $e',
       );
+    }
+  }
+
+  /// Windows resolves a DLL's imports from the exe folder and PATH, not
+  /// from the DLL's own folder. When the engine is loaded by absolute path
+  /// (host tests, AUTOCUT_ENGINE_LIB) the FFmpeg DLLs beside it are loaded
+  /// first, in dependency order, so the engine's imports bind to them. The
+  /// app bundle has them next to the exe and needs nothing.
+  static void _preloadFfmpeg(String enginePath) {
+    if (!Platform.isWindows) return;
+    final dir = File(enginePath).parent;
+    if (!File(enginePath).isAbsolute || !dir.existsSync()) return;
+    final files = dir.listSync().whereType<File>().toList();
+    for (final name in const [
+      'avutil',
+      'swresample',
+      'swscale',
+      'avcodec',
+      'avformat',
+    ]) {
+      for (final f in files) {
+        final base = f.uri.pathSegments.last.toLowerCase();
+        if (base.startsWith('$name-') && base.endsWith('.dll')) {
+          try {
+            DynamicLibrary.open(f.path);
+          } on ArgumentError {
+            // Missing dependency: the engine load reports the real error.
+          }
+        }
+      }
     }
   }
 

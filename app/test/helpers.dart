@@ -75,3 +75,28 @@ class FakeMediaPicker implements MediaPicker {
     return next;
   }
 }
+
+/// Engine DLL for host tests: AUTOCUT_ENGINE_LIB, else the engine's own
+/// builds (FFmpeg builds first). Null when nothing is built.
+String? findEngineDll({bool ffmpegOnly = false}) {
+  final env = Platform.environment['AUTOCUT_ENGINE_LIB'];
+  if (env != null && File(env).existsSync()) {
+    final f = File(env).absolute.path;
+    return !ffmpegOnly || engineDllHasFfmpeg(f) ? f : null;
+  }
+  if (!Platform.isWindows) return null;
+  for (final preset in [
+    'windows-msvc-debug-ffmpeg',
+    'windows-msvc-release-ffmpeg',
+    if (!ffmpegOnly) ...['windows-msvc-debug', 'windows-msvc-release'],
+  ]) {
+    final f = File('../engine/build/$preset/bin/autocut_engine.dll');
+    if (f.existsSync()) return f.absolute.path;
+  }
+  return null;
+}
+
+/// True when FFmpeg DLLs sit next to [dll] (engine built with FFmpeg).
+bool engineDllHasFfmpeg(String dll) => File(dll).parent
+    .listSync()
+    .any((f) => RegExp(r'avformat-\d+\.dll$').hasMatch(f.path.toLowerCase()));
