@@ -1,0 +1,480 @@
+// BE-8: export settings (pure) and end-to-end export on Windows (D3D11 +
+// FFmpeg): export a short timeline, probe/decode the file back, encoder
+// fallback (init/runtime), cancel, busy, validation.
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <random>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+#include "autocut_engine.h"
+#include "core/flicks.h"
+#include "export/export_settings.h"
+#include "model/types.h"
+
+#if defined(AC_HAVE_FFMPEG)
+#include "audio/audio_reader.h"
+#include "export/encoder.h"
+#include "media/decoder.h"
+extern "C" {
+#include <libswscale/swscale.h>
+}
+#endif
+
+using namespace std::chrono_literals;
+namespace fs = std::filesystem;
+using Json = nlohmann::json;
+namespace ex = ac::exporter;
+
+namespace {
+
+constexpr int64_t S = ac::core::kFlicksPerSecond;
+
+ex::Availability all_available() {
+  ex::Availability a;
+  a.system_h264 = a.system_hevc = a.x264 = a.x265 = true;
+  return a;
+}
+
+ac_result parse(const char* json, const ex::Availability& a, ex::Settings* s, std::string* why) {
+  return ex::parse_settings(json, a, s, why);
+}
+
+}  // namespace
+
+TEST(ExportSettings, DefaultsAndFields) {
+  ex::Settings s;
+  std::string why;
+  ASSERT_EQ(parse(nullptr, all_available(), &s, &why), AC_OK);
+  EXPECT_EQ(s.short_side, 1080);
+  EXPECT_EQ(s.codec, ex::Codec::H264);
+  EXPECT_EQ(s.encoder, ex::EncoderKind::System);
+  EXPECT_TRUE(s.allow_fallback);
+  ASSERT_EQ(parse(R"({"shortSide":720,"fps":{"num":60,"den":1},"videoCodec":"hevc","encoder":"x265",
+                     "encoderPreset":"best","quality":"high","allowFallback":false,
+                     "audio":{"codec":"aac","sampleRate":48000,"channels":2}})",
+                  all_available(), &s, &why),
+            AC_OK)
+      << why;
+  EXPECT_EQ(s.short_side, 720);
+  EXPECT_EQ(s.fps.num, 60);
+  EXPECT_EQ(s.codec, ex::Codec::Hevc);
+  EXPECT_EQ(s.encoder, ex::EncoderKind::X265);
+  EXPECT_EQ(s.preset, ex::Preset::Best);
+  EXPECT_EQ(s.quality, ex::Quality::High);
+  EXPECT_FALSE(s.allow_fallback);
+}
+
+TEST(ExportSettings, ValidationReasons) {
+  ex::Settings s;
+  std::string why;
+  EXPECT_EQ(parse(R"({"videoCodec":"h264","encoder":"x265"})", all_available(), &s, &why), AC_ERR_INVALID_ARGUMENT);
+  EXPECT_EQ(why, "encoder_codec_mismatch");
+  ex::Availability lgpl = all_available();
+  lgpl.x264 = lgpl.x265 = false;
+  EXPECT_EQ(parse(R"({"encoder":"x264"})", lgpl, &s, &why), AC_ERR_UNSUPPORTED_ON_DEVICE);
+  EXPECT_EQ(why, "encoder_not_in_build");
+  ex::Availability mobile = all_available();
+  mobile.desktop = false;
+  EXPECT_EQ(parse(R"({"videoCodec":"hevc","encoder":"x265"})", mobile, &s, &why), AC_ERR_UNSUPPORTED_ON_DEVICE);
+  EXPECT_EQ(why, "desktop_only");
+  ex::Availability no_hevc = lgpl;
+  no_hevc.system_hevc = false;
+  EXPECT_EQ(parse(R"({"videoCodec":"hevc"})", no_hevc, &s, &why), AC_ERR_UNSUPPORTED_ON_DEVICE);
+  EXPECT_EQ(why, "codec_unavailable");
+  for (const char* bad : {R"({"shortSide":100})", R"({"shortSide":"1080"})", R"({"fps":{"num":0,"den":1}})",
+                          R"({"quality":"ultra"})", R"({"audio":{"sampleRate":44100}})", "[1]", "{bad"}) {
+    EXPECT_EQ(parse(bad, all_available(), &s, &why), AC_ERR_INVALID_ARGUMENT) << bad;
+  }
+}
+
+TEST(ExportSettings, SizeBitrateFrames) {
+  ex::Settings s;
+  int32_t w = 0, h = 0;
+  ex::output_size(s, 1080, 1920, &w, &h);
+  EXPECT_EQ(w, 1080);
+  EXPECT_EQ(h, 1920);
+  s.short_side = 720;
+  ex::output_size(s, 1920, 1080, &w, &h);
+  EXPECT_EQ(w, 1280);
+  EXPECT_EQ(h, 720);
+  s.short_side = 405;  // odd sizes are rounded to even
+  ex::output_size(s, 1080, 1080, &w, &h);
+  EXPECT_EQ(w % 2, 0);
+  EXPECT_EQ(h, w);
+  s.short_side = 1080;
+  const int64_t b1080 = ex::video_bitrate(s, 1920, 1080);
+  EXPECT_EQ(b1080, 10'000'000);
+  EXPECT_LT(ex::video_bitrate(s, 1280, 720), b1080);
+  s.quality = ex::Quality::High;
+  EXPECT_GT(ex::video_bitrate(s, 1920, 1080), b1080);
+  s.codec = ex::Codec::Hevc;
+  EXPECT_LT(ex::video_bitrate(s, 1920, 1080), 16'000'000);
+  s = ex::Settings();
+  EXPECT_EQ(ex::frame_count(s, 2 * S), 60);
+  EXPECT_EQ(ex::frame_count(s, 2 * S + 1), 61);
+  EXPECT_EQ(ex::frame_count(s, 0), 0);
+  EXPECT_EQ(ex::frame_time_fl(s, 30), S);
+}
+
+TEST(ExportSettings, EstimateJson) {
+  ac::model::Document doc;
+  auto track = std::make_shared<ac::model::Track>();
+  track->type = ac::model::TrackType::Main;
+  auto clip = std::make_shared<ac::model::Clip>();
+  clip->src_out_fl = 60 * S;
+  track->items.push_back(clip);
+  doc.tracks.push_back(track);
+  ex::Settings s;
+  const Json j = Json::parse(ex::estimate_json(s, doc, "h264_mf"));
+  EXPECT_TRUE(j["supported"].get<bool>());
+  EXPECT_EQ(j["width"], 1080);
+  EXPECT_EQ(j["height"], 1920);
+  EXPECT_EQ(j["encoder"], "h264_mf");
+  EXPECT_EQ(j["rateControl"], "bitrate");
+  EXPECT_EQ(j["frames"], 1800);
+  // 60 s at 10 Mbps + 192 kbps ~= 76 MB.
+  EXPECT_NEAR(j["estimatedBytes"].get<double>(), 60.0 * (10e6 + 192e3) / 8.0, 2e6);
+}
+
+#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+
+namespace {
+
+std::string fixture(const char* name) {
+  return (fs::u8path(AC_TEST_FIXTURES_DIR) / "media" / name).u8string();
+}
+
+class ExportTest : public ::testing::Test {
+ protected:
+  void SetUp() override {
+    std::random_device rd;
+    root_ = fs::temp_directory_path() / fs::u8path(u8"autocut_xuất_" + std::to_string(rd()));
+    fs::create_directories(root_);
+    const std::string app = (root_ / "app").u8string(), cache = (root_ / "cache").u8string(),
+                      temp = (root_ / "temp").u8string();
+    ac_engine_config c;
+    std::memset(&c, 0, sizeof(c));
+    c.struct_size = sizeof(c);
+    c.app_data_dir = app.c_str();
+    c.cache_dir = cache.c_str();
+    c.temp_dir = temp.c_str();
+    c.log_level = AC_LOG_WARN;
+    c.max_worker_threads = 2;
+    ASSERT_EQ(ac_engine_create(&c, &engine_), AC_OK) << ac_last_error_message();
+  }
+  void TearDown() override {
+    ex::force_system_encoder_failure(0);
+    if (project_ != nullptr) ac_project_close(project_);
+    if (engine_ != nullptr) ac_engine_destroy(engine_);
+    std::error_code ec;
+    fs::remove_all(root_, ec);
+  }
+
+  Json exec(const Json& cmd) {
+    char* out = nullptr;
+    EXPECT_EQ(ac_project_execute(project_, cmd.dump().c_str(), &out), AC_OK) << ac_last_error_message() << cmd.dump();
+    Json j = out != nullptr ? Json::parse(out) : Json();
+    ac_string_free(out);
+    return j;
+  }
+
+  struct Done {
+    int32_t type = 0;
+    ac_result error = AC_OK;
+    Json json;
+    std::vector<Json> fallbacks;
+    int progress_events = 0;
+  };
+
+  // Waits for the end of `task`, collecting fallback/progress events.
+  Done wait(ac_task_id task, std::chrono::seconds timeout = 60s) {
+    Done d;
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    while (std::chrono::steady_clock::now() < deadline) {
+      ac_event ev;
+      if (ac_engine_poll_event(engine_, &ev) != 1) {
+        std::this_thread::sleep_for(2ms);
+        continue;
+      }
+      const bool mine = ev.task_id == task;
+      const int32_t type = ev.type;
+      Json j = ev.json != nullptr ? Json::parse(ev.json, nullptr, false) : Json();
+      const ac_result err = ev.error;
+      ac_event_dispose(&ev);
+      if (!mine) continue;
+      if (type == AC_EVENT_EXPORT_ENCODER_FALLBACK) d.fallbacks.push_back(j);
+      if (type == AC_EVENT_TASK_PROGRESS) ++d.progress_events;
+      if (type == AC_EVENT_TASK_COMPLETED || type == AC_EVENT_TASK_FAILED || type == AC_EVENT_TASK_CANCELLED) {
+        d.type = type;
+        d.error = err;
+        d.json = j;
+        return d;
+      }
+    }
+    ADD_FAILURE() << "task timeout";
+    return d;
+  }
+
+  Json probe(const std::string& path) {
+    ac_task_id task = 0;
+    EXPECT_EQ(ac_media_probe_start(engine_, path.c_str(), &task), AC_OK);
+    const Done d = wait(task);
+    EXPECT_EQ(d.type, AC_EVENT_TASK_COMPLETED) << d.json.dump();
+    return d.json;
+  }
+
+  // 16:9 project with the 2 s H.264/AAC fixture on the main track.
+  std::string make_project() {
+    const std::string v = fixture("h264_aac_320x180_2s.mp4");
+    const Json pr = probe(v);
+    const Json init = {{"name", "p"}, {"aspect", "16:9"}, {"fps", {{"num", 30}, {"den", 1}}}};
+    EXPECT_EQ(ac_project_create(engine_, (root_ / "proj").u8string().c_str(), init.dump().c_str(), &project_), AC_OK)
+        << ac_last_error_message();
+    const Json m = exec({{"cmd", "media.add"}, {"locator", v}, {"probe", pr}});
+    return exec({{"cmd", "clip.insert"}, {"mediaId", m["mediaId"]}})["clipId"];
+  }
+
+  Done export_to(const std::string& out, const Json& settings) {
+    ac_task_id task = 0;
+    EXPECT_EQ(ac_export_start(project_, settings.dump().c_str(), out.c_str(), &task), AC_OK) << ac_last_error_message();
+    return wait(task);
+  }
+
+  // Decoded video frames of a file (software).
+  static int64_t count_frames(const std::string& path) {
+    std::unique_ptr<ac::media::VideoDecoder> d;
+    std::string msg;
+    ac::media::DecoderOptions o;
+    o.prefer_hw = false;
+    EXPECT_EQ(ac::media::VideoDecoder::open(path, o, &d, &msg), AC_OK) << msg;
+    if (!d) return -1;
+    int64_t n = 0;
+    while (d->next(&msg) == ac::media::VideoDecoder::Status::Frame) ++n;
+    return n;
+  }
+
+  // Frame at time t of a file, decoded in software and scaled to w x h RGBA.
+  static std::vector<uint8_t> frame_rgba(const std::string& path, int64_t t, int w, int h) {
+    std::unique_ptr<ac::media::VideoDecoder> d;
+    std::string msg;
+    ac::media::DecoderOptions o;
+    o.prefer_hw = false;
+    EXPECT_EQ(ac::media::VideoDecoder::open(path, o, &d, &msg), AC_OK) << msg;
+    std::vector<uint8_t> out(static_cast<size_t>(w) * h * 4);
+    if (!d) return out;
+    ac::media::FramePtr held(av_frame_alloc());
+    while (d->next(&msg) == ac::media::VideoDecoder::Status::Frame) {
+      if (d->frame_time_fl() > t) break;
+      av_frame_unref(held.get());
+      av_frame_ref(held.get(), d->frame());
+    }
+    SwsContext* sc = sws_getContext(held->width, held->height, static_cast<AVPixelFormat>(held->format), w, h,
+                                    AV_PIX_FMT_RGBA, SWS_BILINEAR, nullptr, nullptr, nullptr);
+    // Honour the frame's matrix/range tags (export writes BT.709; the fixture is untagged = BT.601).
+    const int cs = held->colorspace == AVCOL_SPC_BT709 ? SWS_CS_ITU709 : SWS_CS_DEFAULT;
+    sws_setColorspaceDetails(sc, sws_getCoefficients(cs), held->color_range == AVCOL_RANGE_JPEG ? 1 : 0,
+                             sws_getCoefficients(SWS_CS_DEFAULT), 1, 0, 1 << 16, 1 << 16);
+    uint8_t* planes[4] = {out.data(), nullptr, nullptr, nullptr};
+    const int strides[4] = {w * 4, 0, 0, 0};
+    sws_scale(sc, held->data, held->linesize, 0, held->height, planes, strides);
+    sws_freeContext(sc);
+    return out;
+  }
+
+  static double audio_rms(const std::string& path, int64_t from, int frames) {
+    std::unique_ptr<ac::audio::FfmpegAudioReader> r;
+    std::string msg;
+    EXPECT_EQ(ac::audio::FfmpegAudioReader::open(path, &r, &msg), AC_OK) << msg;
+    if (!r) return 0;
+    std::vector<float> buf(static_cast<size_t>(frames) * 2);
+    r->read(from, frames, buf.data());
+    double s = 0;
+    for (float v : buf) s += v * v;
+    return std::sqrt(s / static_cast<double>(buf.size()));
+  }
+
+  fs::path root_;
+  ac_engine* engine_ = nullptr;
+  ac_project* project_ = nullptr;
+};
+
+const Json kSmall = {{"shortSide", 360}, {"quality", "low"}};
+
+}  // namespace
+
+TEST_F(ExportTest, ExportsH264AacAndProbesBack) {
+  make_project();
+  const std::string out = (root_ / u8"xuất.mp4").u8string();
+  const Done d = export_to(out, kSmall);
+  ASSERT_EQ(d.type, AC_EVENT_TASK_COMPLETED) << d.json.dump();
+  EXPECT_TRUE(d.fallbacks.empty());
+  EXPECT_GT(d.progress_events, 0);
+  EXPECT_EQ(d.json["path"], out);
+  EXPECT_EQ(d.json["frames"], 60);
+  EXPECT_EQ(d.json["width"], 640);
+  EXPECT_EQ(d.json["height"], 360);
+  EXPECT_EQ(d.json["encoder"]["requested"], "system");
+  EXPECT_FALSE(d.json["encoder"]["fallback"].get<bool>());
+  EXPECT_GT(d.json["bytes"].get<int64_t>(), 10000);
+  EXPECT_FALSE(fs::exists(fs::u8path(out + ".part")));
+  std::printf("[ info ] 2 s 640x360 export: %lld ms, encoder %s, %lld bytes\n",
+              static_cast<long long>(d.json["elapsedMs"].get<int64_t>()), d.json["encoder"]["used"].dump().c_str(),
+              static_cast<long long>(d.json["bytes"].get<int64_t>()));
+
+  const Json p = probe(out);
+  EXPECT_EQ(p["video"]["codec"], "h264");
+  EXPECT_EQ(p["video"]["width"], 640);
+  EXPECT_EQ(p["video"]["height"], 360);
+  EXPECT_EQ(p["video"]["fps"]["num"].get<int64_t>() / p["video"]["fps"]["den"].get<int64_t>(), 30);
+  EXPECT_EQ(p["audio"]["codec"], "aac");
+  EXPECT_EQ(p["audio"]["sampleRate"], 48000);
+  EXPECT_EQ(p["audio"]["channels"], 2);
+  EXPECT_NEAR(static_cast<double>(p["durationFl"].get<int64_t>()) / S, 2.0, 0.05);
+  EXPECT_EQ(count_frames(out), 60);
+  // Picture: frame at 1 s matches the source (GPU NV12 conversion, lossy encode).
+  const auto a = frame_rgba(fixture("h264_aac_320x180_2s.mp4"), S, 640, 360);
+  const auto b = frame_rgba(out, S, 640, 360);
+  double diff = 0;
+  for (size_t i = 0; i < a.size(); i += 4) {
+    for (int c = 0; c < 3; ++c) diff += std::abs(static_cast<int>(a[i + c]) - static_cast<int>(b[i + c]));
+  }
+  diff /= static_cast<double>(a.size() / 4 * 3);
+  std::printf("[ info ] exported frame vs source: mean abs diff %.2f / 255\n", diff);
+  EXPECT_LT(diff, 6.0);
+  // Sound came through the audio graph (source has a tone).
+  const double src = audio_rms(fixture("h264_aac_320x180_2s.mp4"), 48000, 9600);
+  const double dst = audio_rms(out, 48000, 9600);
+  EXPECT_GT(dst, 0.5 * src);
+  EXPECT_LT(dst, 1.5 * src);
+}
+
+TEST_F(ExportTest, VolumeAndMuteReachTheFile) {
+  const std::string clip = make_project();
+  exec({{"cmd", "clip.set_volume"}, {"clipIds", {clip}}, {"volume", 0.0}});
+  const std::string out = (root_ / "muted.mp4").u8string();
+  ASSERT_EQ(export_to(out, kSmall).type, AC_EVENT_TASK_COMPLETED);
+  EXPECT_LT(audio_rms(out, 48000, 9600), 1e-4);
+}
+
+TEST_F(ExportTest, InitFailureFallsBackAndReportsIt) {
+  make_project();
+  ex::force_system_encoder_failure(1);
+  const std::string out = (root_ / "fb_init.mp4").u8string();
+  const Done d = export_to(out, kSmall);
+  ASSERT_EQ(d.type, AC_EVENT_TASK_COMPLETED) << d.json.dump();
+  ASSERT_EQ(d.fallbacks.size(), 1u);
+  EXPECT_EQ(d.fallbacks[0]["stage"], "init");
+  EXPECT_EQ(d.fallbacks[0]["reasonCode"], "init_failed");
+  EXPECT_EQ(d.fallbacks[0]["requested"], "system");
+  EXPECT_EQ(d.fallbacks[0]["failed"], "h264_mf");
+  EXPECT_TRUE(d.json["encoder"]["fallback"].get<bool>());
+  EXPECT_EQ(d.json["encoder"]["fallbackStage"], "init");
+  EXPECT_EQ(d.json["encoder"]["used"], d.fallbacks[0]["used"]);
+  EXPECT_EQ(count_frames(out), 60);
+}
+
+TEST_F(ExportTest, RuntimeFailureRestartsWithFallback) {
+  make_project();
+  ex::force_system_encoder_failure(2);
+  const std::string out = (root_ / "fb_runtime.mp4").u8string();
+  const Done d = export_to(out, kSmall);
+  ASSERT_EQ(d.type, AC_EVENT_TASK_COMPLETED) << d.json.dump();
+  ASSERT_EQ(d.fallbacks.size(), 1u);
+  EXPECT_EQ(d.fallbacks[0]["stage"], "runtime");
+  EXPECT_EQ(d.fallbacks[0]["reasonCode"], "encode_error");
+  EXPECT_EQ(d.json["encoder"]["fallbackReason"], "encode_error");
+  EXPECT_EQ(count_frames(out), 60);  // restarted from the beginning
+}
+
+TEST_F(ExportTest, NoFallbackWhenDisallowed) {
+  make_project();
+  ex::force_system_encoder_failure(1);
+  Json s = kSmall;
+  s["allowFallback"] = false;
+  const std::string out = (root_ / "nofb.mp4").u8string();
+  const Done d = export_to(out, s);
+  EXPECT_EQ(d.type, AC_EVENT_TASK_FAILED);
+  EXPECT_EQ(d.error, AC_ERR_ENCODER);
+  EXPECT_TRUE(d.fallbacks.empty());
+  EXPECT_FALSE(fs::exists(fs::u8path(out)));
+  EXPECT_FALSE(fs::exists(fs::u8path(out + ".part")));
+}
+
+TEST_F(ExportTest, CancelBusyAndValidation) {
+  make_project();
+  const std::string out = (root_ / "cancel.mp4").u8string();
+  ac_task_id task = 0;
+  ASSERT_EQ(ac_export_start(project_, kSmall.dump().c_str(), out.c_str(), &task), AC_OK);
+  ac_task_id other = 0;
+  EXPECT_EQ(ac_export_start(project_, kSmall.dump().c_str(), (root_ / "b.mp4").u8string().c_str(), &other), AC_ERR_BUSY);
+  ASSERT_EQ(ac_task_cancel(engine_, task), AC_OK);
+  const auto t0 = std::chrono::steady_clock::now();
+  const Done d = wait(task);
+  EXPECT_LT(std::chrono::steady_clock::now() - t0, 2s);  // F-023: cancel <= 2 s
+  EXPECT_EQ(d.type, AC_EVENT_TASK_CANCELLED);
+  EXPECT_FALSE(fs::exists(fs::u8path(out)));
+  EXPECT_FALSE(fs::exists(fs::u8path(out + ".part")));
+  // Busy flag released: a new export starts.
+  ASSERT_EQ(ac_export_start(project_, kSmall.dump().c_str(), out.c_str(), &task), AC_OK);
+  EXPECT_EQ(wait(task).type, AC_EVENT_TASK_COMPLETED);
+
+  EXPECT_EQ(ac_export_start(project_, R"({"encoder":"x265"})", out.c_str(), &task), AC_ERR_INVALID_ARGUMENT);
+  EXPECT_NE(std::string(ac_last_error_message()).find("encoder_codec_mismatch"), std::string::npos);
+  if (!ex::encoder_availability().x264) {
+    EXPECT_EQ(ac_export_start(project_, R"({"encoder":"x264"})", out.c_str(), &task), AC_ERR_UNSUPPORTED_ON_DEVICE);
+    EXPECT_NE(std::string(ac_last_error_message()).find("encoder_not_in_build"), std::string::npos);
+  }
+  char* est = nullptr;
+  ASSERT_EQ(ac_export_estimate(project_, kSmall.dump().c_str(), &est), AC_OK);
+  const Json e = Json::parse(est);
+  ac_string_free(est);
+  EXPECT_EQ(e["width"], 640);
+  EXPECT_EQ(e["frames"], 60);
+  char* caps = nullptr;
+  ASSERT_EQ(ac_engine_get_capabilities(engine_, &caps), AC_OK);
+  const Json c = Json::parse(caps);
+  ac_string_free(caps);
+  EXPECT_TRUE(c["encode"]["h264"]["encoders"]["system"]["available"].get<bool>());
+  std::printf("[ info ] encode capabilities: %s\n", c["encode"].dump().c_str());
+}
+
+TEST_F(ExportTest, EmptyTimelineIsRejected) {
+  const Json init = {{"name", "e"}, {"aspect", "9:16"}, {"fps", {{"num", 30}, {"den", 1}}}};
+  ASSERT_EQ(ac_project_create(engine_, (root_ / "empty").u8string().c_str(), init.dump().c_str(), &project_), AC_OK);
+  ac_task_id task = 0;
+  EXPECT_EQ(ac_export_start(project_, nullptr, (root_ / "e.mp4").u8string().c_str(), &task), AC_ERR_INVALID_STATE);
+}
+
+// Manual benchmark: AC_BENCH_MEDIA=<file>; 16:9 project, 1080p system encoder.
+TEST_F(ExportTest, BenchExport1080p) {
+  const char* path = std::getenv("AC_BENCH_MEDIA");
+  if (path == nullptr || *path == '\0') GTEST_SKIP() << "set AC_BENCH_MEDIA=<file> to run";
+  const Json pr = probe(path);
+  const Json init = {{"name", "b"}, {"aspect", "16:9"}, {"fps", {{"num", 30}, {"den", 1}}}};
+  ASSERT_EQ(ac_project_create(engine_, (root_ / "bench").u8string().c_str(), init.dump().c_str(), &project_), AC_OK);
+  const Json m = exec({{"cmd", "media.add"}, {"locator", path}, {"probe", pr}});
+  exec({{"cmd", "clip.insert"}, {"mediaId", m["mediaId"]}});
+  for (const auto& [codec, preset] : {std::pair<const char*, const char*>{"h264", "fast"}, {"h264", "balanced"},
+                                      {"hevc", "balanced"}}) {
+    const std::string out = (root_ / (std::string("bench_") + codec + preset + ".mp4")).u8string();
+    const Done d = export_to(out, {{"shortSide", 1080}, {"videoCodec", codec}, {"encoderPreset", preset}});
+    ASSERT_EQ(d.type, AC_EVENT_TASK_COMPLETED) << d.json.dump();
+    const double secs = static_cast<double>(d.json["durationFl"].get<int64_t>()) / S;
+    const double ms = d.json["elapsedMs"].get<double>();
+    std::printf("[ bench ] export 1080p %s %s: %.1f s of video in %.0f ms (%.2fx realtime, %.1f fps), %s, %.1f MB\n",
+                codec, preset, secs, ms, secs * 1000.0 / ms, d.json["frames"].get<double>() * 1000.0 / ms,
+                d.json["encoder"]["used"].dump().c_str(), d.json["bytes"].get<double>() / 1e6);
+    std::printf("[ bench ]   stages ms: %s\n", d.json["stagesMs"].dump().c_str());
+  }
+}
+
+#endif

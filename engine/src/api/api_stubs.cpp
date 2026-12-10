@@ -33,7 +33,6 @@ ac_result engine_not_implemented(ac_engine* engine, const char* fn, const char* 
   return not_implemented(fn, work_item);
 }
 
-constexpr const char* kExport = "M1 export";
 constexpr const char* kJobs = "export jobs (ADR-011)";
 constexpr const char* kPackage = "BE-11 project package (F-073)";
 constexpr const char* kSketch = "M2/M3 sketch";
@@ -60,14 +59,7 @@ extern "C" {
 // --- Preview ------------------------------------------------------------------
 
 // --- Export -------------------------------------------------------------------
-AC_API ac_result ac_export_estimate(ac_project* /*project*/, const char* /*settings_json*/, char** out_json) {
-  AC_STUB("ac_export_estimate", kExport, clear_out(out_json));
-}
-
-AC_API ac_result ac_export_start(ac_project* /*project*/, const char* /*settings_json*/,
-                                 const char* /*output_path*/, ac_task_id* out_task) {
-  AC_STUB("ac_export_start", kExport, clear_out(out_task));
-}
+// ac_export_estimate / ac_export_start: api_export.cpp (BE-8).
 
 // --- Export jobs --------------------------------------------------------------
 AC_API ac_result ac_export_job_submit(ac_project* /*project*/, const char* /*job_json*/, char** out_job_id) {

@@ -15,6 +15,7 @@
 #include "persist/file_io.h"
 #include "api/project_impl.h"
 #include "autocut_engine.h"
+#include "export/encoder.h"
 #include "core/json_util.h"
 
 #if defined(__APPLE__)
@@ -206,7 +207,11 @@ extern "C" AC_API ac_result ac_engine_get_capabilities(ac_engine* engine, char**
     json += ",\"gpu\":{\"backend\":\"none\",\"adapter\":null}";
     json += ",\"decode\":" + ac::media::decode_capabilities_json();
     json += ",\"build\":{\"ffmpegFlavor\":" + ac::core::json_quote(flavor) + "}";
+#if defined(AC_HAVE_FFMPEG)
+    json += ",\"encode\":" + ac::exporter::encode_capabilities_json();  // probed once (~100 ms)
+#else
     json += ",\"encode\":{}";
+#endif
     json += ",\"ai\":{\"asr\":\"unsupported\",\"separation\":\"unsupported\"}";
     json += ",\"export\":{\"background\":{\"mode\":";
     json += ios ? "\"pause_resume\"" : "\"continue\"";

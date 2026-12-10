@@ -536,6 +536,159 @@ bool Compositor::read_rgba(RenderTarget& t, uint8_t* dst, int32_t stride, std::s
   return true;
 }
 
+// --- NV12 conversion (export) ------------------------------------------------------
+
+namespace {
+
+constexpr const char* kNv12Shader = R"(
+Texture2D src : register(t0);
+SamplerState smp : register(s0);
+struct VSOut { float4 p : SV_Position; float2 uv : TEXCOORD0; };
+VSOut vs_full(uint id : SV_VertexID) {
+  VSOut o;
+  float2 t = float2((id << 1) & 2, id & 2);
+  o.uv = t;
+  o.p = float4(t * float2(2, -2) + float2(-1, 1), 0, 1);
+  return o;
+}
+// BT.709, limited range. Luma samples land on source pixel centres; chroma
+// samples land between 2x2 source pixels, so bilinear filtering averages them.
+float ps_y(VSOut i) : SV_Target {
+  float3 c = src.Sample(smp, i.uv).rgb;
+  return 16.0 / 255.0 + dot(c, float3(0.2126, 0.7152, 0.0722)) * (219.0 / 255.0);
+}
+float2 ps_uv(VSOut i) : SV_Target {
+  float3 c = src.Sample(smp, i.uv).rgb;
+  float u = dot(c, float3(-0.114572, -0.385428, 0.5));
+  float v = dot(c, float3(0.5, -0.454153, -0.045847));
+  return float2(128.0 / 255.0 + u * (224.0 / 255.0), 128.0 / 255.0 + v * (224.0 / 255.0));
+}
+)";
+
+HRESULT compile(const char* entry, const char* profile, ComPtr<ID3DBlob>* out, std::string* err_text) {
+  ComPtr<ID3DBlob> err;
+  const HRESULT hr = D3DCompile(kNv12Shader, std::strlen(kNv12Shader), "autocut_nv12", nullptr, nullptr, entry, profile,
+                                D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &*out, &err);
+  if (FAILED(hr) && err) *err_text = static_cast<const char*>(err->GetBufferPointer());
+  return hr;
+}
+
+}  // namespace
+
+bool Nv12Converter::init(D3D11Context& ctx, std::string* message) {
+  ctx_ = &ctx;
+  ID3D11Device* dev = ctx.device();
+  ComPtr<ID3DBlob> vsb, ysb, uvb;
+  std::string err;
+  HRESULT hr = compile("vs_full", "vs_4_0", &vsb, &err);
+  if (SUCCEEDED(hr)) hr = compile("ps_y", "ps_4_0", &ysb, &err);
+  if (SUCCEEDED(hr)) hr = compile("ps_uv", "ps_4_0", &uvb, &err);
+  if (FAILED(hr)) {
+    set_msg(message, "nv12 shader compile failed: " + (err.empty() ? hr_text("D3DCompile", hr) : err));
+    return false;
+  }
+  hr = dev->CreateVertexShader(vsb->GetBufferPointer(), vsb->GetBufferSize(), nullptr, &vs_);
+  if (SUCCEEDED(hr)) hr = dev->CreatePixelShader(ysb->GetBufferPointer(), ysb->GetBufferSize(), nullptr, &ps_y_);
+  if (SUCCEEDED(hr)) hr = dev->CreatePixelShader(uvb->GetBufferPointer(), uvb->GetBufferSize(), nullptr, &ps_uv_);
+  D3D11_SAMPLER_DESC sd{};
+  sd.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+  sd.AddressU = sd.AddressV = sd.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+  sd.MaxLOD = D3D11_FLOAT32_MAX;
+  if (SUCCEEDED(hr)) hr = dev->CreateSamplerState(&sd, &sampler_);
+  if (FAILED(hr)) {
+    set_msg(message, hr_text("nv12 converter init", hr));
+    return false;
+  }
+  return true;
+}
+
+bool Nv12Converter::ensure(int32_t w, int32_t h, std::string* message) {
+  if (w == w_ && h == h_ && y_) return true;
+  ID3D11Device* dev = ctx_->device();
+  const auto make = [&](int32_t tw, int32_t th, DXGI_FORMAT fmt, ComPtr<ID3D11Texture2D>* rt,
+                        ComPtr<ID3D11RenderTargetView>* rtv, ComPtr<ID3D11Texture2D>* staging) {
+    D3D11_TEXTURE2D_DESC d{};
+    d.Width = static_cast<UINT>(tw);
+    d.Height = static_cast<UINT>(th);
+    d.MipLevels = 1;
+    d.ArraySize = 1;
+    d.Format = fmt;
+    d.SampleDesc.Count = 1;
+    d.Usage = D3D11_USAGE_DEFAULT;
+    d.BindFlags = D3D11_BIND_RENDER_TARGET;
+    HRESULT hr = dev->CreateTexture2D(&d, nullptr, &*rt);
+    if (SUCCEEDED(hr)) hr = dev->CreateRenderTargetView(rt->Get(), nullptr, &*rtv);
+    d.Usage = D3D11_USAGE_STAGING;
+    d.BindFlags = 0;
+    d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    if (SUCCEEDED(hr)) hr = dev->CreateTexture2D(&d, nullptr, &*staging);
+    return hr;
+  };
+  HRESULT hr = make(w, h, DXGI_FORMAT_R8_UNORM, &y_, &y_rtv_, &y_staging_);
+  if (SUCCEEDED(hr)) hr = make(w / 2, h / 2, DXGI_FORMAT_R8G8_UNORM, &uv_, &uv_rtv_, &uv_staging_);
+  if (FAILED(hr)) {
+    y_.Reset();
+    set_msg(message, hr_text("nv12 planes", hr));
+    return false;
+  }
+  w_ = w;
+  h_ = h;
+  return true;
+}
+
+bool Nv12Converter::convert(RenderTarget& src, AVFrame* out, std::string* message) {
+  if (!ensure(src.width, src.height, message)) return false;
+  ID3D11Device* dev = ctx_->device();
+  ID3D11DeviceContext* dc = ctx_->context();
+  ComPtr<ID3D11ShaderResourceView> srv;
+  HRESULT hr = dev->CreateShaderResourceView(src.texture.Get(), nullptr, &srv);
+  if (FAILED(hr)) {
+    set_msg(message, hr_text("nv12 source view", hr));
+    return false;
+  }
+  dc->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+  dc->IASetInputLayout(nullptr);
+  dc->RSSetState(nullptr);
+  dc->OMSetBlendState(nullptr, nullptr, 0xffffffff);
+  dc->VSSetShader(vs_.Get(), nullptr, 0);
+  ID3D11SamplerState* smp = sampler_.Get();
+  dc->PSSetSamplers(0, 1, &smp);
+  ID3D11ShaderResourceView* view = srv.Get();
+  const auto pass = [&](ID3D11RenderTargetView* rtv, ID3D11PixelShader* ps, int32_t w, int32_t h) {
+    dc->OMSetRenderTargets(1, &rtv, nullptr);
+    D3D11_VIEWPORT vp{0, 0, static_cast<float>(w), static_cast<float>(h), 0, 1};
+    dc->RSSetViewports(1, &vp);
+    dc->PSSetShader(ps, nullptr, 0);
+    dc->PSSetShaderResources(0, 1, &view);
+    dc->Draw(3, 0);
+  };
+  pass(y_rtv_.Get(), ps_y_.Get(), w_, h_);
+  pass(uv_rtv_.Get(), ps_uv_.Get(), w_ / 2, h_ / 2);
+  ID3D11ShaderResourceView* none = nullptr;
+  dc->PSSetShaderResources(0, 1, &none);
+  dc->OMSetRenderTargets(0, nullptr, nullptr);
+  dc->CopyResource(y_staging_.Get(), y_.Get());
+  dc->CopyResource(uv_staging_.Get(), uv_.Get());
+  const auto read = [&](ID3D11Texture2D* staging, uint8_t* dst, int dst_stride, int row_bytes, int rows) {
+    D3D11_MAPPED_SUBRESOURCE m{};
+    const HRESULT r = dc->Map(staging, 0, D3D11_MAP_READ, 0, &m);
+    if (FAILED(r)) return r;
+    for (int y = 0; y < rows; ++y) {
+      std::memcpy(dst + static_cast<ptrdiff_t>(y) * dst_stride,
+                  static_cast<const uint8_t*>(m.pData) + static_cast<size_t>(y) * m.RowPitch, static_cast<size_t>(row_bytes));
+    }
+    dc->Unmap(staging, 0);
+    return S_OK;
+  };
+  hr = read(y_staging_.Get(), out->data[0], out->linesize[0], w_, h_);
+  if (SUCCEEDED(hr)) hr = read(uv_staging_.Get(), out->data[1], out->linesize[1], w_, h_ / 2);
+  if (FAILED(hr)) {
+    set_msg(message, hr_text("Map(nv12)", hr));
+    return false;
+  }
+  return true;
+}
+
 }  // namespace ac::gfx
 
 #endif

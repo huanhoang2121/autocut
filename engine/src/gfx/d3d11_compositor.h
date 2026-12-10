@@ -124,6 +124,27 @@ class Compositor {
   int32_t cw_ = 1, ch_ = 1;
 };
 
+// GPU RGB -> NV12 (BT.709, limited range) for export: renders the luma plane
+// (R8, w x h) and the chroma plane (R8G8, w/2 x h/2, 2x2 box average) from a
+// render target, then reads both planes back into a system-memory NV12 frame.
+class Nv12Converter {
+ public:
+  bool init(D3D11Context& ctx, std::string* message);
+  // src: an RGBA render target (even width/height); out: NV12 AVFrame of the
+  // same size with buffers allocated. Blocks until the copy is done.
+  bool convert(RenderTarget& src, AVFrame* out, std::string* message);
+
+ private:
+  bool ensure(int32_t w, int32_t h, std::string* message);
+  D3D11Context* ctx_ = nullptr;
+  ComPtr<ID3D11VertexShader> vs_;
+  ComPtr<ID3D11PixelShader> ps_y_, ps_uv_;
+  ComPtr<ID3D11SamplerState> sampler_;
+  ComPtr<ID3D11Texture2D> y_, uv_, y_staging_, uv_staging_;
+  ComPtr<ID3D11RenderTargetView> y_rtv_, uv_rtv_;
+  int32_t w_ = 0, h_ = 0;
+};
+
 }  // namespace ac::gfx
 
 #endif

@@ -67,6 +67,8 @@ struct ac_engine {
   std::shared_ptr<ac::media::WaveformRegistry> waveforms;
   std::unique_ptr<ac::core::TaskQueue> tasks;
   std::atomic<int32_t> app_state{AC_APP_STATE_FOREGROUND};
+  // One ac_export_start at a time (F-023, AC_ERR_BUSY).
+  std::atomic<bool> export_busy{false};
 
   // Starts an asynchronous task. Completion is always reported exactly once as
   // TASK_COMPLETED, TASK_FAILED or TASK_CANCELLED. Returns 0 when the engine is

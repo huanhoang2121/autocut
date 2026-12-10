@@ -80,6 +80,11 @@ set(AC_ENGINE_SOURCES
   src/media/waveform.cpp
   src/cache/cache_manager.cpp
   src/render/layout.cpp
+  src/render/timeline_renderer.cpp
+  src/export/export_settings.cpp
+  src/export/encoder.cpp
+  src/export/exporter.cpp
+  src/api/api_export.cpp
   src/gfx/d3d11_compositor.cpp
   src/api/api_preview.cpp
   src/audio/mixer.cpp

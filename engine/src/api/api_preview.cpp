@@ -41,6 +41,7 @@
 // clang-format on
 #include "media/decoder.h"
 #include "render/layout.h"
+#include "render/timeline_renderer.h"
 #endif
 
 using ac::api::guard;
@@ -56,8 +57,6 @@ namespace {
 namespace {
 
 using Clock = std::chrono::steady_clock;
-constexpr int64_t kForwardDecodeLimitFl = 2 * ac::core::kFlicksPerSecond;  // seek instead beyond this
-constexpr int64_t kScrubForwardLimitFl = ac::core::kFlicksPerSecond / 2;   // scrub: keyframe first beyond this
 constexpr int kRingSize = 3;
 constexpr auto kPlayTick = std::chrono::milliseconds(4);  // clock publish period while playing
 constexpr int kAudioChunk = 480;                          // 10 ms
@@ -75,94 +74,6 @@ double p95(std::vector<double> v) {
   return v[k];
 }
 
-// Decoded frames of one media, positioned by source time.
-class FrameSource {
- public:
-  ac_result open(const std::string& path, ac::gfx::D3D11Context& gfx, bool allow_hw, std::string* msg) {
-    ac::media::DecoderOptions o;
-    o.prefer_hw = allow_hw && gfx.ffmpeg_device() != nullptr;
-    o.hw_device = gfx.ffmpeg_device();
-    o.threads = 0;
-    const ac_result rc = ac::media::VideoDecoder::open(path, o, &dec_, msg);
-    if (rc != AC_OK) return rc;
-    rotation_ = ac::media::stream_rotation(dec_->stream());
-    image_ = ac::media::media_duration_fl(dec_->format_context()) == 0;
-    held_.reset(av_frame_alloc());
-    next_.reset(av_frame_alloc());
-    return held_ && next_ ? AC_OK : AC_ERR_NO_MEMORY;
-  }
-
-  // The frame covering source time t (last frame with time <= t). fast (scrub):
-  // when t needs a seek, return the first frame after it (nearest keyframe)
-  // and set *approx; a later exact call decodes forward from there.
-  ac_result frame_at(int64_t t, const AVFrame** out, std::string* msg, bool fast = false, bool* approx = nullptr) {
-    if (approx != nullptr) *approx = false;
-    const bool have = held_->buf[0] != nullptr;
-    const bool have_next = next_->buf[0] != nullptr;
-    if (have && (image_ || (held_t_ <= t && (have_next ? t < next_t_ : eof_)))) {
-      *out = held_.get();
-      return AC_OK;
-    }
-    const int64_t limit = fast ? kScrubForwardLimitFl : kForwardDecodeLimitFl;
-    const bool forward = have && t >= held_t_ && t - held_t_ <= limit && !eof_;
-    if (forward && have_next) {
-      av_frame_unref(held_.get());
-      av_frame_move_ref(held_.get(), next_.get());
-      held_t_ = next_t_;
-    } else if (!forward) {
-      const ac_result rc = dec_->seek(t, msg);
-      if (rc != AC_OK) return rc;
-      av_frame_unref(held_.get());
-      av_frame_unref(next_.get());
-      eof_ = false;
-    }
-    for (;;) {
-      if (held_->buf[0] != nullptr && held_t_ > t) break;  // t before the first frame: show it
-      const auto s = dec_->next(msg);
-      if (s == ac::media::VideoDecoder::Status::Error) return AC_ERR_DECODER;
-      if (s == ac::media::VideoDecoder::Status::End) {
-        eof_ = true;
-        break;
-      }
-      const int64_t ft = dec_->frame_time_fl();
-      if (held_->buf[0] == nullptr || ft <= t) {
-        av_frame_unref(held_.get());
-        if (av_frame_ref(held_.get(), dec_->frame()) < 0) return AC_ERR_NO_MEMORY;
-        held_t_ = ft;
-        if (image_) break;
-        if (fast && !forward) {
-          if (approx != nullptr) *approx = ft != t;
-          break;
-        }
-        continue;
-      }
-      if (av_frame_ref(next_.get(), dec_->frame()) < 0) return AC_ERR_NO_MEMORY;
-      next_t_ = ft;
-      break;
-    }
-    if (held_->buf[0] == nullptr) {
-      if (msg != nullptr) *msg = "no frame decoded";
-      return AC_ERR_DECODER;
-    }
-    *out = held_.get();
-    return AC_OK;
-  }
-
-  int rotation() const { return rotation_; }
-  bool hw() const { return dec_ && dec_->hw_active(); }
-  ac::gfx::FrameUploader& uploader() { return uploader_; }
-
- private:
-  std::unique_ptr<ac::media::VideoDecoder> dec_;
-  ac::media::FramePtr held_;
-  ac::media::FramePtr next_;
-  int64_t held_t_ = -1;
-  int64_t next_t_ = -1;
-  bool eof_ = false;
-  bool image_ = false;
-  int rotation_ = 0;
-  ac::gfx::FrameUploader uploader_;
-};
 
 struct Slot {
   std::shared_ptr<ac::gfx::RenderTarget> target;
@@ -225,8 +136,7 @@ struct ac_preview {
   // Render-thread only.
   std::unique_ptr<ac::gfx::D3D11Context> gfx;
   std::unique_ptr<ac::gfx::Compositor> comp;
-  std::map<std::string, std::unique_ptr<FrameSource>> sources;  // media id -> decoder
-  std::set<std::string> failed_sources;
+  std::unique_ptr<ac::render::TimelineRenderer> renderer;  // decoders per media
   std::thread thread;
 
   void request_render() {
@@ -317,8 +227,7 @@ void ac_preview::apply_output(const ac_output_target& out) {
   }
   std::string msg;
   if (!gfx || (out.adapter_luid != 0 && out.adapter_luid != gfx->adapter_luid())) {
-    sources.clear();
-    failed_sources.clear();
+    renderer.reset();
     comp.reset();
     gfx = ac::gfx::D3D11Context::create(out.adapter_luid, &msg);
     if (gfx) {
@@ -326,6 +235,8 @@ void ac_preview::apply_output(const ac_output_target& out) {
       if (!comp->init(*gfx, &msg)) {
         comp.reset();
         gfx.reset();
+      } else {
+        renderer = std::make_unique<ac::render::TimelineRenderer>(*gfx, *comp);
       }
     }
   }
@@ -373,54 +284,24 @@ bool ac_preview::render(int64_t t, bool fast) {
     }
   }
   if (project == nullptr) return false;
-  bool approx_any = false;
   const ac::model::DocumentPtr doc = project->session->snapshot();
+  bool sw = false;
+  {
+    std::lock_guard<std::mutex> lock(m);
+    sw = force_sw;
+  }
   const auto t0 = Clock::now();
-  double decode_total = 0;
-  bool all_hw = true;
-  bool any = false;
+  ac::render::RenderStats st;
   {
     std::lock_guard<std::mutex> g(gpu);
-    const int32_t cw = doc->settings.canvas_w;
-    const int32_t ch = doc->settings.canvas_h;
-    const int32_t tw = slot->target->width;
-    const int32_t th = slot->target->height;
-    const double s = std::min(static_cast<double>(tw) / cw, static_cast<double>(th) / ch);
-    const int32_t rw = std::max(1, static_cast<int32_t>(std::lround(cw * s)));
-    const int32_t rh = std::max(1, static_cast<int32_t>(std::lround(ch * s)));
-    const std::array<int32_t, 4> rect{(tw - rw) / 2, (th - rh) / 2, rw, rh};
-    std::array<float, 4> bg{0, 0, 0, 1};
-    if (doc->settings.background.value("type", "") == "color") {
-      bg = ac::render::parse_rgba(doc->settings.background.value("rgba", "#000000FF"));
-    }
-    comp->begin(*slot->target, rect, cw, ch, bg);
-    for (const ac::render::Layer& l : ac::render::layers_at(*doc, t)) {
-      std::string msg;
-      auto it = sources.find(l.media->id);
-      if (it == sources.end()) {
-        if (failed_sources.count(l.media->id) != 0) continue;
-        const ac::api::ProjectRuntime::MediaStatus st = project->runtime->resolve(l.media->locator);
-        auto src = std::make_unique<FrameSource>();
-        if (st.status != "online" || src->open(st.resolved_path, *gfx, !force_sw, &msg) != AC_OK) {
-          failed_sources.insert(l.media->id);  // offline / unreadable: nothing drawn (placeholder later)
-          continue;
-        }
-        it = sources.emplace(l.media->id, std::move(src)).first;
-      }
-      FrameSource& src = *it->second;
-      const auto d0 = Clock::now();
-      const AVFrame* frame = nullptr;
-      bool approx = false;
-      if (src.frame_at(l.source_fl, &frame, &msg, fast, &approx) != AC_OK) continue;
-      approx_any = approx_any || approx;
-      ac::gfx::FrameTexture tex;
-      if (!src.uploader().upload(*gfx, frame, &tex, &msg)) continue;
-      decode_total += ms_since(d0);
-      all_hw = all_hw && tex.hardware;
-      any = true;
-      comp->draw(tex, ac::render::layout_quad(l.clip->transform, cw, ch, tex.width, tex.height, src.rotation()));
-    }
-    comp->finish();
+    renderer->set_force_software(sw);
+    ac_project* proj = project;
+    renderer->render(*doc, t, *slot->target,
+                     [proj](const ac::model::MediaRef& media) {
+                       const ac::api::ProjectRuntime::MediaStatus ms = proj->runtime->resolve(media.locator);
+                       return ms.status == "online" ? ms.resolved_path : std::string();
+                     },
+                     fast, &st);
   }
   const double render_total = ms_since(t0);
   ac_frame_ready_fn cb = nullptr;
@@ -432,17 +313,17 @@ bool ac_preview::render(int64_t t, bool fast) {
     latest = slot;
     ++presented;
     render_ms.push_back(render_total);
-    decode_ms.push_back(decode_total);
+    decode_ms.push_back(st.decode_ms);
     if (render_ms.size() > 240) {
       render_ms.erase(render_ms.begin());
       decode_ms.erase(decode_ms.begin());
     }
-    hw_all = any && all_hw;
+    hw_all = st.any && st.all_hw;
     cb = on_frame;
     ud = on_frame_ud;
   }
   if (cb != nullptr) cb(ud, t);
-  return approx_any;
+  return st.approx;
 }
 
 void ac_preview::run() {
@@ -550,7 +431,7 @@ void ac_preview::run() {
   }
   set_fine_timer(false);
   std::lock_guard<std::mutex> g(gpu);
-  sources.clear();  // decoders hold device surfaces: release before the device
+  renderer.reset();  // decoders hold device surfaces: release before the device
   comp.reset();
 }
 
@@ -766,7 +647,7 @@ AC_API void ac_preview_destroy(ac_preview* preview) {
     stop_thread(preview);
     {
       std::lock_guard<std::mutex> g(preview->gpu);
-      preview->sources.clear();
+      preview->renderer.reset();
       preview->comp.reset();
     }
     delete preview;  // acquired-but-unreleased frames are freed here: host must release first

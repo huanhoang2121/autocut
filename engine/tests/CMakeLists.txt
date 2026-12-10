@@ -39,6 +39,7 @@ add_executable(ac_engine_unit_tests
   unit/test_render_layout.cpp
   unit/test_preview.cpp
   unit/test_audio_mixer.cpp
+  unit/test_export.cpp
   $<TARGET_OBJECTS:autocut_engine_obj>)
 target_link_libraries(ac_engine_unit_tests PRIVATE autocut_engine_obj GTest::gtest_main)
 ac_set_warnings(ac_engine_unit_tests)
