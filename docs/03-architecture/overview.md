@@ -454,7 +454,7 @@ Chi tiết: `engine-api.md`.
   media/<fingerprint>/
     index.bin            Chỉ mục keyframe (MKV/FLV dài)
     waveform.acwf        Waveform đa mức, chia ô (tile) — ADR-008
-    thumbs/<w>x<h>/<tile>.jpg   Dải ảnh thu nhỏ theo ô thời gian
+    thumbs/<w>x<h>_<rgba|bgra>/{k|a}<flicks>.thz   Ảnh thu nhỏ (deflate; BE-5)
     proxy/<preset>.mp4   Proxy (tuỳ chọn)
   asr/<fingerprint>/<model-id>/<range-hash>.json      Transcript có mốc từ (F-036/F-053/F-065)
   stems/<fingerprint>/<model-id>/<range-hash>.flac    Thành phần đã tách (F-056, F-051 4b)

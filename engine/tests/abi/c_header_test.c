@@ -51,7 +51,7 @@ int main(void) {
   CHECK(ac_media_probe_start(engine, NULL, &task) == AC_ERR_INVALID_ARGUMENT);
   CHECK(task == 0);
   printf("probe: %s\n", ac_last_error_message());
-  CHECK(ac_task_cancel(engine, 1) == AC_ERR_NOT_FOUND);
+  CHECK(ac_task_cancel(engine, 999999) == AC_ERR_NOT_FOUND);
   ac_engine_destroy(engine);
   printf("ok\n");
   return 0;

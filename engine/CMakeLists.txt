@@ -76,6 +76,9 @@ set(AC_ENGINE_SOURCES
   src/media/probe.cpp
   src/media/ffmpeg_util.cpp
   src/media/decoder.cpp
+  src/media/thumbnails.cpp
+  src/media/waveform.cpp
+  src/cache/cache_manager.cpp
   src/persist/file_io.cpp
   src/persist/project_store.cpp
   src/package/hash.cpp

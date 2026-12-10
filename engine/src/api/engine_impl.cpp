@@ -113,6 +113,22 @@ ac_task_id ac_engine::start_task(const char* kind, ac::core::TaskPriority priori
   return tasks->submit(std::move(spec));
 }
 
+ac_task_id ac_engine::start_internal(ac::core::TaskPriority priority, std::function<void(ac::core::TaskContext&)> run,
+                                     std::function<void()> on_discarded) {
+  if (!tasks || !run) return 0;
+  ac::core::TaskSpec spec;
+  spec.priority = priority;
+  spec.run = [run = std::move(run)](ac::core::TaskContext& ctx) {
+    try {
+      run(ctx);
+    } catch (...) {
+      // Internal upkeep must never take the worker down.
+    }
+  };
+  if (on_discarded) spec.on_discarded = [d = std::move(on_discarded)](ac::core::TaskId) { d(); };
+  return tasks->submit(std::move(spec));
+}
+
 void ac_engine::shutdown() {
   // Stop wakeups first so the host is not called back during teardown, then
   // cancel + join workers (they may still push events, which are dropped).

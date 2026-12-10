@@ -33,7 +33,6 @@ ac_result engine_not_implemented(ac_engine* engine, const char* fn, const char* 
   return not_implemented(fn, work_item);
 }
 
-constexpr const char* kBE5 = "BE-5 thumbnails/waveform";
 constexpr const char* kBE6 = "BE-6 preview";
 constexpr const char* kExport = "M1 export";
 constexpr const char* kJobs = "export jobs (ADR-011)";
@@ -56,30 +55,6 @@ constexpr const char* kSketch = "M2/M3 sketch";
 extern "C" {
 
 // --- Media probe, thumbnails --------------------------------------------------
-AC_API ac_result ac_thumbnails_start(ac_engine* engine, const ac_thumbnail_request* /*request*/,
-                                     ac_task_id* out_task) {
-  AC_ENGINE_STUB("ac_thumbnails_start", kBE5, clear_out(out_task));
-}
-
-// --- Waveform -----------------------------------------------------------------
-AC_API ac_result ac_waveform_open(ac_engine* engine, const char* /*locator*/, ac_waveform** out_waveform) {
-  AC_ENGINE_STUB("ac_waveform_open", kBE5, clear_out(out_waveform));
-}
-
-AC_API void ac_waveform_close(ac_waveform* /*waveform*/) { ac::api::clear_error(); }
-
-AC_API ac_result ac_waveform_get_info(ac_waveform* /*waveform*/, ac_waveform_info* /*out_info*/) {
-  AC_STUB("ac_waveform_get_info", kBE5, (void)0);
-}
-
-AC_API ac_result ac_waveform_prioritize(ac_waveform* /*waveform*/, int64_t /*start*/, int64_t /*end*/) {
-  AC_STUB("ac_waveform_prioritize", kBE5, (void)0);
-}
-
-AC_API ac_result ac_waveform_read(ac_waveform* /*waveform*/, int32_t /*level*/, int64_t /*first_bucket*/,
-                                  int32_t /*count*/, uint16_t* /*peaks_out*/, uint8_t* /*ready_out*/) {
-  AC_STUB("ac_waveform_read", kBE5, (void)0);
-}
 
 // --- Project lifecycle --------------------------------------------------------
 // --- Project editing ----------------------------------------------------------

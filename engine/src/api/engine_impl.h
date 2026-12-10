@@ -1,6 +1,9 @@
 // Internal definition of the opaque ac_engine handle.
 #pragma once
 
+#include "cache/cache_manager.h"
+#include "media/waveform.h"
+
 #include <atomic>
 #include <chrono>
 #include <functional>
@@ -58,6 +61,10 @@ struct ac_engine {
 
   ac::core::Logger logger;
   ac::api::EventQueue events;
+  // Disk cache (BE-5) and the shared waveform data per media fingerprint. Shared
+  // pointers: waveform handles may outlive the engine (reads stay valid).
+  std::shared_ptr<ac::cache::CacheManager> cache;
+  std::shared_ptr<ac::media::WaveformRegistry> waveforms;
   std::unique_ptr<ac::core::TaskQueue> tasks;
   std::atomic<int32_t> app_state{AC_APP_STATE_FOREGROUND};
 
@@ -65,6 +72,11 @@ struct ac_engine {
   // TASK_COMPLETED, TASK_FAILED or TASK_CANCELLED. Returns 0 when the engine is
   // shutting down. `kind` is used in logs only.
   ac_task_id start_task(const char* kind, ac::core::TaskPriority priority, ac::api::TaskBody body);
+
+  // Internal background work without task events (cache upkeep, waveform
+  // generation). Returns 0 when shutting down.
+  ac_task_id start_internal(ac::core::TaskPriority priority, std::function<void(ac::core::TaskContext&)> run,
+                            std::function<void()> on_discarded = {});
 
   // Cancels everything, joins threads, drops pending events. Idempotent.
   void shutdown();

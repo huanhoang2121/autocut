@@ -64,6 +64,8 @@ class VideoDecoder {
   int width() const noexcept;
   int height() const noexcept;
   int64_t frames_decoded() const noexcept { return frames_; }
+  const AVFormatContext* format_context() const noexcept { return fmt_.get(); }
+  const AVStream* stream() const noexcept { return fmt_->streams[stream_]; }
 
  private:
   VideoDecoder() = default;

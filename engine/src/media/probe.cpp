@@ -13,7 +13,6 @@
 #if defined(AC_HAVE_FFMPEG)
 #include "media/ffmpeg_util.h"
 extern "C" {
-#include <libavutil/display.h>
 #include <libavutil/encryption_info.h>
 }
 #endif
@@ -50,18 +49,6 @@ std::string strip_file_scheme(const std::string& s) {
 
 #if defined(AC_HAVE_FFMPEG)
 
-int rotation_of(const AVStream* st) {
-  const AVPacketSideData* sd =
-      av_packet_side_data_get(st->codecpar->coded_side_data, st->codecpar->nb_coded_side_data,
-                              AV_PKT_DATA_DISPLAYMATRIX);
-  if (sd == nullptr || sd->size < static_cast<size_t>(9 * sizeof(int32_t))) return 0;
-  double theta = -std::round(av_display_rotation_get(reinterpret_cast<const int32_t*>(sd->data)));
-  if (std::isnan(theta)) return 0;
-  theta -= 360.0 * std::floor(theta / 360.0 + 0.9 / 360.0);
-  const int r = static_cast<int>(std::lround(theta / 90.0)) * 90;
-  return ((r % 360) + 360) % 360;
-}
-
 bool is_encrypted(const AVStream* st) {
   const AVCodecParameters* p = st->codecpar;
   if (av_packet_side_data_get(p->coded_side_data, p->nb_coded_side_data,
@@ -71,11 +58,6 @@ bool is_encrypted(const AVStream* st) {
   const uint32_t tag = p->codec_tag;
   return tag == MKTAG('e', 'n', 'c', 'v') || tag == MKTAG('e', 'n', 'c', 'a') ||
          tag == MKTAG('d', 'r', 'm', 's') || tag == MKTAG('d', 'r', 'm', 'i');
-}
-
-bool is_image_demuxer(const AVInputFormat* f) {
-  const std::string_view n = f != nullptr && f->name != nullptr ? f->name : "";
-  return n == "image2" || (n.size() > 5 && n.substr(n.size() - 5) == "_pipe");
 }
 
 // Open failed with "invalid data": does the header look like a known
@@ -175,15 +157,7 @@ ProbeOutcome probe_with_ffmpeg(const std::string& path, const fs::path& file,
 
   int64_t duration_fl = 0;
   if (!image) {
-    if (fmt->duration != AV_NOPTS_VALUE && fmt->duration > 0) {
-      duration_fl = to_flicks(fmt->duration, AVRational{1, AV_TIME_BASE});
-    } else {
-      for (const AVStream* st : {vst, ast}) {
-        if (st != nullptr && st->duration != AV_NOPTS_VALUE && st->duration > 0) {
-          duration_fl = std::max(duration_fl, to_flicks(st->duration, st->time_base));
-        }
-      }
-    }
+    duration_fl = media_duration_fl(fmt.get());
     if (duration_fl <= 0) return fail(AC_ERR_CORRUPT_FILE, "media has no duration");
   }
 
@@ -203,7 +177,7 @@ ProbeOutcome probe_with_ffmpeg(const std::string& path, const fs::path& file,
     out["image"] = Json{{"codec", avcodec_get_name(p->codec_id)},
                         {"width", p->width},
                         {"height", p->height},
-                        {"rotation", rotation_of(vst)}};
+                        {"rotation", stream_rotation(vst)}};
   } else if (vst != nullptr) {
     const AVCodecParameters* p = vst->codecpar;
     AVRational avg = vst->avg_frame_rate;
@@ -224,7 +198,7 @@ ProbeOutcome probe_with_ffmpeg(const std::string& path, const fs::path& file,
     out["video"] = Json{{"codec", avcodec_get_name(p->codec_id)},
                         {"width", p->width},
                         {"height", p->height},
-                        {"rotation", rotation_of(vst)},
+                        {"rotation", stream_rotation(vst)},
                         {"fps", fps_json(avg)},
                         {"vfr", vfr},
                         {"hdr", hdr},

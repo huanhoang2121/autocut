@@ -12,6 +12,7 @@
 #include "api/api_util.h"
 #include "api/engine_impl.h"
 #include "media/probe.h"
+#include "persist/file_io.h"
 #include "api/project_impl.h"
 #include "autocut_engine.h"
 #include "core/json_util.h"
@@ -149,6 +150,14 @@ extern "C" AC_API ac_result ac_engine_create(const ac_engine_config* config, ac_
     if (rc != AC_OK) return rc;
 
     engine->tasks = std::make_unique<ac::core::TaskQueue>(cfg.max_worker_threads);
+    engine->cache = std::make_shared<ac::cache::CacheManager>(ac::persist::u8_path(engine->cache_dir),
+                                                             engine->cache_quota_bytes);
+    engine->waveforms = std::make_shared<ac::media::WaveformRegistry>();
+    // Start-up cache upkeep: drop leftovers of interrupted tasks, apply the quota.
+    engine->start_internal(ac::core::TaskPriority::Background, [cache = engine->cache](ac::core::TaskContext&) {
+      cache->clear_tmp();
+      cache->enforce_quota();
+    });
 
     AC_LOGI(engine->logger, kTag, "Autocut engine %s (ABI %d.%d) started on %s, %d workers",
             AC_ENGINE_VERSION_STRING, AC_ABI_VERSION_MAJOR, AC_ABI_VERSION_MINOR, platform_name(),

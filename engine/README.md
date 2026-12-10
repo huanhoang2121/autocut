@@ -15,7 +15,7 @@ cmake --preset windows-msvc-debug -B build/windows-msvc-debug-ffmpeg -DAC_WITH_F
 cmake --build build/windows-msvc-debug-ffmpeg
 ctest --test-dir build/windows-msvc-debug-ffmpeg
 ```
-Các DLL FFmpeg (`<root>/bin/*.dll`) được chép cạnh file test sau khi build. Đo giải mã SW/HW trên file lớn: đặt `AC_BENCH_MEDIA=<file>` rồi chạy `ac_engine_unit_tests --gtest_filter=*Bench*`.
+Các DLL FFmpeg (`<root>/bin/*.dll`) được chép cạnh file test sau khi build. Đo giải mã SW/HW trên file lớn: đặt `AC_BENCH_MEDIA=<file>` rồi chạy `ac_engine_unit_tests --gtest_filter=*Bench*`; đo tạo waveform: `AC_BENCH_AUDIO=<file audio dài>`.
 
 **BE-3 (model tài liệu)** — `src/model/`: kiểu bất biến chia sẻ cấu trúc (`types.h`), JSON vào/ra giữ nguyên trường lạ
 (`json_io`), bộ sửa copy-on-write (`editor`), toàn bộ lệnh M1 (`commands`), phiên dự án có giao dịch/coalesce,
@@ -41,7 +41,8 @@ engine/
   tests/fixtures/            File mẫu (dự án theo từng formatVersion)
   src/version.h.in           -> build/<preset>/generated/ac_version.h ("0.1.0+<git hash>")
   cmake/                     Tuỳ chọn trình biên dịch, tích hợp FFmpeg (BE-2)
-  src/media/                 Probe, vân tay media, decode SW/HW, chỉ mục keyframe (BE-2)
+  src/media/                 Probe, vân tay media, decode SW/HW, chỉ mục keyframe (BE-2), thumbnail, waveform (BE-5)
+  src/cache/                 Cache manager: khoá theo vân tay, LRU, hạn mức (BE-5)
   tests/unit/                GoogleTest: dùng thẳng object của engine (truy cập API C++ nội bộ)
   tests/abi/                 Test trên DLL thật: mọi hàm AC_API đều được export; header biên dịch được bằng C
   CMakePresets.json          windows-msvc-*, macos-*, ios-release, android-arm64-release

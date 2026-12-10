@@ -73,6 +73,16 @@ AVBufferRef* shared_hw_device();
 // Can `codec` decode streams of this pixel format with the platform device?
 bool hw_decodable(const AVCodecParameters* par);
 
+// Display rotation of a stream in degrees clockwise: 0, 90, 180 or 270.
+int stream_rotation(const AVStream* st);
+
+// True for still-image demuxers (image2, *_pipe).
+bool is_image_demuxer(const AVInputFormat* f);
+
+// Media duration in flicks as reported by probe (container duration, else the
+// longest stream). 0 for still images (image demuxer without audio) and when unknown.
+int64_t media_duration_fl(const AVFormatContext* fmt);
+
 }  // namespace ac::media
 
 #endif  // AC_HAVE_FFMPEG

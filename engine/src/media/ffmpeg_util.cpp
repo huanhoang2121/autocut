@@ -2,9 +2,13 @@
 
 #if defined(AC_HAVE_FFMPEG)
 
+#include <algorithm>
+#include <cmath>
 #include <mutex>
+#include <string_view>
 
 extern "C" {
+#include <libavutil/display.h>
 #include <libavutil/log.h>
 #include <libavutil/pixdesc.h>
 }
@@ -101,6 +105,43 @@ bool hw_decodable(const AVCodecParameters* par) {
     if (depth > 8 && par->codec_id == AV_CODEC_ID_H264) return false;
   }
   return shared_hw_device() != nullptr;
+}
+
+int stream_rotation(const AVStream* st) {
+  const AVPacketSideData* sd =
+      av_packet_side_data_get(st->codecpar->coded_side_data, st->codecpar->nb_coded_side_data,
+                              AV_PKT_DATA_DISPLAYMATRIX);
+  if (sd == nullptr || sd->size < static_cast<size_t>(9 * sizeof(int32_t))) return 0;
+  double theta = -std::round(av_display_rotation_get(reinterpret_cast<const int32_t*>(sd->data)));
+  if (std::isnan(theta)) return 0;
+  theta -= 360.0 * std::floor(theta / 360.0 + 0.9 / 360.0);
+  const int r = static_cast<int>(std::lround(theta / 90.0)) * 90;
+  return ((r % 360) + 360) % 360;
+}
+
+bool is_image_demuxer(const AVInputFormat* f) {
+  const std::string_view n = f != nullptr && f->name != nullptr ? f->name : "";
+  return n == "image2" || (n.size() > 5 && n.substr(n.size() - 5) == "_pipe");
+}
+
+int64_t media_duration_fl(const AVFormatContext* fmt) {
+  bool has_audio = false;
+  for (unsigned i = 0; i < fmt->nb_streams; ++i) {
+    has_audio = has_audio || fmt->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO;
+  }
+  if (!has_audio && is_image_demuxer(fmt->iformat)) return 0;
+  if (fmt->duration != AV_NOPTS_VALUE && fmt->duration > 0) {
+    return to_flicks(fmt->duration, AVRational{1, AV_TIME_BASE});
+  }
+  int64_t d = 0;
+  for (unsigned i = 0; i < fmt->nb_streams; ++i) {
+    const AVStream* st = fmt->streams[i];
+    const AVMediaType t = st->codecpar->codec_type;
+    if ((t == AVMEDIA_TYPE_VIDEO || t == AVMEDIA_TYPE_AUDIO) && st->duration != AV_NOPTS_VALUE && st->duration > 0) {
+      d = std::max(d, to_flicks(st->duration, st->time_base));
+    }
+  }
+  return d;
 }
 
 }  // namespace ac::media
