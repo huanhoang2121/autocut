@@ -17,7 +17,7 @@ import '../../application/editor_controller.dart';
 import '../../application/inspector_ui.dart';
 import '../../domain/clip_transform.dart';
 import '../../domain/timeline_model.dart';
-import '../timeline/timeline_painter.dart';
+import '../../application/media_visuals.dart';
 
 class CropEditor extends ConsumerStatefulWidget {
   const CropEditor({super.key, required this.projectId, required this.clip});
@@ -208,9 +208,7 @@ class _CropEditorState extends ConsumerState<CropEditor> {
                           painter: _CropPainter(
                             image: image,
                             crop: _rect,
-                            seed: FakeMediaVisuals.seedOf(
-                              widget.clip.fingerprint,
-                            ),
+                            seed: FakeVisuals.seedOf(widget.clip.fingerprint),
                             brightness: t.brightness,
                             accent: t.colors.accent,
                           ),
@@ -299,8 +297,8 @@ class _CropPainter extends CustomPainter {
       Paint()
         ..shader = LinearGradient(
           colors: [
-            FakeMediaVisuals.thumbColor(seed, 0, brightness),
-            FakeMediaVisuals.thumbColor(seed, 7, brightness),
+            FakeVisuals.thumbColor(seed, 0, brightness),
+            FakeVisuals.thumbColor(seed, 7, brightness),
           ],
         ).createShader(image),
     );

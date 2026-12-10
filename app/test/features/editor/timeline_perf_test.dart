@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 
 import 'package:autocut/core/design_system/tokens.dart';
 import 'package:autocut/core/design_system/typography.dart';
+import 'package:autocut/features/editor/application/media_visuals.dart';
 import 'package:autocut/features/editor/domain/timeline_geometry.dart';
 import 'package:autocut/features/editor/domain/timeline_model.dart';
 import 'package:autocut/features/editor/presentation/timeline/timeline_painter.dart';
@@ -23,6 +24,7 @@ void main() {
     expect(model.clipCount, 250);
     final layout = TrackLayout(model, TrackMetrics.medium);
     final palette = TimelinePalette(AcColors.dark, Brightness.dark);
+    final visuals = FakeVisuals();
     const size = Size(1200, 300);
     final style = AcTypography.desktop.caption;
 
@@ -38,6 +40,7 @@ void main() {
         playheadFl: 0,
         palette: palette,
         metrics: TrackMetrics.medium,
+        visuals: visuals,
         labelStyle: style,
       ).paint(canvas, size);
       rec.endRecording().dispose();

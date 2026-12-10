@@ -19,7 +19,7 @@ import '../../application/editor_controller.dart';
 import '../../application/inspector_ui.dart';
 import '../../domain/clip_transform.dart';
 import '../../domain/timeline_model.dart';
-import '../timeline/timeline_painter.dart';
+import '../../application/media_visuals.dart';
 import 'crop_editor.dart';
 
 class PreviewCanvas extends ConsumerStatefulWidget {
@@ -462,7 +462,7 @@ class _FramePainter extends CustomPainter {
 
   void _card(Canvas canvas, Size size, TimelineClip c, ClipTransform tr) {
     final box = tr.placeOn(size, c.sourceSize);
-    final seed = FakeMediaVisuals.seedOf(c.fingerprint);
+    final seed = FakeVisuals.seedOf(c.fingerprint);
     canvas.save();
     canvas.translate(box.center.dx, box.center.dy);
     canvas.rotate(box.radians);
@@ -477,8 +477,8 @@ class _FramePainter extends CustomPainter {
       Paint()
         ..shader = LinearGradient(
           colors: [
-            FakeMediaVisuals.thumbColor(seed, 0, brightness),
-            FakeMediaVisuals.thumbColor(seed, 7, brightness),
+            FakeVisuals.thumbColor(seed, 0, brightness),
+            FakeVisuals.thumbColor(seed, 7, brightness),
           ],
         ).createShader(r),
     );

@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/tokens.dart';
 import '../../../../core/engine/engine_api.dart';
+import '../../application/media_visuals.dart';
 import '../../domain/timeline_geometry.dart';
 import '../../domain/timeline_model.dart';
 
@@ -73,48 +74,6 @@ class TimelinePalette {
   Color clipFill(TrackKind k) => _fills[k]!;
 }
 
-/// Deterministic fake data until engine thumbnails/waveform are wired
-/// (FE-6 uses fakes; real data: engine-api.md §7.3, §8).
-abstract final class FakeMediaVisuals {
-  static final Map<String, int> _seeds = {};
-
-  static int seedOf(String fingerprint) => _seeds.putIfAbsent(fingerprint, () {
-    var h = 0x811c9dc5;
-    for (final c in fingerprint.codeUnits) {
-      h ^= c;
-      h = (h * 0x01000193) & 0x7fffffff;
-    }
-    return h;
-  });
-
-  static int _mix(int x) {
-    var h = x & 0x7fffffff;
-    h = ((h ^ (h >> 15)) * 0x2c1b3c6d) & 0x7fffffff;
-    h = ((h ^ (h >> 12)) * 0x297a2d39) & 0x7fffffff;
-    return h ^ (h >> 15);
-  }
-
-  /// Peak 0..1 at source time [t] seconds (20 ms buckets).
-  static double peak(int seed, double t) {
-    final bucket = (t * 50).floor();
-    final noise = (_mix(bucket * 0x9E3779B1 + seed) % 1000) / 1000.0;
-    final env = 0.55 + 0.45 * math.sin(t * 0.9 + (seed % 17));
-    return (0.12 + 0.88 * noise * env).clamp(0.0, 1.0);
-  }
-
-  /// Thumbnail tile colour at source time [t] (changes every 2 s).
-  static Color thumbColor(int seed, double t, Brightness b) {
-    final h = _mix(seed + (t / 2).floor() * 7919);
-    final hue = (h % 360).toDouble();
-    return HSLColor.fromAHSL(
-      1,
-      hue,
-      0.35,
-      b == Brightness.dark ? 0.28 : 0.62,
-    ).toColor();
-  }
-}
-
 /// Small LRU of laid-out labels (layout is the expensive part).
 class _LabelCache {
   static final Map<String, TextPainter> _cache = {};
@@ -149,9 +108,13 @@ class TimelineTracksPainter extends CustomPainter {
     required this.palette,
     required this.metrics,
     required this.labelStyle,
+    required this.visuals,
     this.preview = TimelinePreview.none,
     this.mutedLabel = 'Muted',
-  });
+  }) : super(repaint: visuals);
+
+  /// Thumbnails and waveform peaks (engine or fake).
+  final MediaVisuals visuals;
 
   final TimelineModel model;
   final TrackLayout layout;
@@ -171,6 +134,7 @@ class TimelineTracksPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = palette.colors;
+    visuals.beginTimelineFrame();
     canvas.clipRect(Offset.zero & size);
     final visibleFrom = viewport.flAt(-8);
     final visibleTo = viewport.flAt(size.width + 8);
@@ -316,7 +280,7 @@ class TimelineTracksPainter extends CustomPainter {
 
     canvas.save();
     canvas.clipRRect(rrect);
-    final seed = FakeMediaVisuals.seedOf(clip.fingerprint);
+    final media = VisualMedia.ofClip(clip);
     final pps = viewport.pxPerSecond;
     final srcInS = Flicks.toSeconds(srcInFl);
 
@@ -329,19 +293,33 @@ class TimelineTracksPainter extends CustomPainter {
       final tileW = math.max(thumbH * 16 / 9, 24.0);
       final first = math.max(0, ((rect.left - x0) / tileW).floor());
       final paint = Paint();
+      final imagePaint = Paint()..filterQuality = FilterQuality.low;
+      final tileS = tileW / pps;
       for (var i = first; ; i++) {
         final tx = x0 + i * tileW;
         if (tx > rect.right) break;
-        final tSrc = srcInS + (i + 0.5) * tileW / pps;
-        paint.color = FakeMediaVisuals.thumbColor(
-          seed,
-          tSrc,
-          palette.brightness,
-        );
-        canvas.drawRect(
-          Rect.fromLTWH(tx, top + 2, tileW - 1, thumbH - 2),
-          paint,
-        );
+        final tSrc = srcInS + (i + 0.5) * tileS;
+        final tile = Rect.fromLTWH(tx, top + 2, tileW - 1, thumbH - 2);
+        final image = visuals.thumbnail(media, tSrc, tileSeconds: tileS);
+        if (image != null) {
+          // Cover: centre-crop the picture to the tile aspect.
+          final iw = image.width.toDouble();
+          final ih = image.height.toDouble();
+          final scale = math.max(tile.width / iw, tile.height / ih);
+          final sw = tile.width / scale;
+          final sh = tile.height / scale;
+          canvas.drawImageRect(
+            image,
+            Rect.fromLTWH((iw - sw) / 2, (ih - sh) / 2, sw, sh),
+            tile,
+            imagePaint,
+          );
+        } else {
+          paint.color =
+              visuals.placeholder(media, tSrc, palette.brightness) ??
+              c.surface2;
+          canvas.drawRect(tile, paint);
+        }
       }
       waveTop = top + thumbH;
     }
@@ -356,20 +334,27 @@ class TimelineTracksPainter extends CustomPainter {
           : clip.volume.clamp(0.0, 4.0);
       final from = math.max(rect.left, 0.0);
       final to = math.min(rect.right, size.width);
-      final count = ((to - from) / _barStep).ceil();
-      if (count > 0) {
+      // Align bars to the timeline so they don't shimmer while scrolling.
+      final startX = from - ((from - x0) % _barStep);
+      final count = ((to - startX) / _barStep).ceil();
+      final peaks = count > 0
+          ? visuals.peaks(
+              media,
+              srcInS + (startX - x0) / pps,
+              _barStep / pps,
+              count,
+            )
+          : null;
+      if (peaks != null) {
         final pts = Float32List(count * 4);
         var n = 0;
-        // Align bars to the timeline so they don't shimmer while scrolling.
-        final startX = from - ((from - x0) % _barStep);
-        for (var x = startX; x < to; x += _barStep) {
-          final s = srcInS + (x - x0) / pps;
-          final h = gain == 0
+        var b = 0;
+        for (var x = startX; x < to && b < count; x += _barStep, b++) {
+          final peak = peaks[b];
+          // Not generated yet: thin centre line only.
+          final h = gain == 0 || peak < 0
               ? 0.5
-              : math.max(
-                  0.5,
-                  half * math.min(1.0, FakeMediaVisuals.peak(seed, s) * gain),
-                );
+              : math.max(0.5, half * math.min(1.0, peak * gain));
           if (n + 4 > pts.length) break;
           pts[n++] = x + 1;
           pts[n++] = mid - h;
@@ -473,6 +458,7 @@ class TimelineTracksPainter extends CustomPainter {
       old.selection != selection ||
       old.playheadFl != playheadFl ||
       old.preview != preview ||
+      old.visuals != visuals ||
       old.palette.colors != palette.colors;
 }
 

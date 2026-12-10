@@ -255,6 +255,16 @@ class FfiEngine implements EngineApi {
     _lib.ac_engine_set_wakeup_callback(engine, nullptr, nullptr);
     _engine = nullptr;
     _projects.clear();
+    // Handles stay readable after destroy but must still be closed (8).
+    for (final w in _waveforms.values) {
+      _lib.ac_waveform_close(w);
+    }
+    _waveforms.clear();
+    if (_bufCap > 0) {
+      calloc.free(_peakBuf);
+      calloc.free(_readyBuf);
+      _bufCap = 0;
+    }
     final lib = _libraryPath;
     final address = engine.address;
     // Closes projects still open and joins engine threads (BLOCKING).
@@ -334,6 +344,85 @@ class FfiEngine implements EngineApi {
       ..accurate = request.accurate ? 1 : 0;
     return _lib.ac_thumbnails_start(_e, req, out);
   }, (_) {});
+
+  // ------------------------------------------------------------ waveform
+
+  final Map<int, AcWaveformPtr> _waveforms = {};
+  int _nextWaveform = 1;
+  Pointer<Uint16> _peakBuf = nullptr;
+  Pointer<Uint8> _readyBuf = nullptr;
+  int _bufCap = 0;
+
+  AcWaveformPtr _w(int id) =>
+      _waveforms[id] ??
+      (throw const EngineException(
+        AcError.invalidArgument,
+        'unknown_waveform',
+      ));
+
+  @override
+  Future<int> openWaveform(String locator) async {
+    final lib = _libraryPath;
+    final engine = _e.address;
+    final (rc, address, msg) = await Isolate.run(
+      () => _nativeOpenWaveform(lib, engine, locator),
+    );
+    if (rc != 0) throw _error(rc, msg);
+    final id = _nextWaveform++;
+    _waveforms[id] = Pointer.fromAddress(address);
+    return id;
+  }
+
+  @override
+  WaveformInfo waveformInfo(int waveform) => using((a) {
+    final info = a<AcWaveformInfo>();
+    info.ref.structSize = sizeOf<AcWaveformInfo>();
+    _check(_lib.ac_waveform_get_info(_w(waveform), info));
+    final i = info.ref;
+    return WaveformInfo(
+      sampleRate: i.sampleRate,
+      levelCount: i.levelCount,
+      baseSamplesPerBucket: i.baseSamplesPerBucket,
+      bucketCountLevel0: i.bucketCountLevel0,
+      durationFl: i.duration,
+      readyFraction: i.readyFraction,
+    );
+  });
+
+  @override
+  void prioritizeWaveform(int waveform, int startFl, int endFl) =>
+      _check(_lib.ac_waveform_prioritize(_w(waveform), startFl, endFl));
+
+  @override
+  void readWaveform(
+    int waveform,
+    int level,
+    int first,
+    int count,
+    Uint16List peaks,
+    Uint8List ready,
+  ) {
+    final w = _w(waveform);
+    if (count <= 0) return;
+    if (count > _bufCap) {
+      if (_bufCap > 0) {
+        calloc.free(_peakBuf);
+        calloc.free(_readyBuf);
+      }
+      _bufCap = count < 4096 ? 4096 : count;
+      _peakBuf = calloc<Uint16>(_bufCap);
+      _readyBuf = calloc<Uint8>(_bufCap);
+    }
+    _check(_lib.ac_waveform_read(w, level, first, count, _peakBuf, _readyBuf));
+    peaks.setRange(0, count, _peakBuf.asTypedList(count));
+    ready.setRange(0, count, _readyBuf.asTypedList(count));
+  }
+
+  @override
+  void closeWaveform(int waveform) {
+    final w = _waveforms.remove(waveform);
+    if (w != null) _lib.ac_waveform_close(w);
+  }
 
   // ------------------------------------------------------------ projects
 
@@ -674,5 +763,18 @@ enum _ProjectCall { close, save }
       owned ? 1 : 0,
     );
     return (rc, rc == 0 ? '' : _lastError(b));
+  });
+}
+
+(int, int, String) _nativeOpenWaveform(String lib, int engine, String locator) {
+  final b = _bindingsIn(lib);
+  return using((a) {
+    final out = a<AcWaveformPtr>()..value = nullptr;
+    final rc = b.ac_waveform_open(
+      Pointer.fromAddress(engine),
+      locator.toNativeUtf8(allocator: a),
+      out,
+    );
+    return (rc, out.value.address, rc == 0 ? '' : _lastError(b));
   });
 }

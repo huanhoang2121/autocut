@@ -433,6 +433,36 @@ class FakeEngine implements EngineApi {
         .writeAsStringSync(jsonEncode(_summaryOf(doc)), flush: true);
   }
 
+  // Waveforms: the fake engine has no audio; the UI draws fake peaks
+  // (FakeVisuals) for the fake backend.
+  static const _noWaveform = EngineException(
+    AcError.notImplemented,
+    'fake_engine_no_waveform',
+  );
+
+  @override
+  Future<int> openWaveform(String locator) async => throw _noWaveform;
+
+  @override
+  WaveformInfo waveformInfo(int waveform) => throw _noWaveform;
+
+  @override
+  void prioritizeWaveform(int waveform, int startFl, int endFl) =>
+      throw _noWaveform;
+
+  @override
+  void readWaveform(
+    int waveform,
+    int level,
+    int first,
+    int count,
+    Uint16List peaks,
+    Uint8List ready,
+  ) => throw _noWaveform;
+
+  @override
+  void closeWaveform(int waveform) {}
+
   @override
   Future<ProjectHandle> createProject(
     String dir, {

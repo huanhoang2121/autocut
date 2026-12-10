@@ -18,6 +18,7 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../../../media/domain/media_item.dart';
 import '../../application/editor_controller.dart';
 import '../../application/inspector_ui.dart';
+import '../../application/media_visuals.dart';
 import '../../domain/timeline_geometry.dart';
 import '../../domain/timeline_model.dart';
 import 'timeline_painter.dart';
@@ -641,6 +642,11 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                                       metrics: _metrics,
                                       labelStyle: labelStyle,
                                       preview: _preview,
+                                      visuals: ref.watch(
+                                        mediaVisualsProvider(
+                                          widget.projectFolder,
+                                        ),
+                                      ),
                                       mutedLabel: AppLocalizations.of(context)
                                           .chipMuted,
                                     ),

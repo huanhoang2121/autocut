@@ -82,6 +82,26 @@ final class AcThumbnailRequest extends Struct {
   external int accurate;
 }
 
+/// Opaque `ac_waveform*`.
+typedef AcWaveformPtr = Pointer<Void>;
+
+final class AcWaveformInfo extends Struct {
+  @Uint32()
+  external int structSize;
+  @Int32()
+  external int sampleRate;
+  @Int32()
+  external int levelCount;
+  @Int32()
+  external int baseSamplesPerBucket;
+  @Int64()
+  external int bucketCountLevel0;
+  @Int64()
+  external int duration;
+  @Double()
+  external double readyFraction;
+}
+
 /// Resolved engine functions of one loaded library.
 class AcBindings {
   AcBindings(DynamicLibrary lib)
@@ -176,6 +196,45 @@ class AcBindings {
               Pointer<Uint64>,
             )
           >('ac_thumbnails_start'),
+      ac_waveform_open = lib
+          .lookupFunction<
+            Int32 Function(AcEnginePtr, Pointer<Utf8>, Pointer<AcWaveformPtr>),
+            int Function(AcEnginePtr, Pointer<Utf8>, Pointer<AcWaveformPtr>)
+          >('ac_waveform_open'),
+      ac_waveform_close = lib
+          .lookupFunction<
+            Void Function(AcWaveformPtr),
+            void Function(AcWaveformPtr)
+          >('ac_waveform_close'),
+      ac_waveform_get_info = lib
+          .lookupFunction<
+            Int32 Function(AcWaveformPtr, Pointer<AcWaveformInfo>),
+            int Function(AcWaveformPtr, Pointer<AcWaveformInfo>)
+          >('ac_waveform_get_info', isLeaf: true),
+      ac_waveform_prioritize = lib
+          .lookupFunction<
+            Int32 Function(AcWaveformPtr, Int64, Int64),
+            int Function(AcWaveformPtr, int, int)
+          >('ac_waveform_prioritize'),
+      ac_waveform_read = lib
+          .lookupFunction<
+            Int32 Function(
+              AcWaveformPtr,
+              Int32,
+              Int64,
+              Int32,
+              Pointer<Uint16>,
+              Pointer<Uint8>,
+            ),
+            int Function(
+              AcWaveformPtr,
+              int,
+              int,
+              int,
+              Pointer<Uint16>,
+              Pointer<Uint8>,
+            )
+          >('ac_waveform_read', isLeaf: true),
       ac_project_create = lib
           .lookupFunction<
             Int32 Function(
@@ -336,6 +395,21 @@ class AcBindings {
   ac_media_probe_start;
   final int Function(AcEnginePtr, Pointer<AcThumbnailRequest>, Pointer<Uint64>)
   ac_thumbnails_start;
+  final int Function(AcEnginePtr, Pointer<Utf8>, Pointer<AcWaveformPtr>)
+  ac_waveform_open;
+  final void Function(AcWaveformPtr) ac_waveform_close;
+  final int Function(AcWaveformPtr, Pointer<AcWaveformInfo>)
+  ac_waveform_get_info;
+  final int Function(AcWaveformPtr, int, int) ac_waveform_prioritize;
+  final int Function(
+    AcWaveformPtr,
+    int,
+    int,
+    int,
+    Pointer<Uint16>,
+    Pointer<Uint8>,
+  )
+  ac_waveform_read;
   final int Function(
     AcEnginePtr,
     Pointer<Utf8>,

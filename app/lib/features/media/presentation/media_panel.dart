@@ -17,7 +17,7 @@ import '../../../core/text/vn_fold.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../editor/application/editor_controller.dart';
 import '../../editor/presentation/engine_error_text.dart';
-import '../../editor/presentation/timeline/timeline_painter.dart';
+import '../../editor/application/media_visuals.dart';
 import '../application/media_import_controller.dart';
 import '../domain/media_item.dart';
 import 'media_actions.dart';
@@ -140,6 +140,7 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
                     itemCount: shown.length,
                     itemBuilder: (context, i) => _MediaRow(
                       item: shown[i],
+                      projectId: widget.projectId,
                       fps: fps,
                       compact: widget.compact,
                       onAdd: () => ref
@@ -279,12 +280,14 @@ class _FailureList extends StatelessWidget {
 class _MediaRow extends StatelessWidget {
   const _MediaRow({
     required this.item,
+    required this.projectId,
     required this.fps,
     required this.compact,
     required this.onAdd,
   });
 
   final MediaItem item;
+  final String projectId;
   final FrameRate fps;
   final bool compact;
   final VoidCallback onAdd;
@@ -317,7 +320,7 @@ class _MediaRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AcSpace.s2),
       child: Row(
         children: [
-          _Thumb(item: item),
+          _Thumb(item: item, projectId: projectId),
           const SizedBox(width: AcSpace.s3),
           Expanded(
             child: Column(
@@ -383,7 +386,7 @@ class _MediaRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                _Thumb(item: item),
+                _Thumb(item: item, projectId: projectId),
                 const SizedBox(width: AcSpace.s3),
                 Expanded(
                   child: Text(
@@ -412,19 +415,27 @@ String formatDuration(double seconds) {
   return h > 0 ? '$h:${two(m)}:${two(s)}' : '$m:${two(s)}';
 }
 
-/// 44 px thumbnail (fake picture until engine thumbnails, FE-8).
-class _Thumb extends StatelessWidget {
-  const _Thumb({required this.item});
+/// 44 px thumbnail: engine picture (frame at 1 s, or the still image), fake
+/// colour on the fake engine.
+class _Thumb extends ConsumerWidget {
+  const _Thumb({required this.item, required this.projectId});
 
   final MediaItem item;
+  final String projectId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = context.ac;
-    final seed = FakeMediaVisuals.seedOf(item.fingerprint);
+    final visuals = ref.watch(mediaVisualsProvider(projectId));
     final dur = item.durationFl > 0
         ? formatDuration(Flicks.toSeconds(item.durationFl))
         : null;
+    final media = VisualMedia(
+      locator: item.locator,
+      fingerprint: item.fingerprint,
+      isImage: item.kind == MediaKind.image,
+    );
+    final at = math.min(1.0, Flicks.toSeconds(item.durationFl) / 2);
     return SizedBox(
       width: 44,
       height: 44,
@@ -433,19 +444,30 @@ class _Thumb extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ColoredBox(
-              color: item.kind == MediaKind.audio
-                  ? t.colors.surface3
-                  : FakeMediaVisuals.thumbColor(seed, 0, t.brightness),
-            ),
-            if (item.kind != MediaKind.video)
-              Icon(
-                item.kind == MediaKind.audio ? Icons.graphic_eq : Icons.image,
-                size: 18,
-                color: item.kind == MediaKind.audio
-                    ? t.colors.trackAudio
-                    : t.colors.text1,
+            if (item.kind == MediaKind.audio)
+              ColoredBox(color: t.colors.surface3)
+            else
+              ListenableBuilder(
+                listenable: visuals,
+                builder: (context, _) {
+                  final image = visuals.thumbnail(
+                    media,
+                    at,
+                    tileSeconds: 0.25,
+                    timeline: false,
+                  );
+                  if (image == null) {
+                    return ColoredBox(
+                      color:
+                          visuals.placeholder(media, 0, t.brightness) ??
+                          t.colors.surface2,
+                    );
+                  }
+                  return RawImage(image: image, fit: BoxFit.cover);
+                },
               ),
+            if (item.kind == MediaKind.audio)
+              Icon(Icons.graphic_eq, size: 18, color: t.colors.trackAudio),
             if (dur != null)
               Positioned(
                 right: 2,

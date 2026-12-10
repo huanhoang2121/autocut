@@ -44,7 +44,11 @@ class TimelineClip {
     this.detachedFrom,
     this.transform = ClipTransform.identity,
     this.sourceSize = const Size(1920, 1080),
+    this.locator = '',
   });
+
+  /// Media locator (absolute path or platform ref) for thumbnails/waveform.
+  final String locator;
 
   final String id;
   final String trackId;
@@ -196,7 +200,11 @@ class TimelineModel {
       for (final c in (t['items'] as List? ?? const []).cast<Map>()) {
         final m = media[c['mediaId']] ?? const <String, Object?>{};
         final probe = (m['probe'] as Map?) ?? const {};
-        final locator = (m['locator'] as Map?)?['absolute'] as String? ?? '';
+        final loc = (m['locator'] as Map?) ?? const {};
+        final locator = loc['absolute'] as String? ?? '';
+        final source = locator.isNotEmpty
+            ? locator
+            : loc['platformRef'] as String? ?? '';
         final audio = (c['audio'] as Map?) ?? const {};
         final video = (probe['video'] as Map?) ?? (probe['image'] as Map?);
         var srcW = (video?['width'] as num?)?.toDouble() ?? 1920;
@@ -221,6 +229,7 @@ class TimelineModel {
           detachedFrom: c['detachedFrom'] as String?,
           transform: ClipTransform.fromJson(c['transform']),
           sourceSize: Size(srcW, srcH),
+          locator: source,
         );
         clips.add(clip);
         if (clip.endFl > duration) duration = clip.endFl;

@@ -232,6 +232,39 @@ class ThumbnailRequest {
   final bool accurate;
 }
 
+/// `ac_waveform_info` (engine-api.md 8).
+class WaveformInfo {
+  const WaveformInfo({
+    required this.sampleRate,
+    required this.levelCount,
+    required this.baseSamplesPerBucket,
+    required this.bucketCountLevel0,
+    required this.durationFl,
+    required this.readyFraction,
+  });
+
+  final int sampleRate;
+  final int levelCount;
+
+  /// Samples per bucket at level 0 (64); level k = base * 4^k.
+  final int baseSamplesPerBucket;
+  final int bucketCountLevel0;
+  final int durationFl;
+
+  /// 0..1 of level 0 generated.
+  final double readyFraction;
+
+  int samplesPerBucket(int level) => baseSamplesPerBucket << (2 * level);
+
+  /// `ceil(count0 / 4^level)`.
+  int bucketCount(int level) {
+    final div = 1 << (2 * level);
+    return (bucketCountLevel0 + div - 1) ~/ div;
+  }
+
+  double secondsPerBucket(int level) => samplesPerBucket(level) / sampleRate;
+}
+
 /// The engine contract. All calls are asynchronous so that blocking engine
 /// functions (open/close/save) can move off the UI isolate without changing
 /// callers. Every non-OK result throws [EngineException].
@@ -270,6 +303,31 @@ abstract interface class EngineApi {
   /// [events] (buffer = RGBA8, json = width/height/stride/time); the task
   /// result completes after the last one.
   EngineTask<void> thumbnails(ThumbnailRequest request);
+
+  // --- Waveform (engine-api.md 8) -------------------------------------------
+
+  /// `ac_waveform_open` (short blocking: opens the media header). Returns a
+  /// handle id; generation continues in the background and is reported by
+  /// [EngineEventType.waveformUpdated] (json: fingerprint, locator, tiles,
+  /// readyFraction).
+  Future<int> openWaveform(String locator);
+  WaveformInfo waveformInfo(int waveform);
+
+  /// Generate source range [startFl, endFl) first; `end <= start` clears.
+  void prioritizeWaveform(int waveform, int startFl, int endFl);
+
+  /// Non-blocking read of `count` buckets of [level] from [first] into
+  /// [peaks] (0..65535) and [ready] (1 = generated). Throws
+  /// INVALID_ARGUMENT when `first + count` exceeds the level.
+  void readWaveform(
+    int waveform,
+    int level,
+    int first,
+    int count,
+    Uint16List peaks,
+    Uint8List ready,
+  );
+  void closeWaveform(int waveform);
 
   // --- Project lifecycle ---------------------------------------------------
 
