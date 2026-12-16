@@ -357,6 +357,30 @@ TEST_F(ExportTest, ExportsH264AacAndProbesBack) {
   EXPECT_LT(dst, 1.5 * src);
 }
 
+// BUG-001: mono -12 dBFS tone on an audio track -> each exported channel -12 dBFS +-0.5 dB.
+TEST_F(ExportTest, MonoSourceKeepsItsLevelOnBothChannels) {
+  const std::string video = make_project();
+  exec({{"cmd", "clip.set_volume"}, {"clipIds", {video}}, {"volume", 0.0}});
+  const std::string tone = fixture("tone_mono_m12dbfs_2s.wav");
+  const Json m = exec({{"cmd", "media.add"}, {"locator", tone}, {"probe", probe(tone)}});
+  exec({{"cmd", "clip.insert"}, {"mediaId", m["mediaId"]}, {"atFl", 0}});
+  const std::string out = (root_ / "mono.mp4").u8string();
+  ASSERT_EQ(export_to(out, kSmall).type, AC_EVENT_TASK_COMPLETED);
+  std::unique_ptr<ac::audio::FfmpegAudioReader> r;
+  std::string msg;
+  ASSERT_EQ(ac::audio::FfmpegAudioReader::open(out, &r, &msg), AC_OK) << msg;
+  const int frames = 48000;
+  std::vector<float> buf(static_cast<size_t>(frames) * 2);
+  ASSERT_TRUE(r->read(24000, frames, buf.data()));
+  for (int ch = 0; ch < 2; ++ch) {
+    double s = 0;
+    for (int i = 0; i < frames; ++i) s += static_cast<double>(buf[static_cast<size_t>(i) * 2 + ch]) * buf[static_cast<size_t>(i) * 2 + ch];
+    const double dbfs = 20.0 * std::log10(std::sqrt(s / frames) * std::sqrt(2.0));  // sine: peak = rms * sqrt(2)
+    std::printf("[ info ] mono -12 dBFS source -> exported channel %d: %.2f dBFS\n", ch, dbfs);
+    EXPECT_NEAR(dbfs, -12.0, 0.5) << "channel " << ch;
+  }
+}
+
 TEST_F(ExportTest, VolumeAndMuteReachTheFile) {
   const std::string clip = make_project();
   exec({{"cmd", "clip.set_volume"}, {"clipIds", {clip}}, {"volume", 0.0}});

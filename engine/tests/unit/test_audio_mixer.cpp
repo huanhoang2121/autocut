@@ -193,6 +193,20 @@ TEST(AudioReader, DecodesPcmAndRandomAccessMatchesSequential) {
   for (float s : past) EXPECT_EQ(s, 0.0f);
 }
 
+// BUG-001: a mono source must reach both output channels at its original level
+// (swresample's default mono->stereo upmix is -3 dB).
+TEST(AudioReader, MonoUpmixKeepsTheLevelOnBothChannels) {
+  std::unique_ptr<ac::audio::FfmpegAudioReader> r;
+  std::string msg;
+  ASSERT_EQ(ac::audio::FfmpegAudioReader::open(fixture("tone_mono_m12dbfs_2s.wav"), &r, &msg), AC_OK) << msg;
+  std::vector<float> buf(static_cast<size_t>(kRate) * kChannels);
+  ASSERT_TRUE(r->read(kRate / 2, kRate, buf.data()));
+  for (int ch = 0; ch < kChannels; ++ch) {
+    const double dbfs = 20.0 * std::log10(rms(buf, ch) * std::sqrt(2.0));  // sine: peak = rms * sqrt(2)
+    EXPECT_NEAR(dbfs, -12.0, 0.5) << "channel " << ch;
+  }
+}
+
 TEST(AudioReader, AacInMp4AndNoAudioStream) {
   std::unique_ptr<ac::audio::FfmpegAudioReader> r;
   std::string msg;

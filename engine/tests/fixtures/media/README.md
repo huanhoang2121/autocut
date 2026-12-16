@@ -9,3 +9,4 @@ Tự tạo (không có nội dung bên thứ ba), bằng FFmpeg LGPL 9.1 (`C:\de
 | `tone_pcm_1s.wav` | Sóng sin 440/660 Hz stereo 48 kHz, `-c:a pcm_s16le -t 1` |
 | `tone_flac_1s.mka` | Như trên, `-c:a flac -f matroska -t 1` |
 | `still_64x48.png` | Ảnh RGB 64x48 sinh bằng Python (zlib) |
+| `tone_mono_m12dbfs_2s.wav` | Sóng sin 1 kHz **mono** 48 kHz, đỉnh −12 dBFS (biên độ 0,2512), PCM s16, 2 s, layout không khai báo — sinh bằng Python (`wave`); test BUG-001 (upmix mono → stereo giữ 0 dB) |

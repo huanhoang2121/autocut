@@ -62,6 +62,13 @@ bool FfmpegAudioReader::reset_resampler() {
                           codec_->sample_rate, 0, nullptr) < 0) {
     return false;
   }
+  // BUG-001: the default mono->stereo upmix sends the single channel through
+  // center_mix_level (-3 dB) to L and R. A mono source must play at its
+  // original level on both channels, so map it with unity gain explicitly.
+  if (codec_->ch_layout.nb_channels == 1) {
+    const double unity[2] = {1.0, 1.0};  // matrix[out * stride + in], stride 1
+    if (swr_set_matrix(swr_, unity, 1) < 0) return false;
+  }
   return swr_init(swr_) >= 0;
 }
 
