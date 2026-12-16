@@ -127,11 +127,11 @@
     - Nội dung = **câu hỏi**, rút gọn còn **1–2 dòng**, mỗi dòng **≤ 35 ký tự** (đề xuất mặc định theo skill; cấu hình 20–50), xuống dòng ở ranh giới từ. Ví dụ: "AI phát triển quá nhanh, học lên / Thạc sĩ, Tiến sĩ có còn ổn không?".
     - Bản đề xuất **chỉ bỏ bớt từ** của câu hỏi gốc, đổi dấu câu/chữ hoa (như F-068 quy tắc an toàn); người dùng sửa tự do.
     - **Sửa tên riêng** theo từ điển tên riêng của hồ sơ creator (F-036 mục 14) trước khi hiển thị — ví dụ mẫu: "Pew Noi"/"Piu Noi" → **Pewnoy**; "Adipu"/"Andepil"/"UPU" → **Andipew**; **PewPew**, **POPO** giữ đúng chữ hoa.
-    - Style (font, cỡ, hiệu ứng chữ nổi nền màu, vị trí) lấy từ **mẫu chữ của hồ sơ creator**; chuẩn hoá Unicode NFC.
+    - Style (font, cỡ, hiệu ứng chữ nổi nền màu, vị trí) lấy từ **mẫu chữ của hồ sơ creator**; chuẩn hoá Unicode NFC. Hồ sơ talkshow mẫu và trường hợp không có hồ sơ dùng **mẫu chữ "Highlight mặc định"** — chữ trắng viền đen, bóng đổ, mỗi dòng một dải nền vàng #F9D308 dạng nét cọ, cỡ cố định 78 px, đứng yên, căn giữa, đáy khối cách khung nguồn ≈ 42 px; tự xuống dòng cân, **luôn tối đa 2 dòng** — quá dài thì không giảm cỡ, không cắt chữ, chỉ gắn cờ "Chữ tiêu đề dài — nên rút gọn" (Đã chốt 2026-12-16, Q-F074-6) — **Đã chốt 2026-12-16 từ clip mẫu của chủ dự án**, chi tiết F-074 mục 4a.
     - Từ tục trong chữ câu hỏi được che theo F-036 mục 7.
     - **Clip thêm thủ công** *(Đã chốt 2026-12-05 — thay "bắt buộc nhập" của thiết kế DQ-33)*: Given người dùng thêm clip thủ công trong bước duyệt, Then **không bắt buộc gõ tay** chữ câu hỏi; người dùng bấm **"Autocut highlight"** để app tạo chữ theo đúng các quy tắc mục này từ nhận dạng của đoạn (F-074 mục 3), vẫn sửa tay được. Khi bấm "Tạo dự án", clip thủ công chưa có chữ được tự chạy Autocut highlight; vẫn không có chữ → clip vẫn được tạo với cờ "Chưa có chữ tiêu đề" và liệt kê trong tổng kết (không chặn) — đề xuất BA, F-074 quy tắc.
 11. **Bố cục highlight**
-    - Canvas **9:16 1080×1920, 30 fps**; mặc định đặt khung nguồn 16:9 **ở giữa, tỉ lệ 1,0** (bố cục của creator mẫu); hồ sơ creator có thể dùng preset F-064 thay thế.
+    - Canvas **9:16 1080×1920, 30 fps, nền đen**; mặc định khung nguồn 16:9 **vừa bề ngang (1080 × ≈ 607), căn giữa dọc** (bố cục của creator mẫu — **Đã chốt 2026-12-16 từ clip mẫu**, F-074 mục 4a); hồ sơ creator có thể dùng preset F-064 thay thế.
 12. **Tắt từ tục**
     - Sau khi tạo dự án, app tự chạy F-053 (quét thường, và quét kỹ cho clip "đoạn chửi nhiều") cho từng clip và đưa vào **bước duyệt** (không tự áp dụng). Tổng kết liệt kê các clip đoạn chửi nhiều cần nghe lại.
     - Dự án tạo ra được gắn creator của hồ sơ đã chọn; vùng tắt tiếng khi áp dụng có kiểu xử lý theo **preset từ tục của creator** (ví dụ hồ sơ talkshow mẫu đặt "Tắt hẳn" như skill), không có preset thì "piu" (F-051 mục 4c).
@@ -149,7 +149,7 @@
     - Xuất mỗi clip highlight thành **một file**: tên `<MMDDYYYY>_HLxx` (xx hai chữ số, ví dụ `11282026_HL05`) — *nay là mẫu tên file của hồ sơ talkshow mẫu; mẫu mặc định có title `{ngày live}_{HL}_{title}` (F-074 mục 7, Q-F074-1)*; người dùng chọn **số bắt đầu** và ~~**xuất tất cả / chỉ các clip chưa xuất**~~ chọn clip trong **danh sách** (chọn tất/bỏ chọn/chưa xuất + đã sửa — F-074 mục 9).
     - **Không bao giờ ghi đè**: file trùng tên → bỏ qua clip đó và báo trong tổng kết.
     - Biên mỗi file chính xác tới **khung** theo ranh giới clip trên timeline **tại thời điểm xuất** (người dùng thường sửa timeline sau khi app dựng — app đọc trạng thái mới nhất).
-    - Thông số mặc định của preset xuất highlight (theo skill): 1080×1920, 30 fps, H.264 ~**12 Mbps**, AAC **192 kbps 44,1 kHz**, chuẩn màu BT.709 (đổi được theo F-023).
+    - Thông số mặc định của preset xuất highlight: 1080×1920, 30 fps, H.264 ~**6 Mbps** (~~~12 Mbps theo skill~~ — **Đã chốt 2026-12-16** theo clip mẫu của chủ dự án), AAC **192 kbps 44,1 kHz**, chuẩn màu BT.709 (đổi được theo F-023).
     - Sau khi xuất: kiểm tra thời lượng mỗi file = thời lượng clip **±1 khung** (báo file lệch); Should: tạo **bảng ảnh khung đầu** của mọi file (ví dụ 8×2 ô) để kiểm nhanh chữ câu hỏi.
     - Thư mục xuất mặc định = thư mục ngày live `<MMDDYYYY>` cạnh file nguồn (cấu hình được).
 16. **Nguồn bị thay bằng bản đã cắt** (Should)

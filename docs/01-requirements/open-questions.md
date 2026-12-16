@@ -1,6 +1,8 @@
 # Câu hỏi mở — cần chủ dự án trả lời
 
-> Cập nhật: 2026-12-09 (lần 17 — **Đã chốt 2026-12-09:** Q-F075-1 … 6 theo đề xuất (cùng ADR-012) → mục 3) · Người viết: BA
+> Cập nhật: 2026-12-16 (lần 19 — **Đã chốt 2026-12-16:** Q-F074-6 (luôn tối đa 2 dòng, cỡ cố định) + preset xuất highlight ~6 Mbps → mục 3; Q-04(b) phần font chữ tiêu đề: đang xử lý (Designer)) · Người viết: BA
+> Lần 18 (2026-12-16 — chủ dự án gửi clip highlight mẫu → **Đã chốt 2026-12-16** bố cục + mẫu chữ preset "Highlight mặc định" (F-074 mục 4a, F-063 mục 10–11); Q-F015-5 có câu trả lời một phần (nền theo từng dòng — F-015 mục 6); Q-04(b) nay cụ thể là **file font chữ tiêu đề** của clip mẫu; thêm **Q-F074-6**) · Người viết: BA
+> Lần 17 (2026-12-09 — **Đã chốt 2026-12-09:** Q-F075-1 … 6 theo đề xuất (cùng ADR-012) → mục 3) · Người viết: BA
 > Lần 16 (2026-12-09 — yêu cầu mới của chủ dự án 2026-12-09 "terminal cho AI sửa timeline realtime" → **F-075**; thêm **Q-F075-1 … Q-F075-6**) · Người viết: BA
 > Lần 15 (2026-12-07 — **Đã chốt 2026-12-07** (chủ dự án chốt theo đề xuất): **Q-F074-1 … Q-F074-4**, **Q-33**, **Q-34**, **Q-36b**; câu hỏi thiết kế **DQ-28, DQ-29, DQ-30, DQ-32, DQ-34, DQ-35 (phần app bị tắt), DQ-36, DQ-37**; F-023 encoder phần cứng lỗi → tự chuyển phần mềm + báo rõ; F-073 đuôi `.acpkg`, không đọc lại toàn gói, gợi ý xoá gói sau nhập trên điện thoại → mục 3. Trả lời báo cáo AC của Tester 2026-12-05 → **mục 5 mới**. Câu mới **Q-38, Q-39**; Q-F002-2, Q-F058-2 có đề xuất BA mới chờ xác nhận) · Người viết: BA
 > Lần 14 (2026-12-05 — **Đã chốt 2026-12-05:** chủ dự án **bỏ xuất chạy ngầm trên iPhone** → **Q-F074-5 đã trả lời** (chấp nhận tạm dừng an toàn + thông báo nhắc + tự tiếp tục trên iPhone, mọi iOS 15+); Q-36 bỏ mục "xuất chạy nền" (không còn cần capability nền cho xuất trên iPhone)) · Người viết: BA
@@ -18,7 +20,7 @@
 | Mã | Câu hỏi | Mức độ | Ảnh hưởng |
 |---|---|---|---|
 | Q-03c | RAM tối thiểu cho mobile (NFR-01 mới có RAM ≥ 8 GB cho máy tính)? | Thấp | PRD NFR-01 |
-| Q-04 *(phần lớn đã trả lời 2026-12-05)* | Đã nhận skill talkshow livestream (gồm highlight, tắt tiếng, **thumbnail** — chưa có skill highlight/thumbnail riêng, nằm trong skill talkshow) và skill vlog. **Còn thiếu:** (a) skill **highlight game** (facecam + game) cho F-063 mục 18; (b) **file mẫu/font gốc** của mẫu thumbnail "Tâm sự đêm khuya" và mẫu cả buổi live; (c) quy trình talkshow/podcast **thu sẵn nhiều máy quay** (P3 ngoài livestream), nếu có. | TB | F-063, F-066, F-037, G2 |
+| Q-04 *(phần lớn đã trả lời 2026-12-05)* | Đã nhận skill talkshow livestream (gồm highlight, tắt tiếng, **thumbnail** — chưa có skill highlight/thumbnail riêng, nằm trong skill talkshow) và skill vlog. **Còn thiếu:** (a) skill **highlight game** (facecam + game) cho F-063 mục 18; (b) **file mẫu/font gốc** của mẫu thumbnail "Tâm sự đêm khuya" và mẫu cả buổi live; font chữ tiêu đề trong clip highlight mẫu 2026-12-16 (font tròn đậm có dấu — F-074 mục 4a) **đang xử lý**: font gốc thuộc một app edit video khác nên không lấy file từ đó — Designer tìm bản gốc có giấy phép hợp lệ hoặc font OFL tương tự; (c) quy trình talkshow/podcast **thu sẵn nhiều máy quay** (P3 ngoài livestream), nếu có. | TB | F-063, F-066, F-037, G2 |
 | Q-30 *(còn một phần — phần giai đoạn đã chốt 2026-12-05, xem mục 3)* | **Chưa chốt:** (a) đồng ý **nâng F-022 beat marker** Could → **Should** (đầu vào bắt buộc của F-070, v2)? (b) đồng ý **gộp F-040** "Auto cut theo nhạc" (Could v3) **vào F-070**? Backlog giữ nguyên F-022 Could v2, F-040 Could v3 tới khi anh trả lời. | Thấp | F-022, F-040, F-070 |
 | Q-06 *(còn một phần)* | Đã đồng ý chia M1/M2/M3. Có **hạn phát hành** mong muốn cho từng mốc không? | TB | Kế hoạch |
 | Q-08 | Ngôn ngữ giao diện: app nội bộ → BA đề xuất **chỉ tiếng Việt**. Anh đồng ý? | Thấp | NFR-04 |
@@ -80,7 +82,7 @@
 | Q-F015-2 | F-015 | Danh sách font tiếng Việt mong muốn và giấy phép? | TB |
 | Q-F015-3 | F-015 | Tô màu riêng từng từ trong một text? | TB |
 | Q-F015-4 | F-015 | Lưu preset style text dùng lại giữa các dự án ở MVP? | TB |
-| Q-F015-5 | F-015 | Nền chữ bao theo từng dòng hay một khối? | Thấp |
+| Q-F015-5 *(một phần 2026-12-16)* | F-015 | Nền chữ bao theo từng dòng hay một khối? *(Clip mẫu của chủ dự án dùng **theo từng dòng**, mép nét cọ → bắt buộc có — F-015 mục 6. Còn lại: có cần thêm chế độ "một khối" — Designer quyết.)* | Thấp |
 | Q-F023-2 | F-023 | Xuất HEVC, chỉ audio, ảnh khung hình, file SRT (cùng lúc export) ở MVP? | TB |
 | Q-F023-4 | F-023 | Mobile: lưu vào album riêng của app hay album chung? *(Bổ sung 2026-12-05: F-074 đặt tên file theo title — thư viện ảnh có thể không hiện tên file; có cần lưu thêm vào "Tệp" để giữ tên không?)* | Thấp |
 | Q-F023-5 | F-023 | Bộ mã hoá "Chất lượng cao" cần trên **mobile** hay chỉ desktop? (Đề xuất: ~~cả 4 nền tảng~~ cả 3 nền tảng chính; Android được phép thiếu — thu hẹp 2026-12-05.) Chỉ tiêu tốc độ/chất lượng đề xuất ở F-023 mục 9 có phù hợp? | Thấp |
@@ -101,10 +103,12 @@
 | ~~Q-F074-4~~ *(mới 2026-12-05)* | F-074 | Bấm Autocut highlight trong dự án **không phải 9:16** (ví dụ 16:9): tạo **dự án highlight mới** chứa đoạn đó (đề xuất BA), hay thêm vào một dự án highlight có sẵn do người dùng chọn? | Thấp |
 | Q-F065-1 | F-065 | Tự học cả từ vùng do F-053 tạo mà người dùng chỉnh mép? (Đề xuất: không ở MVP.) | Thấp |
 | *(Q-F075-1 … 6 — **Đã chốt 2026-12-09**, xem mục 3)* | | | |
+| *(Q-F074-6 — **Đã chốt 2026-12-16**, xem mục 3)* | | | |
 
 ## 3. Đã trả lời
 | Mã | Câu trả lời của chủ dự án | Ngày | Đã cập nhật |
 |---|---|---|---|
+| Q-F074-6 — **Đã chốt 2026-12-16** | *Câu hỏi gốc:* câu tiêu đề quá dài cho 2 dòng: tự giảm cỡ + 3 dòng + cờ, hay luôn 2 dòng cỡ cố định? **Trả lời:** **luôn tối đa 2 dòng, cỡ cố định 78 px**, không giảm cỡ, không dòng thứ 3, không tự cắt chữ; gắn cờ "Chữ tiêu đề dài — nên rút gọn" để người dùng tự sửa. Kèm quyết định cùng ngày: preset xuất highlight mặc định **H.264 ~6 Mbps** (thay ~12 Mbps), 1080×1920 30 fps, AAC 192 kbps. | 2026-12-16 | F-074 mục 3c, 4a, 9; F-063 mục 10, 15 |
 | Q-F075-1 — **Đã chốt 2026-12-09** | *Câu hỏi gốc:* F-075 ở M2 (đề xuất), cuối M1 hay M3? **Trả lời:** theo đề xuất — **Should, MVP M2**, chỉ Windows + macOS. | 2026-12-09 | F-075, backlog, PRD 0.18 |
 | Q-F075-2 — **Đã chốt 2026-12-09** (cùng ADR-012) | *Câu hỏi gốc:* danh sách quyền của AI; xuất không cần hỏi? mở dự án khác/chạy lô? **Trả lời:** (a) AI **tự xuất không hỏi**, không ghi đè; (b) **mở dự án khác cần xác nhận**, **chưa** có chạy lô nhiều dự án. Bổ sung từ ADR-012: **xoá ≥ 10 clip hoặc > 30% thời lượng** và **đổi khung hình/fps** cũng cần xác nhận; có **lệnh nhập media** ngay đợt đầu (không cần xác nhận). | 2026-12-09 | F-075 AC 34–36, 41–43 |
 | Q-F075-3 — **Đã chốt 2026-12-09** | *Câu hỏi gốc:* AI chỉ undo bước của nó hay cả bước người dùng? **Trả lời:** **chỉ bước do AI tạo** (`undo_not_owned`). Bổ sung (ADR-012): nhiều bước = **nhóm lệnh nguyên tử**, 1 bước undo; **không** có giao dịch AI nhiều lượt, **không khoá** thao tác người dùng. | 2026-12-09 | F-075 AC 28, 30, 30a, 31 |

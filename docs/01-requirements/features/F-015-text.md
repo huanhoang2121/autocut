@@ -29,6 +29,7 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
    - Bật/tắt; màu; độ trong suốt 0–100%; độ mờ 0–20 px; khoảng lệch X/Y -50 đến 50 px.
 6. **Nền chữ**
    - Bật/tắt; màu; độ trong suốt 0–100%; khoảng đệm 0–50 px; bo góc 0–50 px. Nền bao theo khối chữ (Designer quyết dạng theo từng dòng hay cả khối — xem câu hỏi mở).
+   - *(Bổ sung 2026-12-16 — cần cho mẫu chữ "Highlight mặc định" F-074 mục 4a, chốt từ clip mẫu chủ dự án)*: nền phải có chế độ **theo từng dòng** (mỗi dòng một dải riêng, ôm theo bề rộng dòng) và **kiểu mép nét cọ / răng cưa** (ngoài hình chữ nhật/bo góc). Given chữ 2 dòng dài khác nhau, nền theo từng dòng, mép nét cọ, màu #F9D308, Then mỗi dòng có một dải vàng riêng dài theo dòng đó, mép răng cưa, hiển thị và export giống nhau trên iOS/macOS/Windows.
 7. **Vị trí, kích thước, xoay**
    - Kéo/phóng to/xoay text trên preview như F-013 (không có crop).
 8. **Sao chép style**
@@ -59,4 +60,4 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
 - Q-F015-2: Chủ dự án có danh sách font tiếng Việt mong muốn (và giấy phép) không?
 - Q-F015-3: Có cần tô màu riêng từng từ trong một text (nhấn mạnh từ khoá — phổ biến trong phụ đề highlight)?
 - Q-F015-4: Có cần lưu "style của tôi" (preset) để dùng lại giữa các dự án ở MVP?
-- Q-F015-5: Nền chữ bao theo từng dòng hay một khối chung?
+- Q-F015-5: Nền chữ bao theo từng dòng hay một khối chung? *(2026-12-16: clip mẫu của chủ dự án dùng **theo từng dòng** → bắt buộc có chế độ này (mục 6); có cần thêm chế độ "một khối" hay không vẫn để Designer quyết.)*

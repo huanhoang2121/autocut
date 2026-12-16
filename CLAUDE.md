@@ -87,5 +87,11 @@ Mỗi tính năng có mã `F-xxx` (ví dụ `F-001 Cắt clip`) dùng xuyên su�
 - Kết nối mới không cần bấm "Cho phép" (token là đủ; có tuỳ chọn bật). AI được đọc phụ đề/transcript và từ tục đã gắn cờ; có lệnh nhập media ngay đợt đầu.
 - Không làm điều khiển từ máy khác và chế độ không giao diện ở MVP.
 
+## Quyết định đã chốt (2026-12-16) — format highlight
+- Preset "Highlight mặc định" theo clip mẫu của chủ dự án: 9:16 1080×1920 30 fps nền đen, khung 16:9 vừa ngang căn giữa dọc; tiêu đề trắng viền đen + bóng, mỗi dòng có dải cọ vàng #F9D308, nằm ngay trên khung (F-074 mục 4a).
+- Tiêu đề tối đa 2 dòng, cỡ cố định; dài quá thì gắn cờ để người dùng tự rút gọn (không tự co chữ, không cắt chữ).
+- Xuất highlight mặc định H.264 ~6 Mbps.
+- Font chữ tiêu đề: không lấy file font từ app khác; dùng font gốc có giấy phép hợp lệ hoặc font OFL tương tự.
+
 ## Phạm vi
 Nguồn sự thật về tính năng là `docs/01-requirements/backlog.md`.
