@@ -248,8 +248,10 @@ canvas.wf{display:block;width:100%;height:100%}
 .scn.man::after{content:"";position:absolute;right:0;top:0;border-top:8px solid var(--t1);border-left:8px solid transparent}
 .kf{position:absolute;left:0;right:0;top:18px;bottom:0;width:100%;height:calc(100% - 18px);overflow:visible}
 .talkface{position:absolute;left:0;right:0;background:radial-gradient(ellipse 14% 30% at 50% 50%,#d8a789 0 60%,transparent 61%),radial-gradient(ellipse 26% 34% at 50% 104%,#3a4f7a 0 70%,transparent 71%),#060607}
-.qtx{position:absolute;left:10px;right:10px;text-align:center;font:800 14px/1.4 var(--ui);color:#111}
-.qtx span{background:#FFD84D;padding:2px 6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* Mẫu chữ "Highlight vàng" (design-system mục 13): neo đáy cách mép trên khung nguồn 42px×k, cỡ cố định 78px×k (không tự co; chữ quá dài → cờ "⇿ Chữ tiêu đề dài"); minh hoạ CSS gần đúng, cỡ trong mockup nhỏ hơn vì font dự phòng rộng hơn */
+.qtx{position:absolute;left:0;right:0;z-index:1;text-align:center;font:800 11px/1.30 "Baloo 2","Nunito",var(--ui);color:#fff;white-space:nowrap}
+.qtx span{position:relative;display:inline-block;padding:0 .14em;text-shadow:-.075em -.075em 0 #000,.075em -.075em 0 #000,-.075em .075em 0 #000,.075em .075em 0 #000,0 -.075em 0 #000,0 .075em 0 #000,-.075em 0 0 #000,.075em 0 0 #000,.125em .14em 0 #000}
+.qtx span::before{content:"";position:absolute;z-index:-1;left:-.12em;right:-.12em;top:.02em;bottom:.02em;background:#F9D308;clip-path:polygon(0% 22%,3% 6%,7% 15%,11% 2%,16% 11%,21% 0%,27% 10%,32% 3%,38% 13%,44% 1%,50% 9%,56% 0%,62% 12%,68% 3%,74% 10%,80% 0%,86% 13%,91% 4%,96% 11%,100% 18%,98% 34%,100% 50%,97% 66%,100% 82%,95% 93%,90% 100%,84% 89%,78% 98%,72% 88%,66% 100%,60% 90%,54% 99%,48% 87%,42% 100%,36% 91%,30% 98%,24% 88%,18% 100%,12% 90%,7% 99%,3% 87%,0% 78%,2% 63%,0% 47%,3% 31%)}
 /* ===== Đợt 5 (phần E) — F-074 clip con & Autocut highlight ===== */
 .stag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:4px;font:600 11px/1 var(--ui);white-space:nowrap}
 .stag.none{color:var(--t2);box-shadow:inset 0 0 0 1px var(--bd2)}
@@ -761,7 +763,7 @@ canvas.wf{display:block;width:100%;height:100%}
       <div class="stage">
         <div class="ov" style="left:12px;top:10px"><span class="chip">Preview · Tự động</span></div>
         <div class="cv">
-          <div class="qtx" style="top:96px"><span>Có nên vay tiền mua điện thoại</span><br><span>để làm nội dung không ạ?</span></div>
+          <div class="qtx" style="bottom:267px"><span>Có nên vay tiền mua điện thoại</span><br><span>để làm nội dung không ạ?</span></div>
           <div class="talkface" style="top:142px;height:127px"></div>
           <div class="safe"></div>
         </div>
@@ -1122,7 +1124,7 @@ canvas.wf{display:block;width:100%;height:100%}
         <div class="ov" style="left:12px;top:10px"><span class="chip">HL03 · 1:27</span><span class="chip on">✦ Autocut</span></div>
         <div class="ov" style="right:12px;top:10px"><span class="chip on">Vùng an toàn</span></div>
         <div class="cv">
-          <div class="qtx" style="top:86px;font-size:11px"><span>Có nên nghỉ việc để làm YouTube</span><br><span>toàn thời gian không ạ?</span></div>
+          <div class="qtx" style="bottom:273px"><span>Có nên nghỉ việc để làm YouTube</span><br><span>toàn thời gian không ạ?</span></div>
           <div class="talkface" style="top:136px;height:127px"></div>
           <div class="safe"></div>
         </div>
@@ -1221,7 +1223,7 @@ canvas.wf{display:block;width:100%;height:100%}
 </div>
 <ol class="legend">
   <li><b>Hàng HL03</b> mới: mã tạm (gạch nét đứt), title = chữ tiêu đề gộp 2 dòng (F-074 3e), cờ kết quả (<code>SubclipFlag</code>). Huy hiệu cam ở rail Từ cấm = số chỗ chờ duyệt.</li>
-  <li><b>Preview</b>: chữ tiêu đề theo mẫu của hồ sơ (dải vàng chữ đen, 2 dòng), khung nguồn 16:9 đặt giữa canvas 9:16 — giống clip do bộ quy tắc F-063 đề xuất (cùng font, cỡ, vị trí). Chip "✦ Autocut" cho biết chữ/format do Autocut đặt, mất khi người dùng sửa.</li>
+  <li><b>Preview</b>: chữ tiêu đề theo mẫu của hồ sơ (mẫu mặc định "Highlight vàng": chữ trắng viền đen, dải cọ vàng từng dòng, neo ngay trên khung nguồn — <code>design-system.md</code> mục 13), khung nguồn 16:9 đặt giữa canvas 9:16 — giống clip do bộ quy tắc F-063 đề xuất (cùng font, cỡ, vị trí). Chip "✦ Autocut" cho biết chữ/format do Autocut đặt, mất khi người dùng sửa.</li>
   <li><b>Thông tin clip con</b> (<code>SubclipInspector</code>): mã, trạng thái, title (sửa tay thì Autocut sau này <b>không</b> đổi title nữa), khoảng thời gian.</li>
   <li><b>Kết quả Autocut</b> (<code>AutocutResultCard</code>, F-074 3j): chữ đã chèn + "Sửa" (mở chữ trên preview, F2) · format · mép đã dời bao nhiêu (mép không dời được &gt; 1,0 s → dòng cam "⇹ Mép có thể cắt chữ — kiểm tra") · số chỗ từ tục chờ duyệt + "Mở duyệt" (<code>mute-review.html</code>, lọc theo HL03). "Chạy lại" áp lại theo hồ sơ hiện tại (hỏi giữ chữ đã sửa — E3d). Hoàn tác 1 bước gỡ toàn bộ lần Autocut.</li>
   <li><b>Khối HL03</b> trên dải Clip con: viền <code>accent</code> khi chọn, ✦ = có kết quả Autocut, vạch sáng 3 px ở mép đã nắn (tooltip ghi số giây). Kéo mép khối = sửa ranh giới tay.</li>
@@ -1421,7 +1423,7 @@ canvas.wf{display:block;width:100%;height:100%}
 <div class="frame phone"><div class="m">
   <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
   <div class="mtop"><button class="btn ic">‹</button><span class="tt2">Phỏng vấn 04-12</span><button class="btn ic">↶</button><button class="btn ic">↷</button><button class="btn pri" style="height:36px;border-radius:18px;padding:0 14px;font-size:14px">Xuất</button></div>
-  <div class="mpv"><div class="cv"><div class="qtx" style="top:58px;font-size:7.7px;left:7px;right:7px"><span>Có nên nghỉ việc để làm YouTube</span><br><span>toàn thời gian không ạ?</span></div><div class="talkface" style="top:95px;height:89px"></div></div></div>
+  <div class="mpv"><div class="cv"><div class="qtx" style="bottom:191px;font-size:7.5px"><span>Có nên nghỉ việc để làm YouTube</span><br><span>toàn thời gian không ạ?</span></div><div class="talkface" style="top:95px;height:89px"></div></div></div>
   <div class="mtp"><span class="mono" style="font-size:15px">03:56:00</span><span class="mono note">/ 05:18:00</span><div class="sp"></div><button class="btn ic" style="width:44px;height:44px;border-radius:22px;font-size:16px">▶</button><div class="sp"></div><button class="btn ghost ic" style="width:44px;height:44px">⤢</button></div>
   <div class="mtl" style="height:60px">
     <div style="height:20px;position:relative;margin-left:28px" class="ruler" data-s="186.88" data-p="3.4" data-step="10" data-lab="30"></div>
@@ -1448,7 +1450,7 @@ canvas.wf{display:block;width:100%;height:100%}
 <div class="frame phone"><div class="m">
   <div class="asb"><span>9:41</span><span style="font-size:12px">▾ ◔ ▮</span></div>
   <div class="mtop"><button class="btn ic">‹</button><span class="tt2">Phỏng vấn 04-12</span><button class="btn ic">↶</button><button class="btn ic">↷</button><button class="btn pri" style="height:36px;border-radius:18px;padding:0 14px;font-size:14px">Xuất</button></div>
-  <div class="mpv"><div class="cv"><div style="position:absolute;left:12px;right:12px;top:58px;height:30px;border:1.5px dashed #FFD84D;border-radius:3px;display:flex;align-items:center;justify-content:center;font:600 9px/1 var(--ui);color:#FFD84D">Chữ tiêu đề</div><div class="talkface" style="top:95px;height:89px"></div></div></div>
+  <div class="mpv"><div class="cv"><div style="position:absolute;left:12px;right:12px;bottom:191px;height:30px;border:1.5px dashed #F9D308;border-radius:3px;display:flex;align-items:center;justify-content:center;font:600 9px/1 var(--ui);color:#F9D308">Chữ tiêu đề</div><div class="talkface" style="top:95px;height:89px"></div></div></div>
   <div class="mtp"><span class="mono" style="font-size:15px">03:56:00</span><span class="mono note">/ 05:18:00</span><div class="sp"></div><button class="btn ic" style="width:44px;height:44px;border-radius:22px;font-size:16px">▶</button><div class="sp"></div><button class="btn ghost ic" style="width:44px;height:44px">⤢</button></div>
   <div class="mtl" style="height:60px">
     <div style="height:20px;position:relative;margin-left:28px" class="ruler" data-s="186.88" data-p="3.4" data-step="10" data-lab="30"></div>

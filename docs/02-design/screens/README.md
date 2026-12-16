@@ -200,6 +200,9 @@
 | `export.html` | Phần B thêm 2 thẻ: đang xuất đã tự chuyển sang bộ mã hoá phần mềm + xong có nhắc (`EncoderFallbackNotice`); **C4** mobile đang xuất có banner chuyển phần mềm; chú thích C (xuất một video dùng chung hộp thoại B6) | F-023 |
 | `project-package.html` | Đuôi `.acpkg` (A1, A2, B1, C4); ô **"Kiểm kỹ gói sau khi xuất"** (A1 chú thích 8, B1 hàng 44 pt), C3 tách "Kiểm tra nhanh" / "Kiểm kỹ"; **B5** tổng kết nhập trên điện thoại với gợi ý "Xoá tệp gói" (`PackageCleanupPrompt`) | F-073 |
 | `home.html` | **C4** iPhone: banner "App sắp hết hạn — cài lại trong 2 ngày" (`AppExpiryBanner`), biến thể ngày cuối màu `danger` | — (phân phối iOS, CLAUDE.md 2026-12-07) |
+| *(2026-12-16)* `talkshow-auto.html` | Preview A3/A4 dùng mẫu chữ **"Highlight vàng"** (chữ trắng viền đen + bóng, dải cọ vàng `#F9D308` từng dòng, neo đáy cách khung nguồn 42 px×k); CSS bảng ảnh khung đầu (`.sheet8`, bản lưu trong `<template>`) theo bố cục mới; hồ sơ creator ghi tên mẫu mới; **phần D mới**: tham chiếu bố cục 1080×1920 vẽ 1/3 (D1 2 dòng, D2 1 dòng) + bảng số đo | F-063, F-074 (`design-system.md` 13, DQ-40…42) |
+| *(2026-12-16)* `subclip-export.html` | Ô bảng ảnh khung đầu (A2 tổng kết) theo bố cục "Highlight vàng" | F-074 |
+| *(2026-12-16)* `editor.html` | Preview A, E2, EM3, EM4: chữ tiêu đề theo "Highlight vàng", neo đáy trên khung nguồn; chú thích E2 sửa tên mẫu | F-074 |
 | `editor.html` | Sửa lỗi khung A: lưới media panel trái gọn lại (ảnh thu nhỏ 44, tệp "Định dạng không hỗ trợ" thành hàng ngang cả bề rộng) để thấy đủ 5 ô trong 476 px, vẫn cuộn khi nhiều tệp; phím F-074 bỏ "chờ duyệt" | F-002, F-074 |
 
 ---
