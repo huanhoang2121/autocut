@@ -23,7 +23,7 @@
 | *Đợt 2* | | | |
 | Thuộc tính clip | `clip-inspector.html` | F-009, F-013, F-014, F-015 | Sẵn sàng. Chờ: độ mờ (Q-F013-1), tốc độ khi chọn nhiều clip (Q-F009-1). Bộ chọn font: dùng `font-picker.html` (C6 cũ đã thay) |
 | *Đợt 6 (2026-12-17)* | | | |
-| Bộ chọn font · kiểu phụ đề highlight | `font-picker.html` | F-015 mục 2a, F-036 (kiểu phụ đề), F-074 4b, F-066 | **Sẵn sàng** phần font kèm app (Must). Phần font trên máy: thiết kế xong, chờ BA chốt Should M2 + Dev trả lời Q-F015-8 (iPhone). Phần D (kiểu phụ đề karaoke): chờ BA DQ-44 (karaoke vào MVP?) và DQ-43 (font) — engine vẽ, FE chỉ có thẻ chọn kiểu + ô font |
+| Bộ chọn font · kiểu phụ đề highlight | `font-picker.html` | F-015 mục 2a, F-036 (kiểu phụ đề), F-074 4b, F-066 | **Sẵn sàng** phần font kèm app (Must). Phần font trên máy: thiết kế xong, chờ BA chốt Should M2 + Dev trả lời Q-F015-8 (iPhone). Phần D (kiểu phụ đề karaoke): **sẵn sàng** — karaoke vào M3, font Texturina 700 opsz 72 (chốt 2026-12-17); engine vẽ, FE chỉ có thẻ chọn kiểu + ô font |
 | Từ cấm & dữ liệu đã học | `banned-words.html` | F-052, F-065 | Sẵn sàng giao diện; danh sách mặc định chờ skill của chủ dự án (Q-F052-1), mockup dùng dữ liệu giả |
 | Nhạc | `music.html` | F-058, F-055, F-056; đợt 3: F-058 mục 6–7c (phần D), F-071 (phần E) | Sẵn sàng. Nguồn online là "Sắp có". Phần D: cài đặt "Cho phép gỡ cấm" chưa vẽ (chờ Q-F058-2) |
 | Thumbnail | `thumbnail.html` | F-066 (F-067..069 chỉ chừa chỗ) | Sẵn sàng khung chung; phong cách/mẫu theo creator chờ skill thumbnail (Q-04). Đợt 3: câu chữ chỗ chừa sửa theo Q-29 + C9 nhãn "Cần viết lại" (cho v2) |

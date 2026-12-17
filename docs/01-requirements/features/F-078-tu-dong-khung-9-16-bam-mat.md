@@ -1,5 +1,5 @@
 # F-078 Tự đóng khung 9:16 bám theo mặt người nói (nguồn quay ngang)
-Ưu tiên: Should | Giai đoạn: **v2** — đề xuất BA (Q-F078-1) | Nền tảng: Windows, macOS, iOS; Android khi kịp | Trạng thái: Ready *(phần một người nói; nhiều người nói — Draft, phụ thuộc F-060)*
+Ưu tiên: Should | Giai đoạn: **v2** — **Đã chốt 2026-12-17** (Q-F078-1, Q-41c) | Nền tảng: Windows, macOS, iOS; Android khi kịp | Trạng thái: Ready *(phần một người nói; nhiều người nói — Draft, phụ thuộc F-060)*
 
 > **Nguồn (2026-12-17):** **tham khảo tính năng** từ một dự án mã nguồn mở cùng loại (không ghi tên). AI chạy **offline trên thiết bị** (quyết định 2026-12-04), mô hình đóng gói sẵn trong app.
 >
@@ -42,5 +42,5 @@
 - F-003, F-013 (crop/vị trí), F-030 (keyframe — dùng chung cách lưu nếu có), F-064 (khác: vùng cố định), F-077 (tâm zoom), F-060 (người đang nói — phần Draft), F-045 (v3, bám đối tượng bất kỳ).
 
 ## Câu hỏi mở
-- **Q-F078-1:** Giai đoạn v2 (đề xuất BA) có phù hợp? Team có nhiều video tự quay ngang cần chuyển dọc không?
-- **Q-F078-2:** Video nhiều người (2 người ngồi nói chuyện): cần bám người đang nói, hay chia đôi khung (dùng F-064)?
+- ~~**Q-F078-1:** Giai đoạn v2?~~ **Đã chốt 2026-12-17 (theo đề xuất):** **v2**.
+- **Q-F078-2** *(còn mở phần "bám người đang nói / chia đôi khung"; bản đầu theo mục 3: mặt lớn nhất hoặc mặt người dùng chọn)*: Video nhiều người (2 người ngồi nói chuyện): cần bám người đang nói, hay chia đôi khung (dùng F-064)?

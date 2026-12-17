@@ -1,7 +1,7 @@
 # F-079 Gợi ý cảnh chèn (B-roll) từ kho footage của team
-Ưu tiên: Should | Giai đoạn: **v2** — đề xuất BA (Q-F079-1) | Nền tảng: Windows, macOS (bắt buộc); iOS khi kho có trên máy | Trạng thái: Ready *(phần gợi ý theo thẻ)*; phần gợi ý bằng AI theo nghĩa — Draft
+Ưu tiên: Should | Giai đoạn: **v2** — **Đã chốt 2026-12-17** (Q-41d) | Nền tảng: Windows, macOS (bắt buộc); iOS khi kho có trên máy | Trạng thái: Ready *(phần gợi ý theo thẻ)*; phần gợi ý bằng AI theo nghĩa — Draft
 
-> **Nguồn (2026-12-17):** **tham khảo tính năng** từ một dự án mã nguồn mở cùng loại (không ghi tên). Chủ dự án đồng ý: gợi ý từ **kho footage của team có gắn thẻ**; nguồn ngoài (kho ảnh/video miễn phí trên mạng, YouTube) **chỉ là câu hỏi mở** (quyền sử dụng — Q-F079-3).
+> **Nguồn (2026-12-17):** **tham khảo tính năng** từ một dự án mã nguồn mở cùng loại (không ghi tên). Chủ dự án đồng ý: gợi ý từ **kho footage của team có gắn thẻ**; nguồn ngoài (kho ảnh/video miễn phí trên mạng, YouTube) **không làm ở v2** (Đã chốt 2026-12-17 — Q-F079-3, quyền sử dụng).
 >
 > **Lý do v2:** cần F-036 (M3); kho footage dùng chung team gần với F-048 (kho nội bộ, v2); M3 đã đầy.
 
@@ -47,6 +47,6 @@
 - F-036, F-005 (track), F-013, F-031 (lớp hình trên track phụ), F-048 (kho nội bộ — đồng bộ sau), F-001, F-073, F-075 (AI qua kênh gợi ý/chèn cảnh).
 
 ## Câu hỏi mở
-- **Q-F079-1:** Giai đoạn v2 (đề xuất) và ai quản lý kho footage/thẻ (mỗi người hay một người cho cả team)? Kho đặt ở đâu (ổ chung, thư mục đồng bộ)?
-- **Q-F079-2:** Có cần gợi ý theo nghĩa bằng AI (mục 3), hay khớp thẻ là đủ?
-- **Q-F079-3:** Có cần nguồn ngoài (kho ảnh/video miễn phí trên mạng, trích từ YouTube) không? Lưu ý: phải đúng giấy phép từng nguồn, nội dung YouTube của người khác thường **không** được phép dùng lại; nếu làm, chỉ dùng nguồn có giấy phép rõ và ghi công (như F-059). Đề xuất BA: không làm ở v2.
+- **Q-F079-1** *(giai đoạn v2 Đã chốt 2026-12-17; **còn mở**: ai quản lý kho footage/thẻ, kho đặt ở đâu)*: ai quản lý kho footage/thẻ (mỗi người hay một người cho cả team)? Kho đặt ở đâu (ổ chung, thư mục đồng bộ)?
+- **Q-F079-2** *(còn mở — BA chưa có đề xuất; phần AI theo nghĩa giữ Draft)*: Có cần gợi ý theo nghĩa bằng AI (mục 3), hay khớp thẻ là đủ?
+- **Q-F079-3 — Đã chốt 2026-12-17 (theo đề xuất): không dùng nguồn ngoài ở v2.** Câu gốc: Có cần nguồn ngoài (kho ảnh/video miễn phí trên mạng, trích từ YouTube) không? Lưu ý: phải đúng giấy phép từng nguồn, nội dung YouTube của người khác thường **không** được phép dùng lại; nếu làm, chỉ dùng nguồn có giấy phép rõ và ghi công (như F-059). Đề xuất BA: không làm ở v2.

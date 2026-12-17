@@ -1,6 +1,6 @@
 # Design system — Autocut
 
-> Phiên bản: 0.7 (2026-12-17 — thêm **mục 13.11 kiểu phụ đề "Phụ đề highlight" `hl_sub_karaoke_v1`** (karaoke theo từ, gắn preset "Highlight mặc định"), **mục 3.1 font người dùng chọn** (12 họ kèm app + font trên máy), **component 8.7 bộ chọn font** (F-015 mục 2a); mockup mới `screens/font-picker.html`, luồng `flows/F-015-chon-font.md`; không đổi token UI) · 0.6 (2026-12-16 — thêm **mục 13 mẫu chữ trên video "Highlight vàng"** cho clip highlight 9:16, token `hl*` riêng cho video, font Baloo 2 OFL; không đổi token UI) · 0.5 (đợt 5 — F-074 clip con, Autocut highlight, xuất chọn lọc, xuất trên điện thoại: bổ sung component mục 8.6, thay `HighlightPanel`/`BatchExportDialog` của 8.5; không đổi token; **3 phím mới — đã duyệt 2026-12-07** — mục 9.2, DQ-34) · Ngày: 2026-12-05, cập nhật 2026-12-07 (duyệt phím; thêm component nhỏ ở 8.6: `ResumeExportPrompt`, `EncoderFallbackNotice`, `AppExpiryBanner`, `PackageCleanupPrompt`) · Người viết: Designer
+> Phiên bản: 0.7 (2026-12-17 — thêm **mục 13.11 kiểu phụ đề "Phụ đề highlight" `hl_sub_karaoke_v1`** (karaoke theo từ, gắn preset "Highlight mặc định"), **mục 3.1 font người dùng chọn** (16 họ kèm app — chốt cuối ngày: thêm Lora, Merriweather, Playfair Display, Texturina; phụ đề highlight dùng Texturina 700 opsz 72; karaoke vào M3 + font trên máy), **component 8.7 bộ chọn font** (F-015 mục 2a); mockup mới `screens/font-picker.html`, luồng `flows/F-015-chon-font.md`; không đổi token UI) · 0.6 (2026-12-16 — thêm **mục 13 mẫu chữ trên video "Highlight vàng"** cho clip highlight 9:16, token `hl*` riêng cho video, font Baloo 2 OFL; không đổi token UI) · 0.5 (đợt 5 — F-074 clip con, Autocut highlight, xuất chọn lọc, xuất trên điện thoại: bổ sung component mục 8.6, thay `HighlightPanel`/`BatchExportDialog` của 8.5; không đổi token; **3 phím mới — đã duyệt 2026-12-07** — mục 9.2, DQ-34) · Ngày: 2026-12-05, cập nhật 2026-12-07 (duyệt phím; thêm component nhỏ ở 8.6: `ResumeExportPrompt`, `EncoderFallbackNotice`, `AppExpiryBanner`, `PackageCleanupPrompt`) · Người viết: Designer
 > Trạng thái: **đợt 1 đã được chủ dự án duyệt** (gồm bộ phím tắt mục 9 và font mục 3.1). Đợt 2 chỉ bổ sung component mục 8.3; đợt 3 (yêu cầu đổi 2026-12-05: F-073, creator/preset từ tục, gỡ cấm nhạc, F-071, thumbnail chỉ trích câu, F-063 chỉ máy tính) chỉ bổ sung component mục 8.4 — không đổi token, không thêm phím tắt.
 > Phạm vi: token, quy tắc bố cục responsive, màu timeline (track, vùng), danh sách component và trạng thái, bộ phím tắt desktop đề xuất.
 > Nguồn yêu cầu: `CLAUDE.md` (Quyết định đã chốt), `docs/01-requirements/PRD.md` v0.4, `backlog.md`, đặc tả Ready trong `features/`.
@@ -133,18 +133,18 @@ Khung vùng: viền 2 px màu vùng + viền trong 1 px đen 40% (đọc đượ
 - *(Đã duyệt 2026-12-04)* **UI và phụ đề mặc định: Be Vietnam Pro** (giấy phép SIL OFL 1.1, thiết kế cho tiếng Việt, đủ dấu chồng như "ỗ, ặ, ỹ"). Đóng gói trong app, **không** tải từ mạng (NFR-05). Trọng lượng dùng: 400, 500, 600, 700, 800 (800 dành cho phụ đề/tiêu đề trên video).
 - **Số và mã thời gian: JetBrains Mono** (OFL 1.1), luôn `tabular-nums` để timecode không nhảy khi chạy.
 - Dự phòng hệ thống: Segoe UI (Windows), SF Pro (Apple), Roboto/Noto Sans (Android).
-- ~~Danh sách font cho người dùng chọn khi làm text/phụ đề: chờ Q-F015-2.~~ *(2026-12-17)* Font người dùng chọn cho chữ trên video (chữ thường, chữ tiêu đề, kiểu phụ đề, chữ thumbnail): **12 họ kèm app** (F-015 mục 2a.1, `engine/assets/fonts/`) + **font trên máy** (Windows, macOS; iOS nếu hệ điều hành cho liệt kê). Bộ chọn font: component 8.7, mockup `screens/font-picker.html`. Nhóm hiển thị (Designer chốt theo đề xuất BA):
+- ~~Danh sách font cho người dùng chọn khi làm text/phụ đề: chờ Q-F015-2.~~ *(2026-12-17)* Font người dùng chọn cho chữ trên video (chữ thường, chữ tiêu đề, kiểu phụ đề, chữ thumbnail): **16 họ kèm app** (F-015 mục 2a.1, `engine/assets/fonts/`) + **font trên máy** (Windows, macOS; iOS nếu hệ điều hành cho liệt kê). Bộ chọn font: component 8.7, mockup `screens/font-picker.html`. Nhóm hiển thị (Designer chốt theo đề xuất BA):
 
   | Nhóm trong danh sách | Họ font (thứ tự hiển thị) |
   |---|---|
   | Đậm dày · tiêu đề | Baloo 2, Paytone One, Anton, Oswald |
   | Không chân | Be Vietnam Pro, Montserrat, Nunito, Lexend, Roboto |
-  | Viết tay · trang trí | Lobster, Dancing Script, Patrick Hand |
-  | Có chân | *(chưa có — chờ Q-F015-6; nhóm ẩn khi rỗng)* |
-
+  | Viết tay | Lobster, Dancing Script, Patrick Hand |
+  | Có chân | Lora, Merriweather, Playfair Display *(thêm 2026-12-17 — bộ kèm app nay **16 họ**)* |
+  | Trang trí · gothic | Texturina *(font phụ đề highlight — 13.11.3)* |
   Font mặc định cho lớp chữ không thuộc mẫu nào (và font thay thế khi thiếu font — F-015 2a.7): **Be Vietnam Pro**, độ đậm gần nhất với độ đậm gốc (Designer chốt đề xuất BA).
 - *(2026-12-16)* **Chữ tiêu đề highlight trên video: Baloo 2 ExtraBold** (OFL 1.1, có tiếng Việt) — chỉ dùng trong mẫu chữ "Highlight vàng" do engine vẽ, không dùng cho UI. Chi tiết mục 13.
-- *(2026-12-17)* **Phụ đề highlight trên video:** đề xuất **Grenze Gotisch** (OFL 1.1, có bộ ký tự tiếng Việt) — cần PM tải và kiểm; khi chưa có trong app dùng **Baloo 2 Bold (700)**. Chi tiết mục 13.11.3.
+- *(2026-12-17 — chủ dự án chốt)* **Phụ đề highlight trên video: Texturina 700, `opsz=72`** (OFL 1.1, đã kèm app ở `engine/assets/fonts/texturina/`, PM đã kiểm đủ dấu tiếng Việt); dự phòng của mẫu: Baloo 2 700. Chi tiết mục 13.11.3.
 
 ### 3.2 Thang chữ
 | Token | Desktop (px) | Mobile (pt) | Trọng lượng | Dùng cho |
@@ -358,7 +358,7 @@ Ký hiệu trạng thái: **M** mặc định · **H** hover · **N** nhấn · 
 | `CropOverlay` | Chế độ crop: toàn nguồn, phủ tối 55% ngoài vùng, lưới 3×3, chip tỉ lệ (Tự do, Gốc, 9:16, 16:9, 1:1, 4:5, 3:4), Đặt lại / Huỷ / Xong | M, chạm giới hạn 5% (nhãn cam) | `clip-inspector.html` C4 |
 | `SpeedControl` | Seg giá trị nhanh 0,25x…4x + ô số ±0,1 + thanh trượt log + Giữ cao độ + thời lượng trước → sau | M, kẹp giới hạn (snackbar), vô hiệu khi chọn nhiều | `clip-inspector.html` C2 |
 | `TextStylePanel` | Nội dung (đếm ký tự), font, cỡ, B/I/U, chữ hoa, căn, khoảng cách, màu + HEX + trong suốt, viền, bóng, nền chữ (theo từng dòng), sao chép/dán kiểu; dùng chung cho chữ, phụ đề (SubtitleStylePanel), thumbnail | M, nhóm thu gọn | `clip-inspector.html` C3, `thumbnail.html` |
-| `FontPicker` | Popover tìm không dấu, nhóm Không chân / Có chân / Đậm dày / Viết tay, mẫu chữ có dấu chồng | M H S | `clip-inspector.html` C6 |
+| `FontPicker` | ~~Popover tìm không dấu…~~ — **đã thay bằng bản 8.7** (2026-12-17) | — | `font-picker.html` |
 | `ColorSwatchRow` | Ô màu 20 × 20 (mobile 30, vùng chạm 44) + HEX | M S | các panel chữ |
 | `BannedWordTable` / `BannedWordRow` | Bảng mục từ cấm: bật/tắt, mục + biến thể, cờ, không dấu, nguồn (◆ Học được viền `info`), số mẫu âm | M H S, đang tắt, cảnh báo không dấu | `banned-words.html` A1 |
 | `BannedWordDetail` | Panel 400: nội dung (lưu ngay, "✓ Đã lưu"), chip biến thể ≤ 10, cờ, khớp không dấu + cảnh báo, danh sách `SampleRow` | M, lỗi nhập (C1) | `banned-words.html` A1 |
@@ -461,7 +461,7 @@ Không thêm token UI. Cờ font dùng `warning` + glyph + chữ (N6). Bộ ch�
 |---|---|---|---|
 | `FontField` | Ô font trong panel thuộc tính: tên font **vẽ bằng chính font đó** (cỡ 13) + nhãn nguồn nhỏ ("App" / "Máy") + ▾; nhấp/Enter/chạm = mở `FontPicker`. Kèm `FontWeightSelect` ngay dưới. Khi lớp dùng font thay thế: tên gốc gạch ngang `text3` + "→ Be Vietnam Pro" + `FontFlagChip` "Font thay thế"; khi font thiếu dấu: `FontFlagChip` "Thiếu dấu" | thường, hover, focus, font thay thế, thiếu dấu, nhiều lớp khác font ("— nhiều font —") | `font-picker.html` A, C5, C6 |
 | `FontPicker` | **Vừa / Rộng / Lớn (≥ 600, mục 6.1 — có panel phải):** **trang con trong panel phải** (rộng bằng panel, cao hết panel; đầu trang "‹ Chữ · Chọn font") — không nổi đè preview (N1), preview cập nhật khi thử. Nơi gọi không có panel phải (hộp thoại thumbnail F-066) → popover 360 × tối đa 560 neo dưới `FontField`. **Gọn (< 600, điện thoại dọc):** sheet cao 60% màn hình (preview vẫn thấy phía trên để xem thử), kéo lên được 92% (khi đó preview bị che — chỉ để tìm nhanh). Gồm: ô tìm (focus sẵn trên desktop), seg "Xem trước: Câu mẫu / Chữ đang chọn", danh sách ảo hoá theo nhóm (`FontGroupHeader`), chân "Nguồn: n font của app · m font trên máy" | M, đang quét font máy (dòng ↻ nhỏ ở header nhóm), tìm không thấy, iOS không có font máy (nhóm ẩn, không lỗi), thử font (preview đổi) | A, B1, B2, C1–C4 |
-| `FontGroupHeader` | Header dính (sticky) 28 px: "Gần đây" (≤ 5) · "Font của app" + các nhóm con (Đậm dày · tiêu đề / Không chân / Viết tay · trang trí / Có chân) · "Font trên máy (m)" + nút ↻ "Làm mới" (desktop) | thường, đang quét | A |
+| `FontGroupHeader` | Header dính (sticky) 28 px: "Gần đây" (≤ 5) · "Font của app" (16) + các nhóm con (Đậm dày · tiêu đề / Không chân / Có chân / Viết tay / Trang trí · gothic) · "Font trên máy (m)" + nút ↻ "Làm mới" (desktop) | thường, đang quét | A |
 | `FontRow` | Hàng 52 px desktop / 60 pt mobile: dòng 1 tên font (UI font, `text1` 12,5) + thẻ nguồn (chỉ khi trùng tên giữa app/máy) + số độ đậm ("3 độ đậm", `text3`); dòng 2 **xem trước bằng chính font đó** cỡ 20 px, cắt "…" phải; font thiếu dấu → ký tự thiếu trong dòng xem trước vẽ bằng font dự phòng, **tô `warning` + gạch chân chấm**, cuối hàng `FontFlagChip`. Font máy tên không phải Latin / trùng họ → dòng 1 thêm tên kiểu và tên tệp `text3` | thường, hover (= thử), đang chọn (✓ + nền `accentSoft`), focus bàn phím, đang tải xem trước (thanh xương `surface3` ≤ 1 s), thiếu dấu, khớp tìm (đoạn khớp in đậm) | A, C1, C2 |
 | `FontWeightSelect` | Danh sách thả các **độ đậm font có**: "Đậm · 700", "Rất đậm · 800"… (tên tiếng Việt + số, mỗi mục vẽ bằng chính độ đậm đó). Tên chuẩn: 100 Rất mảnh · 200 Mảnh hơn · 300 Mảnh · 400 Thường · 500 Vừa · 600 Đậm vừa · 700 Đậm · 800 Rất đậm · 900 Đen. Font 1 độ đậm → hiển thị vô hiệu kèm "Font chỉ có 1 độ đậm". Đổi font thiếu độ đậm cũ → tự lấy gần nhất (ưu tiên đậm hơn khi cách đều) + toast "Đã đổi độ đậm 800 → 700 (font không có 800)" | M, vô hiệu, tự đổi | C3 |
 | `FontFlagChip` | Thẻ viền `warning` 20 px: **"Ă! Thiếu dấu"** (font thiếu chữ có dấu) · **"⇄ Font thay thế"** (font gốc không có trên máy); tooltip/nhấn giữ nêu chi tiết (số ký tự thiếu + ví dụ ≤ 10; hoặc tên font gốc). Xuất hiện ở `FontRow`, `FontField`, nhãn clip chữ trên timeline (glyph "Ă!" / "⇄" khi clip ≥ 40 px), `SubclipFlag` (F-074) và `PreflightItem` khi xuất | 2 loại | A, C5, C6 |
@@ -770,7 +770,7 @@ Tên trường chỉ là gợi ý; đơn vị và giá trị là phần thiết 
 ### 13.11 Kiểu phụ đề "Phụ đề highlight" (`hl_sub_karaoke_v1`)
 
 > Thêm 2026-12-17 theo **clip highlight mẫu thứ hai** của chủ dự án ("mẫu hl có cả phụ đề"). PM đo trên clip 1080 × 1920 30 fps. Là **kiểu phụ đề (style của track phụ đề F-036)**, không phải lớp chữ F-015: engine tự chia phụ đề thành cụm ngắn và tô màu theo mốc từng từ. Gắn vào preset **"Highlight mặc định"** cùng `hl_yellow_v1` (13.11.8).
-> Trạng thái: **thiết kế xong, chờ BA** — đặc tả F-036 hiện để "làm nổi từng từ đang nói" là Should v2 (Q-F036-2); clip mẫu cho thấy preset highlight cần nó ở M3 → câu hỏi DQ-44 (`open-questions.md`). Không tự thêm tính năng: nếu BA giữ v2 thì preset M3 dùng biến thể **không karaoke** (13.11.9).
+> Trạng thái: **đã chốt 2026-12-17** — chủ dự án chốt karaoke theo từ vào **MVP M3** (DQ-44 đóng; BA cập nhật F-036 Q-F036-2 / F-074 mục 4) và font **Texturina 700** (DQ-43 đóng). Biến thể không karaoke (13.11.9) chỉ còn là công tắc trong kiểu.
 > Nguyên bản: chữ trắng + từ đang nói đổi màu là kiểu trình bày phổ biến; font gốc trong clip mẫu là font của app khác → **không lấy** (quy định 2026-12-16); thông số, tên kiểu, quy tắc chia cụm do đội tự đặt.
 
 #### 13.11.1 Hình mẫu tham chiếu (khung 1080 × 1920)
@@ -797,26 +797,25 @@ y=1920  └───────────────────────
 
 Tương phản trên nền canvas đen: trắng 21 : 1, `#FAFF0B` ≈ 19,4 : 1. Trắng ↔ vàng chỉ ≈ 1,1 : 1 về độ sáng — từ đang nói phân biệt bằng **sắc màu**; chấp nhận vì đây là trang trí trên video (nội dung đọc được dù không thấy màu), không phải tín hiệu giao diện (N6 áp cho UI app). Khi khung nguồn che sau phụ đề (bố cục khác) độ đọc dựa vào glow — xem 13.11.4.
 
-#### 13.11.3 Font — đề xuất thay font gốc (OFL, có tiếng Việt)
-Font gốc trong mẫu: chữ trang trí kiểu **uncial / gothic nét mềm** ("w" cong, "P" có đuôi), lấy từ app khác → **không dùng**. Đề xuất (nguồn: kho `google/fonts`, thư mục `ofl/`; PM tải, **không** lấy từ trang thứ ba):
+#### 13.11.3 Font — Texturina 700 (chủ dự án chốt 2026-12-17)
+Font gốc trong mẫu: chữ trang trí kiểu **uncial / gothic nét mềm** ("w" cong, "P" có đuôi), lấy từ app khác → **không dùng**.
 
-| # | Font | Đường dẫn trong `google/fonts` | Giấy phép | Bộ ký tự (METADATA.pb) | Độ đậm | Mức giống mẫu |
-|---|---|---|---|---|---|---|
-| **1 — đề xuất chính** | **Grenze Gotisch** (Omnibus-Type, 2020) | `ofl/grenzegotisch/` — 1 tệp biến thiên `GrenzeGotisch[wght].ttf` (wght 100–900) + `OFL.txt` | SIL OFL 1.1 | latin, latin-ext, **vietnamese** | Dùng **700 (Bold)** | Gần nhất: gothic lai nét tròn, đầu nét mềm, chữ thường dễ đọc hơn gothic cổ; "w" và "P" không lượn bằng mẫu |
-| 2 — phương án | **Texturina** (Omnibus-Type, 2020) | `ofl/texturina/` — `Texturina[opsz,wght].ttf` (chỉ cần bản đứng, đặt `opsz=72`) + `OFL.txt` | SIL OFL 1.1 | latin, latin-ext, **vietnamese** | 700 | Gothic textura cứng hơn, góc nhọn hơn mẫu; đọc kém hơn ở cụm 3 từ chạy nhanh |
-| 3 — dự phòng (đã có trong app) | **Baloo 2** | `engine/assets/fonts/` (đã kèm) | SIL OFL 1.1 | đủ tiếng Việt (PM đã kiểm) | **700 (Bold)** | Không trang trí; nét tròn mềm, đồng bộ với tiêu đề `hl_yellow_v1` (cùng họ, nhẹ hơn 1 bậc) |
+| Vai trò | Font | Tệp | Giấy phép | Thiết lập |
+|---|---|---|---|---|
+| **Chính** | **Texturina** (Omnibus-Type, nguồn `google/fonts` `ofl/texturina/`) | `engine/assets/fonts/texturina/` (bản đứng `Texturina[opsz,wght].ttf` + `OFL.txt`) — PM đã tải và kiểm đủ dấu tiếng Việt | SIL OFL 1.1 | **wght = 700**, **opsz = 72** (bản quang học cho cỡ hiển thị lớn — nét đậm-mảnh rõ, khoảng chữ chặt hơn opsz 12); không dùng bản nghiêng |
+| Dự phòng của mẫu | Baloo 2 | `engine/assets/fonts/` | SIL OFL 1.1 | 700 |
 
-Đã loại vì **không có tiếng Việt** (METADATA chỉ latin / latin-ext): Uncial Antiqua, MedievalSharp, New Rocker, Fondamento, Jacquarda Bastarda 9 — dù dáng gần mẫu hơn.
-
-- **Kiểm tiếng Việt:** "vietnamese" trong METADATA nghĩa là font đã qua bộ kiểm glyphset tiếng Việt của Google Fonts — **Designer chưa mở tệp font để kiểm từng ký tự**. PM kiểm lại bằng bộ ký tự F-015 mục 2a.4 (146 ký tự) trước khi đóng gói:
+- **Khác biệt so với mẫu:** Texturina là gothic textura — góc nhọn và cứng hơn nét "uncial mềm" của mẫu; "w", "P" không lượn bằng. Chủ dự án đã chấp nhận. Các phương án đã xem: Grenze Gotisch (không chọn); Uncial Antiqua, MedievalSharp, New Rocker, Fondamento, Jacquarda Bastarda 9 loại vì không có tiếng Việt.
+- **Lưu ý đọc:** gothic ở 54 px với cụm đổi nhanh khó đọc hơn chữ tròn — vì vậy giữ glow (13.11.4) và tối thiểu 0,30 s/cụm (13.11.7). Tester nhìn chuỗi kiểm dưới đây ở 54 px.
+- **Bộ ký tự kiểm tiếng Việt** (F-015 mục 2a.4, 146 ký tự — PM đã kiểm `cmap`; giữ lại để Tester kiểm hình):
   ```
   a à á ả ã ạ ă ằ ắ ẳ ẵ ặ â ầ ấ ẩ ẫ ậ e è é ẻ ẽ ẹ ê ề ế ể ễ ệ i ì í ỉ ĩ ị
   o ò ó ỏ õ ọ ô ồ ố ổ ỗ ộ ơ ờ ớ ở ỡ ợ u ù ú ủ ũ ụ ư ừ ứ ử ữ ự y ỳ ý ỷ ỹ ỵ đ
   A À Á Ả Ã Ạ Ă Ằ Ắ Ẳ Ẵ Ặ Â Ầ Ấ Ẩ Ẫ Ậ E È É Ẻ Ẽ Ẹ Ê Ề Ế Ể Ễ Ệ I Ì Í Ỉ Ĩ Ị
   O Ò Ó Ỏ Õ Ọ Ô Ồ Ố Ổ Ỗ Ộ Ơ Ờ Ớ Ở Ỡ Ợ U Ù Ú Ủ Ũ Ụ Ư Ừ Ứ Ử Ữ Ự Y Ỳ Ý Ỷ Ỹ Ỵ Đ
   ```
-  (kiểm `cmap` có đủ 146 điểm mã NFC — ví dụ bằng fontTools `TTFont(path).getBestCmap()`), rồi **nhìn** chuỗi `mình nghỉ việc · Ặc! Ỷ Ỹ Ở Ợ quỹ ngoặt nghiêng` ở 54 px: dấu chồng (ặ, ỗ, ỹ) không chạm chữ, dấu hỏi/ngã phân biệt được — font gothic hay đặt dấu chật, phải nhìn tận mắt.
-- **Chốt dùng font nào:** chủ dự án xem ảnh so 3 phương án (DQ-43). Cho tới khi Grenze Gotisch được duyệt và có trong `engine/assets/fonts/`, mẫu dùng **Baloo 2 700**. Chuỗi font của mẫu: `["Grenze Gotisch", "Baloo 2"]`; thiếu font đầu → dùng font sau, **không** gắn cờ "Font thay thế" (đây là dự phòng có chủ đích của mẫu, không phải font người dùng chọn). Người dùng đổi font của kiểu này qua `FontPicker` (8.7) — khi đó áp quy tắc F-015 2a.
+  Nhìn chuỗi `mình nghỉ việc · Ặc! Ỷ Ỹ Ở Ợ quỹ ngoặt nghiêng` ở 54 px (Texturina 700, opsz 72): dấu chồng (ặ, ỗ, ỹ) không chạm chữ, dấu hỏi/ngã phân biệt được.
+- **Chuỗi font của mẫu: `["Texturina", "Baloo 2"]`**, độ đậm `[700, 700]`, trục `opsz = 72` cho Texturina. Thiếu font đầu (bản app lỗi đóng gói) → dùng font sau, **không** gắn cờ "Font thay thế" (đây là dự phòng có chủ đích của mẫu, không phải font người dùng chọn). Người dùng đổi font của kiểu này qua `FontPicker` (8.7) — khi đó áp quy tắc F-015 2a.
 - Không dùng font hệ thống làm dự phòng (khác máy ra khác hình); NFC + HarfBuzz như 13.3.
 
 #### 13.11.4 Thông số chữ
@@ -874,14 +873,14 @@ Tất cả là **hàm của thời gian** (không giữ trạng thái giữa cá
 - Kiểu phụ đề áp cho **cả track phụ đề** của dự án highlight (một kiểu/track như F-036 "áp cho mọi đoạn"); trình sửa phụ đề và nhãn đoạn trên track Phụ đề hiện vạch mảnh `¦` (màu `text3` / chữ nhãn 55%) giữa các cụm trong mỗi đoạn; header track ghi "Phụ đề · karaoke" để người sửa thấy câu sẽ được chia thế nào (chỉ xem, MVP không kéo vạch — DQ-45).
 - Panel Phụ đề › Kiểu phụ đề có `SubtitleStyleCard` "Phụ đề highlight · karaoke" (8.7); đổi font qua `FontPicker`.
 
-#### 13.11.9 Biến thể nếu karaoke chưa vào MVP
-Nếu BA giữ Q-F036-2 = v2: cùng font, cỡ, vị trí, glow, chia cụm 13.11.6, **toàn bộ chữ trắng** (`karaoke.enabled = false`). Khi bật karaoke ở bản sau không phải đổi bố cục.
+#### 13.11.9 Tắt karaoke (công tắc trong kiểu)
+Karaoke vào MVP M3 (chủ dự án chốt 2026-12-17, DQ-44). Công tắc "Tô từ đang nói" trong Kiểu phụ đề tắt được: cùng font, cỡ, vị trí, glow, chia cụm 13.11.6, **toàn bộ chữ trắng** (`karaoke.enabled = false`). Mặc định của preset: **bật**.
 
 #### 13.11.10 Tham số gợi ý (để Dev BE/FE thống nhất trong `docs/03-architecture/`)
 ```json
 {
   "preset": "hl_sub_karaoke_v1",
-  "font": { "family": ["Grenze Gotisch", "Baloo 2"], "weight": [700, 700] },
+  "font": { "family": ["Texturina", "Baloo 2"], "weight": [700, 700], "axes": { "Texturina": { "opsz": 72 } } },
   "sizePx": 54, "autoShrink": false, "refCanvasWidth": 1080,
   "maxLines": 1, "align": "center", "lineHeightEm": 1.35,
   "fill": "#FFFFFF",

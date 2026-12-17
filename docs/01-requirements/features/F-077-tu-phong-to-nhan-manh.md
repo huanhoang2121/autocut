@@ -1,5 +1,5 @@
 # F-077 Tự phóng to nhẹ ở câu nhấn mạnh (punch-in zoom)
-Ưu tiên: Should | Giai đoạn: **v2** — đề xuất BA (bản "zoom bậc" không cần keyframe; chờ chốt Q-F077-1) | Nền tảng: Windows, macOS, iOS (Android khi có F-036) | Trạng thái: Ready
+Ưu tiên: Should | Giai đoạn: **v2** — **Đã chốt 2026-12-17** (bản "zoom bậc" không cần keyframe; Q-F077-1, Q-41b) | Nền tảng: Windows, macOS, iOS (Android khi có F-036) | Trạng thái: Ready
 
 > **Nguồn (2026-12-17):** **tham khảo tính năng** từ một dự án mã nguồn mở cùng loại (không ghi tên). Chủ dự án đồng ý đưa vào backlog.
 >
@@ -43,5 +43,5 @@
 - F-036, F-008 (split), F-013 (scale/vị trí), F-006, F-078 (tâm zoom theo mặt — tuỳ chọn), F-030 (zoom trượt — v2), F-075 (lệnh "bớt zoom"/"tắt zoom" — F-075 mục bổ sung 2026-12-17).
 
 ## Câu hỏi mở
-- **Q-F077-1:** Bản zoom bậc ở v2 (đề xuất) hay kéo cuối M3? Mức zoom mặc định team hay dùng (110%? 120%?)?
-- **Q-F077-2:** Highlight livestream 9:16 có cần zoom tự động trong khung 16:9 không, hay chỉ cho video tự quay?
+- ~~**Q-F077-1:** v2 hay cuối M3? Mức zoom mặc định?~~ **Đã chốt 2026-12-17 (theo đề xuất):** **v2**, mức mặc định **115%** (chỉnh 105–150%).
+- **Q-F077-2** *(còn mở — BA chưa có đề xuất; trong lúc chờ, bản đầu bỏ qua dự án dùng bố cục F-064 như mục 5)*: Highlight livestream 9:16 có cần zoom tự động trong khung 16:9 không, hay chỉ cho video tự quay?

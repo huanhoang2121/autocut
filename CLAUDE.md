@@ -93,5 +93,12 @@ Mỗi tính năng có mã `F-xxx` (ví dụ `F-001 Cắt clip`) dùng xuyên su�
 - Xuất highlight mặc định H.264 ~6 Mbps.
 - Font chữ tiêu đề: không lấy file font từ app khác; dùng font gốc có giấy phép hợp lệ hoặc font OFL tương tự.
 
+## Quyết định đã chốt (2026-12-17) — font, phụ đề highlight, tính năng tham khảo
+- Đổi được font chữ/tiêu đề: bộ 16 họ font OFL kèm app (`engine/assets/fonts/`, đủ dấu tiếng Việt) + font cài trên máy; font thiếu dấu gắn cờ nhưng vẫn chọn được; máy thiếu font → dùng font mặc định của mẫu và báo; không làm đậm giả; không nhắc kiểm giấy phép font máy.
+- Gói `.acpkg` không kèm file font máy (chỉ ghi tên). Đổi font tiêu đề chỉ áp clip con đang sửa, có lệnh "áp cho mọi tiêu đề".
+- Font phụ đề highlight: **Texturina** 700 (OFL, kèm app; bộ kèm app thành 16 họ).
+- Mẫu highlight (và hồ sơ talkshow mẫu) bật sẵn phụ đề karaoke `hl_sub_karaoke_v1` (M3): 1 dòng dưới khung nguồn, chữ trắng, chỉ từ đang nói vàng #FAFF0B; mặc định 3 từ/câu (chỉnh 1–5); câu quá rộng thì chia câu ngắn hơn, không xuống dòng, không co chữ.
+- Tính năng tham khảo: F-076…F-079 ở v2, F-080 Could v2 (chỉ ghi thư mục đồng bộ trên máy, không đăng nhập đám mây); F-071 tự giảm nhạc khi có giọng, F-036 nhận dạng theo khối, F-063 giới hạn N clip (mặc định tắt) ở M3; F-072 −14 LUFS khi xuất ở v2, mẫu highlight không bật. B-roll không lấy nguồn ngoài. F-039 TTS chuyển Won't.
+
 ## Phạm vi
 Nguồn sự thật về tính năng là `docs/01-requirements/backlog.md`.

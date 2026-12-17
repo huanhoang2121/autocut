@@ -39,7 +39,7 @@ Nỗi đau P1: nhạc nền đè giọng nói. Chủ dự án đặt nhạc theo
    - Bảng mức sửa được ở **cài đặt mức ứng dụng**; sửa theo hồ sơ creator khi có hồ sơ creator (F-063, M3).
    - *(Làm rõ 2026-12-07 — trả lời Tester m1, đề xuất BA)* Ở M3, F-071 **chỉ chỉnh âm lượng track nhạc** (keyframe trên clip nhạc). Cột "âm của chính clip" trong bảng mục 1 (teaser 15%, b-roll 35%…) **không** được tự áp ở M3 — chỉ để tham khảo; tự đặt âm lượng clip video theo cảnh thuộc F-070/F-072 (v2).
 
-9. **Chế độ nhanh "Giảm nhạc khi có giọng" cho mọi loại dự án** *(bổ sung 2026-12-17 — **tham khảo tính năng** từ một dự án mã nguồn mở cùng loại; đề xuất BA, M3 cùng F-071, không tách mã)*
+9. **Chế độ nhanh "Giảm nhạc khi có giọng" cho mọi loại dự án** *(bổ sung 2026-12-17 — **tham khảo tính năng** từ một dự án mã nguồn mở cùng loại; **Đã chốt 2026-12-17 theo đề xuất (Q-F071-1, Q-41f): M3** cùng F-071, không tách mã)*
    - Ngoài vlog, dùng cho highlight/talkshow có thêm nhạc nền (F-018, F-055 nhạc thay thế, F-058). Một nút bật/tắt trên track nhạc: chỉ dùng **hai mức** — "có giọng" (mặc định **0,2**) và "không giọng" (mặc định **1,0**, hoặc mức hiện tại của clip nhạc), cùng quy tắc chuyển mượt mục 3, gộp lời ngắn như Trường hợp biên; không cần phân loại cảnh.
    - Nguồn "có giọng": lời nói trên **mọi track không phải nhạc** (clip video, voiceover F-020) — từ F-036 nếu có, nếu chưa có nhận dạng thì từ **phát hiện có tiếng nói** theo năng lượng/âm thanh (offline, không cần F-036 — đề xuất BA) để dùng được ngay từ M2/M3 trên dự án chưa chạy phụ đề.
    - Given clip highlight có giọng streamer liên tục và nhạc thay thế ở mức 1,0, When bật chế độ nhanh, Then trong mọi khoảng có giọng nhạc ở 0,2 ± 0,5 dB; khoảng không giọng ≥ 3 s nhạc lên 1,0; không có bước nhảy > 1 dB.
@@ -60,4 +60,4 @@ Nỗi đau P1: nhạc nền đè giọng nói. Chủ dự án đặt nhạc theo
 
 ## Câu hỏi mở
 - *(Đã chốt 2026-12-05)* Q-30: F-071 vào **M3**.
-- **Q-F071-1** *(mới 2026-12-17)*: Chế độ nhanh "Giảm nhạc khi có giọng" (mục 9) cho highlight/talkshow — có cần ở M3 không, và mức 0,2 khi có giọng có hợp với nhạc thay thế trong highlight không? Đề xuất BA: có, M3, mức mặc định 0,2 sửa được.
+- **Q-F071-1 — Đã chốt 2026-12-17 (theo đề xuất):** có, M3, mức mặc định 0,2 sửa được. Câu gốc: Chế độ nhanh "Giảm nhạc khi có giọng" (mục 9) cho highlight/talkshow — có cần ở M3 không, và mức 0,2 khi có giọng có hợp với nhạc thay thế trong highlight không? Đề xuất BA: có, M3, mức mặc định 0,2 sửa được.

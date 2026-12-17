@@ -1,5 +1,5 @@
 # F-080 Hẹn giờ xuất và tự đưa file vào thư mục đồng bộ
-Ưu tiên: Could | Giai đoạn: **v2** (giai đoạn sau) — đề xuất BA | Nền tảng: Windows, macOS | Trạng thái: Draft
+Ưu tiên: Could | Giai đoạn: **v2** (giai đoạn sau) — **Đã chốt 2026-12-17** (Q-41e) | Nền tảng: Windows, macOS | Trạng thái: Draft
 
 > **Nguồn (2026-12-17):** **tham khảo tính năng** từ một dự án mã nguồn mở cùng loại (không ghi tên). Chủ dự án đồng ý ghi là **giai đoạn sau**; tài khoản/quyền là câu hỏi mở.
 >
@@ -22,6 +22,6 @@
 - F-023, F-074, F-075 (AI có thể hẹn giờ qua kênh — cùng quy tắc không ghi đè).
 
 ## Câu hỏi mở
-- **Q-F080-1:** Dùng thư mục đồng bộ cục bộ (đề xuất BA, không cần tài khoản trong app) hay cần app tự tải lên dịch vụ đám mây (cần đăng nhập, quyền, lưu token — phức tạp, rủi ro bảo mật)? Tài khoản nào (cá nhân hay của team)?
-- **Q-F080-2:** Xuất theo nội dung lúc hẹn hay lúc tới giờ?
-- **Q-F080-3:** Có cần chạy khi app đã tắt (dịch vụ nền của hệ điều hành) không? Đề xuất: không.
+- ~~**Q-F080-1:** Thư mục đồng bộ cục bộ hay app tự tải lên đám mây? Tài khoản nào?~~ **Đã chốt 2026-12-17 (theo đề xuất):** chỉ ghi vào **thư mục đồng bộ cục bộ**; app **không** đăng nhập dịch vụ đám mây, không cần tài khoản trong app.
+- **Q-F080-2** *(còn mở — BA chưa có đề xuất)*: Xuất theo nội dung lúc hẹn hay lúc tới giờ?
+- ~~**Q-F080-3:** Chạy khi app đã tắt?~~ **Đã chốt 2026-12-17 (theo đề xuất):** **không** — app phải đang mở.

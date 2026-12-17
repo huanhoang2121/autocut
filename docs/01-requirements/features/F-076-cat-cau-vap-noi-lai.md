@@ -1,5 +1,5 @@
 # F-076 Tự cắt câu nói vấp / nói lại (dựa trên transcript)
-Ưu tiên: Should | Giai đoạn: **v2 (đầu v2)** — đề xuất BA, chờ chốt Q-F076-1 | Nền tảng: Windows, macOS, iOS (Android khi có F-036) | Trạng thái: Ready
+Ưu tiên: Should | Giai đoạn: **v2 (đầu v2)** — **Đã chốt 2026-12-17** (Q-F076-1, Q-41a) | Nền tảng: Windows, macOS, iOS (Android khi có F-036) | Trạng thái: Ready
 
 > **Nguồn (2026-12-17):** chủ dự án đồng ý đưa vào backlog các chức năng **tham khảo tính năng** từ một dự án mã nguồn mở cùng loại (không ghi tên sản phẩm theo CLAUDE.md). Phạm vi dùng: video team tự quay và livestream của các creator trong team.
 >
@@ -55,5 +55,5 @@
 - F-036 (mốc từng từ), F-037 (khung đề xuất → duyệt → cắt dùng chung), F-005/F-008 (ripple delete), F-006, F-053 mục 7 (đường năng lượng), F-077 (chỗ nối), F-075 (lệnh chạy phân tích/áp dụng qua kênh AI, áp dụng cần cùng quy tắc xác nhận xoá ≥ 10 clip hoặc > 30% thời lượng).
 
 ## Câu hỏi mở
-- **Q-F076-1:** Giai đoạn: v2 (đề xuất BA) hay kéo phần (a) "lặp nguyên văn" vào M3 cùng F-037?
-- **Q-F076-2:** Cụm báo hiệu nói lại team hay dùng khi quay (ngoài "làm lại", "nói lại")? Từ đệm có nên cắt mặc định cho creator nào không?
+- ~~**Q-F076-1:** Giai đoạn: v2 hay kéo phần (a) vào M3?~~ **Đã chốt 2026-12-17 (theo đề xuất):** cả F-076 ở **v2 đầu**; **không** kéo phần "lặp nguyên văn" vào M3.
+- **Q-F076-2** *(còn mở — cần thông tin từ team; trong lúc chờ dùng mặc định ở mục 2: cụm "làm lại, nói lại, quay lại nhé, lại nhé, cắt đoạn này", từ đệm không cắt mặc định)*: Cụm báo hiệu nói lại team hay dùng khi quay (ngoài "làm lại", "nói lại")? Từ đệm có nên cắt mặc định cho creator nào không?

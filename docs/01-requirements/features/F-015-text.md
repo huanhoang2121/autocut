@@ -5,8 +5,8 @@
 >
 > **Cập nhật 2026-12-17 — yêu cầu chủ dự án (nguyên văn):** "Có thể cho phép đổi font có sẵn trên máy, tải thêm 1 số font tiếng Việt nhé".
 > - Người dùng đổi được font của mọi lớp chữ (chữ thường, chữ tiêu đề F-074, style phụ đề F-036, chữ thumbnail F-066), chọn từ **(a) bộ font kèm app** và **(b) font đã cài trên máy** — mục 2, **mục 2a mới**.
-> - Bộ font kèm app (PM đã tải, kiểm đủ chữ có dấu tiếng Việt): **12 họ font**, đều giấy phép **SIL OFL 1.1**, lấy từ kho mã nguồn mở `google/fonts` — danh sách ở mục 2a (2a.1). Nguyên tắc **không lấy file font từ app khác** giữ nguyên.
-> - Phần "font trên máy" là **đề xuất BA: Should, M2** (bộ font kèm app vẫn là phần Must của F-015). Chi tiết chưa rõ → câu hỏi **Q-F015-6 … Q-F015-9**.
+> - Bộ font kèm app (PM đã tải, kiểm đủ chữ có dấu tiếng Việt): ~~12~~ **16 họ font** (thêm Lora, Merriweather, Playfair Display có chân, và Texturina cho phụ đề highlight — Đã chốt 2026-12-17), đều giấy phép **SIL OFL 1.1**, lấy từ kho mã nguồn mở `google/fonts` — danh sách ở mục 2a (2a.1). Nguyên tắc **không lấy file font từ app khác** giữ nguyên.
+> - Phần "font trên máy": **Should, M2**. **Đã chốt 2026-12-17 — chủ dự án "Theo đề xuất":** Q-F015-6 (15 họ, có font có chân; cộng Texturina 700 cho phụ đề highlight — Q-F036-7 — thành **16 họ**), Q-F015-7 (không thêm dòng nhắc giấy phép), Q-F015-9 (không làm đậm giả), Q-F015-1 (nhập font vào app để v2, tuỳ kết quả Q-F015-8). **Còn mở:** Q-F015-8 (Dev — iPhone/Android liệt kê được font nào).
 
 ## Bối cảnh
 Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tên người nói/lower-third làm thủ công (P3) trước khi có template (F-017) và phụ đề tự động (F-036). Hiển thị **tiếng Việt có dấu đúng** là yêu cầu bắt buộc. Animation in/out là F-016.
@@ -27,7 +27,7 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
    - Nội dung 1–1000 ký tự, cho phép nhiều dòng (xuống dòng thủ công) và tự xuống dòng khi vượt chiều rộng hộp chữ.
    - Căn lề: trái / giữa / phải.
 2. **Font**
-   - Given chọn text, Then chọn được từ bộ font có sẵn, tối thiểu 15 font hỗ trợ đầy đủ tiếng Việt, gồm ít nhất: có chân, không chân, chữ đậm dày (cho highlight), viết tay. *(2026-12-17: bộ kèm app hiện có **12 họ font** và **chưa có font có chân** — xem 2a.1 và Q-F015-6; chi tiết chọn font ở mục 2a.)*
+   - Given chọn text, Then chọn được từ bộ font có sẵn, tối thiểu 15 font hỗ trợ đầy đủ tiếng Việt, gồm ít nhất: có chân, không chân, chữ đậm dày (cho highlight), viết tay. *(~~2026-12-17: bộ kèm app hiện có 12 họ font và chưa có font có chân~~ → **Đã chốt 2026-12-17 (Q-F015-6):** bộ kèm app **15 họ**, có 3 font có chân Lora, Merriweather, Playfair Display — đạt yêu cầu ≥ 15 font và đủ 4 nhóm; thêm Texturina (font phụ đề highlight, Q-F036-7) → **16 họ**; chi tiết chọn font ở mục 2a.)*
    - Cỡ chữ: 8 – 400 ~~pt~~ **px** (theo canvas 1080p — cạnh ngắn của canvas = 1080 px; *làm rõ 2026-12-07, đề xuất BA: đơn vị là px trên canvas 1080p, tự quy đổi theo độ phân giải export*), bước 1; kiểu: đậm, nghiêng (nếu font hỗ trợ), gạch chân; khoảng cách chữ và khoảng cách dòng chỉnh được. *(2026-12-17: "đậm" nay là chọn **độ đậm** theo các độ đậm font có — mục 2a.5.)*
 2a. **Chọn font — font kèm app và font trên máy** *(bổ sung 2026-12-17 theo yêu cầu chủ dự án; mọi số liệu ghi "đề xuất BA" chưa được chủ dự án duyệt riêng)*
    - **2a.1 Bộ font kèm app.** App mang sẵn các họ font sau (đều SIL OFL 1.1, nguồn `google/fonts`, mỗi họ kèm file giấy phép `OFL.txt`; PM đã kiểm đủ chữ có dấu tiếng Việt):
@@ -46,11 +46,15 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
      | Lobster | Viết tay / trang trí | Một độ đậm |
      | Dancing Script | Viết tay | |
      | Patrick Hand | Viết tay | Một độ đậm |
+     | Lora | **Có chân** | Thêm 2026-12-17 (Q-F015-6) |
+     | Merriweather | **Có chân** | Thêm 2026-12-17 (Q-F015-6) |
+     | Playfair Display | **Có chân**, dạng tiêu đề | Thêm 2026-12-17 (Q-F015-6) |
+     | Texturina | Trang trí (nét kiểu chữ cổ mềm) | Thêm 2026-12-17 — **font phụ đề mẫu "Highlight mặc định", độ đậm 700** (Q-F036-7, chủ dự án chọn) |
 
-     - Given app vừa cài trên bất kỳ nền tảng chính nào (Windows, macOS, iOS), không có mạng, When mở danh sách font, Then thấy đủ 12 họ font trên, dùng được ngay, không cần tải thêm.
+     - Given app vừa cài trên bất kỳ nền tảng chính nào (Windows, macOS, iOS), không có mạng, When mở danh sách font, Then thấy đủ **16** họ font trên, dùng được ngay, không cần tải thêm.
      - Given chữ mẫu "Phượng, Nguyễn, Đắk Lắk, ỷ, ữ, Ặ, ỗ, ỹ" đặt bằng từng font kèm app, When export 1080p, Then mọi chữ hiển thị đúng dấu bằng **chính font đó** (không rơi sang font dự phòng), không ô vuông, không dấu tách rời.
      - Cùng một lớp chữ dùng font kèm app cho kết quả giống nhau trên iOS, macOS, Windows (vị trí ≤ 2 px ở 1080p như mục 9; ngắt dòng giống hệt).
-   - **2a.2 Font trên máy** *(đề xuất BA: Should, M2)*.
+   - **2a.2 Font trên máy** *(Should, M2 — Đã chốt 2026-12-17)*.
      - **Windows, macOS:** Given máy có font đã cài (cài cho mọi người dùng hoặc chỉ người dùng hiện tại), When mở danh sách font, Then thấy các họ font đó trong nhóm riêng **"Font trên máy"**, tách khỏi nhóm **"Font của app"**. Font cài thêm khi app đang mở → xuất hiện sau khi người dùng mở lại danh sách (hoặc có nút làm mới — Designer quyết); không bắt buộc khởi động lại app.
      - **iOS:** liệt kê các font hệ thống mà hệ điều hành cho app dùng; font người dùng tự cài qua ứng dụng khác chỉ có khi nền tảng cho phép (Dev xác minh — Q-F015-8). Không liệt kê được gì thêm → chỉ có nhóm "Font của app", không báo lỗi.
      - **Android (khi có bản Android):** như iOS — chỉ khi nền tảng cho phép liệt kê.
@@ -69,7 +73,7 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
      - Font kèm app không bao giờ có cờ này (đã kiểm). Kiểm tra cờ chỉ dựa vào dữ liệu font, không cần mạng; tính lại khi file font trên máy thay đổi.
    - **2a.5 Độ đậm (kiểu chữ).**
      - Given font có **nhiều độ đậm** (font tách nhiều file hoặc font biến thiên độ đậm), When chọn font, Then chọn được độ đậm trong **đúng các độ đậm font có** (hiển thị tên như Thường, Đậm vừa, Đậm, Rất đậm, Đen… kèm số 100–900 — Designer quyết cách hiển thị); font biến thiên hiện các mức có tên của font (không bắt buộc kéo liên tục).
-     - Given font chỉ có **một** độ đậm, Then lựa chọn độ đậm chỉ có mức đó (vô hiệu hoặc ẩn); app **không** tự làm đậm giả trừ khi chủ dự án chọn khác (đề xuất BA — Q-F015-9).
+     - Given font chỉ có **một** độ đậm, Then lựa chọn độ đậm chỉ có mức đó (vô hiệu hoặc ẩn); app **không** tự làm đậm giả (**Đã chốt 2026-12-17** — Q-F015-9).
      - Nghiêng: chỉ khi font có kiểu nghiêng thật (như mục 2); gạch chân luôn có.
      - Đổi sang font không có độ đậm đang dùng → tự lấy độ đậm **gần nhất** font có (ưu tiên đậm hơn khi cách đều — đề xuất BA) và hiển thị độ đậm mới.
    - **2a.6 Đổi font không phá bố cục đã chốt.**
@@ -111,7 +115,7 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
 - Font tích hợp phải có giấy phép cho phép nhúng vào app và dùng thương mại trong video người dùng xuất ra.
   - *(2026-12-17)* Bộ font kèm app hiện tại đều **SIL OFL 1.1**, lấy từ kho `google/fonts`; mỗi họ font đi kèm file `OFL.txt` trong app. OFL cho phép đóng gói kèm phần mềm và dùng trong video xuất ra; điều kiện cần giữ: đi kèm file giấy phép, **không bán riêng file font**, nếu sửa file font thì không dùng lại tên font gốc (Reserved Font Name). Thêm font kèm app sau này phải theo cùng tiêu chí và ghi nguồn.
   - **Không** lấy file font từ app/sản phẩm khác (kể cả font trong clip mẫu do app edit video khác tạo) — giữ nguyên quyết định 2026-12-16.
-  - Font **trên máy** (2a.2): app chỉ dùng font hệ điều hành/người dùng đã cài để vẽ chữ trên máy đó; **không** sao chép, đóng gói hay phân phối lại file font đó (gói F-073 chỉ ghi tên — Q-F073-6). App không kiểm giấy phép font trên máy; danh sách ghi rõ nguồn "Font trên máy" để người dùng tự chịu trách nhiệm khi đăng video (cần nhắc thêm hay không — Q-F015-7).
+  - Font **trên máy** (2a.2): app chỉ dùng font hệ điều hành/người dùng đã cài để vẽ chữ trên máy đó; **không** sao chép, đóng gói hay phân phối lại file font đó (gói F-073 chỉ ghi tên — Đã chốt 2026-12-17, Q-F073-6). App không kiểm giấy phép font trên máy; danh sách ghi rõ nguồn "Font trên máy" để người dùng tự chịu trách nhiệm khi đăng video; **không** thêm dòng nhắc kiểm giấy phép (**Đã chốt 2026-12-17** — Q-F015-7).
 - Kết quả hiển thị phải giống nhau trên 4 nền tảng (cùng font tích hợp — không phụ thuộc font của hệ điều hành). *(2026-12-17: cam kết giống nhau áp cho **font kèm app**; lớp dùng font trên máy chỉ giống nhau giữa các máy có cùng font đó, máy thiếu font xử lý theo 2a.7.)*
 
 ## Trường hợp biên & lỗi
@@ -132,12 +136,12 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
 - Bộ font kèm app: `engine/assets/fonts/` (mỗi họ một thư mục kèm `OFL.txt`) — Dev/DevOps đóng gói.
 
 ## Câu hỏi mở
-- Q-F015-1: Có cần cho người dùng **nhập font riêng** (TTF/OTF) ở MVP? Editor thường dùng font nhận diện riêng của từng creator — đề xuất BA: Should MVP. *(2026-12-17: trên máy tính, cài font vào hệ điều hành rồi chọn ở nhóm "Font trên máy" (2a.2) đã đáp ứng phần lớn nhu cầu. Còn mở: có cần nhập font **vào app** — chủ yếu cho iPhone, nơi người dùng khó cài font hệ thống? Đề xuất BA mới: để v2 nếu iPhone không liệt kê được font người dùng tự cài (Q-F015-8).)*
-- Q-F015-2 *(một phần 2026-12-17)*: Chủ dự án có danh sách font tiếng Việt mong muốn (và giấy phép) không? *(Chủ dự án yêu cầu "tải thêm 1 số font tiếng Việt"; PM chọn và tải 12 họ font OFL (2a.1). Còn lại: anh xem danh sách có cần thêm/bớt font nào — gộp vào Q-F015-6.)*
-- **Q-F015-6** *(mới 2026-12-17)*: Mục 2 yêu cầu **≥ 15 font** và có nhóm **có chân**; bộ kèm app hiện có **12 họ** và **không có font có chân**. Anh muốn (a) thêm ít nhất 3 họ OFL có tiếng Việt, trong đó ≥ 1 font có chân (PM/Designer chọn, kiểm đủ dấu như bộ hiện tại) — đề xuất BA; hay (b) hạ yêu cầu xuống 12 họ và bỏ nhóm có chân?
-- **Q-F015-7** *(mới 2026-12-17)*: Font trên máy có thể có giấy phép không cho dùng trong video đăng công khai. App **không** kiểm giấy phép; chỉ ghi nguồn "Font trên máy". Có cần thêm một dòng nhắc (ví dụ khi chọn font trên máy lần đầu: "Hãy chắc chắn font này được phép dùng cho video đăng công khai")? Đề xuất BA: không cần (app nội bộ, team tự chịu trách nhiệm).
-- **Q-F015-8** *(mới 2026-12-17 — chuyển PM → Dev)*: Trên iPhone (và Android sau này) app liệt kê được những font nào: chỉ font hệ thống, hay cả font người dùng cài qua ứng dụng khác? Kết quả quyết định có cần Q-F015-1 (nhập font vào app) sớm hơn không.
-- **Q-F015-9** *(mới 2026-12-17)*: Font chỉ có một độ đậm mà người dùng muốn đậm hơn: **không** làm đậm giả (đề xuất BA — chữ đậm giả xấu, khác nhau giữa máy), hay cho phép làm đậm giả có ghi rõ?
+- Q-F015-1: Có cần cho người dùng **nhập font riêng** (TTF/OTF) ở MVP? Editor thường dùng font nhận diện riêng của từng creator — đề xuất BA: Should MVP. *(2026-12-17: trên máy tính, cài font vào hệ điều hành rồi chọn ở nhóm "Font trên máy" (2a.2) đã đáp ứng phần lớn nhu cầu. Còn mở: có cần nhập font **vào app** — chủ yếu cho iPhone, nơi người dùng khó cài font hệ thống? Đề xuất BA mới: để v2 nếu iPhone không liệt kê được font người dùng tự cài (Q-F015-8).)* → **Đã chốt 2026-12-17 (theo đề xuất):** nhập font vào app để **v2**, chỉ làm nếu iPhone không liệt kê được font người dùng tự cài (chờ kết quả Q-F015-8).
+- ~~Q-F015-2: Chủ dự án có danh sách font tiếng Việt mong muốn (và giấy phép) không?~~ **Đã chốt 2026-12-17:** bộ 16 họ font OFL kèm app (2a.1).
+- ~~**Q-F015-6**: ≥ 15 font và nhóm có chân — thêm ≥ 3 họ OFL (đề xuất BA) hay hạ yêu cầu?~~ **Đã chốt 2026-12-17 (theo đề xuất):** thêm **Lora, Merriweather, Playfair Display** (có chân) → **15 họ**, giữ yêu cầu ≥ 15 font, đủ 4 nhóm. Sau đó thêm Texturina (Q-F036-7) → **16 họ**.
+- ~~**Q-F015-7**: Có cần dòng nhắc giấy phép khi chọn font trên máy?~~ **Đã chốt 2026-12-17 (theo đề xuất):** **không** cần.
+- **Q-F015-8** *(còn mở — Dev)* *(mới 2026-12-17 — chuyển PM → Dev)*: Trên iPhone (và Android sau này) app liệt kê được những font nào: chỉ font hệ thống, hay cả font người dùng cài qua ứng dụng khác? Kết quả quyết định có cần Q-F015-1 (nhập font vào app) sớm hơn không.
+- ~~**Q-F015-9**: Font một độ đậm — có làm đậm giả?~~ **Đã chốt 2026-12-17 (theo đề xuất):** **không** làm đậm giả (2a.5).
 - Q-F015-3: Có cần tô màu riêng từng từ trong một text (nhấn mạnh từ khoá — phổ biến trong phụ đề highlight)?
 - Q-F015-4: Có cần lưu "style của tôi" (preset) để dùng lại giữa các dự án ở MVP?
 - Q-F015-5: Nền chữ bao theo từng dòng hay một khối chung? *(2026-12-16: clip mẫu của chủ dự án dùng **theo từng dòng** → bắt buộc có chế độ này (mục 6); có cần thêm chế độ "một khối" hay không vẫn để Designer quyết.)*

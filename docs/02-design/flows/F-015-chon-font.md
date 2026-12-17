@@ -78,5 +78,5 @@ Font máy bị gỡ **trong lúc** dự án đang mở → lớp chuyển sang f
 - Chuột phải trên clip chữ: thêm mục "Font…" (mở thẳng bộ chọn) và, khi lớp đang dùng font thay thế, "Thay font thiếu bằng…".
 
 ## 6. Câu hỏi mở (đã ghi ở `open-questions.md`)
-- DQ-46: Đổi font chữ tiêu đề trên một clip con có tự áp cho mọi clip con không — phụ thuộc Q-F074-7 (BA). Thiết kế hiện tại: chỉ clip đang chọn + snackbar "Áp font này cho mọi chữ tiêu đề trong dự án?" [Áp tất cả] (1 bước undo).
-- Q-F015-6 (≥ 15 font, nhóm Có chân), Q-F015-7 (nhắc giấy phép font máy), Q-F015-8 (iPhone liệt kê được gì), Q-F015-9 (đậm giả) — của BA/Dev; thiết kế theo đề xuất BA.
+- ~~DQ-46~~ **Đã chốt 2026-12-17 (theo đề xuất):** đổi font chữ tiêu đề chỉ áp clip con đang sửa + snackbar "Áp font này cho mọi chữ tiêu đề trong dự án?" [Áp tất cả] (1 bước undo); lệnh này cũng có trong menu ⋯ của panel Clip con. Clip con tạo sau theo font của hồ sơ creator/preset.
+- ~~Q-F015-6~~ đã có: bộ kèm app **16 họ**, có nhóm Có chân (Lora, Merriweather, Playfair Display) và Trang trí · gothic (Texturina). Còn: Q-F015-7 (nhắc giấy phép font máy), Q-F015-8 (iPhone liệt kê được gì), Q-F015-9 (đậm giả) — của BA/Dev; thiết kế theo đề xuất BA.

@@ -8,7 +8,7 @@
 
 > **Cập nhật 2026-12-04 (từ skill của chủ dự án):** thêm **lọc câu ảo giác** của bộ nhận dạng (mục 13) và **từ điển tên riêng** theo creator (mục 14). Ghi nhận: highlight talkshow của chủ dự án **không có phụ đề chạy**, chỉ có một dòng chữ câu hỏi (F-063 mục 10); vlog của chủ dự án **không có chữ trên màn hình**. Phụ đề vẫn cần cho P3 và cho phân tích (F-053, F-063, F-068).
 
-> **Cập nhật 2026-12-17 — chủ dự án gửi clip highlight mẫu thứ hai (`12132026_HL01.mov`) và nói "mẫu hl có cả phụ đề":** highlight 9:16 **có phụ đề chạy** (thay ghi nhận 2026-12-04 "highlight không có phụ đề chạy" ở trên — ghi nhận đó đúng với skill cũ, nay preset "Highlight mặc định" có phụ đề). Thêm **mục 4a** (chia **câu ngắn 1–3 từ** theo mốc từng từ, không xuống dòng) và **mục 6a** (kiểu **karaoke theo từ**: chữ trắng, từ đang nói tô vàng). Q-F036-2 (làm nổi từng từ) **chuyển vào MVP (M3)** vì preset highlight cần. Vị trí/kiểu cụ thể của preset ở F-074 mục 4a. Điểm chưa rõ: Q-F036-4 … Q-F036-7.
+> **Cập nhật 2026-12-17 — chủ dự án gửi clip highlight mẫu thứ hai (`12132026_HL01.mov`) và nói "mẫu hl có cả phụ đề":** highlight 9:16 **có phụ đề chạy** (thay ghi nhận 2026-12-04 "highlight không có phụ đề chạy" ở trên — ghi nhận đó đúng với skill cũ, nay preset "Highlight mặc định" có phụ đề). Thêm **mục 4a** (chia **câu ngắn 1–3 từ** theo mốc từng từ, không xuống dòng) và **mục 6a** (kiểu **karaoke theo từ**: chữ trắng, từ đang nói tô vàng). Q-F036-2 (làm nổi từng từ) **chuyển vào MVP (M3)** vì preset highlight cần. Vị trí/kiểu cụ thể của preset ở F-074 mục 4a. **Đã chốt 2026-12-17 theo đề xuất:** Q-F036-4, Q-F036-5, Q-F036-6. Q-F036-7: font phụ đề highlight **Texturina 700** (chủ dự án chọn 2026-12-17).
 
 ## Bối cảnh
 - P2 (highlight) và P3 (talkshow) cần phụ đề tiếng Việt cho gần như mọi video; gõ tay là thao tác tốn thời gian nhất.
@@ -44,7 +44,7 @@
    - Chạy khi **không có mạng**; không gửi âm thanh/văn bản lên máy chủ. Mô hình nhận dạng **đóng gói sẵn trong app** (chủ dự án chốt 2026-12-04 — PRD NFR-05, NFR-10): Given app vừa cài xong, thiết bị chưa từng có mạng, When tạo phụ đề, Then chạy bình thường, không có bước tải mô hình.
    - Trong lúc chạy, người dùng vẫn xem preview và thao tác timeline (Should); clip bị trim/xoá trong lúc chạy thì kết quả của clip đó bị loại và báo cần chạy lại.
    - Mobile chuyển nền: được phép tạm dừng; quay lại tiếp tục hoặc báo cần chạy lại; không crash.
-2a. **Nhận dạng video dài theo khối, dừng giữa chừng chạy tiếp được** *(bổ sung 2026-12-17 — **tham khảo tính năng** từ một dự án mã nguồn mở cùng loại; đề xuất BA, M3 cùng F-036)*
+2a. **Nhận dạng video dài theo khối, dừng giữa chừng chạy tiếp được** *(bổ sung 2026-12-17 — **tham khảo tính năng** từ một dự án mã nguồn mở cùng loại; **Đã chốt 2026-12-17 theo đề xuất (Q-41h): M3** cùng F-036)*
    - Âm thanh dài được xử lý theo **khối ~5 phút** (độ dài cụ thể Dev quyết, có phần chồng ở mép để không mất/cắt đôi từ); kết quả mỗi khối **lưu ngay** vào bộ đệm nhận dạng (mục 12) khi khối xong.
    - Given đang nhận dạng buổi live 3 giờ và app bị tắt/máy ngủ/người dùng huỷ ở phút 95, When chạy lại cho cùng nguồn, Then app **chạy tiếp từ khối chưa xong** (làm lại ≤ 1 khối), không nhận dạng lại phần đã xong; tiến độ hiển thị đúng phần đã có.
    - Chỗ nối giữa hai khối: không lặp từ, không mất từ (Tester so văn bản quanh mép khối với lượt nhận dạng liền mạch trên bộ mẫu: chênh ≤ 1 từ mỗi mép — đề xuất BA); mốc từ liên tục.
@@ -63,14 +63,14 @@
 4a. **Chế độ chia "câu ngắn theo từ"** *(bổ sung 2026-12-17 — clip mẫu `12132026_HL01.mov`; số liệu ghi "đề xuất BA" chưa duyệt riêng)*
    - **Từ** = một âm tiết/chữ cách nhau bởi khoảng trắng trong văn bản (dấu câu đi kèm từ đứng trước, không tính là từ).
    - Track phụ đề có hai chế độ chia: **"Theo dòng"** (mục 4 — mặc định cho dự án thường) và **"Câu ngắn theo từ"** (mặc định của preset "Highlight mặc định" — F-074 mục 4a). Đổi chế độ chia lại toàn bộ đoạn **tạo tự động** chưa sửa tay trong phạm vi, 1 bước undo; đoạn đã sửa tay → hỏi Giữ / Chia lại.
-   - **Số từ tối đa mỗi câu:** mặc định **3**; chỉnh được **1–5** (đề xuất BA — Q-F036-4). Mỗi câu chỉ **1 dòng**, **không bao giờ xuống dòng**.
+   - **Số từ tối đa mỗi câu:** mặc định **3**; chỉnh được **1–5** (Đã chốt 2026-12-17 — Q-F036-4). Mỗi câu chỉ **1 dòng**, **không bao giờ xuống dòng**.
    - **Chia theo mốc từng từ** của nhận dạng:
      - Bắt đầu câu mới tại: khoảng lặng giữa hai từ ≥ **300 ms**, sau dấu câu (. , ? ! :), đổi người nói (nếu nhận biết được), hoặc khi câu đã đủ số từ tối đa.
      - Một chuỗi từ liền (không có điểm ngắt trên) dài hơn số từ tối đa được chia **cân**, tránh câu 1 từ đứng lẻ khi có cách khác (đề xuất BA; với tối đa 3: 4 từ → 2+2, 5 → 3+2, 7 → 3+2+2, 8 → 3+3+2).
      - Câu hiển thị từ **mốc đầu của từ đầu** đến **mốc cuối của từ cuối**; không áp thời lượng tối thiểu 0,7 s của mục 4 (cụm 3 từ thường chỉ ~0,4–0,9 s).
      - Hai câu liền nhau cách < **150 ms** → kéo dài câu trước cho liền (như mục 4, tránh nhấp nháy); cách ≥ 150 ms → khoảng giữa **không hiện gì**. Khoảng lặng, đoạn chỉ có nhạc/tiếng nền → không hiện phụ đề.
      - Các câu không chồng thời gian.
-   - **Câu rộng quá bề rộng cho phép** (đề xuất BA — Q-F036-6): bề rộng tối đa một câu = bề rộng an toàn của preset (preset highlight: **972 px** trên canvas 1080, đo bằng **bề rộng hiển thị thật** với font và cỡ đang dùng). Câu vượt → app **tự chia câu đó thành các câu ít từ hơn** (chia thời gian theo mốc từ), **không** xuống dòng, **không** co chữ. Một từ riêng lẻ vẫn rộng hơn giới hạn → giữ nguyên, gắn cờ "Phụ đề tràn bề rộng". Đổi font/cỡ (F-015 mục 2a) → kiểm và chia lại các câu tự động chưa sửa tay.
+   - **Câu rộng quá bề rộng cho phép** (Đã chốt 2026-12-17 — Q-F036-6): bề rộng tối đa một câu = bề rộng an toàn của preset (preset highlight: **972 px** trên canvas 1080, đo bằng **bề rộng hiển thị thật** với font và cỡ đang dùng). Câu vượt → app **tự chia câu đó thành các câu ít từ hơn** (chia thời gian theo mốc từ), **không** xuống dòng, **không** co chữ. Một từ riêng lẻ vẫn rộng hơn giới hạn → giữ nguyên, gắn cờ "Phụ đề tràn bề rộng". Đổi font/cỡ (F-015 mục 2a) → kiểm và chia lại các câu tự động chưa sửa tay.
    - **Acceptance criteria:**
      - Given lời nói "hôm nay anh em mình chơi game nhé" liền mạch (không lặng ≥ 300 ms, không dấu câu), tối đa 3 từ, Then 8 từ thành 3 câu "hôm nay anh" / "em mình chơi" / "game nhé" (3+3+2), mỗi câu 1 dòng, thời gian theo mốc từ.
      - Given 4 từ liền mạch, Then 2 câu 2+2 (không 3+1).
@@ -92,7 +92,7 @@
    - Lưu style thành preset dùng lại giữa các dự án (Should; liên quan Q-F015-4).
 6a. **Kiểu karaoke theo từ** *(bổ sung 2026-12-17 — clip mẫu `12132026_HL01.mov`; trước đây là Q-F036-2 "Should v2", nay **MVP (M3)** vì preset highlight cần)*
    - Track phụ đề có tuỳ chọn **"Tô màu từ đang nói"** (bật/tắt cho cả track, 1 bước undo); thuộc tính: **màu chữ thường** (preset highlight: trắng #FFFFFF) và **màu từ đang nói** (preset highlight: vàng **#FAFF0B**). Màu chọn được như F-015 mục 3. Chỉ đổi màu — không phóng to, không đổi vị trí chữ (đề xuất BA; hiệu ứng khác ngoài phạm vi MVP).
-   - **Quy tắc tô:** tại thời điểm t trong một câu, từ có mốc đầu ≤ t và (t < mốc đầu của từ kế tiếp trong câu, hoặc là từ cuối) được tô **màu từ đang nói**; **chỉ một từ** được tô tại một thời điểm, các từ đã nói và chưa nói đều màu chữ thường (đúng như clip mẫu — đề xuất BA ghi rõ, Q-F036-5). Khoảng lặng ngắn giữa hai từ trong cùng câu → giữ màu ở từ vừa nói tới khi từ sau bắt đầu.
+   - **Quy tắc tô:** tại thời điểm t trong một câu, từ có mốc đầu ≤ t và (t < mốc đầu của từ kế tiếp trong câu, hoặc là từ cuối) được tô **màu từ đang nói**; **chỉ một từ** được tô tại một thời điểm, các từ đã nói và chưa nói đều màu chữ thường (đúng như clip mẫu — Đã chốt 2026-12-17, Q-F036-5). Khoảng lặng ngắn giữa hai từ trong cùng câu → giữ màu ở từ vừa nói tới khi từ sau bắt đầu.
    - Không có mốc từng từ (phụ đề nhập SRT, đoạn gõ tay, đoạn sửa làm đổi số từ — mục 5) → mốc **ước lượng theo tỉ lệ ký tự** trong thời gian câu, vẫn tô; đánh dấu "mốc ước lượng" trong trình sửa.
    - Từ bị che bằng "piu" (mục 7): mỗi "piu" thay một âm tiết và được tô theo mốc của âm tiết đó; số từ của câu không đổi khi che.
    - **Acceptance criteria:**
@@ -178,10 +178,10 @@
 - Q-F036-1: Số ký tự tối đa mỗi dòng và số dòng mặc định anh hay dùng cho clip 9:16 và 16:9? (Đề xuất: 9:16 = 1 dòng, 20 ký tự; 16:9 = 2 dòng, 42 ký tự.)
 - ~~Q-F036-2: Có cần kiểu phụ đề **làm nổi từng từ đang nói** (đổi màu/phóng to theo mốc từ) ngay MVP không? (Đề xuất: Should v2.)~~ *(Trả lời 2026-12-17 qua clip mẫu `12132026_HL01.mov` + "mẫu hl có cả phụ đề": **có, MVP (M3)** — đổi màu từ đang nói (mục 6a); phóng to/hiệu ứng khác ngoài phạm vi MVP.)*
 - Q-F036-1 *(một phần 2026-12-17)*: với preset highlight 9:16 đã có câu trả lời — 1 dòng, 1–3 từ/câu (mục 4a). Dự án 16:9 và 9:16 không dùng preset vẫn theo đề xuất cũ.
-- **Q-F036-4** *(mới 2026-12-17)*: Số từ tối đa mỗi câu có cho người dùng chỉnh không? Đề xuất BA: chỉnh được **1–5**, mặc định 3 (mục 4a).
-- **Q-F036-5** *(mới 2026-12-17)*: Karaoke chỉ tô **từ đang nói** (từ đã nói trở về trắng — như clip mẫu, đề xuất BA), hay có thêm kiểu tô dồn (từ đã nói giữ vàng)?
-- **Q-F036-6** *(mới 2026-12-17)*: Câu ngắn nhưng rộng quá bề rộng (từ dài, chữ hoa, font rộng): **tự chia thành câu ít từ hơn**, không xuống dòng, không co chữ (đề xuất BA, mục 4a) — anh đồng ý?
-- **Q-F036-7** *(mới 2026-12-17 — chuyển PM → Designer)*: Font phụ đề của clip mẫu là font trang trí (nét kiểu uncial/gothic mềm) của app khác → không lấy. Designer đề xuất font OFL tương tự có đủ dấu tiếng Việt, thêm vào bộ font kèm app (F-015 2a.1, đồng thời giải phần nào Q-F015-6); trước khi có, preset dùng tạm một font kèm app (Designer chọn). Người dùng đổi được font (F-015 mục 2a).
+- ~~**Q-F036-4**: Số từ tối đa mỗi câu có cho chỉnh không?~~ **Đã chốt 2026-12-17 (theo đề xuất):** chỉnh được **1–5**, mặc định **3** (mục 4a).
+- ~~**Q-F036-5**: Chỉ tô từ đang nói hay thêm kiểu tô dồn?~~ **Đã chốt 2026-12-17 (theo đề xuất):** **chỉ tô từ đang nói**, không có kiểu tô dồn ở MVP (mục 6a).
+- ~~**Q-F036-6**: Câu quá bề rộng?~~ **Đã chốt 2026-12-17 (theo đề xuất):** **tự chia thành câu ít từ hơn**, không xuống dòng, không co chữ (mục 4a).
+- **Q-F036-7 — Đã chốt 2026-12-17 (chủ dự án chọn): Texturina, độ đậm 700** (OFL 1.1, kèm app — F-015 2a.1; DQ-43 đóng). Câu gốc: Font phụ đề của clip mẫu là font trang trí (nét kiểu uncial/gothic mềm) của app khác → không lấy. Designer đề xuất font OFL tương tự có đủ dấu tiếng Việt, thêm vào bộ font kèm app (F-015 2a.1, đồng thời giải phần nào Q-F015-6); trước khi có, preset dùng tạm một font kèm app (Designer chọn). Người dùng đổi được font (F-015 mục 2a).
 - Q-F009-2 (đã có): phụ đề có co giãn theo khi đổi tốc độ clip — BA đề xuất "có" (mục 10), chờ anh xác nhận.
 - Q-14 (chung): bộ dữ liệu mẫu có phụ đề chuẩn để đo WER.
 - *(Đã quyết 2026-12-04)* Q-F036-3 (Dev BE hỏi): bộ đệm kết quả nhận dạng mức ứng dụng, dùng chung giữa các dự án — **được phép**, chỉ cục bộ trên thiết bị, xem/xoá được (mục 12). Chủ dự án có thể phản hồi nếu muốn khác.
