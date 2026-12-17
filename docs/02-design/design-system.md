@@ -1,6 +1,6 @@
 # Design system — Autocut
 
-> Phiên bản: 0.6 (2026-12-16 — thêm **mục 13 mẫu chữ trên video "Highlight vàng"** cho clip highlight 9:16, token `hl*` riêng cho video, font Baloo 2 OFL; không đổi token UI) · 0.5 (đợt 5 — F-074 clip con, Autocut highlight, xuất chọn lọc, xuất trên điện thoại: bổ sung component mục 8.6, thay `HighlightPanel`/`BatchExportDialog` của 8.5; không đổi token; **3 phím mới — đã duyệt 2026-12-07** — mục 9.2, DQ-34) · Ngày: 2026-12-05, cập nhật 2026-12-07 (duyệt phím; thêm component nhỏ ở 8.6: `ResumeExportPrompt`, `EncoderFallbackNotice`, `AppExpiryBanner`, `PackageCleanupPrompt`) · Người viết: Designer
+> Phiên bản: 0.7 (2026-12-17 — thêm **mục 13.11 kiểu phụ đề "Phụ đề highlight" `hl_sub_karaoke_v1`** (karaoke theo từ, gắn preset "Highlight mặc định"), **mục 3.1 font người dùng chọn** (12 họ kèm app + font trên máy), **component 8.7 bộ chọn font** (F-015 mục 2a); mockup mới `screens/font-picker.html`, luồng `flows/F-015-chon-font.md`; không đổi token UI) · 0.6 (2026-12-16 — thêm **mục 13 mẫu chữ trên video "Highlight vàng"** cho clip highlight 9:16, token `hl*` riêng cho video, font Baloo 2 OFL; không đổi token UI) · 0.5 (đợt 5 — F-074 clip con, Autocut highlight, xuất chọn lọc, xuất trên điện thoại: bổ sung component mục 8.6, thay `HighlightPanel`/`BatchExportDialog` của 8.5; không đổi token; **3 phím mới — đã duyệt 2026-12-07** — mục 9.2, DQ-34) · Ngày: 2026-12-05, cập nhật 2026-12-07 (duyệt phím; thêm component nhỏ ở 8.6: `ResumeExportPrompt`, `EncoderFallbackNotice`, `AppExpiryBanner`, `PackageCleanupPrompt`) · Người viết: Designer
 > Trạng thái: **đợt 1 đã được chủ dự án duyệt** (gồm bộ phím tắt mục 9 và font mục 3.1). Đợt 2 chỉ bổ sung component mục 8.3; đợt 3 (yêu cầu đổi 2026-12-05: F-073, creator/preset từ tục, gỡ cấm nhạc, F-071, thumbnail chỉ trích câu, F-063 chỉ máy tính) chỉ bổ sung component mục 8.4 — không đổi token, không thêm phím tắt.
 > Phạm vi: token, quy tắc bố cục responsive, màu timeline (track, vùng), danh sách component và trạng thái, bộ phím tắt desktop đề xuất.
 > Nguồn yêu cầu: `CLAUDE.md` (Quyết định đã chốt), `docs/01-requirements/PRD.md` v0.4, `backlog.md`, đặc tả Ready trong `features/`.
@@ -133,8 +133,18 @@ Khung vùng: viền 2 px màu vùng + viền trong 1 px đen 40% (đọc đượ
 - *(Đã duyệt 2026-12-04)* **UI và phụ đề mặc định: Be Vietnam Pro** (giấy phép SIL OFL 1.1, thiết kế cho tiếng Việt, đủ dấu chồng như "ỗ, ặ, ỹ"). Đóng gói trong app, **không** tải từ mạng (NFR-05). Trọng lượng dùng: 400, 500, 600, 700, 800 (800 dành cho phụ đề/tiêu đề trên video).
 - **Số và mã thời gian: JetBrains Mono** (OFL 1.1), luôn `tabular-nums` để timecode không nhảy khi chạy.
 - Dự phòng hệ thống: Segoe UI (Windows), SF Pro (Apple), Roboto/Noto Sans (Android).
-- Danh sách font cho người dùng chọn khi làm text/phụ đề: chờ Q-F015-2.
+- ~~Danh sách font cho người dùng chọn khi làm text/phụ đề: chờ Q-F015-2.~~ *(2026-12-17)* Font người dùng chọn cho chữ trên video (chữ thường, chữ tiêu đề, kiểu phụ đề, chữ thumbnail): **12 họ kèm app** (F-015 mục 2a.1, `engine/assets/fonts/`) + **font trên máy** (Windows, macOS; iOS nếu hệ điều hành cho liệt kê). Bộ chọn font: component 8.7, mockup `screens/font-picker.html`. Nhóm hiển thị (Designer chốt theo đề xuất BA):
+
+  | Nhóm trong danh sách | Họ font (thứ tự hiển thị) |
+  |---|---|
+  | Đậm dày · tiêu đề | Baloo 2, Paytone One, Anton, Oswald |
+  | Không chân | Be Vietnam Pro, Montserrat, Nunito, Lexend, Roboto |
+  | Viết tay · trang trí | Lobster, Dancing Script, Patrick Hand |
+  | Có chân | *(chưa có — chờ Q-F015-6; nhóm ẩn khi rỗng)* |
+
+  Font mặc định cho lớp chữ không thuộc mẫu nào (và font thay thế khi thiếu font — F-015 2a.7): **Be Vietnam Pro**, độ đậm gần nhất với độ đậm gốc (Designer chốt đề xuất BA).
 - *(2026-12-16)* **Chữ tiêu đề highlight trên video: Baloo 2 ExtraBold** (OFL 1.1, có tiếng Việt) — chỉ dùng trong mẫu chữ "Highlight vàng" do engine vẽ, không dùng cho UI. Chi tiết mục 13.
+- *(2026-12-17)* **Phụ đề highlight trên video:** đề xuất **Grenze Gotisch** (OFL 1.1, có bộ ký tự tiếng Việt) — cần PM tải và kiểm; khi chưa có trong app dùng **Baloo 2 Bold (700)**. Chi tiết mục 13.11.3.
 
 ### 3.2 Thang chữ
 | Token | Desktop (px) | Mobile (pt) | Trọng lượng | Dùng cho |
@@ -444,6 +454,24 @@ Không thêm token màu. Glyph ✦ = do Autocut tạo/đặt. Trạng thái xu�
 
 **Phím trong chế độ Tự dựng talkshow** (thuộc mục 8.5; không thêm phím toàn cục; dùng lại nghĩa đã duyệt): `↑`/`↓` đề xuất trước/sau · `X` chọn/bỏ · `Space` phát clip (nhảy qua đoạn bỏ) · `I`/`O` mép đầu/cuối tại playhead · `E` đổi mép · `Alt`+`←`/`→` ±10 ms · `P` nghe mép · `Delete` thêm/xoá đoạn bỏ · `F2` sửa chữ câu hỏi · `Ctrl/⌘`+`Enter` Tạo dự án. Chi tiết: `flows/F-063-tu-dung-talkshow.md` mục 6.
 
+### 8.7 Ứng dụng — bổ sung đợt 6 (2026-12-17, F-015 mục 2a chọn font · kiểu phụ đề highlight)
+Không thêm token UI. Cờ font dùng `warning` + glyph + chữ (N6). Bộ chọn font dùng chung cho **mọi** chỗ chọn font: tab Chữ (F-015), Kiểu phụ đề (F-036, gồm `hl_sub_karaoke_v1`), chữ tiêu đề clip con (F-074 4b), chữ thumbnail (F-066). Thay C6 "Bộ chọn font" cũ trong `clip-inspector.html`. Luồng: `flows/F-015-chon-font.md`; mockup: `screens/font-picker.html`.
+
+| Component | Mô tả | Trạng thái | Mockup |
+|---|---|---|---|
+| `FontField` | Ô font trong panel thuộc tính: tên font **vẽ bằng chính font đó** (cỡ 13) + nhãn nguồn nhỏ ("App" / "Máy") + ▾; nhấp/Enter/chạm = mở `FontPicker`. Kèm `FontWeightSelect` ngay dưới. Khi lớp dùng font thay thế: tên gốc gạch ngang `text3` + "→ Be Vietnam Pro" + `FontFlagChip` "Font thay thế"; khi font thiếu dấu: `FontFlagChip` "Thiếu dấu" | thường, hover, focus, font thay thế, thiếu dấu, nhiều lớp khác font ("— nhiều font —") | `font-picker.html` A, C5, C6 |
+| `FontPicker` | **Vừa / Rộng / Lớn (≥ 600, mục 6.1 — có panel phải):** **trang con trong panel phải** (rộng bằng panel, cao hết panel; đầu trang "‹ Chữ · Chọn font") — không nổi đè preview (N1), preview cập nhật khi thử. Nơi gọi không có panel phải (hộp thoại thumbnail F-066) → popover 360 × tối đa 560 neo dưới `FontField`. **Gọn (< 600, điện thoại dọc):** sheet cao 60% màn hình (preview vẫn thấy phía trên để xem thử), kéo lên được 92% (khi đó preview bị che — chỉ để tìm nhanh). Gồm: ô tìm (focus sẵn trên desktop), seg "Xem trước: Câu mẫu / Chữ đang chọn", danh sách ảo hoá theo nhóm (`FontGroupHeader`), chân "Nguồn: n font của app · m font trên máy" | M, đang quét font máy (dòng ↻ nhỏ ở header nhóm), tìm không thấy, iOS không có font máy (nhóm ẩn, không lỗi), thử font (preview đổi) | A, B1, B2, C1–C4 |
+| `FontGroupHeader` | Header dính (sticky) 28 px: "Gần đây" (≤ 5) · "Font của app" + các nhóm con (Đậm dày · tiêu đề / Không chân / Viết tay · trang trí / Có chân) · "Font trên máy (m)" + nút ↻ "Làm mới" (desktop) | thường, đang quét | A |
+| `FontRow` | Hàng 52 px desktop / 60 pt mobile: dòng 1 tên font (UI font, `text1` 12,5) + thẻ nguồn (chỉ khi trùng tên giữa app/máy) + số độ đậm ("3 độ đậm", `text3`); dòng 2 **xem trước bằng chính font đó** cỡ 20 px, cắt "…" phải; font thiếu dấu → ký tự thiếu trong dòng xem trước vẽ bằng font dự phòng, **tô `warning` + gạch chân chấm**, cuối hàng `FontFlagChip`. Font máy tên không phải Latin / trùng họ → dòng 1 thêm tên kiểu và tên tệp `text3` | thường, hover (= thử), đang chọn (✓ + nền `accentSoft`), focus bàn phím, đang tải xem trước (thanh xương `surface3` ≤ 1 s), thiếu dấu, khớp tìm (đoạn khớp in đậm) | A, C1, C2 |
+| `FontWeightSelect` | Danh sách thả các **độ đậm font có**: "Đậm · 700", "Rất đậm · 800"… (tên tiếng Việt + số, mỗi mục vẽ bằng chính độ đậm đó). Tên chuẩn: 100 Rất mảnh · 200 Mảnh hơn · 300 Mảnh · 400 Thường · 500 Vừa · 600 Đậm vừa · 700 Đậm · 800 Rất đậm · 900 Đen. Font 1 độ đậm → hiển thị vô hiệu kèm "Font chỉ có 1 độ đậm". Đổi font thiếu độ đậm cũ → tự lấy gần nhất (ưu tiên đậm hơn khi cách đều) + toast "Đã đổi độ đậm 800 → 700 (font không có 800)" | M, vô hiệu, tự đổi | C3 |
+| `FontFlagChip` | Thẻ viền `warning` 20 px: **"Ă! Thiếu dấu"** (font thiếu chữ có dấu) · **"⇄ Font thay thế"** (font gốc không có trên máy); tooltip/nhấn giữ nêu chi tiết (số ký tự thiếu + ví dụ ≤ 10; hoặc tên font gốc). Xuất hiện ở `FontRow`, `FontField`, nhãn clip chữ trên timeline (glyph "Ă!" / "⇄" khi clip ≥ 40 px), `SubclipFlag` (F-074) và `PreflightItem` khi xuất | 2 loại | A, C5, C6 |
+| `MissingGlyphDialog` | Hộp thoại 420 khi **xác nhận** font có cờ: "Font này thiếu 37 chữ có dấu tiếng Việt (ặ, ỗ, ỹ…) — các chữ đó sẽ hiện bằng font khác" + dòng xem trước câu mẫu (ký tự thiếu tô `warning`); nút **Chọn font khác** (mặc định, Esc) / **Vẫn dùng** (Enter khi focus). Mỗi lần chọn hỏi 1 lần | — | C4 |
+| `MissingFontsNotice` | Snackbar dài (không tự ẩn đến khi bấm) khi mở dự án thiếu font: "Dự án dùng 2 font không có trên máy này: Kenh B Display, Tieu De Sans — 5 lớp chữ đang hiển thị bằng font thay thế" + **Xem** + ✕. Xem lại sau: Thông tin dự án (▾ cạnh tên dự án, DQ-23) › "Font trong dự án" | — | C6 |
+| `ProjectFontsDialog` | "Font trong dự án": bảng font đang dùng (tên · nguồn App/Máy · số lớp · trạng thái ✓ Có trên máy / ⇄ Thiếu → đang thay bằng …); với font thiếu: **"Thay font thiếu bằng…"** (mở `FontPicker`, 1 bước undo) và "Chọn các lớp" (chọn trên timeline) | đủ, có font thiếu | C7 |
+| `SubtitleStyleCard` | Thẻ kiểu phụ đề trong panel Phụ đề › Kiểu phụ đề: ảnh thu nhỏ 9:16 + tên kiểu ("Phụ đề highlight · karaoke", "Phụ đề thường") + font/cỡ; kiểu karaoke có dải mô tả "cụm ≤ 3 từ · từ đang nói tô vàng". Đổi font của kiểu dùng `FontField`/`FontPicker` (áp mọi đoạn phụ đề của track) | thường, đang dùng, theo preset/hồ sơ creator ("✦ theo Highlight mặc định") | `font-picker.html` D; `editor.html` E2 |
+
+**Phím trong `FontPicker` (khi có focus; không thêm phím toàn cục):** gõ chữ = tìm · `↑`/`↓` di chuyển **và thử** font trên preview · `PgUp`/`PgDn` · `Home`/`End` · `Enter` = chọn (1 bước undo) · `Esc` = đóng, **trả về font cũ** · `Tab` sang `FontWeightSelect`. Chuột: rê qua hàng = thử (trễ 120 ms để không nhảy khi lướt), nhấp = chọn, nhấp ra ngoài = như Esc. Mobile: chạm hàng = thử (✓ chuyển sang hàng đó, preview đổi), **Xong** = chọn, **Huỷ** / vuốt sheet xuống = trả về font cũ.
+
 ---
 
 ## 9. Phím tắt desktop (đã duyệt)
@@ -588,7 +616,8 @@ Không thêm token màu. Glyph ✦ = do Autocut tạo/đặt. Trạng thái xu�
 - Token màu/chữ/khoảng cách đặt trong một `ThemeExtension` duy nhất, có 2 bộ tối/sáng; mặc định tối, nhớ lựa chọn mức ứng dụng; có tuỳ chọn "theo hệ thống".
 - Timeline và sóng âm vẽ bằng `CustomPainter` theo dữ liệu đỉnh từ engine; hoạ tiết vùng (nét đứt, gạch chéo, sọc chạy) vẽ trong painter, không dùng widget riêng cho từng vùng (yêu cầu 500 vùng/dự án, ≥ 30 khung/giây).
 - Bảng phím tắt là dữ liệu (map hành động → phím) để sau này cho tuỳ chỉnh nếu chủ dự án yêu cầu.
-- Mẫu chữ tiêu đề trên video (mục 13) do **engine** vẽ cho cả preview lẫn export; FE không tự vẽ lại bằng widget (tránh lệch giữa preview và file xuất).
+- Mẫu chữ tiêu đề trên video (mục 13) do **engine** vẽ cho cả preview lẫn export; FE không tự vẽ lại bằng widget (tránh lệch giữa preview và file xuất). Kiểu phụ đề karaoke (13.11) cũng vậy: chia cụm + tô màu là việc của engine, FE chỉ truyền tham số kiểu.
+- *(2026-12-17)* Dòng xem trước trong `FontPicker` (8.7) là UI, **FE tự vẽ** bằng Flutter (nạp font kèm app/font máy vào `FontLoader`); cờ "Thiếu dấu" lấy từ dữ liệu `cmap` (FE hoặc engine kiểm — Dev chọn), tính một lần mỗi tệp font rồi lưu đệm theo (đường dẫn, kích thước, ngày sửa). Danh sách phải ảo hoá (tới 1000+ họ font).
 
 ---
 
@@ -596,6 +625,7 @@ Không thêm token màu. Glyph ✦ = do Autocut tạo/đặt. Trạng thái xu�
 
 > Thêm 2026-12-16 theo clip highlight talkshow mẫu chủ dự án tự làm. Dùng cho **chữ tiêu đề / chữ câu hỏi** của clip highlight 9:16 (F-063 mục 10–11, F-074 mục 3c–4). Là **mẫu chữ mặc định** của preset "Highlight mặc định" và của hồ sơ creator mới (**đã chốt 2026-12-16 — DQ-40**). MVP **chưa** cho đổi màu dải / kiểu mép trong UI; các giá trị vẫn là tham số của mẫu (13.9) để mở sau. Thay mẫu tạm "Dải vàng chữ đen" trong các mockup cũ.
 > Đối tượng đọc chính: **Dev BE** (vẽ trong engine), Dev FE (tham số lớp chữ F-015), Tester (so thông số theo F-074 mục 4 "cùng font, cỡ, vị trí, hiệu ứng").
+> *(2026-12-17)* Kiểu **phụ đề** đi cùng mẫu này trong preset highlight: mục **13.11** `hl_sub_karaoke_v1`.
 > Thiết kế nguyên bản: chữ trắng viền đen trên dải màu mép cọ là kiểu trình bày phổ biến; mọi thông số, hình mép và tên mẫu dưới đây do đội tự đặt, **không** lấy font, ảnh hay texture của app/kênh khác.
 
 ### 13.1 Hình mẫu tham chiếu (khung 1080 × 1920)
@@ -736,3 +766,142 @@ Tên trường chỉ là gợi ý; đơn vị và giá trị là phần thiết 
 - Clip con do F-063 đề xuất và clip con sau Autocut (F-074) trong cùng dự án: font, cỡ, vị trí, hiệu ứng trùng nhau (F-074 mục 4).
 - Chữ dài hơn bề rộng tối đa: vẫn 78 px, đủ chữ, tối đa 2 dòng, dải tràn lề; clip mang cờ "Chữ tiêu đề dài — nên rút gọn"; sửa ngắn lại → cờ mất.
 - Canvas 720 × 1280: mọi thông số nhân 0,667, bố cục tương đương.
+
+### 13.11 Kiểu phụ đề "Phụ đề highlight" (`hl_sub_karaoke_v1`)
+
+> Thêm 2026-12-17 theo **clip highlight mẫu thứ hai** của chủ dự án ("mẫu hl có cả phụ đề"). PM đo trên clip 1080 × 1920 30 fps. Là **kiểu phụ đề (style của track phụ đề F-036)**, không phải lớp chữ F-015: engine tự chia phụ đề thành cụm ngắn và tô màu theo mốc từng từ. Gắn vào preset **"Highlight mặc định"** cùng `hl_yellow_v1` (13.11.8).
+> Trạng thái: **thiết kế xong, chờ BA** — đặc tả F-036 hiện để "làm nổi từng từ đang nói" là Should v2 (Q-F036-2); clip mẫu cho thấy preset highlight cần nó ở M3 → câu hỏi DQ-44 (`open-questions.md`). Không tự thêm tính năng: nếu BA giữ v2 thì preset M3 dùng biến thể **không karaoke** (13.11.9).
+> Nguyên bản: chữ trắng + từ đang nói đổi màu là kiểu trình bày phổ biến; font gốc trong clip mẫu là font của app khác → **không lấy** (quy định 2026-12-16); thông số, tên kiểu, quy tắc chia cụm do đội tự đặt.
+
+#### 13.11.1 Hình mẫu tham chiếu (khung 1080 × 1920)
+```
+y≈412   │  ▓ Có nên nghỉ việc để làm YouTube ▓ │  ← tiêu đề hl_yellow_v1 (13.1), neo đáy trên khung
+y≈614   │        ▓ toàn thời gian không ạ? ▓   │
+y=656   ├──────────────────────────────────────┤
+        │      khung nguồn 16:9 1080×608        │
+y=1264  ├──────────────────────────────────────┤  ← mép dưới khung nguồn (neo của phụ đề)
+        │                                      │  nền đen
+y≈1475  │          mình  [nghỉ]  việc           │  ← 1 dòng, căn giữa; [từ đang nói] màu vàng
+y≈1512  │ ─ ─ ─ ─ ─ đường cơ sở ─ ─ ─ ─ ─ ─ ─ ─│     đường cơ sở = mép dưới khung + 248 px
+y≈1522  │                                      │  ← đáy nét chữ (chân g, y, p)
+y=1920  └──────────────────────────────────────┘
+```
+Đo trên mẫu: mỗi cụm 1–3 từ (thường 3), đổi liên tục theo lời; chữ cao dòng ≈ 47 px (đỉnh chữ hoa → chân chữ thường); khoảng lặng không có chữ; từ đổi màu từng từ ≈ 0,13–0,30 s/từ; không viền, chỉ có bóng mờ tối rất nhẹ.
+
+#### 13.11.2 Token màu (cố định, không theo theme app)
+| Token | Giá trị | Dùng cho |
+|---|---|---|
+| `hlSubFill` | `#FFFFFF` | Từ chưa nói / đã nói |
+| `hlSubActive` | `#FAFF0B` | Từ đang nói (đo trên mẫu ≈ #FAFF0B–#FFFF00; chốt `#FAFF0B`). **Khác** `hlBand #F9D308` của tiêu đề — vàng chanh sáng hơn, cố ý tách khỏi dải cọ |
+| `hlSubGlow` | `#000000`, alpha **40%** | Bóng mờ (13.11.4) |
+
+Tương phản trên nền canvas đen: trắng 21 : 1, `#FAFF0B` ≈ 19,4 : 1. Trắng ↔ vàng chỉ ≈ 1,1 : 1 về độ sáng — từ đang nói phân biệt bằng **sắc màu**; chấp nhận vì đây là trang trí trên video (nội dung đọc được dù không thấy màu), không phải tín hiệu giao diện (N6 áp cho UI app). Khi khung nguồn che sau phụ đề (bố cục khác) độ đọc dựa vào glow — xem 13.11.4.
+
+#### 13.11.3 Font — đề xuất thay font gốc (OFL, có tiếng Việt)
+Font gốc trong mẫu: chữ trang trí kiểu **uncial / gothic nét mềm** ("w" cong, "P" có đuôi), lấy từ app khác → **không dùng**. Đề xuất (nguồn: kho `google/fonts`, thư mục `ofl/`; PM tải, **không** lấy từ trang thứ ba):
+
+| # | Font | Đường dẫn trong `google/fonts` | Giấy phép | Bộ ký tự (METADATA.pb) | Độ đậm | Mức giống mẫu |
+|---|---|---|---|---|---|---|
+| **1 — đề xuất chính** | **Grenze Gotisch** (Omnibus-Type, 2020) | `ofl/grenzegotisch/` — 1 tệp biến thiên `GrenzeGotisch[wght].ttf` (wght 100–900) + `OFL.txt` | SIL OFL 1.1 | latin, latin-ext, **vietnamese** | Dùng **700 (Bold)** | Gần nhất: gothic lai nét tròn, đầu nét mềm, chữ thường dễ đọc hơn gothic cổ; "w" và "P" không lượn bằng mẫu |
+| 2 — phương án | **Texturina** (Omnibus-Type, 2020) | `ofl/texturina/` — `Texturina[opsz,wght].ttf` (chỉ cần bản đứng, đặt `opsz=72`) + `OFL.txt` | SIL OFL 1.1 | latin, latin-ext, **vietnamese** | 700 | Gothic textura cứng hơn, góc nhọn hơn mẫu; đọc kém hơn ở cụm 3 từ chạy nhanh |
+| 3 — dự phòng (đã có trong app) | **Baloo 2** | `engine/assets/fonts/` (đã kèm) | SIL OFL 1.1 | đủ tiếng Việt (PM đã kiểm) | **700 (Bold)** | Không trang trí; nét tròn mềm, đồng bộ với tiêu đề `hl_yellow_v1` (cùng họ, nhẹ hơn 1 bậc) |
+
+Đã loại vì **không có tiếng Việt** (METADATA chỉ latin / latin-ext): Uncial Antiqua, MedievalSharp, New Rocker, Fondamento, Jacquarda Bastarda 9 — dù dáng gần mẫu hơn.
+
+- **Kiểm tiếng Việt:** "vietnamese" trong METADATA nghĩa là font đã qua bộ kiểm glyphset tiếng Việt của Google Fonts — **Designer chưa mở tệp font để kiểm từng ký tự**. PM kiểm lại bằng bộ ký tự F-015 mục 2a.4 (146 ký tự) trước khi đóng gói:
+  ```
+  a à á ả ã ạ ă ằ ắ ẳ ẵ ặ â ầ ấ ẩ ẫ ậ e è é ẻ ẽ ẹ ê ề ế ể ễ ệ i ì í ỉ ĩ ị
+  o ò ó ỏ õ ọ ô ồ ố ổ ỗ ộ ơ ờ ớ ở ỡ ợ u ù ú ủ ũ ụ ư ừ ứ ử ữ ự y ỳ ý ỷ ỹ ỵ đ
+  A À Á Ả Ã Ạ Ă Ằ Ắ Ẳ Ẵ Ặ Â Ầ Ấ Ẩ Ẫ Ậ E È É Ẻ Ẽ Ẹ Ê Ề Ế Ể Ễ Ệ I Ì Í Ỉ Ĩ Ị
+  O Ò Ó Ỏ Õ Ọ Ô Ồ Ố Ổ Ỗ Ộ Ơ Ờ Ớ Ở Ỡ Ợ U Ù Ú Ủ Ũ Ụ Ư Ừ Ứ Ử Ữ Ự Y Ỳ Ý Ỷ Ỹ Ỵ Đ
+  ```
+  (kiểm `cmap` có đủ 146 điểm mã NFC — ví dụ bằng fontTools `TTFont(path).getBestCmap()`), rồi **nhìn** chuỗi `mình nghỉ việc · Ặc! Ỷ Ỹ Ở Ợ quỹ ngoặt nghiêng` ở 54 px: dấu chồng (ặ, ỗ, ỹ) không chạm chữ, dấu hỏi/ngã phân biệt được — font gothic hay đặt dấu chật, phải nhìn tận mắt.
+- **Chốt dùng font nào:** chủ dự án xem ảnh so 3 phương án (DQ-43). Cho tới khi Grenze Gotisch được duyệt và có trong `engine/assets/fonts/`, mẫu dùng **Baloo 2 700**. Chuỗi font của mẫu: `["Grenze Gotisch", "Baloo 2"]`; thiếu font đầu → dùng font sau, **không** gắn cờ "Font thay thế" (đây là dự phòng có chủ đích của mẫu, không phải font người dùng chọn). Người dùng đổi font của kiểu này qua `FontPicker` (8.7) — khi đó áp quy tắc F-015 2a.
+- Không dùng font hệ thống làm dự phòng (khác máy ra khác hình); NFC + HarfBuzz như 13.3.
+
+#### 13.11.4 Thông số chữ
+Đơn vị px ở canvas rộng 1080, nhân `k = W / 1080` như 13.4. `S` = cỡ chữ.
+
+| Thông số | Giá trị | Ghi chú |
+|---|---|---|
+| Cỡ `S` | **54 px — cố định** | Mẫu: cao dòng mực ≈ 47 px ⇒ 52–56 px tuỳ font; chốt 54. Không tự co |
+| Số dòng | **1 — luôn luôn** | Không xuống dòng; câu dài xử lý bằng chia cụm (13.11.6) |
+| Bước dòng (hộp dòng) | 1,35 em (73 px) | Chỉ để tính hộp chữ/vùng an toàn; có 1 dòng |
+| Khoảng chữ / khoảng từ | 0 / mặc định font | Từ đang nói **không** đổi cỡ, không nảy, không đổi khoảng — chỉ đổi màu (giữ cụm đứng yên, không xô chữ) |
+| Màu | `hlSubFill`; từ đang nói `hlSubActive` | 13.11.7 |
+| Viền | **Không** (0) | Đúng mẫu |
+| Bóng | Glow mềm: màu `hlSubGlow` (đen 40%), **nhoè 14 px** (Gaussian σ ≈ 7 px), lệch **(0, +2) px**, không lan (spread 0) | Mẫu ~10–16 px, độ đậm thấp. Trên nền đen gần như không thấy; có tác dụng khi phụ đề nằm trên hình (bố cục khác, 13.11.5) |
+| Chữ hoa/thường | Giữ như văn bản phụ đề | Không tự viết hoa |
+| Căn | Giữa | Tâm ngang khung nguồn |
+| Hiệu ứng vào/ra cụm | **Không** (xuất hiện/biến mất cắt thẳng theo khung hình) | Mẫu đổi cụm tức thì |
+
+Thứ tự vẽ: glow của cả cụm → thân chữ (trắng/vàng). Cùng đường vẽ engine cho preview và xuất (không vẽ bằng Flutter).
+
+#### 13.11.5 Vị trí — neo theo **mép dưới** khung nguồn
+- **Đường cơ sở** của dòng phụ đề = **mép dưới khung nguồn + 248 px** (× k). Mẫu: 1264 + 248 = 1512 → mực chữ ≈ 1475–1522 (khớp đo). Neo theo đường cơ sở để đổi font không làm dòng nhảy lên xuống.
+- **Ngang:** tâm dòng = tâm ngang khung nguồn (khung vừa ngang → x = 540). Bề rộng tối đa của dòng = W − 2 × 54 = **972 px** (lề an toàn 5% như 13.6).
+- Khung nguồn đổi vị trí/tỉ lệ (crop F-013, bố cục F-064 trong hồ sơ creator) → phụ đề **đi theo mép dưới khung** (vùng 1 nếu nhiều vùng). Kẹp: đường cơ sở **≤ H − 192** (đáy hộp chữ không xuống quá 90% chiều cao canvas — chừa chỗ thanh nút của nền tảng đăng video); bị kẹp thì phụ đề chồng lên khung nguồn và glow giữ độ đọc.
+- Không bao giờ chồng lên khối tiêu đề `hl_yellow_v1` (tiêu đề ở trên khung, phụ đề ở dưới khung).
+- Dung sai nghiệm thu: ± 6 px (× k).
+
+#### 13.11.6 Chia cụm hiển thị (câu dài → cụm ngắn hơn, không xuống dòng)
+Đầu vào: đoạn phụ đề F-036 (đã NFC, đã che từ tục "piu" — mỗi âm tiết che = 1 từ) **có mốc từng từ**. "Từ" = một âm tiết/cụm ký tự cách nhau bởi khoảng trắng (như mẫu). Đoạn phụ đề trong trình sửa **giữ nguyên là câu**; engine chỉ chia cụm **lúc vẽ** — sửa chữ trong trình sửa thì cụm tự chia lại.
+1. **Tối đa 3 từ/cụm**, nhắm 3. Không chia cụm vượt qua ranh giới đoạn phụ đề.
+2. Số cụm của đoạn n từ = ⌈n / 3⌉, chia **đều**, cụm dài hơn đứng trước (4 → 2 + 2; 5 → 3 + 2; 7 → 3 + 2 + 2; 8 → 3 + 3 + 2). **Không** để cụm 1 từ trừ khi đoạn chỉ có 1 từ hoặc bị ép bởi bước 3–4.
+3. **Ngắt ưu tiên** ngay sau `,` `.` `?` `!` `…` `:` `;` — được phép tạo cụm ngắn hơn ở đó. Khoảng nghỉ giữa hai từ liên tiếp **> 0,5 s** → bắt buộc ngắt cụm tại đó.
+4. **Không tách** tên riêng trong từ điển creator (F-036 mục 14) và số + đơn vị ("3 triệu") nếu còn gói được trong ≤ 3 từ; tên > 3 từ thì tách theo bước 2.
+5. **Đo bề rộng thật** của cụm ở 54 px: rộng hơn 972 px → bớt từ khỏi cụm (chia lại thành cụm ngắn hơn) cho đến khi vừa. Một từ đơn vẫn rộng hơn 972 px (hiếm: chuỗi liền rất dài như đường link) → vẫn vẽ 1 dòng, **không co, không xuống dòng**; preview trong app vẽ viền chấm `warning` 1 px quanh phần vượt lề (không vào tệp xuất), không gắn cờ.
+6. Dấu câu dính vào từ đứng trước (không đứng riêng một cụm).
+
+#### 13.11.7 Thời gian & karaoke
+Tất cả là **hàm của thời gian** (không giữ trạng thái giữa các khung) → tua/scrub đến khung bất kỳ ra đúng hình; preview và xuất giống nhau.
+| Quy tắc | Giá trị |
+|---|---|
+| Cụm hiện | Từ mốc bắt đầu của từ đầu cụm (làm tròn về khung gần nhất ở fps dự án) |
+| Cụm ẩn | Mốc kết thúc từ cuối + **0,20 s** giữ; nếu cụm sau bắt đầu trong **≤ 0,40 s** sau từ cuối → giữ cụm hiện tới đúng lúc cụm sau xuất hiện (không nháy trống); nếu cụm sau bắt đầu sớm hơn mốc ẩn → cụm sau thay ngay |
+| Khoảng lặng | Khoảng không lời > 0,40 s → không có chữ (đúng mẫu) |
+| Thời gian hiện tối thiểu | 0,30 s/cụm — nếu cụm ngắn hơn, kéo dài vào khoảng lặng phía sau nếu có; không có chỗ thì chấp nhận ngắn |
+| Từ đang nói | Từ i tô `hlSubActive` từ **mốc bắt đầu từ i** đến **mốc bắt đầu từ i+1** (khoảng nghỉ nhỏ giữa hai từ vẫn giữ từ i vàng); từ cuối cụm giữ vàng đến khi cụm ẩn |
+| Từ khác | Trắng — cả từ **đã nói** lẫn **chưa nói** (chỉ một từ vàng tại một thời điểm, đúng mẫu) |
+| Chuyển màu | Cắt thẳng theo khung hình, không chuyển dần |
+| Không có mốc từng từ (phụ đề nhập SRT, đoạn gõ tay) | Ước lượng mốc từ theo tỉ lệ số ký tự trong đoạn (cùng cách F-036 dùng để che chữ); không gắn cờ |
+| Đoạn phụ đề sửa tay làm số từ đổi | Từ mới nhận mốc ước lượng giữa hai từ có mốc gần nhất |
+| Ranh giới clip con (F-074) | Chỉ dùng các từ có mốc bắt đầu nằm trong khoảng clip con; cụm cắt ngang mép được chia lại trong phạm vi đó |
+
+#### 13.11.8 Gắn với preset & hồ sơ creator
+- Preset **"Highlight mặc định"** (F-074 mục 4): `titleStyle = hl_yellow_v1` + **`subtitleStyle = hl_sub_karaoke_v1`, phụ đề chạy: bật**. Autocut highlight (F-074 3d) và clip do F-063 đề xuất áp cả hai → cùng font, cỡ, vị trí, hiệu ứng (F-074 mục 4).
+- Hồ sơ creator mới lấy cùng mặc định; creator tắt phụ đề được (công tắc "Phụ đề chạy" sẵn có trong hồ sơ).
+- Kiểu phụ đề áp cho **cả track phụ đề** của dự án highlight (một kiểu/track như F-036 "áp cho mọi đoạn"); trình sửa phụ đề và nhãn đoạn trên track Phụ đề hiện vạch mảnh `¦` (màu `text3` / chữ nhãn 55%) giữa các cụm trong mỗi đoạn; header track ghi "Phụ đề · karaoke" để người sửa thấy câu sẽ được chia thế nào (chỉ xem, MVP không kéo vạch — DQ-45).
+- Panel Phụ đề › Kiểu phụ đề có `SubtitleStyleCard` "Phụ đề highlight · karaoke" (8.7); đổi font qua `FontPicker`.
+
+#### 13.11.9 Biến thể nếu karaoke chưa vào MVP
+Nếu BA giữ Q-F036-2 = v2: cùng font, cỡ, vị trí, glow, chia cụm 13.11.6, **toàn bộ chữ trắng** (`karaoke.enabled = false`). Khi bật karaoke ở bản sau không phải đổi bố cục.
+
+#### 13.11.10 Tham số gợi ý (để Dev BE/FE thống nhất trong `docs/03-architecture/`)
+```json
+{
+  "preset": "hl_sub_karaoke_v1",
+  "font": { "family": ["Grenze Gotisch", "Baloo 2"], "weight": [700, 700] },
+  "sizePx": 54, "autoShrink": false, "refCanvasWidth": 1080,
+  "maxLines": 1, "align": "center", "lineHeightEm": 1.35,
+  "fill": "#FFFFFF",
+  "stroke": null,
+  "shadow": { "color": "#000000", "opacity": 0.40, "blurPx": 14, "dxPx": 0, "dyPx": 2, "spreadPx": 0 },
+  "chunk": { "maxWords": 3, "balance": true, "breakAfter": ",.?!…:;", "forceBreakGapSec": 0.5,
+             "keepTogether": ["creatorDictionary", "numberUnit"], "maxWidthPx": 972 },
+  "timing": { "holdSec": 0.20, "bridgeGapSec": 0.40, "minShowSec": 0.30, "transition": "cut" },
+  "karaoke": { "enabled": true, "unit": "word", "activeColor": "#FAFF0B",
+               "activeUntil": "nextWordStart", "pastColor": "#FFFFFF" },
+  "anchor": { "to": "sourceFrameBottom", "baselineOffsetPx": 248, "safeMarginXPx": 54, "maxBaselineFromBottomPx": 192 },
+  "overflow": "show_no_wrap"
+}
+```
+
+#### 13.11.11 Nghiệm thu nhanh (cho Tester)
+- Canvas 1080 × 1920, khung 16:9 vừa ngang: đường cơ sở y = 1512 ± 6; mực chữ ≈ 1475–1522; tâm ngang 540 ± 2; 1 dòng.
+- Đoạn "có nên nghỉ việc để làm youtube toàn thời gian không ạ" (12 từ) → 4 cụm 3 từ, hiện lần lượt; mỗi lúc chỉ một từ vàng `#FAFF0B`, các từ khác trắng; khoảng lặng > 0,4 s → không có chữ.
+- Đoạn 4 từ → 2 + 2 (không 3 + 1). Có dấu phẩy sau từ 2 của đoạn 5 từ → 2 + 3.
+- Từ tục đã che → hiện "piu" mỗi âm tiết, karaoke chạy qua "piu" như từ thường.
+- Tua tới khung bất kỳ (scrub, xuất từ giữa) → ra đúng cụm, đúng từ vàng như lúc phát liền.
+- Đổi font (qua bộ chọn font) → đường cơ sở giữ nguyên, cụm chia lại theo bề rộng mới, vẫn 1 dòng.
+- Canvas 720 × 1280: mọi thông số × 0,667.

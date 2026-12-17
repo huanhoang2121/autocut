@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Autocut — Bộ chọn font (F-015 mục 2a) & kiểu phụ đề highlight · mockup đợt 6</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* ===== Token (đồng bộ design-system.md) ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ui:"Be Vietnam Pro","Segoe UI","SF Pro Text",-apple-system,system-ui,Roboto,"Noto Sans",Arial,sans-serif;--mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace;--pin:#D946EF}
+[data-theme=dark]{--page:#08090B;--bg:#0E1013;--s1:#15181D;--s2:#1C2027;--s3:#242932;--s4:#2C323C;--bd:#2E343E;--bd2:#3D4552;--t1:#ECEFF3;--t2:#A6AEBB;--t3:#7E8796;--ac:#C8F03C;--onac:#141C05;--acs:rgba(200,240,60,.14);--danger:#F2555A;--warn:#FF9B42;--onwarn:#1F1200;--ok:#3FB57A;--info:#5AA9F0;--v:#5577E8;--tx:#9B7BF2;--sb:#C2AEFA;--scrim:rgba(0,0,0,.6);--sh:0 8px 24px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.05)}
+[data-theme=light]{--page:#E9ECF0;--bg:#F4F5F7;--s1:#FFFFFF;--s2:#F0F2F5;--s3:#E6E9EE;--s4:#DCE0E6;--bd:#D5DAE1;--bd2:#BAC1CB;--t1:#14171C;--t2:#4A5260;--t3:#687180;--ac:#4D6A00;--onac:#FFFFFF;--acs:rgba(77,106,0,.12);--danger:#C8323A;--warn:#B35A00;--onwarn:#FFFFFF;--ok:#1F7A4A;--info:#1F6FB8;--v:#3456C9;--tx:#6B4BD1;--sb:#8B6FE0;--scrim:rgba(0,0,0,.4);--sh:0 8px 24px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.06)}
+body{background:var(--page);color:var(--t1);font:13px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.doc{padding:24px 32px 80px;min-width:1500px}
+.doc-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}.doc-h h1{font-size:22px;line-height:30px}
+.lead{color:var(--t2);max-width:1200px;margin-bottom:18px}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+.cap{font:600 12px/18px var(--ui);color:var(--t2);margin:0 0 8px}
+h2.sec{font-size:17px;margin:40px 0 12px}
+.frame{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--bd);box-shadow:0 20px 60px rgba(0,0,0,.35);flex:none}
+.desk{width:1440px;height:820px;border-radius:10px}
+.phone{box-sizing:content-box;width:390px;height:844px;border-radius:52px;border:10px solid #000;outline:1px solid var(--bd2)}
+.legend{max-width:1440px;margin-top:12px;columns:2;column-gap:32px;color:var(--t2);font-size:12.5px}.legend li{margin:0 0 6px 18px;break-inside:avoid}
+.pin{position:absolute;z-index:50;width:20px;height:20px;border-radius:50%;background:var(--pin);color:#fff;font:700 11px/20px var(--ui);text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.top-ctl{position:sticky;top:0;z-index:100;display:flex;gap:8px;align-items:center;padding:8px 0;background:var(--page)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;background:var(--s3);color:var(--t1);font:500 12px/1 var(--ui);border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--ac);color:var(--onac);font-weight:600}
+.btn.ghost{background:transparent;color:var(--t2)}
+.btn.ic{width:28px;padding:0;justify-content:center;font-size:14px}
+.btn.lg{height:44px;padding:0 16px;font-size:15px;border-radius:10px}
+.kbd{display:inline-block;font:500 11px/14px var(--mono);padding:0 4px;border-radius:3px;border:1px solid var(--bd2);color:var(--t3);background:var(--s2)}
+.btn.pri .kbd{background:transparent;border-color:color-mix(in srgb,var(--onac) 35%,transparent);color:var(--onac)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:11px;background:var(--s3);color:var(--t2);font:500 11px/1 var(--ui);white-space:nowrap}
+.chip.on{background:var(--acs);color:var(--ac)}
+.seg{display:inline-flex;background:var(--s2);border:1px solid var(--bd);border-radius:7px;padding:2px;gap:2px}
+.seg>span{height:24px;padding:0 9px;display:flex;align-items:center;gap:4px;border-radius:5px;font:500 12px/1 var(--ui);color:var(--t2);white-space:nowrap}
+.seg>span.on{background:var(--s4);color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.seg.full{display:flex}.seg.full>span{flex:1;justify-content:center;padding:0}
+.field{height:28px;border-radius:6px;background:var(--s2);border:1px solid var(--bd2);display:flex;align-items:center;padding:0 8px;color:var(--t1);gap:6px;font-size:12px;white-space:nowrap;overflow:hidden}
+.field.focus{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.field .phd{color:var(--t3)}
+.field .u{color:var(--t3);margin-left:auto}
+.lbl{font:500 11px/16px var(--ui);color:var(--t2)}
+.note{font-size:11.5px;line-height:16px;color:var(--t3)}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:8px}
+.sp{flex:1}
+.vsep{width:1px;height:20px;background:var(--bd);margin:0 4px}
+.r2{display:flex;align-items:center;gap:8px;min-width:0}
+.r2 .lbl{width:76px;flex:none}
+.sec2{padding:10px 12px;display:flex;flex-direction:column;gap:7px;border-bottom:1px solid var(--bd)}
+.toggle{width:30px;height:18px;border-radius:9px;background:var(--s4);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--t2)}
+.toggle.on{background:var(--ac)}.toggle.on::after{left:14px;background:var(--onac)}
+.snack{position:relative;background:var(--s4);color:var(--t1);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:var(--sh);font-size:12.5px}
+.snack a{color:var(--ac);font-weight:600;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(4,340px);gap:24px;align-items:start}
+.cards .card{padding:12px}
+.cards h4{font:600 13px/20px var(--ui);margin-bottom:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th,.tbl td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--bd);vertical-align:top}
+.tbl th{font-weight:600;color:var(--t2)}
+/* ===== editor shell (rút gọn) ===== */
+.tb{height:44px;display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--s1);border-bottom:1px solid var(--bd)}
+.tb .name{font:600 13px/1 var(--ui)}
+.mainrow{display:grid;grid-template-columns:60px 1fr 320px;height:520px}
+.rail{background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:2px}
+.rail a{width:56px;height:52px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--t2);font:500 11px/14px var(--ui)}
+.rail a b{font-size:17px;line-height:20px;font-weight:500}
+.rail a.on{background:var(--acs);color:var(--ac)}
+.pv{display:flex;flex-direction:column;background:var(--page);min-width:0}
+.stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center}
+.stage .ov{position:absolute;display:flex;gap:6px;align-items:center}
+.tp{height:44px;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--s1);border-top:1px solid var(--bd)}
+.rp{background:var(--s1);border-left:1px solid var(--bd);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.tl{height:256px;background:var(--bg);border-top:1px solid var(--bd);position:relative}
+.trk{display:flex;height:30px;border-bottom:1px solid var(--bd)}
+.th{width:168px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:var(--s2);border-right:1px solid var(--bd);font:500 11.5px/16px var(--ui);color:var(--t1)}
+.th .dot{width:8px;height:8px;border-radius:2px}
+.tcn{position:relative;flex:1}
+.clip{position:absolute;top:3px;bottom:3px;border-radius:4px;font:500 11px/22px var(--ui);padding:0 6px;white-space:nowrap;overflow:hidden;color:var(--t1)}
+.c-tx{background:color-mix(in srgb,var(--tx) 30%,var(--s1));box-shadow:inset 0 2px 0 var(--tx)}
+.c-sb{background:color-mix(in srgb,var(--sb) 30%,var(--s1));box-shadow:inset 0 2px 0 var(--sb)}
+.c-main{background:color-mix(in srgb,var(--v) 30%,var(--s1));box-shadow:inset 0 2px 0 var(--v)}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--ac);z-index:20}
+/* video canvas 9:16 */
+.cv{position:relative;width:225px;height:400px;overflow:hidden;background:#000}
+.talkface{position:absolute;left:0;right:0;background:radial-gradient(ellipse 14% 30% at 50% 50%,#d8a789 0 60%,transparent 61%),radial-gradient(ellipse 26% 34% at 50% 104%,#3a4f7a 0 70%,transparent 71%),#060607}
+.qtx{position:absolute;left:0;right:0;z-index:1;text-align:center;font:800 11px/1.30 "Baloo 2","Nunito",var(--ui);color:#fff;white-space:nowrap}
+.qtx span{position:relative;display:inline-block;padding:0 .14em;text-shadow:-.075em -.075em 0 #000,.075em -.075em 0 #000,-.075em .075em 0 #000,.075em .075em 0 #000,0 -.075em 0 #000,0 .075em 0 #000,-.075em 0 0 #000,.075em 0 0 #000,.125em .14em 0 #000}
+.qtx span::before{content:"";position:absolute;z-index:-1;left:-.12em;right:-.12em;top:.02em;bottom:.02em;background:#F9D308;clip-path:polygon(0% 22%,4% 5%,10% 14%,17% 1%,25% 11%,33% 2%,42% 12%,50% 0%,58% 11%,67% 2%,75% 12%,83% 1%,91% 12%,100% 18%,98% 50%,100% 82%,92% 100%,84% 88%,75% 99%,66% 89%,57% 100%,48% 88%,39% 99%,30% 89%,21% 100%,12% 90%,4% 98%,0% 78%,2% 50%)}
+.hsub{position:absolute;left:0;right:0;z-index:1;text-align:center;font:700 8px/1.35 "Grenze Gotisch","Baloo 2","Nunito",var(--ui);color:#fff;white-space:nowrap;text-shadow:0 .04em .26em rgba(0,0,0,.4)}
+.hsub b{font-weight:inherit;color:#FAFF0B}
+.safe{position:absolute;inset:6% 8% 18% 6%;border:1px dashed rgba(255,255,255,.35)}
+.bbox{position:absolute;border:1.5px solid var(--ac);z-index:4}
+/* ===== Font picker ===== */
+.fp-h{display:flex;align-items:center;gap:6px;padding:8px 8px 6px 4px;border-bottom:1px solid var(--bd)}
+.fp-h b{font:600 13px/20px var(--ui)}
+.fp-tools{padding:8px 12px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--bd)}
+.fp-list{flex:1;overflow:hidden;position:relative}
+.gh{position:relative;height:28px;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--s2);font:600 11px/16px var(--ui);color:var(--t2);border-bottom:1px solid var(--bd)}
+.gh.sub{background:var(--s1);color:var(--t3);font-weight:500;height:24px;padding-left:20px}
+.gh a{margin-left:auto;color:var(--ac);font-weight:500;font-size:11.5px;cursor:pointer}
+.fr{position:relative;height:52px;padding:6px 12px 6px 28px;display:flex;flex-direction:column;justify-content:center;gap:1px;border-bottom:1px solid color-mix(in srgb,var(--bd) 50%,transparent)}
+.fr .n{display:flex;align-items:center;gap:6px;font:500 12px/16px var(--ui);color:var(--t2);white-space:nowrap}
+.fr .n .w{color:var(--t3);font-size:11px;margin-left:auto}
+.fr .pvw{font-size:20px;line-height:26px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr .pvw .miss{color:var(--warn);text-decoration:underline dotted 2px;text-underline-offset:3px;font-family:var(--ui)}
+.fr.sel{background:var(--acs)}
+.fr.sel::before{content:"✓";position:absolute;left:10px;top:7px;color:var(--ac);font:700 12px/16px var(--ui)}
+.fr.try{background:var(--s3);box-shadow:inset 2px 0 0 var(--ac)}
+.fr.focus{box-shadow:inset 0 0 0 2px var(--ac)}
+.fr.load .pvw{height:14px;width:70%;border-radius:4px;background:linear-gradient(90deg,var(--s3),var(--s4),var(--s3));margin-top:6px}
+.src{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;font:600 10.5px/1 var(--ui);color:var(--t2);box-shadow:inset 0 0 0 1px var(--bd2)}
+.flag{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:4px;font:600 11px/1 var(--ui);color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn);white-space:nowrap}
+.fp-f{padding:6px 12px;border-top:1px solid var(--bd);display:flex;align-items:center;gap:6px}
+.spin{width:10px;height:10px;border-radius:50%;border:2px solid var(--t3);border-right-color:transparent;display:inline-block}
+.hl{font-weight:700;color:var(--t1)}
+/* mobile */
+.m{position:relative;width:390px;height:844px;background:var(--bg);overflow:hidden}
+.sbar{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font:600 15px/1 var(--ui)}
+.mtop{height:44px;display:flex;align-items:center;gap:4px;padding:0 8px}
+.mtop .btn.ic{width:44px;height:44px;font-size:18px;background:transparent;color:var(--t1)}
+.mtop .tt2{flex:1;font:600 15px/20px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpv{height:280px;background:var(--page);display:flex;align-items:center;justify-content:center;position:relative}
+.mpv .cv{width:158px;height:280px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.35);z-index:30;display:flex;flex-direction:column}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--bd2);margin:6px auto 4px}
+.m .fr{height:60px;padding-left:36px}
+.m .fr .n{font-size:13px}
+.m .fr .pvw{font-size:22px;line-height:28px}
+.m .fr.sel::before{left:14px;top:9px;font-size:14px}
+.m .gh{height:32px;font-size:12px;padding:0 16px}
+.home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--t1);z-index:40}
+.dlg{background:var(--s1);border-radius:12px;box-shadow:var(--sh);padding:16px}
+.dlg h5{font:600 15px/22px var(--ui);margin-bottom:6px}
+.menu{background:var(--s2);border-radius:8px;box-shadow:var(--sh);padding:4px}
+.menu div{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:5px;font-size:12.5px;white-space:nowrap}
+.menu div.on{background:var(--acs);color:var(--ac)}
+.menu div.dis{color:var(--t3)}
+.ssc{display:grid;grid-template-columns:54px 1fr;gap:4px 10px;padding:8px;border-radius:8px;background:var(--s2);border:1px solid var(--bd);align-items:center}
+.ssc.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.ssc .th9{grid-row:span 3;width:54px;height:96px;border-radius:4px;background:#000;position:relative;overflow:hidden}
+</style>
+</head>
+<body>
+<div class="doc">
+<div class="top-ctl">
+  <span class="cap" style="margin:0">Theme:</span>
+  <button class="btn" onclick="document.documentElement.dataset.theme='dark'">Tối</button>
+  <button class="btn" onclick="document.documentElement.dataset.theme='light'">Sáng</button>
+  <span class="note">Chữ trên video (tiêu đề, phụ đề) do engine vẽ, không đổi theo theme. Font trong mockup là tên thật kèm font dự phòng của trình duyệt — chỉ minh hoạ.</span>
+</div>
+<div class="doc-h"><h1>Bộ chọn font · kiểu phụ đề highlight</h1><span class="chip on">Đợt 6 · 2026-12-17</span></div>
+<p class="lead">F-015 mục 2a (font kèm app + font trên máy, xem trước tiếng Việt, cờ thiếu dấu, độ đậm, font thiếu khi mở dự án) và kiểu phụ đề <code>hl_sub_karaoke_v1</code> (design-system 13.11). Component: design-system mục 8.7. Luồng: <code>flows/F-015-chon-font.md</code>. Thay thế C6 "Bộ chọn font" cũ trong <code>clip-inspector.html</code>.</p>
+
+<!-- ===================== A. Desktop ===================== -->
+<h2 class="sec">A. Desktop 1440 × 820 — dự án highlight 9:16, chọn chữ tiêu đề HL03, đang thử font</h2>
+<div class="frame desk">
+  <header class="tb">
+    <button class="btn ghost">‹ Dự án</button><div class="vsep"></div><span class="name">Phỏng vấn 04-12</span>
+    <div class="sp"></div><button class="btn ghost">9:16 · 1080×1920 · 30 fps ▾</button><div class="sp"></div>
+    <button class="btn ghost ic">↶</button><button class="btn ghost ic">↷</button><div class="vsep"></div>
+    <button class="btn pri">Xuất <span class="kbd">Ctrl E</span></button>
+  </header>
+  <div class="mainrow">
+    <nav class="rail"><a><b>▤</b>Media</a><a><b>♫</b>Nhạc</a><a class="on"><b>T</b>Chữ</a><a><b>≡</b>Phụ đề</a><a><b>◧</b>Clip con</a></nav>
+    <section class="pv">
+      <div class="stage">
+        <div class="ov" style="left:12px;top:10px"><span class="chip">HL03 · chữ tiêu đề</span><span class="chip on">Đang thử: Paytone One</span></div>
+        <div class="cv">
+          <div class="qtx" style="bottom:273px;font-family:'Paytone One','Baloo 2',var(--ui)"><span>Có nên nghỉ việc để làm YouTube</span><br><span>toàn thời gian không ạ?</span></div>
+          <div class="bbox" style="left:10px;right:10px;top:88px;height:40px"></div>
+          <div class="talkface" style="top:136px;height:127px"></div>
+          <div class="hsub" style="top:306px">nghỉ <b>việc</b> để</div>
+          <div class="safe"></div>
+        </div>
+      </div>
+      <div class="tp"><span class="mono" style="font-size:18px">03:24:10</span><span class="mono note">/ 05:18:00</span><div class="sp"></div><button class="btn ic" style="width:36px;height:32px;border-radius:16px">▶</button><div class="sp"></div></div>
+    </section>
+    <aside class="rp">
+      <div class="fp-h"><button class="btn ghost ic" title="Quay lại — trả về font cũ (Esc)">‹</button><b>Chữ tiêu đề · Chọn font</b><div class="sp"></div><span class="kbd">Esc</span></div>
+      <div class="fp-tools">
+        <div class="field focus"><span>⌕</span><span class="phd">Tìm font — gõ tên, không cần dấu</span></div>
+        <div class="r2"><span class="note" style="width:auto">Xem trước</span><div class="seg"><span class="on">Câu mẫu</span><span>Chữ đang chọn</span></div></div>
+      </div>
+      <div class="fp-list">
+        <div class="gh">Gần đây</div>
+        <div class="fr sel"><div class="n">Baloo 2<span class="w">5 độ đậm</span></div><div class="pvw" style="font-family:'Baloo 2';font-weight:800">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+        <div class="gh">Font của app <span class="note" style="font-weight:400">12</span></div>
+        <div class="gh sub">Đậm dày · tiêu đề</div>
+        <div class="fr try"><div class="n">Paytone One<span class="w">1 độ đậm</span></div><div class="pvw" style="font-family:'Paytone One'">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+        <div class="fr"><div class="n">Anton<span class="w">1 độ đậm</span></div><div class="pvw" style="font-family:'Anton'">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+        <div class="fr"><div class="n">Oswald<span class="w">6 độ đậm</span></div><div class="pvw" style="font-family:'Oswald'">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+        <div class="gh sub">Không chân</div>
+        <div class="fr"><div class="n">Be Vietnam Pro<span class="w">9 độ đậm</span></div><div class="pvw" style="font-family:'Be Vietnam Pro'">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+        <div class="gh">Font trên máy <span class="note" style="font-weight:400">214</span><span class="spin" title="Đang quét lại"></span><a title="Quét lại font đã cài">↻ Làm mới</a></div>
+        <div class="fr"><div class="n">Kenh B Display <span class="flag" title="Thiếu 37 chữ có dấu tiếng Việt">Ă! Thiếu dấu</span><span class="w">2 độ đậm</span></div><div class="pvw" style="font-family:Impact,sans-serif">Ph<span class="miss">ượ</span>ng, Nguy<span class="miss">ễ</span>n, Đ<span class="miss">ắ</span>k L<span class="miss">ắ</span>k, <span class="miss">ỷ</span>, <span class="miss">ữ</span></div></div>
+      </div>
+      <div class="fp-f"><span class="note">12 font của app · 214 font trên máy</span><div class="sp"></div><span class="note">↑↓ thử · Enter chọn</span></div>
+    </aside>
+  </div>
+  <section class="tl">
+    <div class="trk"><div class="th"><span class="dot" style="background:var(--sb)"></span>Phụ đề <span class="note">· karaoke</span></div><div class="tcn"><div class="clip c-sb" style="left:40px;width:260px">có nên nghỉ ¦ việc để làm ¦ youtube…</div><div class="clip c-sb" style="left:306px;width:200px">toàn thời gian ¦ không ạ</div></div></div>
+    <div class="trk"><div class="th"><span class="dot" style="background:var(--tx)"></span>Chữ tiêu đề</div><div class="tcn"><div class="clip c-tx" style="left:20px;width:700px;box-shadow:inset 0 2px 0 var(--tx),0 0 0 2px var(--ac)">T  Có nên nghỉ việc để làm YouTube…</div><div class="clip c-tx" style="left:740px;width:300px">T  Bắt đầu… <span style="color:var(--warn)">⇄</span></div></div></div>
+    <div class="trk" style="height:80px"><div class="th"><span class="dot" style="background:var(--v)"></span>Chính</div><div class="tcn"><div class="clip c-main" style="left:0;right:0">Phỏng vấn 04-12.mp4 · 16:9 đặt giữa</div></div></div>
+    <div class="playhead" style="left:420px"></div>
+  </section>
+  <span class="pin" style="left:1112px;top:52px">1</span>
+  <span class="pin" style="left:1112px;top:94px">2</span>
+  <span class="pin" style="left:1112px;top:126px">3</span>
+  <span class="pin" style="left:1112px;top:250px">4</span>
+  <span class="pin" style="left:1112px;top:452px">5</span>
+  <span class="pin" style="left:1112px;top:500px">6</span>
+  <span class="pin" style="left:880px;top:84px">7</span>
+  <span class="pin" style="left:990px;top:600px">8</span>
+</div>
+<ol class="legend">
+  <li><b>Trang con "Chọn font"</b> mở trong panel phải (thay nội dung tab Chữ; không nổi đè preview — N1). Mở bằng nhấp/Enter trên <code>FontField</code> (C5). "‹" hoặc Esc = đóng và <b>trả về font cũ</b>; nhấp vào preview/timeline cũng vậy.</li>
+  <li><b>Ô tìm</b> focus sẵn: gõ một phần tên, không phân biệt hoa thường và dấu ("be viet" → Be Vietnam Pro); phần khớp in đậm trong tên; lọc trên cả 2 nhóm.</li>
+  <li><b>Xem trước</b>: "Câu mẫu" (mặc định — <code>Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</code>, đủ dấu chồng để lộ font thiếu dấu) hoặc "Chữ đang chọn" (nội dung lớp chữ, ≤ 30 ký tự, "…" khi dài). Lựa chọn được nhớ.</li>
+  <li><b>Nhóm</b>: Gần đây (≤ 5) · Font của app (12, nhóm con Đậm dày · tiêu đề / Không chân / Viết tay · trang trí; nhóm "Có chân" ẩn khi rỗng — Q-F015-6) · Font trên máy. Header dính khi cuộn. Hàng đang dùng có ✓ + nền <code>accentSoft</code>.</li>
+  <li><b>Đang thử</b> (rê chuột 120 ms hoặc ↑/↓): hàng nền <code>surface3</code> + vạch trái <code>accent</code>; preview vẽ lại bằng font thử ≤ 200 ms (chip "Đang thử: …" trên preview). Chữ tiêu đề giữ neo đáy, cỡ 78 px, tự ngắt lại theo bề rộng thật; dài quá → cờ "⇿ Chữ tiêu đề dài" như 13.6 (không co chữ). Nhấp / Enter = chọn (1 bước undo).</li>
+  <li><b>Font trên máy</b>: liệt kê khi mở trang, quét lại nền mỗi lần mở (vòng quay nhỏ ở header, danh sách cũ vẫn dùng được) + "↻ Làm mới". Font có cờ <b>"Ă! Thiếu dấu"</b>: ký tự thiếu trong dòng xem trước vẽ bằng font dự phòng, tô cam + gạch chân chấm; vẫn chọn được (hỏi lại — C4).</li>
+  <li><b>Preview</b>: phụ đề karaoke (<code>hl_sub_karaoke_v1</code>) vẫn chạy bình thường khi đang thử font tiêu đề — đổi font tiêu đề không đổi font phụ đề (hai kiểu riêng).</li>
+  <li><b>Timeline</b>: clip chữ dùng font thay thế mang glyph "⇄" (cam) ở nhãn; clip dùng font thiếu dấu mang "Ă!". Track Phụ đề ghi kiểu "· karaoke"; vạch <code>¦</code> = chỗ engine chia cụm.</li>
+</ol>
+
+<!-- ===================== B. Mobile ===================== -->
+<h2 class="sec">B. iPhone 390 × 844 — sheet chọn font (Gọn &lt; 600)</h2>
+<div class="row">
+<div>
+<p class="cap">B1. Tab Chữ › Font: sheet 60%, preview vẫn thấy phía trên · đang thử Anton</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><button class="btn ic">‹</button><span class="tt2">Phỏng vấn 04-12</span><button class="btn ic">↶</button><button class="btn ic">↷</button></div>
+  <div class="mpv"><div class="cv"><div class="qtx" style="bottom:191px;font-size:7.5px;font-family:Anton,'Baloo 2',var(--ui);font-weight:400"><span>Có nên nghỉ việc để làm YouTube</span><br><span>toàn thời gian không ạ?</span></div><div class="talkface" style="top:95px;height:89px"></div><div class="hsub" style="top:214px;font-size:5.5px">nghỉ <b>việc</b> để</div></div></div>
+  <div class="sheet" style="top:372px">
+    <div class="grab"></div>
+    <div class="r2" style="padding:0 8px 6px 4px"><button class="btn ghost" style="height:44px;font-size:15px">Huỷ</button><div class="sp"></div><b style="font:600 16px/22px var(--ui)">Font chữ tiêu đề</b><div class="sp"></div><button class="btn pri" style="height:36px;border-radius:18px;padding:0 16px;font-size:15px">Xong</button></div>
+    <div style="padding:0 12px 8px;display:flex;gap:8px"><div class="field" style="flex:1;height:40px;font-size:15px;border-radius:10px"><span>⌕</span><span class="phd">Tìm font</span></div><div class="seg" style="flex:none"><span class="on" style="height:34px;font-size:13px">Mẫu</span><span style="height:34px;font-size:13px">Chữ</span></div></div>
+    <div class="fp-list">
+      <div class="gh">Font của app · Đậm dày · tiêu đề</div>
+      <div class="fr"><div class="n">Baloo 2<span class="w">5 độ đậm</span></div><div class="pvw" style="font-family:'Baloo 2';font-weight:800">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+      <div class="fr"><div class="n">Paytone One<span class="w">1 độ đậm</span></div><div class="pvw" style="font-family:'Paytone One'">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+      <div class="fr sel"><div class="n">Anton<span class="w">1 độ đậm</span></div><div class="pvw" style="font-family:Anton">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+      <div class="fr"><div class="n">Oswald<span class="w">6 độ đậm</span></div><div class="pvw" style="font-family:Oswald">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+    </div>
+  </div>
+  <div class="home"></div>
+  <span class="pin" style="left:350px;top:96px">1</span>
+  <span class="pin" style="left:350px;top:386px">2</span>
+  <span class="pin" style="left:350px;top:610px">3</span>
+</div></div>
+</div>
+<div>
+<p class="cap">B2. Tìm "lo" · iPhone không liệt kê được font máy · không thấy kết quả</p>
+<div class="frame phone"><div class="m">
+  <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
+  <div class="mtop"><button class="btn ic">‹</button><span class="tt2">Phỏng vấn 04-12</span><button class="btn ic">↶</button><button class="btn ic">↷</button></div>
+  <div class="mpv"><div class="cv"><div class="talkface" style="top:95px;height:89px"></div></div></div>
+  <div class="sheet" style="top:372px">
+    <div class="grab"></div>
+    <div class="r2" style="padding:0 8px 6px 4px"><button class="btn ghost" style="height:44px;font-size:15px">Huỷ</button><div class="sp"></div><b style="font:600 16px/22px var(--ui)">Font phụ đề</b><div class="sp"></div><button class="btn pri" style="height:36px;border-radius:18px;padding:0 16px;font-size:15px">Xong</button></div>
+    <div style="padding:0 12px 8px"><div class="field focus" style="height:40px;font-size:15px;border-radius:10px"><span>⌕</span><span>lo</span><span class="u">✕</span></div></div>
+    <div class="fp-list">
+      <div class="gh">Font của app</div>
+      <div class="fr"><div class="n"><span><span class="hl">Lo</span>bster</span><span class="w">1 độ đậm</span></div><div class="pvw" style="font-family:Lobster">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+      <div class="fr"><div class="n"><span>Ba<span class="hl">lo</span>o 2</span><span class="w">5 độ đậm</span></div><div class="pvw" style="font-family:'Baloo 2';font-weight:700">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+      <div style="padding:12px 16px" class="note">Trên iPhone chỉ có font của app. Muốn dùng font riêng của kênh: làm trên máy tính, hoặc chờ tính năng nhập font (Q-F015-1, Q-F015-8).</div>
+    </div>
+  </div>
+  <div class="home"></div>
+</div></div>
+<p class="note" style="max-width:410px;margin-top:8px">Tìm không ra gì: dòng "Không có font nào tên “xyz”" + nút "Xoá tìm". Nhóm "Font trên máy" chỉ hiện khi hệ điều hành cho liệt kê ít nhất 1 font — không có thì ẩn hẳn, không báo lỗi (F-015 2a.2). Trên iPhone dòng gợi ý trên chỉ hiện khi đang tìm mà không thấy font máy.</p>
+</div>
+</div>
+<ol class="legend">
+  <li><b>Preview luôn thấy</b> (sheet 60%): chạm một hàng = thử (✓ chuyển sang hàng đó, preview đổi ≤ 200 ms). Kéo sheet lên 92% để tìm nhanh — khi đó preview bị che tạm.</li>
+  <li><b>Xong</b> = chọn (1 bước undo). <b>Huỷ</b> / vuốt sheet xuống / chạm vùng preview = trả về font cũ. Không có hover trên cảm ứng.</li>
+  <li><b>Hàng 60 pt</b> (≥ 44 pt): tên 13 pt + số độ đậm, dòng xem trước 22 pt bằng chính font. Danh sách ảo hoá, dòng xem trước hiện dần (thanh xương) trong ≤ 1 s.</li>
+</ol>
+
+<!-- ===================== C. Trạng thái ===================== -->
+<h2 class="sec">C. Component & trạng thái</h2>
+<div class="cards">
+  <div class="card">
+    <h4>C1. FontRow — các trạng thái</h4>
+    <div style="border:1px solid var(--bd);border-radius:6px;overflow:hidden">
+      <div class="fr"><div class="n">Montserrat<span class="w">9 độ đậm</span></div><div class="pvw" style="font-family:Montserrat">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+      <div class="fr try"><div class="n">Nunito — đang thử (hover / ↑↓)<span class="w">8 độ đậm</span></div><div class="pvw" style="font-family:Nunito">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+      <div class="fr sel"><div class="n">Baloo 2 — đang dùng<span class="w">5 độ đậm</span></div><div class="pvw" style="font-family:'Baloo 2'">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+      <div class="fr focus"><div class="n">Lexend — focus bàn phím<span class="w">9 độ đậm</span></div><div class="pvw" style="font-family:Lexend">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+      <div class="fr load"><div class="n">Roboto<span class="w">—</span></div><div class="pvw"></div></div>
+      <div class="fr"><div class="n">Roboto <span class="src">Máy</span><span class="w">4 độ đậm</span></div><div class="pvw" style="font-family:Roboto">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+      <div class="fr"><div class="n">Ming Kai <span class="note">· Regular · mingkai.ttc</span><span class="flag">Ă! Thiếu dấu</span></div><div class="pvw" style="font-family:serif">Ph<span class="miss">ượ</span>ng, Nguy<span class="miss">ễ</span>n, Đ<span class="miss">ắ</span>k L<span class="miss">ắ</span>k, <span class="miss">ỷ</span>, <span class="miss">ữ</span></div></div>
+    </div>
+    <p class="note" style="margin-top:8px">Trùng tên app/máy ("Roboto"): hai hàng riêng, hàng font máy có thẻ <b>Máy</b> (hàng font app có thẻ <b>App</b> khi đứng cạnh nhau trong kết quả tìm). Mặc định khi dùng tên trùng (lệnh từ F-075, dự án cũ): bản kèm app. Tên font máy không phải Latin hoặc trùng họ: thêm tên kiểu + tên tệp (<code>text3</code>). Tệp font hỏng: bỏ qua, không hiện.</p>
+  </div>
+
+  <div class="card">
+    <h4>C2. Tìm · đang quét · lỗi</h4>
+    <div class="field focus" style="margin-bottom:6px"><span>⌕</span><span>dancing</span><span class="u">✕</span></div>
+    <div style="border:1px solid var(--bd);border-radius:6px;overflow:hidden;margin-bottom:10px">
+      <div class="gh">Font của app</div>
+      <div class="fr"><div class="n"><span><span class="hl">Dancing</span> Script</span><span class="w">4 độ đậm</span></div><div class="pvw" style="font-family:'Dancing Script'">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+      <div class="gh">Font trên máy <span class="spin"></span><span class="note" style="font-weight:400">đang quét…</span></div>
+    </div>
+    <div class="field" style="margin-bottom:6px"><span>⌕</span><span>xyz</span><span class="u">✕</span></div>
+    <div style="border:1px solid var(--bd);border-radius:6px;padding:14px;text-align:center" class="note">Không có font nào tên “xyz”<br><button class="btn" style="margin-top:6px">Xoá tìm</button></div>
+    <p class="note" style="margin-top:8px">Quét font máy lỗi (không có quyền đọc thư mục…): header nhóm ghi "Không đọc được font trên máy" + "Thử lại"; nhóm Font của app vẫn dùng bình thường.</p>
+  </div>
+
+  <div class="card">
+    <h4>C3. FontWeightSelect & FontField</h4>
+    <div class="grp" style="font:600 12px/16px var(--ui);margin-bottom:6px">Font</div>
+    <div class="field" style="margin-bottom:6px;height:32px"><span style="font-family:'Baloo 2';font-weight:800;font-size:13px">Baloo 2</span><span class="src">App</span><span class="u">▾</span></div>
+    <div class="r2" style="margin-bottom:6px"><span class="lbl" style="width:60px">Độ đậm</span><div class="field" style="flex:1"><span style="font-weight:800">Rất đậm · 800</span><span class="u">▾</span></div></div>
+    <div class="menu" style="margin:0 0 10px 68px">
+      <div style="font-weight:400">Thường · 400</div><div style="font-weight:500">Vừa · 500</div><div style="font-weight:600">Đậm vừa · 600</div><div style="font-weight:700">Đậm · 700</div><div class="on" style="font-weight:800">✓ Rất đậm · 800</div>
+    </div>
+    <div class="r2" style="margin-bottom:4px"><span class="lbl" style="width:60px">Độ đậm</span><div class="field" style="flex:1;opacity:.5"><span>Thường · 400</span></div></div>
+    <div class="note" style="padding-left:68px;margin-bottom:8px">Font chỉ có 1 độ đậm (Anton) — không làm đậm giả (Q-F015-9).</div>
+    <div class="snack">Đã đổi độ đậm 800 → 700 — font Oswald không có 800</div>
+    <p class="note" style="margin-top:8px">Nghiêng: nút I vô hiệu khi font không có kiểu nghiêng thật; gạch chân luôn có. Chọn nhiều lớp chữ khác font: ô hiện "— nhiều font —", chọn font = áp cho tất cả (1 bước undo).</p>
+  </div>
+
+  <div class="card">
+    <h4>C4. MissingGlyphDialog — xác nhận font thiếu dấu</h4>
+    <div class="dlg" style="border:1px solid var(--bd)">
+      <h5>Font thiếu chữ có dấu tiếng Việt</h5>
+      <p style="font-size:13px;margin-bottom:8px">“Kenh B Display” thiếu <b>37</b> chữ có dấu tiếng Việt (ặ, ỗ, ỹ, ượ, ữ, ẳ, ẵ, ậ, ể, ỡ…) — các chữ đó sẽ hiện bằng font khác.</p>
+      <div style="background:#000;border-radius:6px;padding:10px;text-align:center;font:24px/1.3 Impact,sans-serif;color:#fff;margin-bottom:12px">Ph<span style="color:var(--warn);font-family:var(--ui);text-decoration:underline dotted 2px">ượ</span>ng, Nguy<span style="color:var(--warn);font-family:var(--ui);text-decoration:underline dotted 2px">ễ</span>n</div>
+      <div class="r2"><div class="sp"></div><button class="btn">Vẫn dùng</button><button class="btn pri">Chọn font khác <span class="kbd">Esc</span></button></div>
+    </div>
+    <p class="note" style="margin-top:8px">Hiện khi <b>xác nhận</b> (Enter/nhấp/Xong), không hiện khi chỉ thử. "Chọn font khác" = quay lại danh sách, preview về font đang thử trước đó. "Vẫn dùng" = áp dụng; lớp chữ mang cờ "Ă! Thiếu dấu" (C5). Mobile: hộp thoại giữa màn hình, nút dọc 48 pt.</p>
+  </div>
+
+  <div class="card">
+    <h4>C5. Lớp chữ mang cờ — FontField & timeline</h4>
+    <div class="lbl" style="margin-bottom:4px">Font thay thế (font gốc không có trên máy)</div>
+    <div class="field" style="height:auto;min-height:32px;padding:4px 8px;white-space:normal;margin-bottom:4px"><span style="text-decoration:line-through;color:var(--t3)">Tieu De Sans</span><span>→ Be Vietnam Pro</span><span class="u">▾</span></div>
+    <div class="r2" style="margin-bottom:10px"><span class="flag">⇄ Font thay thế</span><span class="note">Mở trên máy có font gốc sẽ tự hiện lại đúng font.</span></div>
+    <div class="lbl" style="margin-bottom:4px">Font thiếu dấu (người dùng đã chọn "Vẫn dùng")</div>
+    <div class="field" style="height:32px;margin-bottom:4px"><span style="font-family:Impact,sans-serif">Kenh B Display</span><span class="src">Máy</span><span class="u">▾</span></div>
+    <div class="r2" style="margin-bottom:10px"><span class="flag">Ă! Thiếu dấu</span><span class="note">37 chữ vẽ bằng font dự phòng</span></div>
+    <div class="lbl" style="margin-bottom:4px">Nhãn clip chữ trên timeline</div>
+    <div style="position:relative;height:28px;background:var(--bg);border-radius:4px">
+      <div class="clip c-tx" style="left:0;width:150px">T Tiêu đề <span style="color:var(--warn)">⇄</span></div>
+      <div class="clip c-tx" style="left:156px;width:150px">T Tiêu đề <span style="color:var(--warn)">Ă!</span></div>
+    </div>
+    <p class="note" style="margin-top:8px">Glyph cam ở nhãn khi clip ≥ 40 px; nhỏ hơn thì chỉ có chấm cam 4 px góc trên-phải. Clip con (F-074) có <code>SubclipFlag</code> tương ứng: "⇄ Font thay thế" / "Ă! Font thiếu dấu".</p>
+  </div>
+
+  <div class="card">
+    <h4>C6. MissingFontsNotice — mở dự án thiếu font</h4>
+    <div class="snack" style="align-items:flex-start;margin-bottom:8px"><span style="color:var(--warn);font-weight:700">⇄</span><span style="flex:1">Dự án dùng 2 font không có trên máy này: <b>Kenh B Display</b>, <b>Tieu De Sans</b> — 5 lớp chữ đang hiển thị bằng font thay thế.</span><a>Xem</a><span style="color:var(--t3)">✕</span></div>
+    <p class="note">Hiện <b>một lần mỗi lần mở dự án</b>, ở đáy màn hình dựng (trên timeline), không tự ẩn đến khi bấm ✕ hoặc Xem. Xem lại sau: ▾ cạnh tên dự án › <b>Font trong dự án</b> (C7). Mobile: snackbar trên thanh công cụ, nút 44 pt. Dự án không bị đổi gì — tên font gốc vẫn được giữ trong dự án.</p>
+  </div>
+
+  <div class="card">
+    <h4>C7. ProjectFontsDialog — "Font trong dự án"</h4>
+    <table class="tbl">
+      <tr><th>Font</th><th>Nguồn</th><th>Lớp</th><th>Trạng thái</th></tr>
+      <tr><td style="font-family:'Baloo 2';font-weight:800">Baloo 2</td><td>App</td><td class="mono">12</td><td style="color:var(--ok)">✓ Có</td></tr>
+      <tr><td>Grenze Gotisch</td><td>App</td><td class="mono">1 kiểu PĐ</td><td style="color:var(--ok)">✓ Có</td></tr>
+      <tr><td>Kenh B Display</td><td>Máy</td><td class="mono">3</td><td style="color:var(--warn)">⇄ Thiếu → Be Vietnam Pro</td></tr>
+      <tr><td>Tieu De Sans</td><td>Máy</td><td class="mono">2</td><td style="color:var(--warn)">⇄ Thiếu → Baloo 2 (font mẫu)</td></tr>
+    </table>
+    <div class="r2" style="margin-top:8px"><button class="btn">Chọn các lớp</button><button class="btn pri">Thay font thiếu bằng…</button></div>
+    <p class="note" style="margin-top:8px">Chọn một hàng font thiếu → "Thay font thiếu bằng…" mở <code>FontPicker</code>; xác nhận = mọi lớp dùng font đó đổi sang font mới, <b>1 bước undo</b>, tên gốc bị thay (người dùng tự chọn). "Chọn các lớp" = chọn các clip chữ đó trên timeline. Lớp thuộc mẫu (<code>hl_yellow_v1</code>) thay bằng font mặc định của mẫu; lớp thường thay bằng Be Vietnam Pro.</p>
+  </div>
+
+  <div class="card">
+    <h4>C8. Kiểm tra trước khi xuất</h4>
+    <div style="display:flex;gap:8px;align-items:flex-start;padding:8px;border-radius:6px;background:var(--s2);margin-bottom:6px"><span class="flag">⇄</span><div style="flex:1"><div style="font-size:12.5px">5 lớp chữ đang dùng font thay thế</div><div class="note">Kenh B Display, Tieu De Sans không có trên máy này</div></div><a style="color:var(--ac);font-size:12px">Xem</a></div>
+    <div style="display:flex;gap:8px;align-items:flex-start;padding:8px;border-radius:6px;background:var(--s2)"><span class="flag">Ă!</span><div style="flex:1"><div style="font-size:12.5px">1 lớp chữ dùng font thiếu dấu tiếng Việt</div><div class="note">HL02 · chữ tiêu đề</div></div><a style="color:var(--ac);font-size:12px">Xem</a></div>
+    <p class="note" style="margin-top:8px">Dạng <code>PreflightItem</code> cảnh báo trong hộp thoại Xuất (gom như DQ-08): không chặn; bấm Xuất = "Vẫn xuất" theo F-015 2a.7. Với xuất clip con: cờ ở từng hàng clip.</p>
+  </div>
+</div>
+
+<!-- ===================== D. Kiểu phụ đề ===================== -->
+<h2 class="sec">D. Phụ đề › Kiểu phụ đề — "Phụ đề highlight · karaoke" (<code>hl_sub_karaoke_v1</code>)</h2>
+<div class="row">
+  <div class="card" style="width:320px;padding:0">
+    <div class="sec2"><div class="r2"><span style="font:600 15px/22px var(--ui);flex:1">Kiểu phụ đề</span><span class="note">áp cho mọi đoạn</span></div></div>
+    <div class="sec2">
+      <div class="ssc on"><div class="th9"><div class="talkface" style="top:34%;height:31.6%"></div><div style="position:absolute;left:0;right:0;top:75%;text-align:center;font:700 5px/1 'Grenze Gotisch','Baloo 2',sans-serif;color:#fff">có <span style="color:#FAFF0B">nên</span> nghỉ</div></div>
+        <div style="font:600 12.5px/18px var(--ui)">Phụ đề highlight · karaoke</div>
+        <div class="note">Cụm ≤ 3 từ · từ đang nói tô vàng · 1 dòng dưới khung</div>
+        <div class="r2"><span class="chip on">✦ theo Highlight mặc định</span></div>
+      </div>
+      <div class="ssc"><div class="th9"><div class="talkface" style="top:34%;height:31.6%"></div><div style="position:absolute;left:4px;right:4px;top:72%;text-align:center;font:800 5px/1.3 var(--ui);color:#fff;text-shadow:0 0 1px #000">có nên nghỉ việc để làm youtube</div></div>
+        <div style="font:600 12.5px/18px var(--ui)">Phụ đề thường</div>
+        <div class="note">Cả câu, tối đa 2 dòng (F-036)</div>
+        <div></div>
+      </div>
+    </div>
+    <div class="sec2">
+      <div class="lbl">Font</div>
+      <div class="field" style="height:32px"><span style="font-family:'Grenze Gotisch','Baloo 2';font-weight:700;font-size:13px">Grenze Gotisch</span><span class="src">App</span><span class="u">▾</span></div>
+      <div class="r2"><span class="lbl" style="width:60px">Độ đậm</span><div class="field" style="flex:1"><span>Đậm · 700</span><span class="u">▾</span></div><div class="field mono" style="width:64px">54<span class="u">px</span></div></div>
+      <div class="r2"><span class="lbl" style="width:60px">Màu</span><span style="width:20px;height:20px;border-radius:5px;background:#fff;box-shadow:inset 0 0 0 1px #888"></span><span class="note">chữ</span><span style="width:20px;height:20px;border-radius:5px;background:#FAFF0B;box-shadow:inset 0 0 0 1px #888"></span><span class="note">từ đang nói</span></div>
+      <div class="r2"><span class="lbl" style="width:auto;flex:1">Tô từ đang nói (karaoke)</span><span class="toggle on"></span></div>
+      <div class="note">Cỡ, màu, vị trí là thông số của kiểu (cố định trong MVP như "Highlight vàng" — DQ-40); chỉ đổi font và bật/tắt karaoke. Đổi font giữ đường cơ sở; cụm chia lại theo bề rộng mới.</div>
+    </div>
+  </div>
+  <div style="max-width:760px">
+    <p class="cap">Hình mẫu 1080 × 1920 (vẽ 1/4): tiêu đề trên khung, phụ đề dưới khung</p>
+    <div style="display:flex;gap:24px;align-items:flex-start">
+      <div class="cv" style="width:270px;height:480px">
+        <div class="qtx" style="bottom:326px;font-size:13px"><span>Có nên nghỉ việc để làm YouTube</span><br><span>toàn thời gian không ạ?</span></div>
+        <div class="talkface" style="top:164px;height:152px"></div>
+        <div class="hsub" style="top:369px;font-size:13.5px;line-height:1">có <b>nên</b> nghỉ</div>
+        <div style="position:absolute;left:0;right:0;top:378px;border-top:1px dashed rgba(200,240,60,.6)"></div>
+        <div style="position:absolute;left:0;right:0;top:316px;border-top:1px solid rgba(255,255,255,.25)"></div>
+      </div>
+      <table class="tbl" style="max-width:440px">
+        <tr><th>Thông số</th><th>Giá trị (canvas 1080)</th></tr>
+        <tr><td>Vị trí</td><td>Đường cơ sở = mép dưới khung nguồn + 248 px (mẫu y = 1512); tâm ngang khung; rộng tối đa 972</td></tr>
+        <tr><td>Cỡ · dòng</td><td>54 px cố định · luôn 1 dòng · không co</td></tr>
+        <tr><td>Màu</td><td>Trắng <code>#FFFFFF</code>; từ đang nói <code>#FAFF0B</code></td></tr>
+        <tr><td>Viền · bóng</td><td>Không viền · glow đen 40%, nhoè 14 px, lệch (0, 2)</td></tr>
+        <tr><td>Chia cụm</td><td>≤ 3 từ, chia đều (4 → 2+2), ngắt sau dấu câu, nghỉ &gt; 0,5 s</td></tr>
+        <tr><td>Thời gian</td><td>Hiện từ đầu từ đầu; giữ 0,2 s sau từ cuối; nối cụm khi khe ≤ 0,4 s; khoảng lặng không chữ</td></tr>
+        <tr><td>Font</td><td>Grenze Gotisch 700 (đề xuất, chờ PM tải/duyệt) → Baloo 2 700</td></tr>
+      </table>
+    </div>
+    <p class="note" style="margin-top:8px">Vạch xanh nét đứt = đường cơ sở; vạch trắng mờ = mép dưới khung nguồn. Chi tiết và nghiệm thu: <code>design-system.md</code> 13.11.</p>
+  </div>
+</div>
+</div>
+</body>
+</html>

@@ -2,6 +2,11 @@
 Ưu tiên: Must | Giai đoạn: MVP | Trạng thái: Ready
 
 > **Nền tảng (Đã chốt 2026-12-05):** iOS, macOS, Windows là nền tảng chính; Android là nền tảng phụ. Yêu cầu "giống nhau trên 4 nền tảng" bắt buộc giữa iOS, macOS, Windows; Android áp dụng khi có bản Android (PRD NFR-01, NFR-08 bản 0.13). Câu chữ gốc giữ nguyên để lưu lịch sử.
+>
+> **Cập nhật 2026-12-17 — yêu cầu chủ dự án (nguyên văn):** "Có thể cho phép đổi font có sẵn trên máy, tải thêm 1 số font tiếng Việt nhé".
+> - Người dùng đổi được font của mọi lớp chữ (chữ thường, chữ tiêu đề F-074, style phụ đề F-036, chữ thumbnail F-066), chọn từ **(a) bộ font kèm app** và **(b) font đã cài trên máy** — mục 2, **mục 2a mới**.
+> - Bộ font kèm app (PM đã tải, kiểm đủ chữ có dấu tiếng Việt): **12 họ font**, đều giấy phép **SIL OFL 1.1**, lấy từ kho mã nguồn mở `google/fonts` — danh sách ở mục 2a (2a.1). Nguyên tắc **không lấy file font từ app khác** giữ nguyên.
+> - Phần "font trên máy" là **đề xuất BA: Should, M2** (bộ font kèm app vẫn là phần Must của F-015). Chi tiết chưa rõ → câu hỏi **Q-F015-6 … Q-F015-9**.
 
 ## Bối cảnh
 Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tên người nói/lower-third làm thủ công (P3) trước khi có template (F-017) và phụ đề tự động (F-036). Hiển thị **tiếng Việt có dấu đúng** là yêu cầu bắt buộc. Animation in/out là F-016.
@@ -11,6 +16,9 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
 - Là editor highlight, tôi muốn chữ có viền đậm và bóng để đọc rõ trên mọi nền.
 - Là editor talkshow, tôi muốn chữ có nền khối màu để làm tên người nói.
 - Là editor, tôi muốn sao chép style chữ sang chữ khác để đồng bộ.
+- *(2026-12-17)* Là editor trên máy tính, tôi muốn dùng font tôi đã cài trên máy (font nhận diện của creator) để chữ đúng phong cách kênh.
+- *(2026-12-17)* Là editor, tôi muốn xem trước từng font bằng chữ tiếng Việt có dấu và biết ngay font nào thiếu dấu, để không phải thử từng font rồi mới phát hiện lỗi.
+- *(2026-12-17)* Là editor, tôi muốn mở dự án trên máy khác không có font đó mà dự án vẫn mở được, app báo rõ chỗ nào đang dùng font thay thế.
 
 ## Acceptance criteria (Given/When/Then)
 1. **Thêm & sửa nội dung**
@@ -19,8 +27,65 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
    - Nội dung 1–1000 ký tự, cho phép nhiều dòng (xuống dòng thủ công) và tự xuống dòng khi vượt chiều rộng hộp chữ.
    - Căn lề: trái / giữa / phải.
 2. **Font**
-   - Given chọn text, Then chọn được từ bộ font có sẵn, tối thiểu 15 font hỗ trợ đầy đủ tiếng Việt, gồm ít nhất: có chân, không chân, chữ đậm dày (cho highlight), viết tay.
-   - Cỡ chữ: 8 – 400 ~~pt~~ **px** (theo canvas 1080p — cạnh ngắn của canvas = 1080 px; *làm rõ 2026-12-07, đề xuất BA: đơn vị là px trên canvas 1080p, tự quy đổi theo độ phân giải export*), bước 1; kiểu: đậm, nghiêng (nếu font hỗ trợ), gạch chân; khoảng cách chữ và khoảng cách dòng chỉnh được.
+   - Given chọn text, Then chọn được từ bộ font có sẵn, tối thiểu 15 font hỗ trợ đầy đủ tiếng Việt, gồm ít nhất: có chân, không chân, chữ đậm dày (cho highlight), viết tay. *(2026-12-17: bộ kèm app hiện có **12 họ font** và **chưa có font có chân** — xem 2a.1 và Q-F015-6; chi tiết chọn font ở mục 2a.)*
+   - Cỡ chữ: 8 – 400 ~~pt~~ **px** (theo canvas 1080p — cạnh ngắn của canvas = 1080 px; *làm rõ 2026-12-07, đề xuất BA: đơn vị là px trên canvas 1080p, tự quy đổi theo độ phân giải export*), bước 1; kiểu: đậm, nghiêng (nếu font hỗ trợ), gạch chân; khoảng cách chữ và khoảng cách dòng chỉnh được. *(2026-12-17: "đậm" nay là chọn **độ đậm** theo các độ đậm font có — mục 2a.5.)*
+2a. **Chọn font — font kèm app và font trên máy** *(bổ sung 2026-12-17 theo yêu cầu chủ dự án; mọi số liệu ghi "đề xuất BA" chưa được chủ dự án duyệt riêng)*
+   - **2a.1 Bộ font kèm app.** App mang sẵn các họ font sau (đều SIL OFL 1.1, nguồn `google/fonts`, mỗi họ kèm file giấy phép `OFL.txt`; PM đã kiểm đủ chữ có dấu tiếng Việt):
+
+     | Họ font | Nhóm (để Designer xếp danh sách — đề xuất BA) | Ghi chú |
+     |---|---|---|
+     | Baloo 2 | Đậm dày / tiêu đề, nét tròn | Font mặc định của mẫu chữ "Highlight vàng" (`hl_yellow_v1`), dùng độ đậm ExtraBold — F-074 mục 4a |
+     | Be Vietnam Pro | Không chân | Có Regular, Bold, ExtraBold |
+     | Montserrat | Không chân | |
+     | Nunito | Không chân, nét tròn | Font dự phòng của mẫu "Highlight vàng" (design-system mục 13) |
+     | Lexend | Không chân | |
+     | Roboto | Không chân | |
+     | Oswald | Đậm dày / tiêu đề, chữ hẹp | |
+     | Anton | Đậm dày / tiêu đề, chữ hẹp | Một độ đậm |
+     | Paytone One | Đậm dày / tiêu đề | Một độ đậm |
+     | Lobster | Viết tay / trang trí | Một độ đậm |
+     | Dancing Script | Viết tay | |
+     | Patrick Hand | Viết tay | Một độ đậm |
+
+     - Given app vừa cài trên bất kỳ nền tảng chính nào (Windows, macOS, iOS), không có mạng, When mở danh sách font, Then thấy đủ 12 họ font trên, dùng được ngay, không cần tải thêm.
+     - Given chữ mẫu "Phượng, Nguyễn, Đắk Lắk, ỷ, ữ, Ặ, ỗ, ỹ" đặt bằng từng font kèm app, When export 1080p, Then mọi chữ hiển thị đúng dấu bằng **chính font đó** (không rơi sang font dự phòng), không ô vuông, không dấu tách rời.
+     - Cùng một lớp chữ dùng font kèm app cho kết quả giống nhau trên iOS, macOS, Windows (vị trí ≤ 2 px ở 1080p như mục 9; ngắt dòng giống hệt).
+   - **2a.2 Font trên máy** *(đề xuất BA: Should, M2)*.
+     - **Windows, macOS:** Given máy có font đã cài (cài cho mọi người dùng hoặc chỉ người dùng hiện tại), When mở danh sách font, Then thấy các họ font đó trong nhóm riêng **"Font trên máy"**, tách khỏi nhóm **"Font của app"**. Font cài thêm khi app đang mở → xuất hiện sau khi người dùng mở lại danh sách (hoặc có nút làm mới — Designer quyết); không bắt buộc khởi động lại app.
+     - **iOS:** liệt kê các font hệ thống mà hệ điều hành cho app dùng; font người dùng tự cài qua ứng dụng khác chỉ có khi nền tảng cho phép (Dev xác minh — Q-F015-8). Không liệt kê được gì thêm → chỉ có nhóm "Font của app", không báo lỗi.
+     - **Android (khi có bản Android):** như iOS — chỉ khi nền tảng cho phép liệt kê.
+     - Chỉ liệt kê font app vẽ được (file TrueType/OpenType hợp lệ); font hỏng/không đọc được bị bỏ qua, không làm treo danh sách.
+     - Font kèm app trùng tên với một font trên máy → hai mục tách biệt, ghi rõ nguồn; mặc định dùng bản kèm app (đề xuất BA — để kết quả giống nhau giữa các máy).
+   - **2a.3 Danh sách và xem trước.**
+     - Mỗi dòng trong danh sách hiển thị **tên font** và **dòng xem trước vẽ bằng chính font đó**, nội dung là chữ tiếng Việt có dấu: mặc định "Phượng, Nguyễn, Đắk Lắk, ỷ, ữ" hoặc nội dung lớp chữ đang chọn (cắt ≤ 30 ký tự — đề xuất BA; Designer quyết dùng câu nào mặc định).
+     - Given máy có tới **1000** họ font, When mở danh sách, Then danh sách hiện ≤ **1 giây** (desktop tham chiếu), cuộn mượt; dòng xem trước được phép hiện dần trong ≤ 1 giây sau khi dòng lộ ra (đề xuất BA).
+     - Tìm font theo tên (gõ một phần tên, không phân biệt hoa thường, không phân biệt dấu) — **Should**.
+     - Font dùng gần đây hiện ở đầu danh sách (≤ 5 font — đề xuất BA, Could).
+     - Given đang chọn một lớp chữ, When rê/chọn thử một font trong danh sách, Then preview trên video đổi theo ≤ **200 ms** (mục 9); thoát danh sách mà không xác nhận → trở về font cũ (Designer quyết thao tác "xác nhận"). Mỗi lần đổi font đã xác nhận = **1 bước undo** (F-006).
+   - **2a.4 Gắn cờ font thiếu chữ có dấu tiếng Việt.**
+     - **Bộ ký tự kiểm tra (đề xuất BA):** 12 nguyên âm a ă â e ê i o ô ơ u ư y × 6 thanh (không dấu, huyền, sắc, hỏi, ngã, nặng) ở dạng dựng sẵn NFC, cả chữ thường và chữ hoa (144 ký tự), cùng đ, Đ. Font có **đủ** các ký tự này → coi là "đủ tiếng Việt".
+     - Given một font trên máy thiếu ít nhất một ký tự trong bộ trên, Then dòng font đó có **cờ "Thiếu dấu tiếng Việt"** ngay trong danh sách (trước khi chọn); vẫn **cho chọn**.
+     - Given người dùng chọn font có cờ, Then app hiện cảnh báo một lần cho lần chọn đó, nêu số ký tự thiếu và ví dụ (≤ 10 ký tự), ví dụ "Font này thiếu 37 chữ có dấu tiếng Việt (ặ, ỗ, ỹ…) — các chữ đó sẽ hiện bằng font khác"; người dùng chọn **Vẫn dùng** / **Chọn font khác**. Vẫn dùng → ký tự thiếu vẽ bằng font dự phòng (Trường hợp biên — không ô vuông), lớp chữ mang cờ "Font thiếu dấu tiếng Việt" nhìn thấy được trên lớp chữ (Designer quyết vị trí).
+     - Font kèm app không bao giờ có cờ này (đã kiểm). Kiểm tra cờ chỉ dựa vào dữ liệu font, không cần mạng; tính lại khi file font trên máy thay đổi.
+   - **2a.5 Độ đậm (kiểu chữ).**
+     - Given font có **nhiều độ đậm** (font tách nhiều file hoặc font biến thiên độ đậm), When chọn font, Then chọn được độ đậm trong **đúng các độ đậm font có** (hiển thị tên như Thường, Đậm vừa, Đậm, Rất đậm, Đen… kèm số 100–900 — Designer quyết cách hiển thị); font biến thiên hiện các mức có tên của font (không bắt buộc kéo liên tục).
+     - Given font chỉ có **một** độ đậm, Then lựa chọn độ đậm chỉ có mức đó (vô hiệu hoặc ẩn); app **không** tự làm đậm giả trừ khi chủ dự án chọn khác (đề xuất BA — Q-F015-9).
+     - Nghiêng: chỉ khi font có kiểu nghiêng thật (như mục 2); gạch chân luôn có.
+     - Đổi sang font không có độ đậm đang dùng → tự lấy độ đậm **gần nhất** font có (ưu tiên đậm hơn khi cách đều — đề xuất BA) và hiển thị độ đậm mới.
+   - **2a.6 Đổi font không phá bố cục đã chốt.**
+     - Đổi font **không** tự đổi cỡ chữ, màu, viền, bóng, nền, vị trí; khối chữ giữ điểm neo (với chữ tiêu đề F-074: neo đáy — F-074 mục 4a).
+     - Nền theo từng dòng (mục 6) và tự xuống dòng (mục 1) tính lại theo **bề rộng thật** của chữ ở font mới, ≤ 200 ms trên preview.
+     - Lớp chữ có giới hạn số dòng (chữ tiêu đề F-074: tối đa 2 dòng, cỡ cố định) → xem F-074 mục 4b; app **không** tự co chữ khi đổi font.
+   - **2a.7 Dự án mở trên máy thiếu font** (máy khác, máy đã gỡ font, gói F-073, app phiên bản khác).
+     - Dự án ghi cho mỗi lớp chữ: **tên họ font, độ đậm, kiểu nghiêng và nguồn** ("kèm app" hoặc "trên máy"). Chi tiết cách ghi do Dev quyết.
+     - Given lớp chữ dùng font **không có** trên máy đang mở, When mở dự án, Then dự án **vẫn mở được bình thường**, không mất lớp chữ nào; lớp đó được vẽ bằng **font thay thế**:
+       - lớp thuộc một mẫu chữ (ví dụ "Highlight vàng") → **font mặc định của mẫu** đó (Baloo 2 ExtraBold cho `hl_yellow_v1`);
+       - lớp không thuộc mẫu nào → **font mặc định cho chữ của app** (đề xuất BA: Be Vietnam Pro, giữ độ đậm gần nhất — Designer chốt).
+     - App báo **một lần mỗi lần mở dự án**: "Dự án dùng <n> font không có trên máy này: <tên font>… — <m> lớp chữ đang hiển thị bằng font thay thế", xem lại được sau (Designer quyết vị trí); mỗi lớp bị thay mang chỉ báo "Font thay thế" và tên font gốc.
+     - **Không ghi đè** tên font gốc trong dự án: Given dự án mở ở máy thiếu font rồi lưu (có hoặc không sửa lớp chữ khác), When mở lại trên máy có font gốc, Then lớp chữ hiển thị lại bằng font gốc. Chỉ khi người dùng **tự chọn font khác** cho lớp đó thì font gốc mới bị thay (1 bước undo).
+     - Given export khi còn lớp chữ dùng font thay thế, Then app cảnh báo trước khi xuất "<m> lớp chữ đang dùng font thay thế" với **Vẫn xuất** / **Huỷ**; không chặn xuất.
+     - Có thao tác "Thay font thiếu bằng…" áp một font cho mọi lớp đang dùng một font thiếu, 1 bước undo — **Should** (đề xuất BA).
+     - Font kèm app ở bản app khác không còn (ví dụ bản sau bỏ một font) → xử lý như font thiếu ở trên.
 3. **Màu chữ**
    - Chọn màu bằng bảng màu có sẵn (≥ 20 màu) hoặc nhập mã HEX; độ trong suốt 0–100%.
 4. **Viền (stroke)**
@@ -44,20 +109,35 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
 - Kích thước/khoảng cách tính theo canvas 1080p và co giãn tỉ lệ theo độ phân giải export.
 - Chuỗi lưu dạng Unicode chuẩn hoá NFC để hiển thị dấu ổn định giữa các nền tảng.
 - Font tích hợp phải có giấy phép cho phép nhúng vào app và dùng thương mại trong video người dùng xuất ra.
-- Kết quả hiển thị phải giống nhau trên 4 nền tảng (cùng font tích hợp — không phụ thuộc font của hệ điều hành).
+  - *(2026-12-17)* Bộ font kèm app hiện tại đều **SIL OFL 1.1**, lấy từ kho `google/fonts`; mỗi họ font đi kèm file `OFL.txt` trong app. OFL cho phép đóng gói kèm phần mềm và dùng trong video xuất ra; điều kiện cần giữ: đi kèm file giấy phép, **không bán riêng file font**, nếu sửa file font thì không dùng lại tên font gốc (Reserved Font Name). Thêm font kèm app sau này phải theo cùng tiêu chí và ghi nguồn.
+  - **Không** lấy file font từ app/sản phẩm khác (kể cả font trong clip mẫu do app edit video khác tạo) — giữ nguyên quyết định 2026-12-16.
+  - Font **trên máy** (2a.2): app chỉ dùng font hệ điều hành/người dùng đã cài để vẽ chữ trên máy đó; **không** sao chép, đóng gói hay phân phối lại file font đó (gói F-073 chỉ ghi tên — Q-F073-6). App không kiểm giấy phép font trên máy; danh sách ghi rõ nguồn "Font trên máy" để người dùng tự chịu trách nhiệm khi đăng video (cần nhắc thêm hay không — Q-F015-7).
+- Kết quả hiển thị phải giống nhau trên 4 nền tảng (cùng font tích hợp — không phụ thuộc font của hệ điều hành). *(2026-12-17: cam kết giống nhau áp cho **font kèm app**; lớp dùng font trên máy chỉ giống nhau giữa các máy có cùng font đó, máy thiếu font xử lý theo 2a.7.)*
 
 ## Trường hợp biên & lỗi
 - Text rỗng khi thoát ô nhập: xoá clip text (hoặc giữ nội dung cũ nếu đang sửa) — Designer quyết, nhưng không được để clip text rỗng vô hình.
 - Ký tự font không hỗ trợ (emoji, ký tự đặc biệt): hiển thị bằng font dự phòng, không hiện ô vuông.
 - Chữ vượt ngoài khung: cho phép, có chỉ báo.
 - Dán đoạn văn > 1000 ký tự: cắt ở 1000 và thông báo.
+- *(2026-12-17)* Font trên máy bị gỡ **trong lúc** dự án đang mở → lớp chữ chuyển sang font thay thế ở lần vẽ tiếp theo, báo như 2a.7; app không lỗi/không đóng.
+- *(2026-12-17)* Hai máy có font cùng tên nhưng khác phiên bản (độ rộng chữ khác) → dùng bản trên máy đang mở, không báo (đề xuất BA); ngắt dòng có thể khác — với chữ tiêu đề F-074 cờ "dài" được tính lại theo bản đang dùng.
+- *(2026-12-17)* Font trên máy có tên chỉ bằng ký tự không phải Latin hoặc trùng tên nhiều họ → hiển thị đủ để phân biệt (ví dụ kèm tên kiểu) — Designer quyết.
+- *(2026-12-17)* Máy có > 1000 họ font → vẫn liệt kê đủ, chỉ tiêu thời gian 2a.3 không bắt buộc (đề xuất BA).
+- *(2026-12-17)* Font trên máy chỉ có kiểu nghiêng hoặc chỉ có độ đậm rất mảnh → vẫn chọn được, dùng đúng kiểu font có.
 
 ## Phụ thuộc
 - F-005, F-008, F-013, F-016 (animation), F-017 (template), F-036 (phụ đề dùng chung bộ style), F-023.
+- *(2026-12-17)* F-074 mục 4a/4b (chữ tiêu đề highlight đổi font), F-066 (chữ thumbnail dùng cùng danh sách font), F-073 (gói dự án — font kèm app chỉ ghi tên, font trên máy không đóng gói: Q-F073-6), F-001 (dự án ghi tên font + nguồn), F-006 (đổi font = 1 bước undo), F-075 (kênh điều khiển đặt font bằng tên — tên không có trên máy → lệnh báo lỗi, không tự thay).
+- *(2026-12-17)* Phụ đề karaoke của preset highlight (F-036 mục 6a, F-074 mục 4a) dùng thuộc tính chữ của F-015: màu, **bóng lệch 0 có độ mờ** (mục 5 — không viền), font chọn theo mục 2a; màu "từ đang nói" là thuộc tính của track phụ đề F-036, không phải của F-015.
+- Bộ font kèm app: `engine/assets/fonts/` (mỗi họ một thư mục kèm `OFL.txt`) — Dev/DevOps đóng gói.
 
 ## Câu hỏi mở
-- Q-F015-1: Có cần cho người dùng **nhập font riêng** (TTF/OTF) ở MVP? Editor thường dùng font nhận diện riêng của từng creator — đề xuất BA: Should MVP.
-- Q-F015-2: Chủ dự án có danh sách font tiếng Việt mong muốn (và giấy phép) không?
+- Q-F015-1: Có cần cho người dùng **nhập font riêng** (TTF/OTF) ở MVP? Editor thường dùng font nhận diện riêng của từng creator — đề xuất BA: Should MVP. *(2026-12-17: trên máy tính, cài font vào hệ điều hành rồi chọn ở nhóm "Font trên máy" (2a.2) đã đáp ứng phần lớn nhu cầu. Còn mở: có cần nhập font **vào app** — chủ yếu cho iPhone, nơi người dùng khó cài font hệ thống? Đề xuất BA mới: để v2 nếu iPhone không liệt kê được font người dùng tự cài (Q-F015-8).)*
+- Q-F015-2 *(một phần 2026-12-17)*: Chủ dự án có danh sách font tiếng Việt mong muốn (và giấy phép) không? *(Chủ dự án yêu cầu "tải thêm 1 số font tiếng Việt"; PM chọn và tải 12 họ font OFL (2a.1). Còn lại: anh xem danh sách có cần thêm/bớt font nào — gộp vào Q-F015-6.)*
+- **Q-F015-6** *(mới 2026-12-17)*: Mục 2 yêu cầu **≥ 15 font** và có nhóm **có chân**; bộ kèm app hiện có **12 họ** và **không có font có chân**. Anh muốn (a) thêm ít nhất 3 họ OFL có tiếng Việt, trong đó ≥ 1 font có chân (PM/Designer chọn, kiểm đủ dấu như bộ hiện tại) — đề xuất BA; hay (b) hạ yêu cầu xuống 12 họ và bỏ nhóm có chân?
+- **Q-F015-7** *(mới 2026-12-17)*: Font trên máy có thể có giấy phép không cho dùng trong video đăng công khai. App **không** kiểm giấy phép; chỉ ghi nguồn "Font trên máy". Có cần thêm một dòng nhắc (ví dụ khi chọn font trên máy lần đầu: "Hãy chắc chắn font này được phép dùng cho video đăng công khai")? Đề xuất BA: không cần (app nội bộ, team tự chịu trách nhiệm).
+- **Q-F015-8** *(mới 2026-12-17 — chuyển PM → Dev)*: Trên iPhone (và Android sau này) app liệt kê được những font nào: chỉ font hệ thống, hay cả font người dùng cài qua ứng dụng khác? Kết quả quyết định có cần Q-F015-1 (nhập font vào app) sớm hơn không.
+- **Q-F015-9** *(mới 2026-12-17)*: Font chỉ có một độ đậm mà người dùng muốn đậm hơn: **không** làm đậm giả (đề xuất BA — chữ đậm giả xấu, khác nhau giữa máy), hay cho phép làm đậm giả có ghi rõ?
 - Q-F015-3: Có cần tô màu riêng từng từ trong một text (nhấn mạnh từ khoá — phổ biến trong phụ đề highlight)?
 - Q-F015-4: Có cần lưu "style của tôi" (preset) để dùng lại giữa các dự án ở MVP?
 - Q-F015-5: Nền chữ bao theo từng dòng hay một khối chung? *(2026-12-16: clip mẫu của chủ dự án dùng **theo từng dòng** → bắt buộc có chế độ này (mục 6); có cần thêm chế độ "một khối" hay không vẫn để Designer quyết.)*

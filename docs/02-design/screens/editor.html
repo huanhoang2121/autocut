@@ -252,6 +252,9 @@ canvas.wf{display:block;width:100%;height:100%}
 .qtx{position:absolute;left:0;right:0;z-index:1;text-align:center;font:800 11px/1.30 "Baloo 2","Nunito",var(--ui);color:#fff;white-space:nowrap}
 .qtx span{position:relative;display:inline-block;padding:0 .14em;text-shadow:-.075em -.075em 0 #000,.075em -.075em 0 #000,-.075em .075em 0 #000,.075em .075em 0 #000,0 -.075em 0 #000,0 .075em 0 #000,-.075em 0 0 #000,.075em 0 0 #000,.125em .14em 0 #000}
 .qtx span::before{content:"";position:absolute;z-index:-1;left:-.12em;right:-.12em;top:.02em;bottom:.02em;background:#F9D308;clip-path:polygon(0% 22%,3% 6%,7% 15%,11% 2%,16% 11%,21% 0%,27% 10%,32% 3%,38% 13%,44% 1%,50% 9%,56% 0%,62% 12%,68% 3%,74% 10%,80% 0%,86% 13%,91% 4%,96% 11%,100% 18%,98% 34%,100% 50%,97% 66%,100% 82%,95% 93%,90% 100%,84% 89%,78% 98%,72% 88%,66% 100%,60% 90%,54% 99%,48% 87%,42% 100%,36% 91%,30% 98%,24% 88%,18% 100%,12% 90%,7% 99%,3% 87%,0% 78%,2% 63%,0% 47%,3% 31%)}
+/* Kiểu phụ đề "Phụ đề highlight" hl_sub_karaoke_v1 (design-system mục 13.11, 2026-12-17): 1 dòng, cụm ≤ 3 từ, đường cơ sở = mép dưới khung nguồn + 248px×k, trắng + từ đang nói #FAFF0B, không viền, glow đen 40% nhoè 14px×k. Cỡ trong mockup giữ tỉ lệ 54/78 so với tiêu đề mockup (font dự phòng rộng hơn); engine vẽ thật */
+.hsub{position:absolute;left:0;right:0;z-index:1;text-align:center;font:700 8px/1.35 "Grenze Gotisch","Baloo 2","Nunito",var(--ui);color:#fff;white-space:nowrap;text-shadow:0 .04em .26em rgba(0,0,0,.4)}
+.hsub b{font-weight:inherit;color:#FAFF0B}
 /* ===== Đợt 5 (phần E) — F-074 clip con & Autocut highlight ===== */
 .stag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:4px;font:600 11px/1 var(--ui);white-space:nowrap}
 .stag.none{color:var(--t2);box-shadow:inset 0 0 0 1px var(--bd2)}
@@ -765,6 +768,7 @@ canvas.wf{display:block;width:100%;height:100%}
         <div class="cv">
           <div class="qtx" style="bottom:267px"><span>Có nên vay tiền mua điện thoại</span><br><span>để làm nội dung không ạ?</span></div>
           <div class="talkface" style="top:142px;height:127px"></div>
+          <div class="hsub" style="top:312px">mua <b>điện</b> thoại</div>
           <div class="safe"></div>
         </div>
       </div>
@@ -1126,6 +1130,7 @@ canvas.wf{display:block;width:100%;height:100%}
         <div class="cv">
           <div class="qtx" style="bottom:273px"><span>Có nên nghỉ việc để làm YouTube</span><br><span>toàn thời gian không ạ?</span></div>
           <div class="talkface" style="top:136px;height:127px"></div>
+          <div class="hsub" style="top:306px">giữ <b>việc</b></div>
           <div class="safe"></div>
         </div>
       </div>
@@ -1148,6 +1153,7 @@ canvas.wf{display:block;width:100%;height:100%}
         <div class="r2"><b style="font:600 13px/20px var(--ui)">✦ Autocut xong</b><span class="note">2,1 s · 1 bước hoàn tác</span></div>
         <div class="res"><b class="ok">✓</b><span>Chữ tiêu đề 2 dòng (31 + 23 ký tự)</span><button class="btn ghost">Sửa</button></div>
         <div class="res"><b class="ok">✓</b><span>Format 9:16 · hồ sơ Kênh Talkshow B</span><span></span></div>
+        <div class="res"><b class="ok">✓</b><span>Phụ đề highlight · karaoke (cụm ≤ 3 từ)</span><button class="btn ghost" title="Mở Phụ đề › Kiểu phụ đề">Kiểu</button></div>
         <div class="res"><b class="i">⇤</b><span>Mép đầu −0,42 s · mép cuối +0,30 s</span><button class="btn ghost" title="Nghe hai mép (P)">▶ <span class="kbd">P</span></button></div>
         <div class="res"><b class="w">!</b><span>3 chỗ từ tục chờ duyệt</span><button class="btn">Mở duyệt</button></div>
       </div>
@@ -1189,9 +1195,9 @@ canvas.wf{display:block;width:100%;height:100%}
             <div class="clip c-sb" style="left:240px;width:150px"><div class="cl">lúc đó chưa có gì</div></div>
             <div class="clip c-sb" style="left:452px;width:120px"><div class="cl">tháng đầu được…</div></div>
             <div class="clip c-sb" style="left:580px;width:128px"><div class="cl">khoảng 2 triệu</div></div>
-            <div class="clip c-sb" style="left:772px;width:170px"><div class="cl">có nên nghỉ việc để…</div></div>
-            <div class="clip c-sb" style="left:946px;width:150px"><div class="cl">nếu chưa đủ 6 tháng…</div></div>
-            <div class="clip c-sb" style="left:1124px;width:148px"><div class="cl">thì cứ giữ việc</div></div>
+            <div class="clip c-sb" style="left:772px;width:170px"><div class="cl">có nên nghỉ <span style="opacity:.55">¦</span> việc để…</div></div>
+            <div class="clip c-sb" style="left:946px;width:150px"><div class="cl">nếu chưa đủ <span style="opacity:.55">¦</span> 6 tháng…</div></div>
+            <div class="clip c-sb" style="left:1124px;width:148px"><div class="cl">thì cứ <span style="opacity:.55">¦</span> giữ việc</div></div>
           </div></div>
         <div class="trk" style="height:28px"><div class="th"><span class="dot" style="background:var(--tx)"></span><span class="nm">Chữ tiêu đề</span></div>
           <div class="tcn">
@@ -1220,6 +1226,7 @@ canvas.wf{display:block;width:100%;height:100%}
   <span class="pin" style="left:1150px;top:524px">5</span>
   <span class="pin" style="left:1150px;top:584px">6</span>
   <span class="pin" style="left:1150px;top:690px">7</span>
+  <span class="pin" style="left:850px;top:358px">8</span>
 </div>
 <ol class="legend">
   <li><b>Hàng HL03</b> mới: mã tạm (gạch nét đứt), title = chữ tiêu đề gộp 2 dòng (F-074 3e), cờ kết quả (<code>SubclipFlag</code>). Huy hiệu cam ở rail Từ cấm = số chỗ chờ duyệt.</li>
@@ -1229,6 +1236,7 @@ canvas.wf{display:block;width:100%;height:100%}
   <li><b>Khối HL03</b> trên dải Clip con: viền <code>accent</code> khi chọn, ✦ = có kết quả Autocut, vạch sáng 3 px ở mép đã nắn (tooltip ghi số giây). Kéo mép khối = sửa ranh giới tay.</li>
   <li><b>Lớp chữ tiêu đề</b> mới trên track "Chữ tiêu đề" phủ đúng HL03 (kể cả qua chỗ nối đoạn bỏ); sửa như mọi lớp chữ F-015.</li>
   <li><b>Từ tục đề xuất</b> nét đứt trên sóng âm (chưa áp dụng — N4) và vạch trên thanh tổng quan; áp dụng qua bước duyệt F-053.</li>
+  <li><b>Phụ đề highlight</b> <i>(2026-12-17)</i> — kiểu <code>hl_sub_karaoke_v1</code> của preset "Highlight mặc định" (<code>design-system.md</code> 13.11): 1 dòng dưới khung nguồn (đường cơ sở = mép dưới khung + 248 px×k), cụm ≤ 3 từ do engine tự chia từ đoạn phụ đề, từ đang nói vàng <code>#FAFF0B</code>, từ khác trắng, không viền, glow nhẹ; khoảng lặng không có chữ. Ở playhead 04:35 đoạn "thì cứ giữ việc" (4 từ) chia 2 + 2 → đang hiện "giữ <b>việc</b>". Track Phụ đề vẫn giữ đoạn là câu; vạch mờ <code>¦</code> trong nhãn đoạn cho biết chỗ chia cụm (chỉ xem). Kết quả Autocut có dòng "Phụ đề highlight · karaoke" + nút "Kiểu" (mở Phụ đề › Kiểu phụ đề, đổi font qua <code>FontPicker</code> — <code>font-picker.html</code>).</li>
 </ol>
 
 <h2 class="sec">E3. Trạng thái & component phụ của Autocut highlight / clip con</h2>
@@ -1423,7 +1431,7 @@ canvas.wf{display:block;width:100%;height:100%}
 <div class="frame phone"><div class="m">
   <div class="sbar"><span>9:41</span><span style="font-size:12px">▮▮▮ ◔ ▭</span></div>
   <div class="mtop"><button class="btn ic">‹</button><span class="tt2">Phỏng vấn 04-12</span><button class="btn ic">↶</button><button class="btn ic">↷</button><button class="btn pri" style="height:36px;border-radius:18px;padding:0 14px;font-size:14px">Xuất</button></div>
-  <div class="mpv"><div class="cv"><div class="qtx" style="bottom:191px;font-size:7.5px"><span>Có nên nghỉ việc để làm YouTube</span><br><span>toàn thời gian không ạ?</span></div><div class="talkface" style="top:95px;height:89px"></div></div></div>
+  <div class="mpv"><div class="cv"><div class="qtx" style="bottom:191px;font-size:7.5px"><span>Có nên nghỉ việc để làm YouTube</span><br><span>toàn thời gian không ạ?</span></div><div class="talkface" style="top:95px;height:89px"></div><div class="hsub" style="top:214px;font-size:5.5px">có nên <b>nghỉ</b></div></div></div>
   <div class="mtp"><span class="mono" style="font-size:15px">03:56:00</span><span class="mono note">/ 05:18:00</span><div class="sp"></div><button class="btn ic" style="width:44px;height:44px;border-radius:22px;font-size:16px">▶</button><div class="sp"></div><button class="btn ghost ic" style="width:44px;height:44px">⤢</button></div>
   <div class="mtl" style="height:60px">
     <div style="height:20px;position:relative;margin-left:28px" class="ruler" data-s="186.88" data-p="3.4" data-step="10" data-lab="30"></div>
@@ -1435,7 +1443,7 @@ canvas.wf{display:block;width:100%;height:100%}
     <div style="display:flex;align-items:center;gap:8px"><span style="font:600 16px/22px var(--ui)">Clip con HL03</span><span class="stag none">Chưa xuất</span><span class="sp"></span><button class="btn ghost ic" style="width:44px;height:44px">✕</button></div>
     <div class="note" style="margin:2px 0 4px">Title · ✦ do Autocut đặt · chạm để sửa</div>
     <div class="mfield" style="font-size:15px;line-height:20px;padding:8px 10px;margin-bottom:6px">Có nên nghỉ việc để làm YouTube toàn thời gian không ạ?</div>
-    <div class="mres"><b style="color:var(--ok)">✓</b><span>Chữ tiêu đề & format 9:16</span><button class="btn" style="height:44px">Sửa chữ</button></div>
+    <div class="mres"><b style="color:var(--ok)">✓</b><span>Chữ tiêu đề, phụ đề karaoke & format 9:16</span><button class="btn" style="height:44px">Sửa chữ</button></div>
     <div class="mres"><b style="color:var(--info)">⇤</b><span>Mép −0,42 s / +0,30 s</span><button class="btn" style="height:44px">▶ Nghe</button></div>
     <div class="mres"><b style="color:var(--warn)">!</b><span>3 chỗ từ tục chờ duyệt</span><button class="btn" style="height:44px">Duyệt</button></div>
   </div>

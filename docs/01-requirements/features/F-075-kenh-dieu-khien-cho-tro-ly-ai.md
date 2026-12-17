@@ -121,6 +121,21 @@
 51. Given client đang kết nối, When người dùng đóng dự án / mở dự án khác / thoát app, Then client nhận thông báo (`project_closed` / `app_exiting`); lệnh đang xếp hàng bị huỷ với cùng mã; dự án được lưu như bình thường (F-001).
 52. Given app bị tắt đột ngột khi AI đang gửi nhóm lệnh, Then khi mở lại dự án ở trạng thái **trước** nhóm hoặc **sau** cả nhóm (không nửa vời), theo cơ chế tự lưu.
 
+### K. Ca sử dụng: sửa bằng câu lệnh thường *(bổ sung 2026-12-17 — **tham khảo tính năng** từ một dự án mã nguồn mở cùng loại; đề xuất BA)*
+> Người dùng gõ câu tiếng Việt thường ("cắt 3 giây đầu", "bớt zoom") cho **trợ lý AI bên ngoài** đang kết nối qua kênh này; trợ lý tự hiểu câu và gọi các lệnh của kênh. **App không chứa mô hình ngôn ngữ** (giữ nguyên tắc Q-29 và quyết định không làm app nặng); việc của app chỉ là có **đủ lệnh**, mô tả lệnh rõ (AC 45) và trả kết quả/ảnh để trợ lý tự kiểm tra (AC 39). Ô gõ câu lệnh **bên trong** app: ngoài phạm vi.
+53. **Bộ ca kiểm thử** (Tester dùng một trợ lý AI hỗ trợ MCP thật, đối chiếu kết quả với thao tác tay tương ứng; không chấm chất lượng hiểu câu của trợ lý, chỉ kiểm app **có lệnh** làm được và kết quả đúng):
+    | Câu của người dùng | Lệnh kênh cần có | Kết quả mong đợi |
+    |---|---|---|
+    | "cắt 3 giây đầu" | trim/xoá khoảng thời gian trên timeline | dự án ngắn đi 3,0 s (± 1 khung), mọi track dồn theo như ripple tay; 1 bước undo |
+    | "bớt zoom" / "tắt zoom ở đoạn này" | đọc/sửa scale các đoạn zoom (F-013, F-077 khi có) | mức zoom giảm theo giá trị trợ lý chọn (ví dụ 115% → 108%) hoặc về 100% |
+    | "nhạc nhỏ lại khi tôi nói" | F-071 áp chế độ nhanh / chỉnh mức | như F-071 mục 9 |
+    | "đổi chữ tiêu đề clip 5 thành …" | sửa chữ lớp tiêu đề của clip con | title + chữ đổi; cờ dài tính lại (F-074 mục 4a) |
+    | "đổi font phụ đề sang Be Vietnam Pro" | đặt font theo tên (F-015 mục 2a) | font đổi; tên không có trên máy → lỗi, không tự thay |
+    | "cắt mấy chỗ tôi nói lặp" | F-076 chạy phân tích + áp dụng đề xuất đã chọn | như F-076; xoá lớn cần xác nhận (AC 35) |
+    | "xuất các clip chưa xuất" | xuất clip con theo trạng thái (F-074) | như AC 41–43 |
+54. Câu lệnh mơ hồ là việc của trợ lý (hỏi lại người dùng); app không đoán. Lệnh tác động lớn vẫn theo AC 35 (xác nhận trong app).
+55. Mỗi tính năng mới có thao tác chỉnh sửa (F-076, F-077, F-078, F-079, F-080) phải có lệnh tương ứng trên kênh và mức quyền ghi trong đặc tả của tính năng đó (backlog mục 5).
+
 ## Quy tắc nghiệp vụ & giới hạn
 - **Nền tảng:** MVP chỉ **Windows 10 64-bit+ và macOS 12+**. iOS/Android: không có ở MVP (đề xuất BA — trợ lý AI dòng lệnh chạy trên máy tính; app điện thoại không giữ được kênh khi vào nền). Trên điện thoại mục Cài đặt này **không hiện**.
 - **Chỉ khi app đang mở và có giao diện.** Chạy không giao diện (CLI tự dựng/xuất khi app không mở) **ngoài phạm vi MVP** (Q-F075-5).

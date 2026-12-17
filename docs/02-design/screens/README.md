@@ -1,4 +1,6 @@
-# Màn hình — Autocut (đợt 1 → đợt 5)
+# Màn hình — Autocut (đợt 1 → đợt 6)
+
+> **Cập nhật 2026-12-17** (đợt 6): bộ chọn font F-015 mục 2a (`font-picker.html` mới) và kiểu phụ đề "Phụ đề highlight · karaoke" (`hl_sub_karaoke_v1`, design-system 13.11) theo clip highlight mẫu thứ hai; preview `editor.html`, `subclip-export.html` có phụ đề. Chi tiết: bảng "2026-12-07 — thay đổi" (các dòng 2026-12-17).
 
 > **Cập nhật 2026-12-07** (chủ dự án chốt DQ-28 … DQ-37 theo đề xuất): hộp hỏi "Tiếp tục / Huỷ" khi iOS đã tắt app lúc tạm dừng xuất, thông báo tự chuyển bộ mã hoá phần mềm, ô "Kiểm kỹ gói sau khi xuất", gợi ý xoá tệp gói sau khi nhập trên điện thoại, banner iPhone sắp hết hạn, tên tệp clip con theo DQ-37, phím F-074 đã duyệt, sửa lưới media `editor.html`. Chi tiết: bảng "2026-12-07 — thay đổi" cuối tệp.
 
@@ -19,7 +21,9 @@
 | Export | `export.html` | F-023, F-001, F-051, F-053, F-056 | Sẵn sàng (tuỳ chọn kèm SRT chờ Q-F023-2). Đợt 2 thêm nhóm **Bộ mã hoá** — chờ BA bổ sung F-023 (DQ-18 a/b) trước khi dựng phần này. 2026-12-07: tự chuyển bộ mã hoá phần mềm + báo (B, C4) — sẵn sàng |
 | Bố cục nhiều vùng | `layout.html` | F-064 | Sẵn sàng (Q-19 đã trả lời: tối đa 5 vùng, tròn và theo thời gian là v2) |
 | *Đợt 2* | | | |
-| Thuộc tính clip | `clip-inspector.html` | F-009, F-013, F-014, F-015 | Sẵn sàng. Chờ: độ mờ (Q-F013-1), tốc độ khi chọn nhiều clip (Q-F009-1), danh sách font (DQ-05b) |
+| Thuộc tính clip | `clip-inspector.html` | F-009, F-013, F-014, F-015 | Sẵn sàng. Chờ: độ mờ (Q-F013-1), tốc độ khi chọn nhiều clip (Q-F009-1). Bộ chọn font: dùng `font-picker.html` (C6 cũ đã thay) |
+| *Đợt 6 (2026-12-17)* | | | |
+| Bộ chọn font · kiểu phụ đề highlight | `font-picker.html` | F-015 mục 2a, F-036 (kiểu phụ đề), F-074 4b, F-066 | **Sẵn sàng** phần font kèm app (Must). Phần font trên máy: thiết kế xong, chờ BA chốt Should M2 + Dev trả lời Q-F015-8 (iPhone). Phần D (kiểu phụ đề karaoke): chờ BA DQ-44 (karaoke vào MVP?) và DQ-43 (font) — engine vẽ, FE chỉ có thẻ chọn kiểu + ô font |
 | Từ cấm & dữ liệu đã học | `banned-words.html` | F-052, F-065 | Sẵn sàng giao diện; danh sách mặc định chờ skill của chủ dự án (Q-F052-1), mockup dùng dữ liệu giả |
 | Nhạc | `music.html` | F-058, F-055, F-056; đợt 3: F-058 mục 6–7c (phần D), F-071 (phần E) | Sẵn sàng. Nguồn online là "Sắp có". Phần D: cài đặt "Cho phép gỡ cấm" chưa vẽ (chờ Q-F058-2) |
 | Thumbnail | `thumbnail.html` | F-066 (F-067..069 chỉ chừa chỗ) | Sẵn sàng khung chung; phong cách/mẫu theo creator chờ skill thumbnail (Q-04). Đợt 3: câu chữ chỗ chừa sửa theo Q-29 + C9 nhãn "Cần viết lại" (cho v2) |
@@ -203,6 +207,10 @@
 | *(2026-12-16)* `talkshow-auto.html` | Preview A3/A4 dùng mẫu chữ **"Highlight vàng"** (chữ trắng viền đen + bóng, dải cọ vàng `#F9D308` từng dòng, neo đáy cách khung nguồn 42 px×k); CSS bảng ảnh khung đầu (`.sheet8`, bản lưu trong `<template>`) theo bố cục mới; hồ sơ creator ghi tên mẫu mới; **phần D mới**: tham chiếu bố cục 1080×1920 vẽ 1/3 (D1 2 dòng, D2 1 dòng) + bảng số đo | F-063, F-074 (`design-system.md` 13, DQ-40…42) |
 | *(2026-12-16)* `subclip-export.html` | Ô bảng ảnh khung đầu (A2 tổng kết) theo bố cục "Highlight vàng" | F-074 |
 | *(2026-12-16)* `editor.html` | Preview A, E2, EM3, EM4: chữ tiêu đề theo "Highlight vàng", neo đáy trên khung nguồn; chú thích E2 sửa tên mẫu | F-074 |
+| *(2026-12-17)* `font-picker.html` **(mới)** | Bộ chọn font F-015 mục 2a: A desktop (trang con trong panel phải, thử font trên preview), B1–B2 iPhone (sheet 60%, tìm, không có font máy), C1–C8 trạng thái (`FontRow`, tìm/quét/lỗi, độ đậm, hộp thoại font thiếu dấu, cờ trên lớp chữ, thông báo font thiếu khi mở dự án, "Font trong dự án", kiểm tra trước khi xuất), D kiểu phụ đề "Phụ đề highlight · karaoke" + hình mẫu 1080×1920 vẽ 1/4 | F-015 2a, F-036, F-074 4b (`design-system.md` 8.7, 13.11; `flows/F-015-chon-font.md`) |
+| *(2026-12-17)* `editor.html` | Preview D1, E2, EM3: thêm **phụ đề karaoke** `hl_sub_karaoke_v1` dưới khung nguồn (cùng tiêu đề "Highlight vàng"); E2: dòng kết quả "Phụ đề highlight · karaoke" + nút Kiểu, vạch `¦` chia cụm trên nhãn đoạn phụ đề, chú thích 8 | F-074, F-036 (13.11) |
+| *(2026-12-17)* `subclip-export.html` | Bảng ảnh khung đầu: ô 03 có phụ đề karaoke; chú thích nêu khung đầu thường chưa có phụ đề (đệm trước từ đầu) | F-074 |
+| *(2026-12-17)* `clip-inspector.html` | C6 "Bộ chọn font" đánh dấu **đã thay** bằng `font-picker.html` | F-015 |
 | `editor.html` | Sửa lỗi khung A: lưới media panel trái gọn lại (ảnh thu nhỏ 44, tệp "Định dạng không hỗ trợ" thành hàng ngang cả bề rộng) để thấy đủ 5 ô trong 476 px, vẫn cuộn khi nhiều tệp; phím F-074 bỏ "chờ duyệt" | F-002, F-074 |
 
 ---

@@ -116,6 +116,8 @@ h2.sec{font-size:17px;margin:40px 0 12px}
 .sheet4>div::before{content:"";position:absolute;left:0;right:0;top:34.2%;height:31.6%;background:radial-gradient(ellipse 14% 30% at 50% 50%,#d8a789 0 60%,transparent 61%),#060607}
 .sheet4>div::after{content:"";position:absolute;left:6%;right:6%;top:21.4%;height:10.6%;background:linear-gradient(#fff,#fff) 50% 26%/70% 12% no-repeat,linear-gradient(#fff,#fff) 50% 76%/36% 12% no-repeat,linear-gradient(#F9D308,#F9D308) 50% 0/100% 50% no-repeat,linear-gradient(#F9D308,#F9D308) 50% 100%/54% 50% no-repeat;clip-path:polygon(0 10%,8% 0,20% 8%,34% 0,50% 7%,66% 0,80% 8%,92% 0,100% 10%,98% 48%,77% 52%,75% 95%,62% 100%,50% 93%,38% 100%,25% 95%,23% 52%,2% 48%)}
 .sheet4>div span{position:absolute;left:3px;bottom:3px;font:600 11px/1 var(--mono);color:#fff;background:rgba(0,0,0,.6);padding:1px 3px;border-radius:2px}
+/* 2026-12-17: phụ đề karaoke hl_sub_karaoke_v1 (design-system 13.11) — mực chữ y 76,8–79,3%; cụm 3 từ, từ đầu vàng #FAFF0B */
+.sheet4>div i.hsub4{position:absolute;left:33%;right:33%;top:77%;height:2.2%;background:linear-gradient(90deg,#FAFF0B 0 30%,transparent 30% 36%,#fff 36% 62%,transparent 62% 70%,#fff 70% 100%);border-radius:1px}
 .sheet4>div.miss{background:var(--s3)}.sheet4>div.miss::before,.sheet4>div.miss::after{display:none}
 /* ===== Nền màn hình dựng mờ phía sau hộp thoại ===== */
 .ghost{position:absolute;inset:0;display:grid;grid-template-rows:44px 476px 1fr;grid-template-columns:60px 276px 1fr 320px}
@@ -271,7 +273,7 @@ h2.sec{font-size:17px;margin:40px 0 12px}
       </div>
       <div>
         <div class="r2" style="margin-bottom:6px"><span class="lbl" style="width:auto">Bảng ảnh khung đầu — kiểm nhanh chữ tiêu đề</span><div class="sp"></div><span class="note mono">12042026_HL_contact.jpg</span></div>
-        <div class="sheet4" style="width:300px"><div><span>02</span></div><div><span>03</span></div><div><span>06</span></div><div class="miss"><span>04</span></div></div>
+        <div class="sheet4" style="width:300px"><div><span>02</span></div><div><span>03</span><i class="hsub4" title="Phụ đề karaoke: cụm đầu, từ đầu đang nói"></i></div><div><span>06</span></div><div class="miss"><span>04</span></div></div>
       </div>
     </div>
     <div class="dlg-f"><button class="btn md ghost">Đóng</button><div class="sp"></div><button class="btn md">Xuất lại clip lỗi/huỷ (1)</button><button class="btn md pri">Mở thư mục</button></div>
@@ -282,7 +284,7 @@ h2.sec{font-size:17px;margin:40px 0 12px}
   <li><b>Tiến độ</b> (F-074 mục 10): tiêu đề "Đang xuất clip i/n", % cả lô + thời gian còn lại (hiện sau khi đạt 5%); hàng đang xuất nền <code>accentSoft</code> có % riêng. Hàng chờ có "Bỏ" (bỏ khỏi lô trước khi tới lượt — cùng nghĩa với huỷ clip đó).</li>
   <li><b>Huỷ clip này</b> bỏ qua clip đang xuất, chạy tiếp clip sau; <b>Huỷ cả lô</b> hỏi xác nhận (nút nguy hiểm không là mặc định của Enter). Lỗi ở một clip → hàng ✕ đỏ kèm lý do, lô chạy tiếp; hết bộ nhớ → dừng cả lô (C4).</li>
   <li><b>Chạy nền</b> đóng hộp thoại; lô hiện ở Trung tâm tác vụ (C7), nút Xuất trên thanh tiêu đề đổi thành "⇪ 2/4". Mở lại = hộp thoại ở trạng thái hiện tại.</li>
-  <li><b>Tổng kết</b>: thành công / bỏ qua (trùng tên) / lỗi / huỷ, mỗi tệp kèm title và tên tệp đầy đủ (mono, xuống dòng — không cắt). "Xuất lại clip lỗi/huỷ (n)" = 1 thao tác mở lại hộp thoại với đúng các clip đó được chọn. Bảng ảnh khung đầu (Should, F-063 mục 15): ô xám = không có tệp. Nhấp ô/hàng = mở tệp.</li>
+  <li><b>Tổng kết</b>: thành công / bỏ qua (trùng tên) / lỗi / huỷ, mỗi tệp kèm title và tên tệp đầy đủ (mono, xuống dòng — không cắt). "Xuất lại clip lỗi/huỷ (n)" = 1 thao tác mở lại hộp thoại với đúng các clip đó được chọn. Bảng ảnh khung đầu (Should, F-063 mục 15): ô xám = không có tệp. Nhấp ô/hàng = mở tệp. <i>(2026-12-17)</i> Clip theo preset "Highlight mặc định" có thêm phụ đề karaoke dưới khung nguồn (<code>design-system.md</code> 13.11) — nhưng khung đầu thường nằm trong khoảng đệm trước từ đầu tiên nên <b>thường chưa có phụ đề</b>; ô 03 minh hoạ trường hợp lời nói bắt đầu ngay khung đầu (cụm đầu, từ đầu tô vàng). Bảng ảnh vẫn chủ yếu để kiểm chữ tiêu đề.</li>
 </ol>
 
 <!-- ================= B. MOBILE ================= -->
