@@ -3,12 +3,15 @@
 //
 //   ac_text_dump --out title.bmp
 //   ac_text_dump --out t.bmp --font C:/path/Font.ttf --weight 800
+//   ac_text_dump --out t.bmp --family "Be Vietnam Pro" --weight 800 --size 72
 //   ac_text_dump --out s.bmp --preset hl_sub_karaoke_v1 --words "chao/ca/nha" --active 1
 //
 // Options: --out PATH (required), --preset NAME (hl_yellow_v1),
 // --text TEXT (" / " = line break; default: the §13.3 test title),
 // --words W1/W2/.. (karaoke words), --active N (karaoke word, -1 none),
-// --font FILE (font file instead of the preset font), --weight N,
+// --font FILE (font file instead of the preset font), --family NAME (bundled
+// or installed family instead of the preset font), --weight N,
+// --size PX (text size at the 1080 reference width instead of the preset's),
 // --resources DIR (bundled fonts; default: engine/assets),
 // --width W --height H (canvas, default 1080x1920), --no-frame.
 #include <cstdio>
@@ -92,7 +95,9 @@ int main(int argc, char** argv) {
   const auto args = utf8_args(argc, argv);
   std::string out, preset = kPresetTitle, font_file, resources = AC_ASSETS_DIR, words;
   std::string text = "Anh ch\xC3\xBA" "c m\xE1\xBB\xAB" "ng sinh nh\xE1\xBA\xAD" "t em / \xC4\x91\xC6\xB0\xE1\xBB\xA3" "c kh\xC3\xB4ng \xE1\xBA\xA1?";
+  std::string family;
   int weight = -1, active = -1, width = 1080, height = 1920;
+  float size = -1;
   bool frame = true;
   for (size_t i = 1; i < args.size(); ++i) {
     const std::string& a = args[i];
@@ -104,6 +109,8 @@ int main(int argc, char** argv) {
     else if (a == "--active") active = std::stoi(next());
     else if (a == "--font") font_file = next();
     else if (a == "--weight") weight = std::stoi(next());
+    else if (a == "--family") family = next();
+    else if (a == "--size") size = std::stof(next());
     else if (a == "--resources") resources = next();
     else if (a == "--width") width = std::stoi(next());
     else if (a == "--height") height = std::stoi(next());
@@ -117,11 +124,14 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "usage: ac_text_dump --out file.bmp [options] (see source header)\n");
     return 2;
   }
-  const TextStyle* st = find_style(preset);
-  if (st == nullptr) {
+  const TextStyle* base = find_style(preset);
+  if (base == nullptr) {
     std::fprintf(stderr, "unknown preset %s\n", preset.c_str());
     return 2;
   }
+  TextStyle style = *base;  // local overrides for trying sizes
+  if (size > 0) style.size_px = size;
+  const TextStyle* st = &style;
   Json tj{{"preset", preset}};
   if (!words.empty()) {
     Json w = Json::array();
@@ -158,6 +168,10 @@ int main(int argc, char** argv) {
   } else {
     FontLibrary lib(resources);
     FontRef ref = st->font;
+    if (!family.empty() && family != ref.family) {
+      ref.family = family;
+      ref.opsz = 0;
+    }
     if (weight > 0) ref.weight = weight;
     font = lib.resolve(ref, font_chain(*st)).font;
   }

@@ -152,7 +152,7 @@ TEST(TextFonts, MissingFontFallsBackToPresetDefault) {
 // --- Shaping and layout ------------------------------------------------------------------
 
 TEST(TextShaping, VietnameseHasNoMissingGlyphsAndMarksStack) {
-  const FontPtr f = font_of("Baloo 2", 800);
+  const FontPtr f = font_of(title_defaults::kFamily, title_defaults::kWeight);
   const TextStyle& st = *find_style(kPresetTitle);
   for (const std::string& s : {kTitle, kMarks}) {
     const TextLayout l = layout_text(title(s), st, *f);
@@ -176,9 +176,9 @@ TEST(TextShaping, VietnameseHasNoMissingGlyphsAndMarksStack) {
 }
 
 TEST(TextLayoutTest, BreaksLongTitleIntoTwoBalancedLines) {
-  const FontPtr f = font_of("Baloo 2", 800);
+  const FontPtr f = font_of(title_defaults::kFamily, title_defaults::kWeight);
   const TextStyle& st = *find_style(kPresetTitle);
-  EXPECT_NEAR(st.max_text_width_px(), 972.0f - 2 * (0.14f + 0.16f) * 78, 0.01);
+  EXPECT_NEAR(st.max_text_width_px(), 972.0f - 2 * (0.14f + 0.16f) * title_defaults::kSizePx, 0.01);
 
   const TextLayout one = layout_text(title(u8"Xin chào cả nhà"), st, *f);
   ASSERT_EQ(one.lines.size(), 1u);
@@ -213,11 +213,12 @@ TEST(TextLayoutTest, BreaksLongTitleIntoTwoBalancedLines) {
 
 // --- Brush band and rendering ------------------------------------------------------------------
 
-TEST(TextBand, JaggedEdgeIsDeterministicAndSeededByText) {
+TEST(TextBand, BrushEdgeIsDeterministicSeededByTextAndBounded) {
   const BandEdge e;
-  const auto a = brush_band(0, 0, 900, 86, e, 78, band_seed(u8"được không ạ?", 1, kPresetTitle));
-  const auto b = brush_band(0, 0, 900, 86, e, 78, band_seed(u8"được không ạ?", 1, kPresetTitle));
-  const auto c = brush_band(0, 0, 900, 86, e, 78, band_seed(u8"được không ạ!", 1, kPresetTitle));
+  const float em = 78, k = 1;
+  const auto a = brush_band(0, 0, 900, 86, e, em, k, band_seed(u8"được không ạ?", 1, kPresetTitle));
+  const auto b = brush_band(0, 0, 900, 86, e, em, k, band_seed(u8"được không ạ?", 1, kPresetTitle));
+  const auto c = brush_band(0, 0, 900, 86, e, em, k, band_seed(u8"được không ạ!", 1, kPresetTitle));
   ASSERT_EQ(a.size(), b.size());
   for (size_t i = 0; i < a.size(); ++i) {
     EXPECT_EQ(a[i].x, b[i].x);
@@ -226,19 +227,42 @@ TEST(TextBand, JaggedEdgeIsDeterministicAndSeededByText) {
   bool differs = a.size() != c.size();
   for (size_t i = 0; !differs && i < a.size(); ++i) differs = a[i].x != c[i].x || a[i].y != c[i].y;
   EXPECT_TRUE(differs);
-  // Displacements stay within [-0.6 A, 1.8 A] of the rectangle (corners: diagonal).
+  // Top/bottom stay within the level range plus the wave; ends never reach
+  // past end_amp_em (what max_text_width_px() reserves).
+  const float reach = e.end_amp_em * em;
+  float top_min = 1e9f, top_max = -1e9f;
+  int top_pts = 0;
   for (const auto& p : a) {
-    EXPECT_GE(p.y, -1.8f * 0.10f * 78 - 0.01f);
-    EXPECT_LE(p.y, 86 + 1.8f * 0.10f * 78 + 0.01f);
-    EXPECT_GE(p.x, -1.8f * 0.16f * 78 - 0.01f);
-    EXPECT_LE(p.x, 900 + 1.8f * 0.16f * 78 + 0.01f);
+    EXPECT_GE(p.x, -reach - 0.01f);
+    EXPECT_LE(p.x, 900 + reach + 0.01f);
+    EXPECT_GE(p.y, -(e.level_max + e.wave_amp) - 0.01f);
+    EXPECT_LE(p.y, 86 + e.level_max + e.wave_amp + 0.01f);
+    if (p.y < 43 && p.x > 20 && p.x < 880) {
+      // Top edge never dips into the band by more than level_min + wave.
+      EXPECT_LE(p.y, -e.level_min + e.wave_amp + 0.01f);
+      top_min = std::min(top_min, p.y);
+      top_max = std::max(top_max, p.y);
+      ++top_pts;  // counted for the run-length check below
+    }
   }
-  // Top edge: one point per ~0.16 em.
-  EXPECT_EQ(a.size(), static_cast<size_t>(4 + 2 * (72 - 1) + 2 * (12 - 1)));
+  EXPECT_LE(top_max - top_min, e.level_max - e.level_min + 2 * e.wave_amp + 0.01f);
+  EXPECT_GT(top_pts, 900 / static_cast<int>(e.run_max));  // runs are subdivided for the wave
+  // The ends are many thin bristles (1..4 px high), not a few big spikes.
+  int right_tips = 0;
+  for (size_t i = 1; i + 1 < a.size(); ++i)
+    if (a[i].x > a[i - 1].x && a[i].x > a[i + 1].x && a[i].x > 900 - reach) ++right_tips;
+  EXPECT_GE(right_tips, 86 / 4);
+  // Scaling: the same seed at k = 2 doubles every coordinate.
+  const auto d = brush_band(0, 0, 1800, 172, e, 2 * em, 2, band_seed(u8"được không ạ?", 1, kPresetTitle));
+  ASSERT_EQ(a.size(), d.size());
+  for (size_t i = 0; i < a.size(); ++i) {
+    EXPECT_NEAR(d[i].x, 2 * a[i].x, 0.01f);
+    EXPECT_NEAR(d[i].y, 2 * a[i].y, 0.01f);
+  }
 }
 
 TEST(TextRender, TitleTemplateMatchesSpecAndIsDeterministic) {
-  const FontPtr f = font_of("Baloo 2", 800);
+  const FontPtr f = font_of(title_defaults::kFamily, title_defaults::kWeight);
   const TextStyle& st = *find_style(kPresetTitle);
   const TextSpec spec = title(u8"Anh chúc mừng sinh nhật em\nđược không ạ?");
   const TextLayout l = layout_text(spec, st, *f);
@@ -287,8 +311,8 @@ TEST(TextRender, TitleTemplateMatchesSpecAndIsDeterministic) {
 TEST(TextRender, GoldenHashes) {
   // Golden values for this build of the engine with the bundled Baloo 2 /
   // Be Vietnam Pro files. A change means the template's pixels changed:
-  // review the ac_text_dump output before updating.
-  const FontPtr f = font_of("Baloo 2", 800);
+  // review the ac_text_dump output before updating. Brush edge v2 (2026-12-23).
+  const FontPtr f = font_of(title_defaults::kFamily, title_defaults::kWeight);
   const TextStyle& st = *find_style(kPresetTitle);
   const TextSpec spec = title(u8"Anh chúc mừng sinh nhật em\nđược không ạ?");
   const TextBitmap a = render_text(layout_text(spec, st, *f), spec, st, *f, default_anchor(1080, 1920), -1);
@@ -296,8 +320,8 @@ TEST(TextRender, GoldenHashes) {
   const TextBitmap m = render_text(layout_text(marks, st, *f), marks, st, *f, default_anchor(1080, 1920), -1);
   std::printf("[ info ] golden title %016llx marks %016llx\n", static_cast<unsigned long long>(hash_bitmap(a)),
               static_cast<unsigned long long>(hash_bitmap(m)));
-  EXPECT_EQ(hash_bitmap(a), 0x2e4a58bbb4b351f4ull);
-  EXPECT_EQ(hash_bitmap(m), 0x676946ee913ee732ull);
+  EXPECT_EQ(hash_bitmap(a), 0x48e17e1708023d97ull);
+  EXPECT_EQ(hash_bitmap(m), 0x3c3fe2a7351fbeedull);
 }
 
 // --- Karaoke ------------------------------------------------------------------------------------

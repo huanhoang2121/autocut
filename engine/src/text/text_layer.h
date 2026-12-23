@@ -27,9 +27,32 @@ struct Rgba {
   float r = 1, g = 1, b = 1, a = 1;
 };
 
-struct BandEdge {  // §13.5, em units
-  float step = 0.16f, amp = 0.10f, end_step = 0.09f, end_amp = 0.16f;
-  float spike_prob = 0.20f, spike_mul = 1.8f, notch_prob = 0.12f, notch_mul = -0.6f;
+// Title template defaults (hl_yellow_v1). The owner is still choosing the
+// title font and size: change them here only; tests and tools read these.
+// Changing them changes the title golden hashes in test_text.cpp.
+namespace title_defaults {
+inline constexpr char kFamily[] = "Baloo 2";
+inline constexpr int kWeight = 800;
+inline constexpr float kSizePx = 78;  // at the 1080 px reference width
+}  // namespace title_defaults
+
+// Brush-stroke edge of the title band. Lengths in px at the reference canvas
+// width (scaled by k) unless the name ends in _em (em of the text size).
+struct BandEdge {
+  // Top/bottom edges: long, slightly wavy flat runs separated by small steps.
+  float run_min = 60, run_max = 160;         // run length
+  float level_min = -2, level_max = 6;       // run offset from the nominal edge, + = outward
+  float step_min = 3, step_max = 8;          // level change between neighbouring runs
+  float wave_amp = 1.0f, wave_len_min = 40, wave_len_max = 90, wave_dx = 8;
+  // Bristle streaks at the steps: thin slivers continuing the outer run.
+  float streak_prob = 0.75f, streak_h_min = 1, streak_h_max = 3, streak_len_min = 5, streak_len_max = 25;
+  // Ends: thin horizontal bristles. Tips reach at most end_amp_em beyond the
+  // band rectangle (this reach is what max_text_width_px() reserves).
+  float end_amp_em = 0.16f;
+  float bristle_len_max = 20, bristle_h_min = 1, bristle_h_max = 4;
+  // Neighbouring lines: each strip reaches past the midpoint by this much, so
+  // stacked strips overlap instead of leaving a black gap.
+  float line_overlap = 4;
 };
 
 // Resolved preset parameters. Lengths in px at the reference canvas width or
@@ -147,7 +170,11 @@ TextBitmap render_text(const TextLayout& layout, const TextSpec& spec, const Tex
                        const FontInstance& font, const Anchor& anchor, int active_word);
 
 // Brush band polygon (clockwise, y down) around the rectangle, §13.5.
-std::vector<Pt> brush_band(float x0, float y0, float x1, float y1, const BandEdge& e, float em, uint64_t seed);
+// Closed outline of one band around the rectangle [x0,x1]x[y0,y1]; `em` is
+// the text size and `k` the canvas scale, both in output px. Deterministic
+// for a given seed.
+std::vector<Pt> brush_band(float x0, float y0, float x1, float y1, const BandEdge& e, float em, float k,
+                           uint64_t seed);
 uint64_t fnv1a64(const std::string& s);
 uint64_t band_seed(const std::string& line_nfc, int line_index, const std::string& preset);
 

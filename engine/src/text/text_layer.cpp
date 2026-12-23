@@ -17,7 +17,7 @@ float TextStyle::stroke_px() const { return stroke ? std::max(stroke_em * size_p
 float TextStyle::max_text_width_px() const {
   const float band_max = kRefCanvasWidth - 2 * safe_margin_x_px;  // 972
   if (!band) return band_max;
-  return band_max - 2 * (band_pad_x_em + edge.end_amp) * size_px;
+  return band_max - 2 * (band_pad_x_em + edge.end_amp_em) * size_px;
 }
 
 namespace {
@@ -25,10 +25,10 @@ namespace {
 TextStyle make_title() {
   TextStyle s;
   s.preset = kPresetTitle;
-  s.font.family = "Baloo 2";
-  s.font.weight = 800;
+  s.font.family = title_defaults::kFamily;
+  s.font.weight = title_defaults::kWeight;
   s.fallback_chain = {};
-  s.size_px = 78;
+  s.size_px = title_defaults::kSizePx;
   s.line_height_em = 1.30f;
   s.max_lines = 2;
   s.auto_break = true;
@@ -408,33 +408,108 @@ struct SplitMix {
 
 }  // namespace
 
-std::vector<Pt> brush_band(float x0, float y0, float x1, float y1, const BandEdge& e, float em, uint64_t seed) {
+namespace {
+
+// One brush edge as (u, v) points: u runs 0..len along the edge, v is the
+// outward offset from the nominal edge. Long wavy runs, small steps between
+// them and thin streaks at the steps.
+std::vector<Pt> run_edge(float len, const BandEdge& e, float k, SplitMix& rng) {
+  auto rnd = [&](float a, float b) { return a + (b - a) * static_cast<float>(rng.next()); };
+  std::vector<Pt> out;
+  float u = 0;
+  float level = rnd(e.level_min, e.level_max) * k;
+  bool first = true;
+  while (u < len) {
+    float run = rnd(e.run_min, e.run_max) * k;
+    if (len - (u + run) < e.run_min * k * 0.5f) run = len - u;  // no tiny last run
+    const float u_end = u + run;
+    if (!first) {
+      // Step to a new level, 3..8 px up or down, kept inside the level range.
+      const float step = rnd(e.step_min, e.step_max) * k;
+      float next = level + (rng.next() < 0.5 ? -step : step);
+      if (next > e.level_max * k || next < e.level_min * k) next = level + (next > level ? -step : step);
+      next = std::clamp(next, e.level_min * k, e.level_max * k);
+      const bool streak = rng.next() < e.streak_prob;
+      const float sh = rnd(e.streak_h_min, e.streak_h_max) * k;
+      const float sl = rnd(e.streak_len_min, e.streak_len_max) * k;
+      const float hi = std::max(level, next), lo = std::min(level, next);
+      if (streak && hi - lo > sh + 0.5f * k) {
+        if (level > next) {  // outer run on the left: streak runs right over the lower run
+          out.push_back({u, level});
+          out.push_back({u + sl, hi - 0.5f * sh});
+          out.push_back({u, hi - sh});
+          out.push_back({u, next});
+        } else {  // outer run on the right: streak runs left over the lower run
+          out.push_back({u, level});
+          out.push_back({u, hi - sh});
+          out.push_back({u - sl, hi - 0.5f * sh});
+          out.push_back({u, hi});
+        }
+      } else {
+        out.push_back({u, level});
+        out.push_back({u, next});
+      }
+      level = next;
+    } else {
+      out.push_back({0, level});
+    }
+    // Gentle wave along the run, zero at both ends so the steps stay clean.
+    const float wl = rnd(e.wave_len_min, e.wave_len_max) * k;
+    const float ph = static_cast<float>(rng.next()) * 6.2831853f;
+    const float amp = e.wave_amp * k;
+    const int n = std::max(1, static_cast<int>(run / (e.wave_dx * k)));
+    for (int s = 1; s < n; ++s) {
+      const float t = static_cast<float>(s) / n;
+      const float w = std::sin(3.1415927f * t);  // fade in/out
+      out.push_back({u + run * t, level + amp * w * std::sin(ph + 6.2831853f * run * t / wl)});
+    }
+    out.push_back({u_end, level});
+    u = u_end;
+    first = false;
+  }
+  return out;
+}
+
+// One band end as (u, v): u runs 0..len down the end, v is how far each
+// bristle reaches outward from the root line (0..max_len).
+std::vector<Pt> bristle_end(float len, float max_len, const BandEdge& e, float k, SplitMix& rng) {
+  auto rnd = [&](float a, float b) { return a + (b - a) * static_cast<float>(rng.next()); };
+  std::vector<Pt> out{{0, 0}};
+  float u = 0;
+  while (u < len) {
+    float h = rnd(e.bristle_h_min, e.bristle_h_max) * k;
+    if (len - u - h < e.bristle_h_min * k) h = len - u;
+    const float t = (u + 0.5f * h) / len;
+    const float env = 0.55f + 0.45f * std::sin(3.1415927f * t);  // shorter near the corners
+    const float r = static_cast<float>(rng.next());
+    const float reach = max_len * env * std::pow(r, 0.7f);
+    out.push_back({u + 0.5f * h, reach});
+    out.push_back({u + h, 0});
+    u += h;
+  }
+  return out;
+}
+
+}  // namespace
+
+std::vector<Pt> brush_band(float x0, float y0, float x1, float y1, const BandEdge& e, float em, float k,
+                           uint64_t seed) {
   SplitMix rng{seed};
-  const float av = e.amp * em, ah = e.end_amp * em;
+  const float reach = e.end_amp_em * em;
+  // Bristle roots sit inside the rectangle so tips never pass x0 - reach.
+  const float max_len = std::min(e.bristle_len_max * k, reach + 0.05f * em);
+  const float xl = x0 - reach + max_len, xr = x1 + reach - max_len;
+  const float h = y1 - y0;
+  const auto top = run_edge(xr - xl, e, k, rng);
+  const auto right = bristle_end(h, max_len, e, k, rng);
+  const auto bottom = run_edge(xr - xl, e, k, rng);
+  const auto left = bristle_end(h, max_len, e, k, rng);
   std::vector<Pt> pts;
-  auto disp = [&](float a) {
-    const double u = rng.next();
-    const double r = rng.next();
-    if (u < e.spike_prob) return e.spike_mul * a;
-    if (u < e.spike_prob + e.notch_prob) return e.notch_mul * a;
-    return a * static_cast<float>(0.30 + 0.70 * r);
-  };
-  auto corner = [&](float x, float y, float sx, float sy) {
-    const float f = static_cast<float>(-0.5 + 1.5 * rng.next());
-    pts.push_back({x + sx * f * ah, y + sy * f * av});
-  };
-  // n segments over a side of length len with the given step.
-  auto count = [](float len, float step) { return std::max(1, static_cast<int>(std::lround(len / step))); };
-  const float w = x1 - x0, h = y1 - y0;
-  const int nt = count(w, e.step * em), ne = count(h, e.end_step * em);
-  corner(x0, y0, -1, -1);
-  for (int i = 1; i < nt; ++i) pts.push_back({x0 + w * static_cast<float>(i) / nt, y0 - disp(av)});
-  corner(x1, y0, 1, -1);
-  for (int i = 1; i < ne; ++i) pts.push_back({x1 + disp(ah), y0 + h * static_cast<float>(i) / ne});
-  corner(x1, y1, 1, 1);
-  for (int i = 1; i < nt; ++i) pts.push_back({x1 - w * static_cast<float>(i) / nt, y1 + disp(av)});
-  corner(x0, y1, -1, 1);
-  for (int i = 1; i < ne; ++i) pts.push_back({x0 - disp(ah), y1 - h * static_cast<float>(i) / ne});
+  pts.reserve(top.size() + right.size() + bottom.size() + left.size());
+  for (const auto& p : top) pts.push_back({xl + p.x, y0 - p.y});                      // left -> right
+  for (const auto& p : right) pts.push_back({xr + p.y, y0 + p.x});                    // top -> bottom
+  for (auto it = bottom.rbegin(); it != bottom.rend(); ++it) pts.push_back({xl + it->x, y1 + it->y});  // right -> left
+  for (auto it = left.rbegin(); it != left.rend(); ++it) pts.push_back({xl - it->y, y0 + it->x});      // bottom -> top
   return pts;
 }
 
@@ -529,7 +604,12 @@ TextBitmap render_text(const TextLayout& layout, const TextSpec& spec, const Tex
       const float bx0 = ox + l.ink_x0 * k - stroke - pad;
       const float bx1 = ox + l.ink_x1 * k + stroke + static_cast<float>(sdx) + pad;
       const float bh = st.band_height_em * em;
-      const auto poly = brush_band(bx0, band_center[i] - bh / 2, bx1, band_center[i] + bh / 2, st.edge, em,
+      float by0 = band_center[i] - bh / 2, by1 = band_center[i] + bh / 2;
+      // Stacked strips reach past the midpoint so they overlap (no black gap).
+      const float ov = st.edge.line_overlap * k;
+      if (i > 0) by0 = std::min(by0, 0.5f * (band_center[i - 1] + band_center[i]) - ov);
+      if (i + 1 < n) by1 = std::max(by1, 0.5f * (band_center[i] + band_center[i + 1]) + ov);
+      const auto poly = brush_band(bx0, by0, bx1, by1, st.edge, em, k,
                                    band_seed(l.text, static_cast<int>(i), spec.preset));
       bands.contours.push_back(poly);
     }

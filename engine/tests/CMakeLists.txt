@@ -50,9 +50,22 @@ target_compile_definitions(ac_engine_unit_tests PRIVATE
 if(AC_WITH_FFMPEG)
   ac_copy_ffmpeg_runtime(ac_engine_unit_tests)
 endif()
+# Wall-clock based tests run alone: under `ctest -j` CPU contention can push
+# them past their timing tolerance. They are excluded from discovery and
+# registered by hand so RUN_SERIAL can be set (discovered names are not known
+# at configure time in PRE_TEST mode).
+set(AC_SERIAL_UNIT_TESTS PreviewTest.AudioClockOnNullDevice)
+list(JOIN AC_SERIAL_UNIT_TESTS ":" _ac_serial_filter)
 gtest_discover_tests(ac_engine_unit_tests
   DISCOVERY_MODE PRE_TEST
+  TEST_FILTER "-${_ac_serial_filter}"
   PROPERTIES TIMEOUT 60)
+if(AC_WITH_FFMPEG AND WIN32)  # these tests exist only in the Windows FFmpeg build
+  foreach(_t IN LISTS AC_SERIAL_UNIT_TESTS)
+    add_test(NAME ${_t} COMMAND ac_engine_unit_tests --gtest_filter=${_t})
+    set_tests_properties(${_t} PROPERTIES RUN_SERIAL TRUE TIMEOUT 60)
+  endforeach()
+endif()
 
 # ---------------------------------------------------------------------------
 # ABI tests: run against the real shared library the app loads.
