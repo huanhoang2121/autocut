@@ -16,6 +16,7 @@ import '../../../core/engine/engine_providers.dart';
 import '../../../core/router/app_router.dart';
 import '../../editor/application/editor_controller.dart';
 import '../../editor/application/playback_controller.dart';
+import '../../editor/domain/subclip.dart';
 import '../../export/application/export_controller.dart';
 import '../../projects/application/projects_controller.dart';
 import 'ai_queue.dart';
@@ -950,6 +951,15 @@ class AiTools {
         );
       }
       final projectFps = s.timeline.fps;
+      final doc = await c.engine.getJson(c.handle, 'project');
+      final subclipId = args['subclipId'];
+      final subclip = subclipId == null
+          ? null
+          : Subclip.listFrom(doc).where((x) => x.id == subclipId).firstOrNull ??
+                (throw ControlException(
+                  'subclip_not_found',
+                  'no child clip "$subclipId"',
+                ));
       final EngineTask<JsonMap> task;
       try {
         task = c.engine.startExport(
@@ -959,6 +969,8 @@ class AiTools {
             fps: fps == null ? projectFps : FrameRate.fps(fps),
             quality: args['quality'] as String? ?? 'recommended',
             encoder: args['encoder'] == 'quality' ? 'x264' : 'system',
+            rangeFl: subclip == null ? null : (subclip.startFl, subclip.endFl),
+            document: subclip == null ? null : doc,
           ),
           path,
         );
@@ -972,12 +984,32 @@ class AiTools {
         ...exports().where((e) => e.running),
         AiExport(id: task.id, client: who.name, path: path),
       ]);
-      unawaited(_follow(c.engine, task));
+      unawaited(_follow(c, task, path, subclip));
       return {'ok': true, 'exportId': task.id, 'path': path};
     });
   }
 
-  Future<void> _follow(EngineApi engine, EngineTask<JsonMap> task) async {
+  /// Export state shown in the "Clip con" list (F-074 8). The project may
+  /// have been closed meanwhile.
+  static Future<void> _recordExport(EditorController c, Json fields) async {
+    try {
+      await c.engine.execute(c.handle, {
+        'cmd': 'subclip.set_export',
+        ...fields,
+      });
+      await c.refresh();
+    } on Object {
+      // Closed, or the child clip is gone.
+    }
+  }
+
+  Future<void> _follow(
+    EditorController c,
+    EngineTask<JsonMap> task,
+    String path,
+    Subclip? subclip,
+  ) async {
+    final engine = c.engine;
     final id = task.id;
     final progress = task.progress.listen(
       (e) => _updateExport(
@@ -993,6 +1025,17 @@ class AiTools {
         .listen((_) => _updateExport(id, (x) => x.copyWith(fallback: true)));
     try {
       final r = await task.result;
+      if (subclip != null) {
+        await _recordExport(c, {
+          'subclipId': subclip.id,
+          'status': 'exported',
+          'file': p.basename(path),
+          'number': subclip.number,
+          'version': subclip.modified ? subclip.lastVersion + 1 : 1,
+          'at': DateTime.now().toUtc().toIso8601String(),
+          'contentHash': subclip.contentHash,
+        });
+      }
       _updateExport(
         id,
         (x) => x.copyWith(

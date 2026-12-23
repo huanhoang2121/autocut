@@ -240,6 +240,7 @@ abstract final class AcLayout {
   static const double editorTimeline = 380;
   static const double timelineToolbar = 36;
   static const double timelineRuler = 24;
+  static const double subclipStrip = 36;
   static const double timelineOverview = 20;
   static const double trackHeader = 168;
   static const double mobileTransport = 40;

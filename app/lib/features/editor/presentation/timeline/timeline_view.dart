@@ -21,6 +21,7 @@ import '../../application/inspector_ui.dart';
 import '../../application/media_visuals.dart';
 import '../../domain/timeline_geometry.dart';
 import '../../domain/timeline_model.dart';
+import '../subclips/subclip_strip.dart';
 import 'timeline_painter.dart';
 
 enum _DragMode { none, pan, pinch, move, trimStart, trimEnd, marquee }
@@ -560,196 +561,53 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     return ColoredBox(
       key: const ValueKey('timeline'),
       color: t.colors.bg,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (!widget.compact)
-            SizedBox(
-              height: AcLayout.timelineToolbar,
-              child: _TimelineToolbar(
-                state: s,
-                snapEnabled: snapEnabled,
-                onSnap: () => setState(() => snapEnabled = !snapEnabled),
-                onZoomIn: () => zoomBy(1.5),
-                onZoomOut: () => zoomBy(1 / 1.5),
-                onFit: zoomToFit,
-                onAddTitle: widget.onAddTitle,
-                onSplit: () => _split(s),
-                onDelete: _ctrl.deleteSelection,
-                onDuplicate: () => _duplicate(s),
+      child: LayoutBuilder(
+        builder: (context, box) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!widget.compact)
+              SizedBox(
+                height: AcLayout.timelineToolbar,
+                child: _TimelineToolbar(
+                  state: s,
+                  snapEnabled: snapEnabled,
+                  onSnap: () => setState(() => snapEnabled = !snapEnabled),
+                  onZoomIn: () => zoomBy(1.5),
+                  onZoomOut: () => zoomBy(1 / 1.5),
+                  onFit: zoomToFit,
+                  onAddTitle: widget.onAddTitle,
+                  onSplit: () => _split(s),
+                  onDelete: _ctrl.deleteSelection,
+                  onDuplicate: () => _duplicate(s),
+                ),
               ),
-            ),
-          SizedBox(
-            height: AcLayout.timelineRuler,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: headerWidth,
-                  child: AcPanel(
-                    border: const AcBorderSides(right: true, bottom: true),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-                Expanded(
-                  child: GestureDetector(
-                    key: const ValueKey('timeline-ruler'),
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (d) => _scrubRuler(d.localPosition.dx, s),
-                    onHorizontalDragUpdate: (d) =>
-                        _scrubRuler(d.localPosition.dx, s),
-                    onHorizontalDragEnd: (_) => _ctrl.saveUiState(),
-                    child: CustomPaint(
-                      painter: TimeRulerPainter(
-                        viewport: vp,
-                        fps: s.timeline.fps,
-                        playheadFl: s.playheadFl,
-                        palette: palette,
-                        labelStyle: rulerStyle,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: headerWidth,
-                  child: ClipRect(
-                    child: _TrackHeaders(
-                      layout: layout,
-                      scrollY: vp.scrollY,
-                      compact: widget.compact,
-                      palette: palette,
-                      onToggleMute: (track) => _ctrl.execute({
-                        'cmd': 'track.set_muted',
-                        'trackId': track.id,
-                        'muted': !track.muted,
-                      }),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      _canvasSize = constraints.biggest;
-                      return DragTarget<MediaDragData>(
-                        onMove: (d) {
-                          final box = context.findRenderObject() as RenderBox?;
-                          if (box == null) return;
-                          setState(
-                            () => _dropX = box.globalToLocal(d.offset).dx,
-                          );
-                        },
-                        onLeave: (_) => setState(() => _dropX = null),
-                        onAcceptWithDetails: (d) {
-                          final box = context.findRenderObject() as RenderBox?;
-                          setState(() => _dropX = null);
-                          if (box == null) return;
-                          _dropMedia(d.data, box.globalToLocal(d.offset), s);
-                        },
-                        builder: (context, _, _) => Listener(
-                          onPointerSignal: (e) => _onPointerSignal(e, s),
-                          onPointerDown: (e) => _downPos = e.localPosition,
-                          child: RawGestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            gestures: _gestures(s),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                RepaintBoundary(
-                                  child: CustomPaint(
-                                    key: const ValueKey('timeline-canvas'),
-                                    painter: TimelineTracksPainter(
-                                      model: s.timeline,
-                                      layout: layout,
-                                      viewport: vp,
-                                      selection: s.selection,
-                                      aiTouched: ref.watch(
-                                        aiTouchedProvider(widget.projectFolder),
-                                      ),
-                                      playheadFl: s.playheadFl,
-                                      palette: palette,
-                                      metrics: _metrics,
-                                      labelStyle: labelStyle,
-                                      preview: _preview,
-                                      visuals: ref.watch(
-                                        mediaVisualsProvider(
-                                          widget.projectFolder,
-                                        ),
-                                      ),
-                                      mutedLabel: AppLocalizations.of(context)
-                                          .chipMuted,
-                                    ),
-                                  ),
-                                ),
-                                if (_dropX != null)
-                                  Positioned(
-                                    left: _dropX! - 1,
-                                    top: 0,
-                                    bottom: 0,
-                                    width: 2,
-                                    child: ColoredBox(color: t.colors.accent),
-                                  ),
-                                if (s.timeline.clipCount == 0)
-                                  widget.emptyState ??
-                                      IgnorePointer(
-                                        child: Center(
-                                          child: Text(
-                                            AppLocalizations.of(context)
-                                                .timelineEmpty,
-                                            style: t.text.caption.copyWith(
-                                              color: t.colors.text3,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (!widget.compact)
             SizedBox(
-              height: AcLayout.timelineOverview,
+              height: AcLayout.timelineRuler,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SizedBox(
                     width: headerWidth,
                     child: AcPanel(
-                      border: const AcBorderSides(top: true, right: true),
+                      border: const AcBorderSides(right: true, bottom: true),
                       child: const SizedBox.expand(),
                     ),
                   ),
                   Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, c) => GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTapDown: (d) =>
-                            _jumpOverview(d.localPosition.dx, c.maxWidth, s),
-                        onHorizontalDragUpdate: (d) =>
-                            _jumpOverview(d.localPosition.dx, c.maxWidth, s),
-                        child: Semantics(
-                          label: AppLocalizations.of(context).overviewBar,
-                          child: CustomPaint(
-                            painter: TimelineOverviewPainter(
-                              model: s.timeline,
-                              viewport: vp,
-                              viewWidth: _canvasSize.width,
-                              palette: palette,
-                            ),
-                          ),
+                    child: GestureDetector(
+                      key: const ValueKey('timeline-ruler'),
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (d) => _scrubRuler(d.localPosition.dx, s),
+                      onHorizontalDragUpdate: (d) =>
+                          _scrubRuler(d.localPosition.dx, s),
+                      onHorizontalDragEnd: (_) => _ctrl.saveUiState(),
+                      child: CustomPaint(
+                        painter: TimeRulerPainter(
+                          viewport: vp,
+                          fps: s.timeline.fps,
+                          playheadFl: s.playheadFl,
+                          palette: palette,
+                          labelStyle: rulerStyle,
                         ),
                       ),
                     ),
@@ -757,7 +615,197 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                 ],
               ),
             ),
-        ],
+            // Phone with a sheet open: the little height left goes to the tracks.
+            if (!widget.compact || box.maxHeight >= 120)
+              SizedBox(
+                height: widget.compact ? 28 : AcLayout.subclipStrip,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: headerWidth,
+                      child: AcPanel(
+                        border: const AcBorderSides(right: true, bottom: true),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AcSpace.s3,
+                        ),
+                        child: widget.compact
+                            ? const SizedBox.expand()
+                            : Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  AppLocalizations.of(context).subclips,
+                                  style: t.text.caption.copyWith(
+                                    color: t.colors.text2,
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ),
+                    Expanded(
+                      child: SubclipStrip(
+                        state: s,
+                        controller: _ctrl,
+                        viewport: vp,
+                        touch: _mobile,
+                        snap: (fl) => _snap(fl, _snapPoints(s, const {})) ?? fl,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: headerWidth,
+                    child: ClipRect(
+                      child: _TrackHeaders(
+                        layout: layout,
+                        scrollY: vp.scrollY,
+                        compact: widget.compact,
+                        palette: palette,
+                        onToggleMute: (track) => _ctrl.execute({
+                          'cmd': 'track.set_muted',
+                          'trackId': track.id,
+                          'muted': !track.muted,
+                        }),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        _canvasSize = constraints.biggest;
+                        return DragTarget<MediaDragData>(
+                          onMove: (d) {
+                            final box =
+                                context.findRenderObject() as RenderBox?;
+                            if (box == null) return;
+                            setState(
+                              () => _dropX = box.globalToLocal(d.offset).dx,
+                            );
+                          },
+                          onLeave: (_) => setState(() => _dropX = null),
+                          onAcceptWithDetails: (d) {
+                            final box =
+                                context.findRenderObject() as RenderBox?;
+                            setState(() => _dropX = null);
+                            if (box == null) return;
+                            _dropMedia(d.data, box.globalToLocal(d.offset), s);
+                          },
+                          builder: (context, _, _) => Listener(
+                            onPointerSignal: (e) => _onPointerSignal(e, s),
+                            onPointerDown: (e) => _downPos = e.localPosition,
+                            child: RawGestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              gestures: _gestures(s),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  RepaintBoundary(
+                                    child: CustomPaint(
+                                      key: const ValueKey('timeline-canvas'),
+                                      painter: TimelineTracksPainter(
+                                        model: s.timeline,
+                                        layout: layout,
+                                        viewport: vp,
+                                        selection: s.selection,
+                                        aiTouched: ref.watch(
+                                          aiTouchedProvider(
+                                            widget.projectFolder,
+                                          ),
+                                        ),
+                                        playheadFl: s.playheadFl,
+                                        palette: palette,
+                                        metrics: _metrics,
+                                        labelStyle: labelStyle,
+                                        preview: _preview,
+                                        visuals: ref.watch(
+                                          mediaVisualsProvider(
+                                            widget.projectFolder,
+                                          ),
+                                        ),
+                                        mutedLabel: AppLocalizations.of(context)
+                                            .chipMuted,
+                                      ),
+                                    ),
+                                  ),
+                                  if (s.range case final r?)
+                                    RangeOverlay(viewport: vp, range: r),
+                                  if (_dropX != null)
+                                    Positioned(
+                                      left: _dropX! - 1,
+                                      top: 0,
+                                      bottom: 0,
+                                      width: 2,
+                                      child: ColoredBox(color: t.colors.accent),
+                                    ),
+                                  if (s.timeline.clipCount == 0)
+                                    widget.emptyState ??
+                                        IgnorePointer(
+                                          child: Center(
+                                            child: Text(
+                                              AppLocalizations.of(context)
+                                                  .timelineEmpty,
+                                              style: t.text.caption.copyWith(
+                                                color: t.colors.text3,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (!widget.compact)
+              SizedBox(
+                height: AcLayout.timelineOverview,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: headerWidth,
+                      child: AcPanel(
+                        border: const AcBorderSides(top: true, right: true),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, c) => GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTapDown: (d) =>
+                              _jumpOverview(d.localPosition.dx, c.maxWidth, s),
+                          onHorizontalDragUpdate: (d) =>
+                              _jumpOverview(d.localPosition.dx, c.maxWidth, s),
+                          child: Semantics(
+                            label: AppLocalizations.of(context).overviewBar,
+                            child: CustomPaint(
+                              painter: TimelineOverviewPainter(
+                                model: s.timeline,
+                                viewport: vp,
+                                viewWidth: _canvasSize.width,
+                                palette: palette,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

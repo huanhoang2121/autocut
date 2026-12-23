@@ -69,6 +69,8 @@ class Editor {
   void insert_main(size_t index, Clip c);
   // Inserts into a secondary track keeping items sorted; caller checked it is free.
   void insert_sorted(int track_index, Clip c);
+  // After doc_mut().tracks was replaced as a whole.
+  void reset_tracks() { owned_.clear(); }
   // Main track positions = running sum of durations from 0.
   void repack_main();
 

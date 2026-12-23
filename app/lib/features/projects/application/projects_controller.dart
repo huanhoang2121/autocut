@@ -45,6 +45,31 @@ class ProjectsController extends AsyncNotifier<List<ProjectSummary>> {
     return folder;
   }
 
+  /// `<name> Highlight`, or `… (2)` when taken (F-074 3e).
+  Future<String> createHighlight({
+    required JsonMap document,
+    required int startFl,
+    required int endFl,
+    String? title,
+  }) async {
+    final repo = await _repo;
+    final taken = {for (final p in await repo.list()) p.name};
+    final base = '${document['name']} Highlight';
+    var name = base;
+    for (var i = 2; taken.contains(name); i++) {
+      name = '$base ($i)';
+    }
+    final folder = await repo.createFromRange(
+      name: name,
+      document: document,
+      startFl: startFl,
+      endFl: endFl,
+      title: title,
+    );
+    await refresh();
+    return folder;
+  }
+
   Future<void> rename(String folder, String name) async {
     await (await _repo).rename(folder, name);
     await refresh();

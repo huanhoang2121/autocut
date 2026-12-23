@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <set>
 
+#include "model/subclips.h"
+
 namespace ac::model {
 namespace {
 
@@ -229,6 +231,12 @@ Json to_json(const Document& d) {
   for (const auto& t : d.tracks) tracks.push_back(to_json(*t));
   j["tracks"] = std::move(tracks);
   j["durationFl"] = d.duration_fl();
+  if (!d.subclips.empty()) {
+    Json subs = Json::array();
+    for (const Subclip& s : d.subclips) subs.push_back(to_json(s));
+    j["subclips"] = std::move(subs);
+  }
+  if (!d.highlight.empty()) j["highlight"] = d.highlight;
   return j;
 }
 
@@ -278,8 +286,20 @@ Document document_from_json(const Json& j) {
     }
     d.tracks.front() = std::move(main);
   }
+  if (j.contains("subclips") && j["subclips"].is_array()) {
+    for (const auto& sj : j["subclips"]) {
+      Subclip s = subclip_from_json(sj);
+      unique(s.id);
+      s.end_fl = std::min(s.end_fl, d.duration_fl());
+      if (s.end_fl > s.start_fl) d.subclips.push_back(std::move(s));
+    }
+    std::sort(d.subclips.begin(), d.subclips.end(),
+              [](const Subclip& a, const Subclip& b) { return a.start_fl < b.start_fl; });
+  }
+  if (j.contains("highlight") && j["highlight"].is_object()) d.highlight = j["highlight"];
   d.extra = strip(j, {"format", "formatVersion", "minReaderVersion", "timebase", "id", "name", "settings",
-                      "media", "tracks", "durationFl", "ui", "writer", "savedAt"});
+                      "media", "tracks", "durationFl", "ui", "writer", "savedAt", "subclips", "highlight", "subclipExports",
+                      "revision"});
   return d;
 }
 

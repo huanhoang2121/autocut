@@ -1285,4 +1285,297 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get aiDeny => 'Từ chối';
+
+  @override
+  String get subclips => 'Clip con';
+
+  @override
+  String get subclipCreate => 'Tạo clip con';
+
+  @override
+  String get subclipAutocut => 'Autocut highlight';
+
+  @override
+  String get subclipAutocutShort => 'Autocut';
+
+  @override
+  String get subclipExport => 'Xuất…';
+
+  @override
+  String get subclipExportOne => 'Xuất clip này';
+
+  @override
+  String get subclipRemove => 'Xoá clip con';
+
+  @override
+  String get subclipRemoveHint => 'Chỉ bỏ đánh dấu, timeline giữ nguyên';
+
+  @override
+  String get subclipRename => 'Đổi title';
+
+  @override
+  String get subclipTitle => 'Title';
+
+  @override
+  String get subclipTitleAuto => 'Theo chữ tiêu đề trên hình';
+
+  @override
+  String get subclipPosition => 'Vị trí';
+
+  @override
+  String get subclipDuration => 'Thời lượng';
+
+  @override
+  String get subclipStatus => 'Trạng thái';
+
+  @override
+  String get subclipEmpty => 'Chưa có clip con';
+
+  @override
+  String get subclipEmptyHint =>
+      'Kéo trên dải “Clip con” của timeline (hoặc đặt điểm đầu I, điểm cuối O) rồi bấm “Tạo clip con”.';
+
+  @override
+  String get subclipStripHint => 'Kéo ở đây để chọn đoạn';
+
+  @override
+  String get subclipNeedRange => 'Chọn một đoạn trên timeline trước';
+
+  @override
+  String get subclipNotAdjacent =>
+      'Chọn các clip liền nhau trên cùng một khoảng thời gian';
+
+  @override
+  String get subclipRange => 'Đoạn đang chọn';
+
+  @override
+  String get subclipRangeClear => 'Bỏ chọn đoạn';
+
+  @override
+  String subclipOverlap(String code) {
+    return 'Khoảng chọn chồng lên clip con $code';
+  }
+
+  @override
+  String get subclipTooShort => 'Clip con phải dài ít nhất 1 giây';
+
+  @override
+  String get subclipLimit => 'Tối đa 200 clip con trong một dự án';
+
+  @override
+  String subclipGone(String count) {
+    return '$count clip con đã bị xoá vì không còn nội dung';
+  }
+
+  @override
+  String get subclipLocked => 'Mã đã khoá sau lần xuất đầu';
+
+  @override
+  String get subclipUnlocked => 'Mã tạm, đổi theo thứ tự trên timeline';
+
+  @override
+  String get subclipRenumber => 'Đánh số lại theo thứ tự timeline';
+
+  @override
+  String get subclipRenumberBody =>
+      'Các mã HL đã khoá sẽ đổi theo thứ tự hiện tại và không còn khớp tên file đã xuất. Không hoàn tác được.';
+
+  @override
+  String get subclipRenumberDo => 'Đánh số lại';
+
+  @override
+  String get statusNever => 'Chưa xuất';
+
+  @override
+  String get statusExported => 'Đã xuất';
+
+  @override
+  String get statusModified => 'Đã sửa sau khi xuất';
+
+  @override
+  String get statusFailed => 'Lỗi lần trước';
+
+  @override
+  String get flagNoTitle => 'Chưa có chữ tiêu đề';
+
+  @override
+  String get flagTooShort => 'Clip con ngắn hơn 1 giây';
+
+  @override
+  String get flagFontReplaced => 'Font thay thế';
+
+  @override
+  String get autocutDialogBody =>
+      'Đưa đoạn này về khung highlight 9:16 (hình 16:9 ở giữa, nền đen) và đặt chữ tiêu đề. Không tự xuất.';
+
+  @override
+  String get autocutTitleLabel =>
+      'Chữ tiêu đề (tối đa 2 dòng, để trống nếu chưa có)';
+
+  @override
+  String get autocutNewProjectTitle => 'Tạo dự án highlight mới?';
+
+  @override
+  String autocutNewProjectBody(String name) {
+    return 'Dự án này không phải khung 9:16. Autocut sẽ tạo dự án “$name” chỉ gồm đoạn đang chọn; dự án này giữ nguyên.';
+  }
+
+  @override
+  String get autocutNewProjectDo => 'Tạo và mở';
+
+  @override
+  String autocutDone(String code) {
+    return 'Đã Autocut $code';
+  }
+
+  @override
+  String get titleFontAll =>
+      'Áp font này cho mọi chữ tiêu đề clip con trong dự án';
+
+  @override
+  String titleFontAllDone(String count) {
+    return 'Đã đổi font $count chữ tiêu đề';
+  }
+
+  @override
+  String get exportWhole => 'Cả dự án thành 1 file';
+
+  @override
+  String exportSubclips(String count) {
+    return 'Các clip con ($count)';
+  }
+
+  @override
+  String exportPickNeeded(String count) {
+    return 'Cần xuất ($count)';
+  }
+
+  @override
+  String exportPickAll(String count) {
+    return 'Tất cả ($count)';
+  }
+
+  @override
+  String get exportPickNone => 'Bỏ chọn';
+
+  @override
+  String exportPicked(String n, String total, String time) {
+    return 'Đã chọn $n/$total · $time';
+  }
+
+  @override
+  String get exportNameTemplate => 'Tên file';
+
+  @override
+  String exportNameTemplateHelp(String vars) {
+    return 'Biến dùng được: $vars';
+  }
+
+  @override
+  String exportNameUnknown(String name) {
+    return 'Không có biến $name';
+  }
+
+  @override
+  String exportNameUnclosed(String brace) {
+    return 'Thiếu dấu ngoặc cho “$brace”';
+  }
+
+  @override
+  String get exportNameNoClip =>
+      'Cần có HL hoặc title trong tên file, nếu không các clip sẽ trùng tên';
+
+  @override
+  String exportNameExample(String name) {
+    return 'Ví dụ: $name';
+  }
+
+  @override
+  String get exportStartNumber => 'Số bắt đầu';
+
+  @override
+  String get exportLiveDate => 'Ngày live';
+
+  @override
+  String get exportLiveDateBad => 'Dạng MMDDYYYY, ví dụ 12232026';
+
+  @override
+  String exportNClips(String count) {
+    return 'Xuất $count clip';
+  }
+
+  @override
+  String exportNewVersion(String name) {
+    return '→ lưu bản mới $name (không ghi đè)';
+  }
+
+  @override
+  String exportOfflineClips(String codes) {
+    return '$codes: thiếu file media, các clip này sẽ báo lỗi; clip khác vẫn xuất';
+  }
+
+  @override
+  String batchTitle(String i, String n) {
+    return 'Đang xuất clip $i/$n';
+  }
+
+  @override
+  String batchOverall(String pct) {
+    return '$pct% cả lô';
+  }
+
+  @override
+  String get batchWaiting => 'Chờ';
+
+  @override
+  String get batchSkipClip => 'Huỷ clip này';
+
+  @override
+  String get batchDrop => 'Bỏ';
+
+  @override
+  String get batchCancelAll => 'Huỷ cả lô';
+
+  @override
+  String get batchCancelBody =>
+      'Clip đang xuất dở sẽ bị xoá file tạm. Clip đã xong giữ nguyên file.';
+
+  @override
+  String get batchNote => 'Nội dung xuất là dự án lúc bấm Xuất.';
+
+  @override
+  String batchDone(String ok, String total) {
+    return 'Đã xuất $ok/$total clip';
+  }
+
+  @override
+  String batchSummary(
+    String ok,
+    String skipped,
+    String failed,
+    String cancelled,
+  ) {
+    return '$ok xong · $skipped bỏ qua · $failed lỗi · $cancelled huỷ';
+  }
+
+  @override
+  String batchRetry(String count) {
+    return 'Xuất lại các clip lỗi ($count)';
+  }
+
+  @override
+  String get batchSkipped => 'Bỏ qua: đã xuất và không đổi';
+
+  @override
+  String get batchCancelled => 'Đã huỷ';
+
+  @override
+  String get batchNotRun => 'Chưa xuất: lô đã dừng';
+
+  @override
+  String get batchNameTaken =>
+      'Trùng tên với file có sẵn — đổi title/mẫu tên hoặc chuyển file đi';
+
+  @override
+  String get batchMediaOffline => 'Thiếu file media trong clip này';
 }

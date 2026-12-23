@@ -859,5 +859,252 @@
   "aiConfirmTimeout": "Tự từ chối nếu không trả lời trong 60 giây.",
   "aiConfirmRemember": "Cho phép loại này đến khi đóng app",
   "aiAllow": "Cho phép",
-  "aiDeny": "Từ chối"
+  "aiDeny": "Từ chối",
+  "subclips": "Clip con",
+  "subclipCreate": "Tạo clip con",
+  "subclipAutocut": "Autocut highlight",
+  "subclipAutocutShort": "Autocut",
+  "subclipExport": "Xuất…",
+  "subclipExportOne": "Xuất clip này",
+  "subclipRemove": "Xoá clip con",
+  "subclipRemoveHint": "Chỉ bỏ đánh dấu, timeline giữ nguyên",
+  "subclipRename": "Đổi title",
+  "subclipTitle": "Title",
+  "subclipTitleAuto": "Theo chữ tiêu đề trên hình",
+  "subclipPosition": "Vị trí",
+  "subclipDuration": "Thời lượng",
+  "subclipStatus": "Trạng thái",
+  "subclipEmpty": "Chưa có clip con",
+  "subclipEmptyHint": "Kéo trên dải “Clip con” của timeline (hoặc đặt điểm đầu I, điểm cuối O) rồi bấm “Tạo clip con”.",
+  "subclipStripHint": "Kéo ở đây để chọn đoạn",
+  "subclipNeedRange": "Chọn một đoạn trên timeline trước",
+  "subclipNotAdjacent": "Chọn các clip liền nhau trên cùng một khoảng thời gian",
+  "subclipRange": "Đoạn đang chọn",
+  "subclipRangeClear": "Bỏ chọn đoạn",
+  "subclipOverlap": "Khoảng chọn chồng lên clip con {code}",
+  "@subclipOverlap": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "subclipTooShort": "Clip con phải dài ít nhất 1 giây",
+  "subclipLimit": "Tối đa 200 clip con trong một dự án",
+  "subclipGone": "{count} clip con đã bị xoá vì không còn nội dung",
+  "@subclipGone": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "subclipLocked": "Mã đã khoá sau lần xuất đầu",
+  "subclipUnlocked": "Mã tạm, đổi theo thứ tự trên timeline",
+  "subclipRenumber": "Đánh số lại theo thứ tự timeline",
+  "subclipRenumberBody": "Các mã HL đã khoá sẽ đổi theo thứ tự hiện tại và không còn khớp tên file đã xuất. Không hoàn tác được.",
+  "subclipRenumberDo": "Đánh số lại",
+  "statusNever": "Chưa xuất",
+  "statusExported": "Đã xuất",
+  "statusModified": "Đã sửa sau khi xuất",
+  "statusFailed": "Lỗi lần trước",
+  "flagNoTitle": "Chưa có chữ tiêu đề",
+  "flagTooShort": "Clip con ngắn hơn 1 giây",
+  "flagFontReplaced": "Font thay thế",
+  "autocutDialogBody": "Đưa đoạn này về khung highlight 9:16 (hình 16:9 ở giữa, nền đen) và đặt chữ tiêu đề. Không tự xuất.",
+  "autocutTitleLabel": "Chữ tiêu đề (tối đa 2 dòng, để trống nếu chưa có)",
+  "autocutNewProjectTitle": "Tạo dự án highlight mới?",
+  "autocutNewProjectBody": "Dự án này không phải khung 9:16. Autocut sẽ tạo dự án “{name}” chỉ gồm đoạn đang chọn; dự án này giữ nguyên.",
+  "@autocutNewProjectBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "autocutNewProjectDo": "Tạo và mở",
+  "autocutDone": "Đã Autocut {code}",
+  "@autocutDone": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "titleFontAll": "Áp font này cho mọi chữ tiêu đề clip con trong dự án",
+  "titleFontAllDone": "Đã đổi font {count} chữ tiêu đề",
+  "@titleFontAllDone": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "exportWhole": "Cả dự án thành 1 file",
+  "exportSubclips": "Các clip con ({count})",
+  "@exportSubclips": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "exportPickNeeded": "Cần xuất ({count})",
+  "@exportPickNeeded": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "exportPickAll": "Tất cả ({count})",
+  "@exportPickAll": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "exportPickNone": "Bỏ chọn",
+  "exportPicked": "Đã chọn {n}/{total} · {time}",
+  "@exportPicked": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNameTemplate": "Tên file",
+  "exportNameTemplateHelp": "Biến dùng được: {vars}",
+  "@exportNameTemplateHelp": {
+    "placeholders": {
+      "vars": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNameUnknown": "Không có biến {name}",
+  "@exportNameUnknown": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNameUnclosed": "Thiếu dấu ngoặc cho “{brace}”",
+  "@exportNameUnclosed": {
+    "placeholders": {
+      "brace": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNameNoClip": "Cần có HL hoặc title trong tên file, nếu không các clip sẽ trùng tên",
+  "exportNameExample": "Ví dụ: {name}",
+  "@exportNameExample": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportStartNumber": "Số bắt đầu",
+  "exportLiveDate": "Ngày live",
+  "exportLiveDateBad": "Dạng MMDDYYYY, ví dụ 12232026",
+  "exportNClips": "Xuất {count} clip",
+  "@exportNClips": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNewVersion": "→ lưu bản mới {name} (không ghi đè)",
+  "@exportNewVersion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportOfflineClips": "{codes}: thiếu file media, các clip này sẽ báo lỗi; clip khác vẫn xuất",
+  "@exportOfflineClips": {
+    "placeholders": {
+      "codes": {
+        "type": "String"
+      }
+    }
+  },
+  "batchTitle": "Đang xuất clip {i}/{n}",
+  "@batchTitle": {
+    "placeholders": {
+      "i": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "batchOverall": "{pct}% cả lô",
+  "@batchOverall": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "batchWaiting": "Chờ",
+  "batchSkipClip": "Huỷ clip này",
+  "batchDrop": "Bỏ",
+  "batchCancelAll": "Huỷ cả lô",
+  "batchCancelBody": "Clip đang xuất dở sẽ bị xoá file tạm. Clip đã xong giữ nguyên file.",
+  "batchNote": "Nội dung xuất là dự án lúc bấm Xuất.",
+  "batchDone": "Đã xuất {ok}/{total} clip",
+  "@batchDone": {
+    "placeholders": {
+      "ok": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "batchSummary": "{ok} xong · {skipped} bỏ qua · {failed} lỗi · {cancelled} huỷ",
+  "@batchSummary": {
+    "placeholders": {
+      "ok": {
+        "type": "String"
+      },
+      "skipped": {
+        "type": "String"
+      },
+      "failed": {
+        "type": "String"
+      },
+      "cancelled": {
+        "type": "String"
+      }
+    }
+  },
+  "batchRetry": "Xuất lại các clip lỗi ({count})",
+  "@batchRetry": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "batchSkipped": "Bỏ qua: đã xuất và không đổi",
+  "batchCancelled": "Đã huỷ",
+  "batchNotRun": "Chưa xuất: lô đã dừng",
+  "batchNameTaken": "Trùng tên với file có sẵn — đổi title/mẫu tên hoặc chuyển file đi",
+  "batchMediaOffline": "Thiếu file media trong clip này"
 }

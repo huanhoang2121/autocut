@@ -5,6 +5,7 @@
 
 #include "model/editor.h"
 #include "model/json_io.h"
+#include "model/subclips.h"
 
 namespace ac::model {
 
@@ -16,7 +17,7 @@ ChangeSet diff_documents(const Document& before, const Document& after) {
   ChangeSet cs;
   if (&before == &after) return cs;
   if (before.name != after.name || to_json(before.settings) != to_json(after.settings) ||
-      before.extra != after.extra || before.id != after.id) {
+      before.extra != after.extra || before.id != after.id || before.highlight != after.highlight) {
     cs.changed.push_back("project");
   }
   if (to_json(before.settings) != to_json(after.settings)) cs.structure = true;
@@ -64,6 +65,14 @@ ChangeSet diff_documents(const Document& before, const Document& after) {
         return o != old_clips.end() && same_clip(*o->second, *c);
       });
     }
+  }
+  for (const Subclip& s : after.subclips) {
+    const auto o = std::find_if(before.subclips.begin(), before.subclips.end(), [&](const Subclip& b) { return b.id == s.id; });
+    if (o == before.subclips.end() || !same_subclip(*o, s)) cs.changed.push_back(s.id);
+  }
+  for (const Subclip& s : before.subclips) {
+    if (std::none_of(after.subclips.begin(), after.subclips.end(), [&](const Subclip& a) { return a.id == s.id; }))
+      cs.removed.push_back(s.id);
   }
   for (const auto& [id, ptr] : old_objects)
     if (!seen.count(id)) cs.removed.push_back(id);
@@ -130,6 +139,23 @@ ExecResult Session::execute(const Json& command) {
       } catch (const nlohmann::json::exception&) {
         r.code = AC_ERR_INVALID_ARGUMENT;
         r.error = "bad_command: playheadFl must be an integer, zoom a number";
+        return r;
+      }
+      r.result = Json{{"ok", true}, {"revision", revision_}, {"changed", false}};
+      return r;
+    }
+
+    if (command.is_object() && is_export_record_command(command.value("cmd", std::string()))) {
+      try {
+        ui_.subclip_exports = apply_export_record(*current_, ui_.subclip_exports, command);
+        ++ui_seq_;
+      } catch (const CommandError& e) {
+        r.code = e.code();
+        r.error = e.what();
+        return r;
+      } catch (const nlohmann::json::exception& e) {
+        r.code = AC_ERR_INVALID_ARGUMENT;
+        r.error = std::string("bad_command: ") + e.what();
         return r;
       }
       r.result = Json{{"ok", true}, {"revision", revision_}, {"changed", false}};
@@ -341,6 +367,7 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
   if (q == "project") {
     Json j = to_json(*doc);
     j["ui"] = Json{{"playheadFl", ui.playhead_fl}, {"timelineZoom", ui.zoom}};
+    j["subclips"] = subclips_view(*doc, ui.subclip_exports);
     j["revision"] = rev;
     *out = std::move(j);
     return true;
@@ -356,6 +383,10 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
                 {"mediaCount", doc->media.size()},
                 {"creatorId", doc->extra.value("creatorId", Json(nullptr))},
                 {"revision", rev}};
+    return true;
+  }
+  if (q == "subclips") {
+    *out = subclips_view(*doc, ui.subclip_exports);
     return true;
   }
   if (q == "media") {

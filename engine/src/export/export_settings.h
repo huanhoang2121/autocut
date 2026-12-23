@@ -29,6 +29,9 @@ struct Settings {
   bool allow_fallback = true;
   int32_t audio_rate = 48000;
   int32_t audio_channels = 2;
+  // Part of the timeline to export ("rangeFl":[start,end], F-074); end < 0 = all.
+  int64_t range_start_fl = 0;
+  int64_t range_end_fl = -1;
 };
 
 // Which encoders this build / device has (FFmpeg encoder present + usable).
@@ -56,6 +59,8 @@ int64_t video_bitrate(const Settings& s, int32_t w, int32_t h);
 int64_t audio_bitrate(const Settings& s);
 // x264/x265 CRF for the quality level.
 int32_t crf(const Settings& s);
+// Exported part of a timeline of `duration_fl` (clamped).
+void export_range(const Settings& s, int64_t duration_fl, int64_t* start_fl, int64_t* end_fl);
 // Number of output frames for a timeline duration.
 int64_t frame_count(const Settings& s, int64_t duration_fl);
 // Timeline time of output frame i.

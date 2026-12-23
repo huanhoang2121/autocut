@@ -164,6 +164,29 @@ class _TextTabState extends ConsumerState<TextTab> {
           ),
         const SizedBox(height: AcSpace.s4),
         _FontRows(projectId: widget.projectId, clip: widget.clip),
+        // F-074 4b: the font belongs to this title until asked otherwise.
+        if (text.isTitle &&
+            (ref
+                    .watch(editorControllerProvider(widget.projectId))
+                    .value
+                    ?.subclips
+                    .isNotEmpty ??
+                false))
+          Padding(
+            padding: const EdgeInsets.only(top: AcSpace.s4),
+            child: OutlinedButton(
+              key: const ValueKey('title-font-all'),
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                final n = await _ctrl.applyTitleFont(text.wantedFont);
+                if (n == null) return;
+                messenger.showSnackBar(
+                  SnackBar(content: Text(l.titleFontAllDone('$n'))),
+                );
+              },
+              child: Text(l.titleFontAll, textAlign: TextAlign.center),
+            ),
+          ),
       ],
     );
   }

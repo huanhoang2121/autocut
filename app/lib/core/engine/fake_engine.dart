@@ -10,6 +10,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'engine_api.dart';
+import 'fake_subclips.dart';
 import 'fake_text.dart';
 
 /// Timing knobs; tests use small values.
@@ -869,11 +870,21 @@ class FakeEngine implements EngineApi {
       _scheduleAutosave(project, p);
       return {'ok': true, 'created': <String>[], 'revision': p.revision};
     }
+    if (cmd == 'subclip.set_export' || cmd == 'subclip.renumber') {
+      fakeExportRecord(p.exports, cmd, command);
+      return {'ok': true, 'changed': false, 'revision': p.revision};
+    }
 
     final before = _deepCopy(p.doc);
     final change = _Change();
     try {
       _apply(p.doc, cmd, command, change);
+      if (!cmd.startsWith('subclip.') &&
+          cmd != 'clip.split' &&
+          fakeSubclips(p.doc).isNotEmpty) {
+        final gone = fakeFollow(before, p.doc);
+        if (gone.isNotEmpty) change.result['removedSubclips'] = gone;
+      }
     } catch (_) {
       p.doc
         ..clear()
@@ -1034,7 +1045,9 @@ class FakeEngine implements EngineApi {
   Future<JsonMap> getJson(ProjectHandle project, String query) async {
     final p = _get(project);
     final doc = p.doc;
-    if (query == 'project') return _deepCopy(doc);
+    if (query == 'project') {
+      return _deepCopy({...doc, 'subclips': fakeSubclipsView(doc, p.exports)});
+    }
     if (query == 'summary') return _summaryOf(doc);
     if (query == 'media') return {'media': _deepCopy(doc)['media']};
     if (query.startsWith('track:')) {
@@ -1138,7 +1151,10 @@ class FakeEngine implements EngineApi {
     final id = _newTask();
     _runningExport = id;
     final task = _tracker.track<JsonMap>(id, (j) => j!);
-    final durationFl = _summaryOf(p.doc)['durationFl'] as int;
+    final range = settings.rangeFl;
+    final durationFl = range != null
+        ? range.$2 - range.$1
+        : _summaryOf(p.doc)['durationFl'] as int;
     final fps = settings.fps.value;
     final frames = (Flicks.toSeconds(durationFl) * fps).round();
     final totalMs = options.exportDuration.inMilliseconds;
@@ -1441,6 +1457,26 @@ class FakeEngine implements EngineApi {
         _textAdd(doc, a, ch);
       case 'text.update':
         _textUpdate(doc, a, ch);
+      case _ when cmd.startsWith('subclip.'):
+        fakeSubclipCommand(
+          doc,
+          cmd,
+          a,
+          ch.result,
+          newId: _newId,
+          addTitle: (content, start, dur) {
+            final c = _Change();
+            _textAdd(doc, {
+              'content': content,
+              'atFl': start,
+              'durationFl': dur,
+            }, c);
+            ch.created.addAll(c.created);
+            return c.created.single;
+          },
+          setTitle: (id, content) =>
+              _textUpdate(doc, {'clipId': id, 'content': content}, ch),
+        );
       case 'clip.set_muted':
         final m = _arg<bool>(a, 'muted');
         _forClips(doc, a, ch, (c) => (c['audio'] as Map)['muted'] = m);
@@ -2070,6 +2106,9 @@ class _OpenProject {
 
   final String dir;
   final JsonMap doc;
+
+  /// Export records of child clips (not undone).
+  final JsonMap exports = {};
   Duration autosaveDelay;
   int revision = 1;
   bool dirty = false;

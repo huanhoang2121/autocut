@@ -9,6 +9,7 @@
 #include "api/project_runtime.h"
 #include "autocut_engine.h"
 #include "export/export_settings.h"
+#include "model/json_io.h"
 
 #include <nlohmann/json.hpp>
 
@@ -73,6 +74,21 @@ AC_API ac_result ac_export_start(ac_project* project, const char* settings_json,
     if (rc != AC_OK) return rc;
     job.doc = project->session->snapshot();
     job.fonts = project->engine->fonts;
+    // "document": project JSON read earlier (get_json "project"): a batch
+    // exports what the project was when it started (F-074 item 10).
+    if (settings_json != nullptr && *settings_json != '\0') {
+      const nlohmann::json j = nlohmann::json::parse(settings_json, nullptr, false);
+      if (j.is_object() && j.contains("document") && !j["document"].is_null()) {
+        try {
+          job.doc = std::make_shared<const ac::model::Document>(ac::model::document_from_json(j["document"]));
+        } catch (const std::exception& e) {
+          return set_error(AC_ERR_INVALID_ARGUMENT, "bad_settings: document: %s", e.what());
+        }
+      }
+    }
+    if (job.settings.range_start_fl >= job.doc->duration_fl() && job.doc->duration_fl() > 0) {
+      return set_error(AC_ERR_INVALID_ARGUMENT, "bad_settings: rangeFl is after the end of the timeline");
+    }
     if (job.doc->duration_fl() <= 0) return set_error(AC_ERR_INVALID_STATE, "ac_export_start: the timeline is empty");
     // Resolve media now: the task never touches the project (it may be closed meanwhile).
     for (const auto& m : job.doc->media) {

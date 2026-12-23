@@ -81,6 +81,15 @@ ac_result parse_settings(const char* text, const Availability& avail, Settings* 
       if (!j["allowFallback"].is_boolean()) return fail(AC_ERR_INVALID_ARGUMENT, "bad_settings: allowFallback", reason);
       s.allow_fallback = j["allowFallback"].get<bool>();
     }
+    if (j.contains("rangeFl") && !j["rangeFl"].is_null()) {
+      const Json& r = j["rangeFl"];
+      if (!r.is_array() || r.size() != 2 || !r[0].is_number_integer() || !r[1].is_number_integer() ||
+          r[0].get<int64_t>() < 0 || r[1].get<int64_t>() <= r[0].get<int64_t>()) {
+        return fail(AC_ERR_INVALID_ARGUMENT, "bad_settings: rangeFl", reason);
+      }
+      s.range_start_fl = r[0].get<int64_t>();
+      s.range_end_fl = r[1].get<int64_t>();
+    }
     if (j.contains("audio") && !j["audio"].is_null()) {
       const Json& a = j["audio"];
       if (!a.is_object() || a.value("codec", std::string("aac")) != "aac" || a.value("sampleRate", 48000) != 48000 ||
@@ -135,6 +144,11 @@ int32_t crf(const Settings& s) {
   return s.codec == Codec::Hevc ? c + 2 : c;  // x265 CRF scale sits ~2 above x264
 }
 
+void export_range(const Settings& s, int64_t duration_fl, int64_t* start_fl, int64_t* end_fl) {
+  *end_fl = s.range_end_fl < 0 ? duration_fl : std::min(s.range_end_fl, duration_fl);
+  *start_fl = std::min(s.range_start_fl, *end_fl);
+}
+
 int64_t frame_count(const Settings& s, int64_t duration_fl) {
   if (duration_fl <= 0) return 0;
   return core::mul_div_sat(duration_fl, s.fps.num, core::kFlicksPerSecond * s.fps.den, core::Rounding::Ceil);
@@ -145,7 +159,9 @@ int64_t frame_time_fl(const Settings& s, int64_t i) { return core::frame_to_flic
 std::string estimate_json(const Settings& s, const model::Document& doc, const std::string& system_encoder_name) {
   int32_t w = 0, h = 0;
   output_size(s, doc.settings.canvas_w, doc.settings.canvas_h, &w, &h);
-  const double secs = core::flicks_to_seconds(doc.duration_fl());
+  int64_t from = 0, to = 0;
+  export_range(s, doc.duration_fl(), &from, &to);
+  const double secs = core::flicks_to_seconds(to - from);
   const bool sw = s.encoder != EncoderKind::System;
   // CRF output is usually under the VBV cap: estimate at ~70 % of it.
   const double vbr = static_cast<double>(video_bitrate(s, w, h)) * (sw ? 0.7 : 1.0);
@@ -155,8 +171,8 @@ std::string estimate_json(const Settings& s, const model::Document& doc, const s
          {"estimatedBytes", static_cast<int64_t>(bytes)},
          {"width", w},
          {"height", h},
-         {"frames", frame_count(s, doc.duration_fl())},
-         {"durationFl", doc.duration_fl()},
+         {"frames", frame_count(s, to - from)},
+         {"durationFl", to - from},
          {"encoder", sw ? std::string(encoder_label(s.encoder)) : system_encoder_name},
          {"rateControl", sw ? "crf_capped" : "bitrate"},
          {"videoBitrate", video_bitrate(s, w, h)},

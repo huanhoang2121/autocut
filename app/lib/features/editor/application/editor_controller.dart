@@ -15,6 +15,7 @@ import '../../../core/engine/fake_engine.dart';
 import '../../../core/platform/app_paths.dart';
 import '../../media/domain/media_item.dart';
 import '../domain/clip_transform.dart';
+import '../domain/subclip.dart';
 import '../domain/timeline_model.dart';
 import 'inspector_ui.dart';
 
@@ -34,6 +35,11 @@ class EditorState {
     this.canRedo = false,
     this.revision = 0,
     this.missingFonts = const [],
+    this.subclips = const [],
+    this.highlight = const HighlightOptions(),
+    this.range,
+    this.subclipId,
+    this.creatorId,
   });
 
   final ProjectHandle handle;
@@ -61,6 +67,52 @@ class EditorState {
   /// ([ClipText.fontReplaced]).
   final List<MissingFont> missingFonts;
 
+  /// Child clips in timeline order (F-074).
+  final List<Subclip> subclips;
+  final HighlightOptions highlight;
+
+  /// Range marked on the "Clip con" strip (start, end); not saved.
+  final (int, int)? range;
+
+  /// Child clip shown in the panels. Clips, [range] and a child clip are
+  /// never selected at the same time.
+  final String? subclipId;
+  final String? creatorId;
+
+  Subclip? get subclip => subclipById(subclipId);
+
+  Subclip? subclipById(String? id) =>
+      subclips.where((s) => s.id == id).firstOrNull;
+
+  /// What "Tạo clip con" and "Autocut" work on: the marked range, or the
+  /// selected main-track clips when they follow one another (F-074 1).
+  ({(int, int)? range, bool notAdjacent}) get target {
+    if (range != null) return (range: range, notAdjacent: false);
+    final clips = [
+      for (final c in timeline.trackById('t_main')?.clips ?? <TimelineClip>[])
+        if (selection.contains(c.id)) c,
+    ];
+    if (clips.isEmpty) return (range: null, notAdjacent: false);
+    final frame = Flicks.perSecond * timeline.fps.den / timeline.fps.num;
+    for (var i = 1; i < clips.length; i++) {
+      if (clips[i].startFl - clips[i - 1].endFl > frame) {
+        return (range: null, notAdjacent: true);
+      }
+    }
+    return (range: (clips.first.startFl, clips.last.endFl), notAdjacent: false);
+  }
+
+  /// Things worth a look on [s]; none of them blocks the export.
+  Set<SubclipFlag> flagsOf(Subclip s) {
+    final text = timeline.clipById(s.titleClipId ?? '')?.text;
+    return {
+      if (text == null) SubclipFlag.noTitle,
+      if (text?.tooLong ?? false) SubclipFlag.longTitle,
+      if (text?.fontReplaced ?? false) SubclipFlag.fontReplaced,
+      if (s.tooShort) SubclipFlag.tooShort,
+    };
+  }
+
   EditorState copyWith({
     String? name,
     ProjectAspect? aspect,
@@ -74,6 +126,11 @@ class EditorState {
     bool? canRedo,
     int? revision,
     List<MissingFont>? missingFonts,
+    List<Subclip>? subclips,
+    HighlightOptions? highlight,
+    (int, int)? Function()? range,
+    String? Function()? subclipId,
+    String? Function()? creatorId,
   }) => EditorState(
     handle: handle,
     projectDocId: projectDocId,
@@ -89,6 +146,11 @@ class EditorState {
     canRedo: canRedo ?? this.canRedo,
     revision: revision ?? this.revision,
     missingFonts: missingFonts ?? this.missingFonts,
+    subclips: subclips ?? this.subclips,
+    highlight: highlight ?? this.highlight,
+    range: range == null ? this.range : range(),
+    subclipId: subclipId == null ? this.subclipId : subclipId(),
+    creatorId: creatorId == null ? this.creatorId : creatorId(),
   );
 }
 
@@ -104,6 +166,11 @@ class EditorController extends AsyncNotifier<EditorState> {
   /// Engine errors from user actions (UI shows a snackbar).
   Stream<EngineException> get errors => _errors.stream;
 
+  final _subclipsGone = StreamController<int>.broadcast();
+
+  /// An edit removed all content of that many child clips (F-074 5e).
+  Stream<int> get subclipsGone => _subclipsGone.stream;
+
   @override
   Future<EditorState> build() async {
     _engine = await ref.watch(engineProvider.future);
@@ -116,6 +183,7 @@ class EditorController extends AsyncNotifier<EditorState> {
       _closed = true;
       open.remove(this);
       _errors.close();
+      _subclipsGone.close();
       _typingTimer?.cancel();
       // The engine discards an open transaction on close: commit a gesture
       // or batch still in flight first, then save and release the lock.
@@ -193,8 +261,19 @@ class EditorController extends AsyncNotifier<EditorState> {
       for (final t in timeline.tracks)
         for (final c in t.clips) c.id,
     };
+    final subclips = Subclip.listFrom(doc);
+    final range = s.range;
+    final end = timeline.durationFl;
     return s.copyWith(
       name: doc['name'] as String,
+      subclips: subclips,
+      highlight: HighlightOptions.fromJson(doc),
+      creatorId: () => doc['creatorId'] as String?,
+      subclipId: () =>
+          subclips.any((c) => c.id == s.subclipId) ? s.subclipId : null,
+      range: () => range == null || range.$1 >= end
+          ? null
+          : (range.$1, math.min(range.$2, end)),
       aspect: ProjectAspect.tryParse(
         (doc['settings'] as Map?)?['aspect'] as String?,
       ),
@@ -262,11 +341,17 @@ class EditorController extends AsyncNotifier<EditorState> {
     try {
       final r = await _engine.execute(_s.handle, command);
       await _reload();
+      _reportGone(r);
       return r;
     } on EngineException catch (e) {
       if (!_errors.isClosed) _errors.add(e);
       return null;
     }
+  }
+
+  void _reportGone(JsonMap r) {
+    final gone = (r['removedSubclips'] as List?)?.length ?? 0;
+    if (gone > 0 && !_subclipsGone.isClosed) _subclipsGone.add(gone);
   }
 
   Future<void> undo() => _history(_engine.undo);
@@ -293,7 +378,13 @@ class EditorController extends AsyncNotifier<EditorState> {
       if (_textBusy) unawaited(settleText());
       ref.read(inspectorUiProvider(projectFolder).notifier).closeFontPicker();
     }
-    state = AsyncData(_s.copyWith(selection: Set.unmodifiable(ids)));
+    state = AsyncData(
+      _s.copyWith(
+        selection: Set.unmodifiable(ids),
+        range: ids.isEmpty ? null : () => null,
+        subclipId: ids.isEmpty ? null : () => null,
+      ),
+    );
   }
 
   void toggleSelection(String id) {
@@ -302,7 +393,144 @@ class EditorController extends AsyncNotifier<EditorState> {
     select(next);
   }
 
-  void clearSelection() => select(const {});
+  void clearSelection() {
+    select(const {});
+    selectSubclip(null);
+    setRange(null);
+  }
+
+  // ------------------------------------------------------------ child clips
+
+  /// Nearest frame of the project.
+  int snapToFrame(int fl) {
+    final fps = _s.timeline.fps;
+    final frame = Flicks.perSecond * fps.den / fps.num;
+    return ((fl / frame).round() * frame).round();
+  }
+
+  /// Marks a range on the strip; an empty one clears it.
+  void setRange((int, int)? r) {
+    (int, int)? next;
+    if (r != null) {
+      final end = _s.timeline.durationFl;
+      final a = snapToFrame(math.min(r.$1, r.$2)).clamp(0, end);
+      final b = snapToFrame(math.max(r.$1, r.$2)).clamp(0, end);
+      if (b > a) next = (a, b);
+    }
+    if (next == _s.range) return;
+    if (next != null && _s.selection.isNotEmpty) select(const {});
+    state = AsyncData(
+      _s.copyWith(
+        range: () => next,
+        subclipId: next == null ? null : () => null,
+      ),
+    );
+  }
+
+  /// `I` / `O`: one edge of the range at the playhead.
+  void markIn() {
+    final end = _s.range?.$2 ?? _s.timeline.durationFl;
+    final at = _s.playheadFl;
+    setRange((at, end > at ? end : _s.timeline.durationFl));
+  }
+
+  void markOut() {
+    final start = _s.range?.$1 ?? 0;
+    final at = _s.playheadFl;
+    setRange((start < at ? start : 0, at));
+  }
+
+  void selectSubclip(String? id, {bool seek = false}) {
+    if (id != null && _s.selection.isNotEmpty) select(const {});
+    if (id != _s.subclipId) {
+      state = AsyncData(
+        _s.copyWith(subclipId: () => id, range: id == null ? null : () => null),
+      );
+    }
+    final s = _s.subclip;
+    if (seek && s != null) setPlayhead(s.startFl);
+  }
+
+  /// Marks a child clip on [range] and selects it.
+  Future<String?> createSubclip((int, int) range) async {
+    final r = await execute({
+      'cmd': 'subclip.add',
+      'startFl': range.$1,
+      'endFl': range.$2,
+    });
+    final id = r?['subclipId'] as String?;
+    if (id != null && ref.mounted) selectSubclip(id);
+    return id;
+  }
+
+  Future<void> resizeSubclip(String id, int startFl, int endFl) => execute({
+    'cmd': 'subclip.update',
+    'subclipId': id,
+    'startFl': startFl,
+    'endFl': endFl,
+  });
+
+  /// Blank = the title follows the text on the picture again.
+  Future<void> renameSubclip(String id, String title) => execute({
+    'cmd': 'subclip.update',
+    'subclipId': id,
+    'title': title.trim().isEmpty ? null : title.trim(),
+  });
+
+  /// Removes the mark only: the timeline stays as it is.
+  Future<void> removeSubclip(String id) => execute({
+    'cmd': 'subclip.remove',
+    'subclipIds': [id],
+  });
+
+  Future<void> renumberSubclips() => execute({'cmd': 'subclip.renumber'});
+
+  Future<bool> setHighlightOptions({
+    int? startNumber,
+    String? Function()? nameTemplate,
+    String? Function()? liveDate,
+  }) async =>
+      await execute({
+        'cmd': 'subclip.set_options',
+        'startNumber': ?startNumber,
+        if (nameTemplate != null) 'nameTemplate': nameTemplate(),
+        if (liveDate != null) 'liveDate': liveDate(),
+      }) !=
+      null;
+
+  /// "Autocut highlight" (F-074 3-4): mark, picture format and title in one
+  /// undo step. Returns the child clip.
+  Future<String?> autocut({
+    String? subclipId,
+    (int, int)? range,
+    String? title,
+    bool keepText = true,
+  }) async {
+    final r = await execute({
+      'cmd': 'subclip.autocut',
+      if (subclipId != null)
+        'subclipId': subclipId
+      else ...{
+        'startFl': range!.$1,
+        'endFl': range.$2,
+      },
+      if (title != null && title.trim().isNotEmpty) 'content': title,
+      'keepText': keepText,
+    });
+    final id = r?['subclipId'] as String?;
+    if (id != null && ref.mounted) selectSubclip(id);
+    return id;
+  }
+
+  /// Puts [font] on the title of every child clip; returns how many changed.
+  Future<int?> applyTitleFont(FontRef font) async {
+    final r = await execute({
+      'cmd': 'subclip.set_title_font',
+      'font': font.toJson(),
+    });
+    final updated = r?['updated'];
+    return updated is int ? updated : null;
+  }
 
   // ------------------------------------------------------------ playhead
 
@@ -409,7 +637,7 @@ class EditorController extends AsyncNotifier<EditorState> {
     try {
       await _engine.beginTransaction(h, label);
       for (final c in commands) {
-        await _engine.execute(h, c);
+        _reportGone(await _engine.execute(h, c));
       }
       await _engine.commitTransaction(h);
       return true;

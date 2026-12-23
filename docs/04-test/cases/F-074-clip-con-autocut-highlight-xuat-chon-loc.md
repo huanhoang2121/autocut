@@ -1,6 +1,6 @@
 # Test case — F-074 Clip con highlight: nút "Autocut highlight" & xuất chọn lọc theo title
 Đặc tả: `docs/01-requirements/features/F-074-clip-con-autocut-highlight-xuat-chon-loc.md` (Ready, 2026-12-05) · Mốc: **M3** (phần clip con + xuất lô không cần AI, có thể nghiệm thu sớm hơn) · Nền tảng: **Windows, macOS, iOS** bắt buộc; Android khi có bản Android (phần AI theo Q-33)
-Trạng thái mọi case: **Chưa chạy**. Rời app khi xuất dùng chung F-023 mục 8a (TC-F-023-46…69); ở đây chỉ có case riêng của xuất lô.
+Trạng thái mọi case thủ công: **Chưa chạy**. Từ 2026-12-23 phần không cần AI có test tự động (chưa thay cho các case dưới đây): engine `engine/tests/unit/test_subclips.cpp`, `test_export.cpp`; app `app/test/features/subclips/`, `app/test/features/ai_control/ai_control_test.dart`. Phần chưa cài đặt: xem "Tình trạng cài đặt" cuối đặc tả. Rời app khi xuất dùng chung F-023 mục 8a (TC-F-023-46…69); ở đây chỉ có case riêng của xuất lô.
 
 Dữ liệu:
 - **DA-CC**: dự án 9:16 1080×1920 30fps, nguồn MS-01 (số khung in trên hình + bíp mỗi giây) 20 phút ghép với MR-01 (talkshow có câu hỏi, donate, từ tục), có phụ đề F-036, hồ sơ creator "PewPew" (mẫu chữ, từ điển tên riêng, preset từ tục, mẫu tên file `{ngày live}_{HL}`), 12 clip con 30 s–3 phút.

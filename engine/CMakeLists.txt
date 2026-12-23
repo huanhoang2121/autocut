@@ -102,6 +102,7 @@ set(AC_ENGINE_SOURCES
   src/model/json_io.cpp
   src/model/editor.cpp
   src/model/commands.cpp
+  src/model/subclips.cpp
   src/model/session.cpp
   src/text/unicode.cpp
   src/text/raster.cpp

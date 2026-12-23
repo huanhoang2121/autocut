@@ -614,12 +614,20 @@ void main() {
           'command': {'cmd': 'text.add', 'content': 'T', 'atSec': 0},
         });
         final text = (t['result']! as Map)['clipId'];
+        Object? subclip;
+        if ('${spec.example}'.contains('s_1')) {
+          final r = await c.call('command_execute', {
+            'command': {'cmd': 'subclip.add', 'startSec': 0, 'endSec': 2},
+          });
+          subclip = (r['result']! as Map)['subclipId'];
+        }
 
         // The ids and times of the example, put on this project.
         Object? fit(Object? v, String key) => switch (v) {
           'm_1' => media,
           'c_1' => clips.first,
           'c_text' => text,
+          's_1' => subclip,
           final Map<String, Object?> m => {
             for (final e in m.entries) e.key: fit(e.value, e.key),
           },
@@ -707,6 +715,36 @@ void main() {
       }
       expect(app.state.exports.single.state, AiExportState.done);
       expect(File(path).lengthSync(), greaterThan(10000));
+
+      // A child clip as a file of its own; its state follows (F-074).
+      final cut = await c.call('command_execute', {
+        'command': {
+          'cmd': 'subclip.autocut',
+          'startSec': 0,
+          'endSec': 1.5,
+          'content': 'Highlight',
+        },
+      });
+      expect(cut['ok'], isTrue, reason: '$cut');
+      final sid = (cut['result']! as Map)['subclipId']! as String;
+      final one = p.join(app.root.path, 'hl01.mp4');
+      final e = await c.call('export_start', {
+        'path': one,
+        'shortSide': 720,
+        'subclipId': sid,
+      });
+      expect(e['ok'], isTrue, reason: '$e');
+      while (app.state.exports.any((x) => x.running)) {
+        if (sw.elapsed > const Duration(seconds: 50)) fail('export too slow');
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      final probe = await app.engine.probe(one).result;
+      expect(probe.durationFl / 705600000, closeTo(1.5, 0.05));
+      final state = await c.call('project_get_state', {});
+      final sub = (state['subclips']! as List).single as Map;
+      expect(sub['code'], 'HL01');
+      expect(sub['status'], 'exported');
+      expect(sub['file'], 'hl01.mp4');
     });
   });
 }

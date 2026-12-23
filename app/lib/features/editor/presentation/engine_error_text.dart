@@ -3,11 +3,19 @@
 
 import '../../../core/engine/engine_api.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../domain/subclip.dart';
 
-String engineErrorText(AppLocalizations l, EngineException e) {
+/// [subclips] turns the child-clip id of an overlap into its code.
+String engineErrorText(
+  AppLocalizations l,
+  EngineException e, {
+  List<Subclip>? subclips,
+}) {
   if (e.error == AcError.notImplemented) return l.errNotImplemented;
   if (e.error == AcError.projectLocked) return l.errProjectLocked;
-  final code = (e.message ?? '').split(':').first.trim();
+  final parts = (e.message ?? '').split(':');
+  final code = parts.first.trim();
+  final detail = parts.length > 1 ? parts[1].trim() : '';
   return switch (code) {
     'clip_too_short' || 'min_duration' => l.errClipTooShort,
     'no_clip_at_time' || 'outside_clip' => l.errNoClipAtPlayhead,
@@ -18,6 +26,11 @@ String engineErrorText(AppLocalizations l, EngineException e) {
     'track_limit' => l.errTrackLimit,
     'font_not_found' => l.errFontNotFound,
     'crop_too_small' => l.errCropTooSmall,
+    'subclip_overlap' => l.subclipOverlap(
+      subclips?.where((s) => s.id == detail).firstOrNull?.code ?? '',
+    ),
+    'subclip_too_short' => l.subclipTooShort,
+    'subclip_limit' => l.subclipLimit,
     _ => l.actionFailed(code.isEmpty ? e.error.wireName : code),
   };
 }

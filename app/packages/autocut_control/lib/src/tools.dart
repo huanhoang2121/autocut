@@ -49,8 +49,8 @@ final List<ToolSpec> controlTools = [
   ToolSpec(
     'project_get_state',
     Permission.read,
-    'The whole open project: settings, media files, tracks, clips, texts and '
-        'undo history. Times are in seconds.',
+    'The whole open project: settings, media files, tracks, clips, texts, '
+        'child clips (highlights) and undo history. Times are in seconds.',
     object({
       'detail': str(
         'compact (default) = what matters for editing; full = every stored '
@@ -229,6 +229,9 @@ final List<ToolSpec> controlTools = [
       {
         'path': str(
           'Absolute path of the new .mp4 file; the folder must exist.',
+        ),
+        'subclipId': str(
+          'Only this child clip (F-074). A good export marks it as exported.',
         ),
         'shortSide': integer('Resolution: 720, 1080 (default), 1440 or 2160.'),
         'fps': integer('24, 25, 30, 50 or 60. Default: as the project.'),

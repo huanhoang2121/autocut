@@ -31,6 +31,8 @@ import '../domain/timeline_geometry.dart';
 import 'engine_error_text.dart';
 import 'inspector/clip_inspector.dart';
 import 'preview/preview_canvas.dart';
+import 'subclips/subclip_actions.dart';
+import 'subclips/subclip_panels.dart';
 import 'text/missing_fonts.dart';
 import 'timeline/timeline_view.dart';
 
@@ -48,6 +50,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   final _timelineKey = GlobalKey<TimelineViewState>();
   final _timelineAreaKey = GlobalKey();
   StreamSubscription<EngineException>? _errorSub;
+  StreamSubscription<int>? _goneSub;
   bool _dragging = false;
   bool _dragOverTimeline = false;
 
@@ -66,6 +69,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   @override
   void dispose() {
     _errorSub?.cancel();
+    _goneSub?.cancel();
     super.dispose();
   }
 
@@ -74,6 +78,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     await _ctrl.settleText();
     if (mounted) context.go(AppRoutes.export(widget.projectId));
   }
+
+  /// The newest message replaces the one on screen instead of queueing.
+  ScaffoldMessengerState get _messenger =>
+      ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+
+  SubclipActions get _subclips =>
+      SubclipActions(context, ref, widget.projectId);
 
   Future<void> _addTitle() async {
     final l = AppLocalizations.of(context);
@@ -101,6 +112,15 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   Map<ShortcutActivator, VoidCallback> _bindings(EditorState s) => {
     _mod(LogicalKeyboardKey.keyE): _openExport,
     _mod(LogicalKeyboardKey.keyI): _import,
+    _mod(LogicalKeyboardKey.keyH, shift: true): _subclips.autocut,
+    _mod(LogicalKeyboardKey.keyN, shift: true): _subclips.create,
+    _mod(LogicalKeyboardKey.keyE, shift: true): _subclips.export,
+    const SingleActivator(LogicalKeyboardKey.keyI): _ctrl.markIn,
+    const SingleActivator(LogicalKeyboardKey.keyO): _ctrl.markOut,
+    const SingleActivator(LogicalKeyboardKey.keyX, alt: true): () =>
+        _ctrl.setRange(null),
+    if (s.subclipId case final id?)
+      const SingleActivator(LogicalKeyboardKey.f2): () => _subclips.rename(id),
     _mod(LogicalKeyboardKey.keyZ): _ctrl.undo,
     _mod(LogicalKeyboardKey.keyZ, shift: true): _ctrl.redo,
     _mod(LogicalKeyboardKey.keyY): _ctrl.redo,
@@ -132,9 +152,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     final typing = _typing;
     for (final MapEntry(key: activator, value: run) in _bindings(s).entries) {
       if (!activator.accepts(e, HardwareKeyboard.instance)) continue;
-      if (typing &&
-          e.logicalKey != LogicalKeyboardKey.keyE &&
-          e.logicalKey != LogicalKeyboardKey.keyI) {
+      final appWide =
+          activator is SingleActivator &&
+          (activator.control || activator.meta) &&
+          !activator.shift &&
+          (e.logicalKey == LogicalKeyboardKey.keyE ||
+              e.logicalKey == LogicalKeyboardKey.keyI);
+      if (typing && !appWide) {
         return KeyEventResult.ignored;
       }
       run();
@@ -221,8 +245,30 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _errorSub?.cancel();
         _errorSub = _ctrl.errors.listen((e) {
           if (!mounted) return;
-          ScaffoldMessenger.of(this.context)
-              .showSnackBar(SnackBar(content: Text(engineErrorText(l, e))));
+          _messenger.showSnackBar(
+            SnackBar(
+              content: Text(
+                engineErrorText(
+                  l,
+                  e,
+                  subclips: ref
+                      .read(editorControllerProvider(widget.projectId))
+                      .value
+                      ?.subclips,
+                ),
+              ),
+            ),
+          );
+        });
+        _goneSub?.cancel();
+        _goneSub = _ctrl.subclipsGone.listen((n) {
+          if (!mounted) return;
+          _messenger.showSnackBar(
+            SnackBar(
+              content: Text(l.subclipGone('$n')),
+              action: SnackBarAction(label: l.undo, onPressed: _ctrl.undo),
+            ),
+          );
         });
       }
     });
@@ -392,7 +438,7 @@ class _EmptyTimeline extends StatelessWidget {
 
 // ------------------------------------------------------------------ layouts
 
-class _WideLayout extends StatelessWidget {
+class _WideLayout extends ConsumerWidget {
   const _WideLayout({
     required this.titleBar,
     required this.state,
@@ -413,7 +459,10 @@ class _WideLayout extends StatelessWidget {
   final String projectId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final left = ref.watch(
+      inspectorUiProvider(projectId).select((u) => u.leftPanel),
+    );
     final showLeft = windowClass.isDesktopLayout;
     final large = windowClass == AcWindowClass.large;
     final leftWidth = large ? AcLayout.editorLeftPanel : 264.0;
@@ -434,14 +483,22 @@ class _WideLayout extends StatelessWidget {
               if (showLeft) ...[
                 SizedBox(
                   width: AcLayout.editorRail,
-                  child: _Rail(onAddTitle: onAddTitle),
+                  child: _Rail(
+                    onAddTitle: onAddTitle,
+                    left: left,
+                    onLeft: ref
+                        .read(inspectorUiProvider(projectId).notifier)
+                        .showLeft,
+                  ),
                 ),
                 SizedBox(
                   width: leftWidth,
-                  child: MediaPanel(
-                    projectId: projectId,
-                    footer: _SampleClipButtons(projectId: projectId),
-                  ),
+                  child: left == LeftPanel.subclips
+                      ? SubclipPanel(projectId: projectId)
+                      : MediaPanel(
+                          projectId: projectId,
+                          footer: _SampleClipButtons(projectId: projectId),
+                        ),
                 ),
               ],
               Expanded(
@@ -465,6 +522,14 @@ class _WideLayout extends StatelessWidget {
                   child: AcPanel(
                     border: const AcBorderSides(left: true),
                     child: ClipInspector(projectId: projectId, state: state),
+                  ),
+                )
+              else if (SubclipInspector.applies(state))
+                SizedBox(
+                  width: rightWidth,
+                  child: AcPanel(
+                    border: const AcBorderSides(left: true),
+                    child: SubclipInspector(projectId: projectId),
                   ),
                 ),
             ],
@@ -636,7 +701,14 @@ class _TitleBar extends StatelessWidget {
 // ------------------------------------------------------------------ panels
 
 class _Rail extends StatelessWidget {
-  const _Rail({required this.onAddTitle});
+  const _Rail({
+    required this.onAddTitle,
+    required this.left,
+    required this.onLeft,
+  });
+
+  final LeftPanel left;
+  final ValueChanged<LeftPanel> onLeft;
 
   final VoidCallback onAddTitle;
 
@@ -651,8 +723,15 @@ class _Rail extends StatelessWidget {
           AcIconButton(
             icon: Icons.video_library_outlined,
             tooltip: l.railMedia,
-            selected: true,
-            onPressed: () {},
+            selected: left == LeftPanel.media,
+            onPressed: () => onLeft(LeftPanel.media),
+          ),
+          AcIconButton(
+            key: const ValueKey('rail-subclips'),
+            icon: Icons.view_agenda_outlined,
+            tooltip: l.subclips,
+            selected: left == LeftPanel.subclips,
+            onPressed: () => onLeft(LeftPanel.subclips),
           ),
           AcIconButton(icon: Icons.music_note_outlined, tooltip: l.railMusic),
           AcIconButton(
@@ -908,7 +987,22 @@ class _MobileToolbar extends ConsumerWidget {
         ),
       ];
     } else {
+      final act = SubclipActions(context, ref, projectId);
+      final clip = state.subclip;
       tools = [
+        if (state.range != null)
+          tool(
+            Icons.add_box_outlined,
+            l.subclipCreate,
+            act.create,
+            key: const ValueKey('mobile-subclip-create'),
+          ),
+        if (state.range != null || clip != null)
+          tool(Icons.auto_awesome_outlined, l.subclipAutocutShort, act.autocut),
+        if (clip != null) ...[
+          tool(Icons.edit_outlined, l.subclipRename, () => act.rename(clip.id)),
+          tool(Icons.close, l.subclipRemove, () => ctrl.removeSubclip(clip.id)),
+        ],
         tool(Icons.content_cut, l.actionSplit, ctrl.splitAtPlayhead),
         tool(Icons.volume_off_outlined, l.toolMuteWord, null),
         tool(Icons.music_note_outlined, l.toolMusicRegion, null),
@@ -931,11 +1025,29 @@ class _MobileToolbar extends ConsumerWidget {
             () => ctrl.addSampleClips(10),
             key: const ValueKey('add-sample-10-mobile'),
           ),
+        tool(
+          Icons.view_agenda_outlined,
+          l.subclips,
+          () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            builder: (context) => SizedBox(
+              height: MediaQuery.sizeOf(context).height * 0.6,
+              child: SubclipPanel(projectId: projectId),
+            ),
+          ),
+          key: const ValueKey('mobile-subclips'),
+        ),
       ];
     }
     return AcPanel(
       border: const AcBorderSides(top: true),
-      child: ListView(scrollDirection: Axis.horizontal, children: tools),
+      child: ListView(
+        // Each set of tools starts from its first one.
+        key: ValueKey(clips.isEmpty ? 'mobile-tools' : 'mobile-clip-tools'),
+        scrollDirection: Axis.horizontal,
+        children: tools,
+      ),
     );
   }
 }

@@ -142,6 +142,14 @@ TEST(ExportSettings, EstimateJson) {
   EXPECT_EQ(j["encoder"], "h264_mf");
   EXPECT_EQ(j["rateControl"], "bitrate");
   EXPECT_EQ(j["frames"], 1800);
+  // A range counts alone; past the end it is clamped.
+  ex::Settings part = s;
+  part.range_start_fl = 50 * S;
+  part.range_end_fl = 70 * S;
+  int64_t from = 0, to = 0;
+  ex::export_range(part, 60 * S, &from, &to);
+  EXPECT_EQ(from, 50 * S);
+  EXPECT_EQ(to, 60 * S);
   // 60 s at 10 Mbps + 192 kbps ~= 76 MB.
   EXPECT_NEAR(j["estimatedBytes"].get<double>(), 60.0 * (10e6 + 192e3) / 8.0, 2e6);
 }
@@ -359,6 +367,45 @@ TEST_F(ExportTest, ExportsH264AacAndProbesBack) {
 }
 
 // BUG-001: mono -12 dBFS tone on an audio track -> each exported channel -12 dBFS +-0.5 dB.
+// F-074: one child clip = one range, from the project as it was read before.
+TEST_F(ExportTest, RangeOfAnEarlierDocumentIsFrameExact) {
+  const std::string clip = make_project();
+  char* text = nullptr;
+  ASSERT_EQ(ac_project_get_json(project_, "project", &text), AC_OK);
+  const Json document = Json::parse(text);
+  ac_string_free(text);
+  exec({{"cmd", "clip.set_volume"}, {"clipId", clip}, {"volume", 0.0}});  // edited after the click
+  const int64_t F = S / 30;
+  Json st = kSmall;
+  st["rangeFl"] = {20 * F, 50 * F};
+  char* est = nullptr;
+  ASSERT_EQ(ac_export_estimate(project_, st.dump().c_str(), &est), AC_OK);
+  EXPECT_EQ(Json::parse(est)["frames"], 30);
+  ac_string_free(est);
+  st["document"] = document;
+  const std::string out = (root_ / "range.mp4").u8string();
+  const Done d = export_to(out, st);
+  ASSERT_EQ(d.type, AC_EVENT_TASK_COMPLETED) << d.json.dump();
+  EXPECT_EQ(d.json["frames"], 30);
+  EXPECT_EQ(d.json["durationFl"], 30 * F);
+  EXPECT_EQ(count_frames(out), 30);
+  // Frame k of the file is frame 20 + k of the source, not a neighbour.
+  const auto got = frame_rgba(out, 0, 640, 360);
+  const auto diff = [&](int64_t src_frame) {
+    const auto a = frame_rgba(fixture("h264_aac_320x180_2s.mp4"), src_frame * F, 640, 360);
+    double sum = 0;
+    for (size_t i = 0; i < a.size(); ++i) sum += std::abs(static_cast<int>(a[i]) - static_cast<int>(got[i]));
+    return sum / static_cast<double>(a.size());
+  };
+  EXPECT_LT(diff(20), diff(19));
+  EXPECT_LT(diff(20), diff(21));
+  const double src = audio_rms(fixture("h264_aac_320x180_2s.mp4"), 48000, 9600);
+  EXPECT_GT(audio_rms(out, 16000, 9600), 0.5 * src);
+  st["rangeFl"] = {90 * F, 100 * F};
+  ac_task_id task = 0;
+  EXPECT_EQ(ac_export_start(project_, st.dump().c_str(), out.c_str(), &task), AC_ERR_INVALID_ARGUMENT);
+}
+
 TEST_F(ExportTest, MonoSourceKeepsItsLevelOnBothChannels) {
   const std::string video = make_project();
   exec({{"cmd", "clip.set_volume"}, {"clipIds", {video}}, {"volume", 0.0}});

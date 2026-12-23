@@ -51,8 +51,11 @@ api::TaskOutcome run_export(const ExportJob& job, core::TaskContext& ctx, api::P
   const model::Document& doc = *job.doc;
   int32_t w = 0, h = 0;
   output_size(s, doc.settings.canvas_w, doc.settings.canvas_h, &w, &h);
-  const int64_t frames = frame_count(s, doc.duration_fl());
-  const int64_t total_samples = audio::fl_to_sample(doc.duration_fl());
+  int64_t from_fl = 0, to_fl = 0;
+  export_range(s, doc.duration_fl(), &from_fl, &to_fl);
+  const int64_t frames = frame_count(s, to_fl - from_fl);
+  const int64_t first_sample = audio::fl_to_sample(from_fl);
+  const int64_t total_samples = audio::fl_to_sample(to_fl - from_fl);
   if (frames <= 0) return {AC_ERR_INVALID_STATE, {}, "the timeline is empty"};
 
   // GPU.
@@ -158,7 +161,7 @@ api::TaskOutcome run_export(const ExportJob& job, core::TaskContext& ctx, api::P
     const auto write_audio_until = [&](int64_t end) -> ac_result {
       while (audio_done < end) {
         const int n = static_cast<int>(std::min<int64_t>(4800, end - audio_done));
-        mixer.mix(doc, audio_done, n, abuf.data(), provider);
+        mixer.mix(doc, first_sample + audio_done, n, abuf.data(), provider);
         const ac_result r = wr.write_audio(abuf.data(), n, &msg);
         if (r != AC_OK) return r;
         audio_done += n;
@@ -172,7 +175,7 @@ api::TaskOutcome run_export(const ExportJob& job, core::TaskContext& ctx, api::P
         return {AC_ERR_CANCELLED, {}, {}};
       }
       auto tl = Clock::now();
-      renderer.render(doc, frame_time_fl(s, i), *target, resolve, false, nullptr);
+      renderer.render(doc, from_fl + frame_time_fl(s, i), *target, resolve, false, nullptr);
       t_render += lap(tl);
       if (av_frame_make_writable(nv12.get()) < 0) return {AC_ERR_NO_MEMORY, {}, "frame"};
       const bool read_ok = nv12_conv.convert(*target, nv12.get(), &msg);
@@ -240,7 +243,7 @@ api::TaskOutcome run_export(const ExportJob& job, core::TaskContext& ctx, api::P
   }
   nlohmann::json out{{"path", job.output_path},
                      {"bytes", ec ? 0 : bytes},
-                     {"durationFl", doc.duration_fl()},
+                     {"durationFl", to_fl - from_fl},
                      {"frames", frames},
                      {"width", w},
                      {"height", h},

@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum InspectorTab { text, picture, audio }
 
+/// Panel next to the rail.
+enum LeftPanel { media, subclips }
+
 class InspectorUi {
   const InspectorUi({
     this.tabByKind = const {},
@@ -13,7 +16,10 @@ class InspectorUi {
     this.cropClipId,
     this.fontPickerClipId,
     this.focusTextClipId,
+    this.leftPanel = LeftPanel.media,
   });
+
+  final LeftPanel leftPanel;
 
   /// Last tab per clip kind (`video`, `image`, `audio`, `text`).
   final Map<String, InspectorTab> tabByKind;
@@ -37,6 +43,7 @@ class InspectorUi {
     bool clearCrop = false,
     String? Function()? fontPickerClipId,
     String? Function()? focusTextClipId,
+    LeftPanel? leftPanel,
   }) => InspectorUi(
     tabByKind: tabByKind ?? this.tabByKind,
     sheetOpen: sheetOpen ?? this.sheetOpen,
@@ -47,6 +54,7 @@ class InspectorUi {
     focusTextClipId: focusTextClipId == null
         ? this.focusTextClipId
         : focusTextClipId(),
+    leftPanel: leftPanel ?? this.leftPanel,
   );
 }
 
@@ -84,6 +92,8 @@ class InspectorUiController extends Notifier<InspectorUi> {
     tabByKind: {...state.tabByKind, kind: tab},
     sheetOpen: true,
   );
+
+  void showLeft(LeftPanel p) => state = state.copyWith(leftPanel: p);
 
   void closeSheet() => state = state.copyWith(sheetOpen: false);
 

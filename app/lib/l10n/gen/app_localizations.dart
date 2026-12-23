@@ -2350,6 +2350,485 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Từ chối'**
   String get aiDeny;
+
+  /// No description provided for @subclips.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip con'**
+  String get subclips;
+
+  /// No description provided for @subclipCreate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo clip con'**
+  String get subclipCreate;
+
+  /// No description provided for @subclipAutocut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Autocut highlight'**
+  String get subclipAutocut;
+
+  /// No description provided for @subclipAutocutShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Autocut'**
+  String get subclipAutocutShort;
+
+  /// No description provided for @subclipExport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất…'**
+  String get subclipExport;
+
+  /// No description provided for @subclipExportOne.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất clip này'**
+  String get subclipExportOne;
+
+  /// No description provided for @subclipRemove.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá clip con'**
+  String get subclipRemove;
+
+  /// No description provided for @subclipRemoveHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ bỏ đánh dấu, timeline giữ nguyên'**
+  String get subclipRemoveHint;
+
+  /// No description provided for @subclipRename.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi title'**
+  String get subclipRename;
+
+  /// No description provided for @subclipTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Title'**
+  String get subclipTitle;
+
+  /// No description provided for @subclipTitleAuto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo chữ tiêu đề trên hình'**
+  String get subclipTitleAuto;
+
+  /// No description provided for @subclipPosition.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí'**
+  String get subclipPosition;
+
+  /// No description provided for @subclipDuration.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời lượng'**
+  String get subclipDuration;
+
+  /// No description provided for @subclipStatus.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trạng thái'**
+  String get subclipStatus;
+
+  /// No description provided for @subclipEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có clip con'**
+  String get subclipEmpty;
+
+  /// No description provided for @subclipEmptyHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo trên dải “Clip con” của timeline (hoặc đặt điểm đầu I, điểm cuối O) rồi bấm “Tạo clip con”.'**
+  String get subclipEmptyHint;
+
+  /// No description provided for @subclipStripHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo ở đây để chọn đoạn'**
+  String get subclipStripHint;
+
+  /// No description provided for @subclipNeedRange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn một đoạn trên timeline trước'**
+  String get subclipNeedRange;
+
+  /// No description provided for @subclipNotAdjacent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn các clip liền nhau trên cùng một khoảng thời gian'**
+  String get subclipNotAdjacent;
+
+  /// No description provided for @subclipRange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn đang chọn'**
+  String get subclipRange;
+
+  /// No description provided for @subclipRangeClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ chọn đoạn'**
+  String get subclipRangeClear;
+
+  /// No description provided for @subclipOverlap.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoảng chọn chồng lên clip con {code}'**
+  String subclipOverlap(String code);
+
+  /// No description provided for @subclipTooShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip con phải dài ít nhất 1 giây'**
+  String get subclipTooShort;
+
+  /// No description provided for @subclipLimit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tối đa 200 clip con trong một dự án'**
+  String get subclipLimit;
+
+  /// No description provided for @subclipGone.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} clip con đã bị xoá vì không còn nội dung'**
+  String subclipGone(String count);
+
+  /// No description provided for @subclipLocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã đã khoá sau lần xuất đầu'**
+  String get subclipLocked;
+
+  /// No description provided for @subclipUnlocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã tạm, đổi theo thứ tự trên timeline'**
+  String get subclipUnlocked;
+
+  /// No description provided for @subclipRenumber.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh số lại theo thứ tự timeline'**
+  String get subclipRenumber;
+
+  /// No description provided for @subclipRenumberBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các mã HL đã khoá sẽ đổi theo thứ tự hiện tại và không còn khớp tên file đã xuất. Không hoàn tác được.'**
+  String get subclipRenumberBody;
+
+  /// No description provided for @subclipRenumberDo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh số lại'**
+  String get subclipRenumberDo;
+
+  /// No description provided for @statusNever.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xuất'**
+  String get statusNever;
+
+  /// No description provided for @statusExported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xuất'**
+  String get statusExported;
+
+  /// No description provided for @statusModified.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã sửa sau khi xuất'**
+  String get statusModified;
+
+  /// No description provided for @statusFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lỗi lần trước'**
+  String get statusFailed;
+
+  /// No description provided for @flagNoTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có chữ tiêu đề'**
+  String get flagNoTitle;
+
+  /// No description provided for @flagTooShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip con ngắn hơn 1 giây'**
+  String get flagTooShort;
+
+  /// No description provided for @flagFontReplaced.
+  ///
+  /// In vi, this message translates to:
+  /// **'Font thay thế'**
+  String get flagFontReplaced;
+
+  /// No description provided for @autocutDialogBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa đoạn này về khung highlight 9:16 (hình 16:9 ở giữa, nền đen) và đặt chữ tiêu đề. Không tự xuất.'**
+  String get autocutDialogBody;
+
+  /// No description provided for @autocutTitleLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ tiêu đề (tối đa 2 dòng, để trống nếu chưa có)'**
+  String get autocutTitleLabel;
+
+  /// No description provided for @autocutNewProjectTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo dự án highlight mới?'**
+  String get autocutNewProjectTitle;
+
+  /// No description provided for @autocutNewProjectBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án này không phải khung 9:16. Autocut sẽ tạo dự án “{name}” chỉ gồm đoạn đang chọn; dự án này giữ nguyên.'**
+  String autocutNewProjectBody(String name);
+
+  /// No description provided for @autocutNewProjectDo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo và mở'**
+  String get autocutNewProjectDo;
+
+  /// No description provided for @autocutDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã Autocut {code}'**
+  String autocutDone(String code);
+
+  /// No description provided for @titleFontAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp font này cho mọi chữ tiêu đề clip con trong dự án'**
+  String get titleFontAll;
+
+  /// No description provided for @titleFontAllDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đổi font {count} chữ tiêu đề'**
+  String titleFontAllDone(String count);
+
+  /// No description provided for @exportWhole.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cả dự án thành 1 file'**
+  String get exportWhole;
+
+  /// No description provided for @exportSubclips.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các clip con ({count})'**
+  String exportSubclips(String count);
+
+  /// No description provided for @exportPickNeeded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần xuất ({count})'**
+  String exportPickNeeded(String count);
+
+  /// No description provided for @exportPickAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả ({count})'**
+  String exportPickAll(String count);
+
+  /// No description provided for @exportPickNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ chọn'**
+  String get exportPickNone;
+
+  /// No description provided for @exportPicked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chọn {n}/{total} · {time}'**
+  String exportPicked(String n, String total, String time);
+
+  /// No description provided for @exportNameTemplate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên file'**
+  String get exportNameTemplate;
+
+  /// No description provided for @exportNameTemplateHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Biến dùng được: {vars}'**
+  String exportNameTemplateHelp(String vars);
+
+  /// No description provided for @exportNameUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có biến {name}'**
+  String exportNameUnknown(String name);
+
+  /// No description provided for @exportNameUnclosed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiếu dấu ngoặc cho “{brace}”'**
+  String exportNameUnclosed(String brace);
+
+  /// No description provided for @exportNameNoClip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần có HL hoặc title trong tên file, nếu không các clip sẽ trùng tên'**
+  String get exportNameNoClip;
+
+  /// No description provided for @exportNameExample.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ví dụ: {name}'**
+  String exportNameExample(String name);
+
+  /// No description provided for @exportStartNumber.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số bắt đầu'**
+  String get exportStartNumber;
+
+  /// No description provided for @exportLiveDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày live'**
+  String get exportLiveDate;
+
+  /// No description provided for @exportLiveDateBad.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dạng MMDDYYYY, ví dụ 12232026'**
+  String get exportLiveDateBad;
+
+  /// No description provided for @exportNClips.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất {count} clip'**
+  String exportNClips(String count);
+
+  /// No description provided for @exportNewVersion.
+  ///
+  /// In vi, this message translates to:
+  /// **'→ lưu bản mới {name} (không ghi đè)'**
+  String exportNewVersion(String name);
+
+  /// No description provided for @exportOfflineClips.
+  ///
+  /// In vi, this message translates to:
+  /// **'{codes}: thiếu file media, các clip này sẽ báo lỗi; clip khác vẫn xuất'**
+  String exportOfflineClips(String codes);
+
+  /// No description provided for @batchTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xuất clip {i}/{n}'**
+  String batchTitle(String i, String n);
+
+  /// No description provided for @batchOverall.
+  ///
+  /// In vi, this message translates to:
+  /// **'{pct}% cả lô'**
+  String batchOverall(String pct);
+
+  /// No description provided for @batchWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ'**
+  String get batchWaiting;
+
+  /// No description provided for @batchSkipClip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ clip này'**
+  String get batchSkipClip;
+
+  /// No description provided for @batchDrop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ'**
+  String get batchDrop;
+
+  /// No description provided for @batchCancelAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ cả lô'**
+  String get batchCancelAll;
+
+  /// No description provided for @batchCancelBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip đang xuất dở sẽ bị xoá file tạm. Clip đã xong giữ nguyên file.'**
+  String get batchCancelBody;
+
+  /// No description provided for @batchNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung xuất là dự án lúc bấm Xuất.'**
+  String get batchNote;
+
+  /// No description provided for @batchDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xuất {ok}/{total} clip'**
+  String batchDone(String ok, String total);
+
+  /// No description provided for @batchSummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'{ok} xong · {skipped} bỏ qua · {failed} lỗi · {cancelled} huỷ'**
+  String batchSummary(
+    String ok,
+    String skipped,
+    String failed,
+    String cancelled,
+  );
+
+  /// No description provided for @batchRetry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất lại các clip lỗi ({count})'**
+  String batchRetry(String count);
+
+  /// No description provided for @batchSkipped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ qua: đã xuất và không đổi'**
+  String get batchSkipped;
+
+  /// No description provided for @batchCancelled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã huỷ'**
+  String get batchCancelled;
+
+  /// No description provided for @batchNotRun.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xuất: lô đã dừng'**
+  String get batchNotRun;
+
+  /// No description provided for @batchNameTaken.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trùng tên với file có sẵn — đổi title/mẫu tên hoặc chuyển file đi'**
+  String get batchNameTaken;
+
+  /// No description provided for @batchMediaOffline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiếu file media trong clip này'**
+  String get batchMediaOffline;
 }
 
 class _AppLocalizationsDelegate

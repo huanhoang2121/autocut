@@ -15,13 +15,20 @@ import '../../../core/engine/engine_api.dart';
 import '../../../core/platform/system_shell.dart';
 import '../../../core/router/app_router.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../editor/application/editor_controller.dart';
 import '../../editor/presentation/engine_error_text.dart';
 import '../application/export_controller.dart';
+import '../application/subclip_batch_controller.dart';
+import 'export_fields.dart';
+import 'subclip_export_view.dart';
 
 class ExportScreen extends ConsumerStatefulWidget {
-  const ExportScreen({super.key, required this.projectId});
+  const ExportScreen({super.key, required this.projectId, this.subclips});
 
   final String projectId;
+
+  /// Not null: opens on the child clips (F-074 9), an id = only that one.
+  final String? subclips;
 
   @override
   ConsumerState<ExportScreen> createState() => _ExportScreenState();
@@ -29,6 +36,7 @@ class ExportScreen extends ConsumerStatefulWidget {
 
 class _ExportScreenState extends ConsumerState<ExportScreen> {
   TextEditingController? _name;
+  late bool _clips = widget.subclips != null;
 
   ExportController get _ctrl =>
       ref.read(exportControllerProvider(widget.projectId).notifier);
@@ -43,6 +51,11 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
 
   /// Esc / ✕ / barrier: while exporting it asks to cancel instead.
   void _dismiss(ExportUi s) {
+    if (ref.read(subclipBatchProvider(widget.projectId)).phase ==
+        BatchPhase.running) {
+      ref.read(subclipBatchProvider(widget.projectId).notifier).askCancel(true);
+      return;
+    }
     if (s.phase == ExportPhase.running) {
       _ctrl.askCancel(true);
     } else {
@@ -50,13 +63,8 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     }
   }
 
-  Future<void> _pickFolder(ExportUi s) async {
-    final l = AppLocalizations.of(context);
-    final dir = await ref
-        .read(systemShellProvider)
-        .pickFolder(initial: s.folder, title: l.exportFolderPick);
-    if (dir != null && mounted) _ctrl.setFolder(dir);
-  }
+  Future<void> _pickFolder(ExportUi s) =>
+      ExportFolderRow.pick(context, ref, widget.projectId, s);
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +75,17 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     final async = ref.watch(exportControllerProvider(widget.projectId));
     final s = async.value;
 
-    final Widget content;
+    final batch = ref.watch(subclipBatchProvider(widget.projectId));
+    final count =
+        ref
+            .watch(editorControllerProvider(widget.projectId))
+            .value
+            ?.subclips
+            .length ??
+        0;
+    final clips = _clips && count > 0;
+
+    Widget content;
     if (s == null) {
       content = async.hasError
           ? Text(
@@ -89,16 +107,56 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
         ExportPhase.done => _done(context, s),
         ExportPhase.failed => _failed(context, s),
       };
+      if (clips) {
+        content = SubclipExportView(
+          projectId: widget.projectId,
+          ui: s,
+          only: widget.subclips,
+          onClose: _close,
+        );
+      }
+      if (count > 0 &&
+          s.phase == ExportPhase.options &&
+          batch.phase == BatchPhase.options) {
+        content = Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: AcSpace.s4),
+            SegmentedButton<bool>(
+              key: const ValueKey('export-mode'),
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: false, label: Text(l.exportWhole)),
+                ButtonSegment(
+                  value: true,
+                  label: Text(l.exportSubclips('$count')),
+                ),
+              ],
+              selected: {clips},
+              onSelectionChanged: (v) => setState(() => _clips = v.first),
+            ),
+            const SizedBox(height: AcSpace.s4),
+            Flexible(child: content),
+          ],
+        );
+      }
     }
 
-    final running = s?.phase == ExportPhase.running;
+    final running =
+        s?.phase == ExportPhase.running || batch.phase == BatchPhase.running;
     final body = CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () {
           if (s != null) _dismiss(s);
         },
         const SingleActivator(LogicalKeyboardKey.enter): () {
-          if (s != null && s.canStart) _ctrl.start();
+          if (s == null) return;
+          if (clips) {
+            SubclipExportView.start(ref, widget.projectId, s);
+          } else if (s.canStart) {
+            _ctrl.start();
+          }
         },
       },
       child: Focus(
@@ -110,10 +168,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    running ? l.exportRunningTitle : l.exportTitle,
-                    style: t.text.titleL,
-                  ),
+                  child: Text(switch (batch) {
+                    SubclipBatch(phase: BatchPhase.running, :final running)
+                        when running >= 0 =>
+                      l.batchTitle('${running + 1}', '${batch.items.length}'),
+                    _ => running ? l.exportRunningTitle : l.exportTitle,
+                  }, style: t.text.titleL),
                 ),
                 AcIconButton(
                   icon: Icons.close,
@@ -142,7 +202,10 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
         : Dialog(
             backgroundColor: t.colors.surface1,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640, maxHeight: 868),
+              constraints: BoxConstraints(
+                maxWidth: clips ? 760 : 640,
+                maxHeight: 868,
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(AcSpace.s7),
                 child: body,
@@ -163,55 +226,6 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   Widget _options(BuildContext context, ExportUi s) {
     final t = context.ac;
     final l = AppLocalizations.of(context);
-    final compact = AcWindowClass.of(MediaQuery.sizeOf(context).width)
-        .isCompact;
-    final caps = s.caps;
-
-    Widget row(String label, Widget child) => Padding(
-      padding: const EdgeInsets.only(bottom: AcSpace.s5),
-      child: compact
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: t.text.label.copyWith(color: t.colors.text2),
-                ),
-                const SizedBox(height: AcSpace.s2),
-                child,
-              ],
-            )
-          : Row(
-              children: [
-                SizedBox(
-                  width: 120,
-                  child: Text(
-                    label,
-                    style: t.text.label.copyWith(color: t.colors.text2),
-                  ),
-                ),
-                Expanded(child: child),
-              ],
-            ),
-    );
-
-    Widget segmented<T>(
-      Key key,
-      List<(T, String, bool)> options,
-      T value,
-      ValueChanged<T> onChanged,
-    ) => SegmentedButton<T>(
-      key: key,
-      showSelectedIcon: false,
-      segments: [
-        for (final (v, label, enabled) in options)
-          ButtonSegment<T>(value: v, label: Text(label), enabled: enabled),
-      ],
-      selected: {value},
-      onSelectionChanged: (sel) => onChanged(sel.first),
-    );
-
-    final maxSide = caps?.maxShortSide;
     final planned = _ctrl.plannedPath();
     final renamed = p.basenameWithoutExtension(planned) != s.fileStem;
     final nameValid = exportFileNameValid(s.fileStem);
@@ -219,21 +233,13 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     final bytes = s.estimatedBytes;
 
     final info = s.estimateError != null
-        ? _exportErrorText(l, s.estimateError!)
+        ? exportErrorText(l, s.estimateError!)
         : size == null || bytes == null
         ? l.exportEstimating
-        : l.exportFileInfo('${size.$1} × ${size.$2}', _bytes(context, bytes));
-
-    final drive = _driveOf(s.folder);
-    final footer = s.freeBytes == null
-        ? null
-        : s.diskLow
-        ? l.exportDiskLow(
-            drive,
-            _bytes(context, s.freeBytes!),
-            _bytes(context, s.estimatedBytes! * 3 ~/ 2),
-          )
-        : l.exportDiskFree(drive, _bytes(context, s.freeBytes!));
+        : l.exportFileInfo(
+            '${size.$1} × ${size.$2}',
+            bytesText(context, bytes),
+          );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -249,7 +255,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                row(
+                ExportRow(
                   l.exportFileName,
                   TextField(
                     key: const ValueKey('export-name'),
@@ -264,97 +270,17 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
                     ),
                   ),
                 ),
-                row(
-                  l.exportFolder,
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          s.folder,
-                          key: const ValueKey('export-folder'),
-                          overflow: TextOverflow.ellipsis,
-                          style: t.text.body,
-                        ),
-                      ),
-                      const SizedBox(width: AcSpace.s3),
-                      OutlinedButton(
-                        onPressed: () => _pickFolder(s),
-                        child: Text(l.exportFolderChange),
-                      ),
-                    ],
-                  ),
+                ExportFolderRow(projectId: widget.projectId, ui: s),
+                ExportFormatRows(
+                  maxShortSide: s.caps?.maxShortSide,
+                  shortSide: s.shortSide,
+                  fps: s.fps,
+                  quality: s.quality,
+                  onShortSide: _ctrl.setShortSide,
+                  onFps: _ctrl.setFps,
+                  onQuality: _ctrl.setQuality,
                 ),
-                row(
-                  l.exportResolution,
-                  segmented<int>(
-                    const ValueKey('export-resolution'),
-                    [
-                      for (final v in exportShortSides)
-                        (
-                          v,
-                          switch (v) {
-                            1440 => '2K',
-                            2160 => '4K',
-                            _ => '${v}p',
-                          },
-                          maxSide == null || v <= maxSide,
-                        ),
-                    ],
-                    s.shortSide,
-                    _ctrl.setShortSide,
-                  ),
-                ),
-                row(
-                  l.exportFps,
-                  segmented<int>(
-                    const ValueKey('export-fps'),
-                    [for (final v in exportFpsOptions) (v, '$v', true)],
-                    s.fps,
-                    _ctrl.setFps,
-                  ),
-                ),
-                row(
-                  l.exportQuality,
-                  segmented<String>(
-                    const ValueKey('export-quality'),
-                    [
-                      ('low', l.qualityLow, true),
-                      ('recommended', l.qualityRecommended, true),
-                      ('high', l.qualityHigh, true),
-                    ],
-                    s.quality,
-                    _ctrl.setQuality,
-                  ),
-                ),
-                Text(
-                  l.exportEncoder,
-                  style: t.text.label.copyWith(color: t.colors.text2),
-                ),
-                const SizedBox(height: AcSpace.s3),
-                _EncoderOption(
-                  key: const ValueKey('encoder-fast'),
-                  title: l.encoderFast,
-                  description: caps != null && !caps.fast
-                      ? l.encoderHwUnavailable
-                      : l.encoderFastDescription,
-                  selected: s.encoder == ExportEncoder.fast,
-                  enabled: caps?.fast ?? false,
-                  onTap: () => _ctrl.setEncoder(ExportEncoder.fast),
-                ),
-                // x264 only exists in GPL engine builds (engine-api 4.4).
-                if (caps?.quality ?? false) ...[
-                  const SizedBox(height: AcSpace.s3),
-                  _EncoderOption(
-                    key: const ValueKey('encoder-quality'),
-                    title: l.encoderQuality,
-                    description: s.encoderForced
-                        ? l.encoderAutoSelected
-                        : l.encoderQualityDescription,
-                    selected: s.encoder == ExportEncoder.quality,
-                    enabled: true,
-                    onTap: () => _ctrl.setEncoder(ExportEncoder.quality),
-                  ),
-                ],
+                ExportEncoderOptions(projectId: widget.projectId, ui: s),
                 const SizedBox(height: AcSpace.s4),
                 Text(
                   info,
@@ -374,7 +300,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
                     style: t.text.bodyS.copyWith(color: t.colors.success),
                   )
                 else
-                  _Notice(
+                  ExportNotice(
                     key: const ValueKey('preflight-offline'),
                     color: t.colors.warning,
                     title: l.preflightOffline(
@@ -399,16 +325,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
           ),
         ),
         const SizedBox(height: AcSpace.s6),
-        if (footer != null) ...[
-          Text(
-            footer,
-            key: const ValueKey('export-disk'),
-            style: t.text.caption.copyWith(
-              color: s.diskLow ? t.colors.warning : t.colors.text3,
-            ),
-          ),
-          const SizedBox(height: AcSpace.s3),
-        ],
+        ExportDiskText(ui: s, need: s.estimatedBytes),
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
@@ -473,7 +390,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     final fb = s.fallback;
     final status = [
       fb != null ? l.exportEncodingSoftware : l.exportEncoding,
-      if (s.eta != null) l.exportEta(_clock(s.eta!)),
+      if (s.eta != null) l.exportEta(clockText(s.eta!)),
     ].join(' · ');
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -485,7 +402,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
         ),
         const SizedBox(height: AcSpace.s5),
         if (fb != null) ...[
-          _Notice(
+          ExportNotice(
             key: const ValueKey('export-fallback'),
             color: t.colors.warning,
             title: fb['stage'] == 'runtime'
@@ -559,15 +476,15 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
         Text(
           l.exportDoneInfo(
             p.basename(path),
-            _bytes(context, bytes),
-            _elapsed(l, elapsed),
+            bytesText(context, bytes),
+            elapsedText(l, elapsed),
           ),
           key: const ValueKey('export-done-info'),
           style: t.text.body,
         ),
         if (s.usedFallback) ...[
           const SizedBox(height: AcSpace.s4),
-          _Notice(
+          ExportNotice(
             key: const ValueKey('export-done-fallback'),
             color: t.colors.warning,
             title: l.exportDoneFallback,
@@ -618,7 +535,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
         ),
         const SizedBox(height: AcSpace.s3),
         Text(
-          '${_exportErrorText(l, s.error!)} ${l.exportFailedNote}',
+          '${exportErrorText(l, s.error!)} ${l.exportFailedNote}',
           key: const ValueKey('export-error'),
           style: t.text.body,
         ),
@@ -643,168 +560,6 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
           ],
         ),
       ],
-    );
-  }
-}
-
-/// Readable export error (F-023 8); the engine reason after "<code>:" is
-/// kept in the log, not shown.
-String _exportErrorText(AppLocalizations l, EngineException e) =>
-    switch (e.error) {
-      AcError.diskFull => l.exportErrDiskFull,
-      AcError.io => l.exportErrIo,
-      AcError.encoder => l.exportErrEncoder,
-      AcError.gpu => l.exportErrGpu,
-      AcError.busy => l.exportErrBusy,
-      AcError.unsupportedOnDevice => l.exportErrUnsupported,
-      AcError.notImplemented => l.exportErrNotImplemented,
-      AcError.invalidState => l.exportEmptyTooltip,
-      _ => engineErrorText(l, e),
-    };
-
-String _driveOf(String folder) {
-  final m = RegExp(r'^([A-Za-z]):').firstMatch(folder);
-  return m != null ? m.group(1)!.toUpperCase() : p.rootPrefix(folder);
-}
-
-/// 46 MB, 1,2 GB (decimal comma in Vietnamese).
-String _bytes(BuildContext context, int b) {
-  final vi = Localizations.localeOf(context).languageCode == 'vi';
-  String num(double v, int digits) {
-    final s = v.toStringAsFixed(digits);
-    return vi ? s.replaceAll('.', ',') : s;
-  }
-
-  const mb = 1000 * 1000, gb = 1000 * mb;
-  if (b >= gb) return '${num(b / gb, 1)} GB';
-  if (b >= 100 * mb) return '${(b / mb).round()} MB';
-  return '${num(b / mb, 1)} MB';
-}
-
-String _clock(Duration d) {
-  final s = d.inSeconds;
-  final h = s ~/ 3600, m = (s % 3600) ~/ 60, sec = s % 60;
-  String two(int v) => v.toString().padLeft(2, '0');
-  return h > 0 ? '$h:${two(m)}:${two(sec)}' : '$m:${two(sec)}';
-}
-
-String _elapsed(AppLocalizations l, Duration d) {
-  final s = d.inSeconds;
-  return s < 60
-      ? l.durationSeconds('${s.clamp(1, 59)}')
-      : l.durationMinutes('${s ~/ 60}', '${s % 60}');
-}
-
-class _Notice extends StatelessWidget {
-  const _Notice({
-    super.key,
-    required this.color,
-    required this.title,
-    this.body,
-    this.trailing,
-  });
-
-  final Color color;
-  final String title;
-  final String? body;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.ac;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AcRadius.md),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AcSpace.s4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.warning_amber_rounded, color: color, size: 20),
-            const SizedBox(width: AcSpace.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: t.text.bodyS),
-                  if (body != null)
-                    Text(
-                      body!,
-                      style: t.text.caption.copyWith(color: t.colors.text2),
-                    ),
-                  ?trailing,
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EncoderOption extends StatelessWidget {
-  const _EncoderOption({
-    super.key,
-    required this.title,
-    required this.description,
-    required this.selected,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final String title;
-  final String description;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.ac;
-    return Semantics(
-      selected: selected,
-      enabled: enabled,
-      button: true,
-      child: Opacity(
-        opacity: enabled ? 1 : 0.5,
-        child: Material(
-          color: selected && enabled ? t.colors.accentSoft : t.colors.surface2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AcRadius.md),
-            side: BorderSide(
-              color: selected && enabled ? t.colors.accent : t.colors.border,
-              width: selected && enabled ? 2 : 1,
-            ),
-          ),
-          child: InkWell(
-            onTap: enabled ? onTap : null,
-            borderRadius: BorderRadius.circular(AcRadius.md),
-            child: Padding(
-              padding: const EdgeInsets.all(AcSpace.s4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: t.text.titleS.copyWith(
-                      decoration: enabled ? null : TextDecoration.lineThrough,
-                    ),
-                  ),
-                  const SizedBox(height: AcSpace.s1),
-                  Text(
-                    description,
-                    style: t.text.bodyS.copyWith(color: t.colors.text2),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

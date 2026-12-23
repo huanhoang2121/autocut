@@ -16,6 +16,10 @@ abstract final class AppRoutes {
       '/editor/${Uri.encodeComponent(projectId)}';
   static String export(String projectId) =>
       '/editor/${Uri.encodeComponent(projectId)}/export';
+
+  /// Export dialog on the child clips (F-074 9), [only] one of them ticked.
+  static String exportSubclips(String projectId, {String? only}) =>
+      '${export(projectId)}?subclips=${Uri.encodeComponent(only ?? '')}';
 }
 
 GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) => GoRouter(
@@ -40,6 +44,7 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) => GoRouter(
               pageBuilder: (context, state) => DialogPage(
                 child: ExportScreen(
                   projectId: state.pathParameters['projectId']!,
+                  subclips: state.uri.queryParameters['subclips'],
                 ),
               ),
             ),

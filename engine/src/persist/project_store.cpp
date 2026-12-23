@@ -75,6 +75,7 @@ std::string serialize_project(const model::Document& doc, const model::UiState& 
   j["writer"] = Json{{"engine", AC_ENGINE_VERSION_STRING}};
   j["savedAt"] = now_iso8601_utc();
   j["ui"] = Json{{"playheadFl", ui.playhead_fl}, {"timelineZoom", ui.zoom}};
+  if (!ui.subclip_exports.empty()) j["subclipExports"] = ui.subclip_exports;
   return dump(j);
 }
 
@@ -185,6 +186,10 @@ LoadResult load_project(const fs::path& dir, const std::map<int, MigrationStep>&
     if (j.contains("ui") && j["ui"].is_object()) {
       r.ui.playhead_fl = std::max<int64_t>(0, j["ui"].value("playheadFl", int64_t{0}));
       r.ui.zoom = j["ui"].value("timelineZoom", 1.0);
+    }
+    if (j.contains("subclipExports") && j["subclipExports"].is_object()) {
+      for (auto it = j["subclipExports"].begin(); it != j["subclipExports"].end(); ++it)
+        if (it->is_object()) r.ui.subclip_exports[it.key()] = *it;
     }
     if (c.warning != nullptr) {
       r.warnings.push_back(Json{{"code", c.warning}, {"detail", errors}});

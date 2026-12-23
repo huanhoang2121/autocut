@@ -174,7 +174,16 @@ class ExportSettings {
     this.encoderPreset = 'balanced',
     this.quality = 'recommended',
     this.allowFallback = true,
+    this.rangeFl,
+    this.document,
   });
+
+  /// Part of the timeline to export (start, end); null = all of it.
+  final (int, int)? rangeFl;
+
+  /// Project JSON read earlier with `getJson('project')`: exported instead of
+  /// the current state, so edits made meanwhile do not get in (F-074 10).
+  final JsonMap? document;
 
   final int shortSide;
   final FrameRate fps;
@@ -201,6 +210,8 @@ class ExportSettings {
     'quality': quality,
     'allowFallback': allowFallback,
     'audio': {'codec': 'aac', 'sampleRate': 48000, 'channels': 2},
+    if (rangeFl case final (int, int) r) 'rangeFl': [r.$1, r.$2],
+    'document': ?document,
   };
 }
 

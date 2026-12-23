@@ -9,7 +9,9 @@
 #include <vector>
 
 #include "model/json_io.h"
+#include "model/subclips.h"
 #include "text/text_layer.h"
+#include "text/unicode.h"
 
 namespace ac::model {
 namespace {
@@ -874,6 +876,269 @@ void cmd_track_set_flag(Ctx& x, bool muted_flag) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// subclip.* (F-074)
+// ---------------------------------------------------------------------------
+Subclip& find_subclip(Ctx& x, const Id& id) {
+  for (Subclip& s : x.ed.doc_mut().subclips)
+    if (s.id == id) return s;
+  throw CommandError(AC_ERR_NOT_FOUND, "subclip_not_found", id);
+}
+
+// Snaps to frames and checks the rules: inside the timeline, >= 1 s, no
+// overlap with another child clip.
+void check_range(Ctx& x, int64_t* start, int64_t* end, const Id& self) {
+  const int64_t total = x.ed.doc().duration_fl();
+  *start = std::max<int64_t>(0, x.ed.snap(*start));
+  *end = *end >= total ? total : x.ed.snap(*end);
+  if (*end - *start < kMinSubclipFl)
+    throw CommandError(AC_ERR_INVALID_ARGUMENT, "subclip_too_short", "a child clip needs at least 1 second");
+  for (const Subclip& s : x.ed.doc().subclips) {
+    if (s.id != self && s.start_fl < *end && *start < s.end_fl)
+      throw CommandError(AC_ERR_INVALID_ARGUMENT, "subclip_overlap", s.id);
+  }
+}
+
+void sort_subclips(Ctx& x) {
+  auto& v = x.ed.doc_mut().subclips;
+  std::sort(v.begin(), v.end(), [](const Subclip& a, const Subclip& b) { return a.start_fl < b.start_fl; });
+}
+
+// null or blank = follow the title text again.
+std::optional<std::string> title_value(const Json& cmd) {
+  auto t = opt_str(cmd, "title");
+  if (!t) return std::nullopt;
+  if (utf8_length(*t) > 500) throw CommandError(AC_ERR_INVALID_ARGUMENT, "title_too_long", "more than 500 characters");
+  const bool blank = t->find_first_not_of(" \t\r\n") == std::string::npos;
+  if (blank) return std::nullopt;
+  return text::nfc(*t);
+}
+
+Id add_subclip(Ctx& x, int64_t start, int64_t end) {
+  check_range(x, &start, &end, {});
+  if (x.ed.doc().subclips.size() >= kMaxSubclips)
+    throw CommandError(AC_ERR_INVALID_STATE, "subclip_limit", "at most 200 child clips per project");
+  Subclip s;
+  s.id = x.ed.new_id("s");
+  s.start_fl = start;
+  s.end_fl = end;
+  const Id id = s.id;
+  x.ed.doc_mut().subclips.push_back(std::move(s));
+  sort_subclips(x);
+  return id;
+}
+
+void cmd_subclip_add(Ctx& x) {
+  const Id id = add_subclip(x, req_i64(x.cmd, "startFl"), req_i64(x.cmd, "endFl"));
+  find_subclip(x, id).title = title_value(x.cmd);
+  x.result["subclipId"] = id;
+}
+
+void cmd_subclip_update(Ctx& x) {
+  const Id id = req_str(x.cmd, "subclipId");
+  Subclip s = find_subclip(x, id);
+  if (x.cmd.contains("startFl") || x.cmd.contains("endFl")) {
+    s.start_fl = opt_i64(x.cmd, "startFl").value_or(s.start_fl);
+    s.end_fl = opt_i64(x.cmd, "endFl").value_or(s.end_fl);
+    check_range(x, &s.start_fl, &s.end_fl, id);
+  }
+  if (x.cmd.contains("title")) s.title = title_value(x.cmd);
+  find_subclip(x, id) = std::move(s);
+  sort_subclips(x);
+  x.result["subclipId"] = id;
+}
+
+void cmd_subclip_remove(Ctx& x) {
+  const std::vector<Id> ids = id_list(x.cmd, "subclipIds", "subclipId");
+  for (const Id& id : ids) find_subclip(x, id);
+  auto& v = x.ed.doc_mut().subclips;
+  v.erase(std::remove_if(v.begin(), v.end(),
+                         [&](const Subclip& s) { return std::find(ids.begin(), ids.end(), s.id) != ids.end(); }),
+          v.end());
+  x.result["removed"] = ids;
+}
+
+void cmd_subclip_set_options(Ctx& x) {
+  Json h = x.ed.doc().highlight;
+  const auto put = [&](const char* key, const Json& v) {
+    if (v.is_null()) {
+      h.erase(key);
+    } else {
+      h[key] = v;
+    }
+  };
+  if (x.cmd.contains("startNumber")) {
+    const auto n = opt_i64(x.cmd, "startNumber");
+    if (n && (*n < 1 || *n > 9999)) bad("'startNumber' must be 1..9999");
+    put("startNumber", x.cmd["startNumber"]);
+  }
+  if (x.cmd.contains("nameTemplate")) {
+    const auto t = opt_str(x.cmd, "nameTemplate");
+    if (t && utf8_length(*t) > 200) bad("'nameTemplate' is too long");
+    put("nameTemplate", x.cmd["nameTemplate"]);
+  }
+  if (x.cmd.contains("liveDate")) {
+    const auto d = opt_str(x.cmd, "liveDate");
+    if (d && (d->size() != 8 || d->find_first_not_of("0123456789") != std::string::npos))
+      bad("'liveDate' must be MMDDYYYY");
+    put("liveDate", x.cmd["liveDate"]);
+  }
+  x.ed.doc_mut().highlight = std::move(h);
+}
+
+// "Autocut highlight" without speech recognition: marks the range, puts the
+// picture in the highlight layout, keeps one title over the whole range.
+void cmd_subclip_autocut(Ctx& x) {
+  if (x.ed.doc().settings.aspect != "9:16")
+    throw CommandError(AC_ERR_INVALID_STATE, "not_portrait", "the highlight format needs a 9:16 project");
+  Id id;
+  bool created = false;
+  if (auto given = opt_str(x.cmd, "subclipId")) {
+    id = *given;
+    find_subclip(x, id);
+  } else {
+    id = add_subclip(x, req_i64(x.cmd, "startFl"), req_i64(x.cmd, "endFl"));
+    created = true;
+  }
+  const int64_t start = find_subclip(x, id).start_fl;
+  const int64_t end = find_subclip(x, id).end_fl;
+
+  // Picture: whole width, centred. Clips that also show outside the range are
+  // cut at its edges so the rest keeps its own layout.
+  const Json plain = transform_to_json(Transform{});
+  std::vector<Clip> todo;
+  for (const auto& c : x.ed.doc().main_track().items) {
+    if (c->is_visual() && c->start_fl < end && c->end_fl() > start && transform_to_json(c->transform) != plain)
+      todo.push_back(*c);
+  }
+  for (const Clip& c : todo) {
+    Id target = c.id;
+    const auto cut = [&](int64_t at) -> Id {
+      Json r = Json::object();
+      const Json cmd{{"cmd", "clip.split"}, {"clipId", target}, {"atFl", at}};
+      Ctx sub{x.ed, cmd, r};
+      cmd_clip_split(sub);
+      return r.contains("rightId") ? r["rightId"].get<Id>() : Id();
+    };
+    const int64_t c_end = c.end_fl();
+    if (start - c.start_fl >= x.ed.min_clip() && c_end - start >= x.ed.min_clip()) {
+      const Id right = cut(start);
+      if (!right.empty()) target = right;
+    }
+    if (c_end - end >= x.ed.min_clip() && end - x.ed.clip(target).start_fl >= x.ed.min_clip()) cut(end);
+    Clip now = x.ed.clip(target);
+    now.transform = Transform{};
+    x.ed.replace_clip(now);
+  }
+
+  // Title.
+  const auto content = opt_str(x.cmd, "content");
+  const bool has_content = content && content->find_first_not_of(" \t\r\n") != std::string::npos;
+  const bool keep = opt_bool(x.cmd, "keepText").value_or(false);
+  Id title_id;
+  if (const Clip* t = title_clip(x.ed.doc(), start, end)) {
+    Clip c = x.ed.remove_clip(Id(t->id));
+    if (has_content && !keep) c.text = checked_text(text_fields(Json{{"content", *content}}, c.text));
+    c.start_fl = start;
+    set_duration(c, end - start);
+    title_id = c.id;
+    int ti = -1;
+    for (size_t i = 0; i < x.ed.doc().tracks.size() && ti < 0; ++i)
+      if (x.ed.doc().tracks[i]->type == TrackType::Text) ti = static_cast<int>(i);
+    place_secondary(x.ed, std::move(c), ti);
+  } else if (has_content) {
+    Json cmd{{"cmd", "text.add"}, {"preset", text::kPresetTitle}, {"content", *content},
+             {"atFl", start},     {"durationFl", end - start}};
+    if (x.ed.doc().highlight.contains("titleFont")) cmd["font"] = x.ed.doc().highlight["titleFont"];
+    Json r = Json::object();
+    Ctx sub{x.ed, cmd, r};
+    cmd_text_add(sub);
+    title_id = r["clipId"].get<Id>();
+  }
+  x.result["subclipId"] = id;
+  x.result["createdSubclip"] = created;
+  x.result["titleClipId"] = title_id.empty() ? Json(nullptr) : Json(title_id);
+  if (!title_id.empty()) x.result["clipId"] = title_id;  // adds textLayout to the result
+  x.result["flags"] = title_id.empty() ? Json::array({"no_title"}) : Json::array();
+}
+
+// Same font for the title of every child clip, now and for later ones.
+void cmd_subclip_set_title_font(Ctx& x) {
+  const Json* font = field(x.cmd, "font");
+  if (font == nullptr) bad("missing object 'font'");
+  int updated = 0;
+  Json stored;
+  for (const Subclip& s : std::vector<Subclip>(x.ed.doc().subclips)) {
+    const Clip* t = title_clip(x.ed.doc(), s.start_fl, s.end_fl);
+    if (t == nullptr) continue;
+    Clip c = *t;
+    c.text = checked_text(text_fields(Json{{"font", *font}}, c.text));
+    x.ed.replace_clip(c);
+    ++updated;
+  }
+  stored = checked_text(Json{{"content", "a"}, {"font", *font}}).value("font", Json());
+  if (!stored.is_null()) x.ed.doc_mut().highlight["titleFont"] = stored;
+  x.result["updated"] = updated;
+}
+
+// Fills an empty project with a range of another one ("document" = its
+// get_json "project"): the highlight project made from a project that is not
+// 9:16 (Q-F074-4). Media keep their absolute paths.
+void cmd_project_import_range(Ctx& x) {
+  for (const auto& t : x.ed.doc().tracks)
+    if (!t->items.empty()) throw CommandError(AC_ERR_INVALID_STATE, "project_not_empty", "import needs an empty project");
+  const Json* src_json = field(x.cmd, "document");
+  if (src_json == nullptr) bad("missing object 'document'");
+  const Document src = document_from_json(*src_json);
+  const int64_t start = std::max<int64_t>(0, req_i64(x.cmd, "startFl"));
+  const int64_t end = std::min(req_i64(x.cmd, "endFl"), src.duration_fl());
+  if (end <= start) bad("empty range");
+  Document& d = x.ed.doc_mut();
+  std::set<Id> used;
+  std::vector<TrackPtr> tracks;
+  for (const auto& t : src.tracks) {
+    auto copy = std::make_shared<Track>(*t);
+    copy->items.clear();
+    for (const auto& c : t->items) {
+      const int64_t lo = std::max(start, c->start_fl);
+      const int64_t hi = std::min(end, c->end_fl());
+      if (hi <= lo) continue;
+      Clip n = *c;
+      if (n.has_source_time()) {
+        n.src_in_fl = c->src_in_fl + to_source(*c, lo - c->start_fl);
+        if (hi < c->end_fl()) n.src_out_fl = c->src_in_fl + to_source(*c, hi - c->start_fl);
+      } else {
+        set_duration(n, hi - lo);
+      }
+      n.start_fl = lo - start;
+      if (!n.media_id.empty()) used.insert(n.media_id);
+      copy->items.push_back(std::make_shared<const Clip>(std::move(n)));
+    }
+    if (t->type == TrackType::Main || !copy->items.empty()) tracks.push_back(std::move(copy));
+  }
+  d.tracks = std::move(tracks);
+  d.media.clear();
+  for (const auto& m : src.media) {
+    if (!used.count(m->id)) continue;
+    auto copy = std::make_shared<MediaRef>(*m);
+    // Relative paths start at the other project's folder: use what it resolved.
+    const Json resolved = copy->extra.value("resolvedPath", Json());
+    if (resolved.is_string()) copy->locator["absolute"] = resolved;
+    copy->locator.erase("relative");
+    copy->extra.erase("resolvedPath");
+    copy->extra.erase("status");
+    d.media.push_back(std::move(copy));
+  }
+  x.ed.reset_tracks();
+  x.ed.repack_main();
+  if (src.extra.contains("creatorId")) d.extra["creatorId"] = src.extra["creatorId"];
+  // File names default to the day of the live, not of this copy.
+  if (src.extra.contains("createdAt")) d.extra["createdAt"] = src.extra["createdAt"];
+  d.highlight = src.highlight;
+  d.highlight.erase("startNumber");
+  x.result["durationFl"] = d.duration_fl();
+}
+
 using Handler = std::function<void(Ctx&)>;
 
 const std::unordered_map<std::string, Handler>& handlers() {
@@ -900,6 +1165,13 @@ const std::unordered_map<std::string, Handler>& handlers() {
       {"clip.set_volume", cmd_clip_set_volume},
       {"clip.set_muted", cmd_clip_set_muted},
       {"clip.detach_audio", cmd_clip_detach_audio},
+      {"project.import_range", cmd_project_import_range},
+      {"subclip.add", cmd_subclip_add},
+      {"subclip.update", cmd_subclip_update},
+      {"subclip.remove", cmd_subclip_remove},
+      {"subclip.set_options", cmd_subclip_set_options},
+      {"subclip.autocut", cmd_subclip_autocut},
+      {"subclip.set_title_font", cmd_subclip_set_title_font},
       {"text.add", cmd_text_add},
       {"text.update", cmd_text_update},
       {"track.set_muted", [](Ctx& x) { cmd_track_set_flag(x, true); }},
@@ -917,7 +1189,7 @@ bool is_ui_command(const Json& command) {
 std::string coalesce_key(const Json& command) {
   if (!command.is_object()) return {};
   std::string key = command.value("cmd", std::string());
-  for (const char* k : {"clipId", "clipIds", "trackId", "fromClipId", "mediaId", "edge"}) {
+  for (const char* k : {"clipId", "clipIds", "trackId", "fromClipId", "mediaId", "edge", "subclipId"}) {
     if (command.contains(k)) {
       key += '|';
       key += k;
@@ -940,6 +1212,15 @@ CommandOutcome apply_command(const DocumentPtr& base, const Json& command, IdGen
   Ctx ctx{ed, command, out.result};
   it->second(ctx);
   Document next = ed.release();
+  // Child clips follow their content; a split moves nothing.
+  if (!next.subclips.empty() && name.rfind("subclip.", 0) != 0 && name != "clip.split") {
+    std::set<Id> moved;
+    if (name == "clip.move" || name == "clip.move_many") {
+      for (const Id& id : id_list(command, "clipIds", "clipId")) moved.insert(id);
+    }
+    const std::vector<Id> gone = follow_content(*base, next, moved);
+    if (!gone.empty()) out.result["removedSubclips"] = gone;
+  }
   if (same_document(*base, next)) {
     out.doc = base;
     out.changed = false;

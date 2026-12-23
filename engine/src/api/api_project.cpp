@@ -204,6 +204,10 @@ extern "C" AC_API ac_result ac_project_create(ac_engine* engine, const char* pro
       if (init.contains("creatorId") && !init["creatorId"].is_null())
         cmds.push_back(Json{{"cmd", "project.set_creator"}, {"creatorId", init["creatorId"]}});
       for (const auto& c : cmds) doc = ac::model::apply_command(doc, c, ids).doc;
+      // Default live date in file names of child clips (F-074 item 7).
+      auto dated = std::make_shared<ac::model::Document>(*doc);
+      dated->extra["createdAt"] = ac::persist::now_iso8601_utc();
+      doc = std::move(dated);
     } catch (const ac::model::CommandError& e) {
       return set_error(e.code(), "%s", e.what());
     } catch (const nlohmann::json::exception& e) {

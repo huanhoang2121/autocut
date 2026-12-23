@@ -4,6 +4,7 @@
 import 'package:autocut_control/autocut_control.dart';
 
 import '../../../core/engine/engine_api.dart';
+import '../../editor/domain/subclip.dart';
 import '../../media/domain/media_item.dart';
 
 const _identity = {
@@ -89,6 +90,20 @@ Json _media(MediaItem m) => {
   'clips': m.useCount,
 };
 
+Json _subclip(Subclip s) => {
+  'id': s.id,
+  'code': s.code,
+  'title': s.titleText,
+  'startSec': flicksToSeconds(s.startFl),
+  'endSec': flicksToSeconds(s.endFl),
+  'durationSec': flicksToSeconds(s.durationFl),
+  'titleClipId': ?s.titleClipId,
+  'status': s.status.name,
+  'file': ?s.lastFile,
+  'error': ?s.error,
+  if (s.tooShort) 'tooShort': true,
+};
+
 Json projectState(JsonMap doc, {required bool full}) => {
   if (full)
     'document': jsonFromEngine(doc, keepFl: true)
@@ -106,6 +121,7 @@ Json projectState(JsonMap doc, {required bool full}) => {
           'clips': [for (final c in _items(t)) compactClip(c, t)],
         },
     ],
+    'subclips': Subclip.listFrom(doc).map(_subclip).toList(),
   },
 };
 
@@ -198,6 +214,13 @@ class DocumentDiff {
       t['id']! as String: {...t}..remove('items'),
       for (final c in _items(t)) c['id']! as String: {...c, r'$track': t['id']},
     },
+    // Only what is stored: the codes and states in the view are computed.
+    for (final s in (doc['subclips'] as List? ?? const []).cast<Map>())
+      s['id'] as String: {
+        'startFl': s['startFl'],
+        'lengthFl': (s['endFl'] as int) - (s['startFl'] as int),
+        'title': s['title'],
+      },
   };
 
   static bool _same(Object? a, Object? b) {

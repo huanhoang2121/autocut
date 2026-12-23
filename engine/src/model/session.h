@@ -28,6 +28,9 @@ ChangeSet diff_documents(const Document& before, const Document& after);
 struct UiState {
   int64_t playhead_fl = 0;
   double zoom = 1.0;
+  // Export records of child clips by id (F-074): saved with the project but,
+  // like the playhead, never undone. See model/subclips.h.
+  Json subclip_exports = Json::object();
 };
 
 // Consistent view of everything persisted (BE-4 autosave).

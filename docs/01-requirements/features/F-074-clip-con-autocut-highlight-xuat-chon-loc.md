@@ -256,3 +256,16 @@
 - **Q-F074-8 — Đã chốt 2026-12-17 (theo đề xuất):** preset "Highlight mặc định" **bật phụ đề mặc định**; hồ sơ talkshow mẫu (F-063) cũng bật; creator cần tắt thì đặt trong hồ sơ. Câu gốc: Clip mẫu thứ nhất (`Talkshow11092026_01.mov`) và skill talkshow cũ **không** có phụ đề chạy; clip mẫu thứ hai (`12132026_HL01.mov`) có. BA hiểu là preset "Highlight mặc định" từ nay **bật phụ đề mặc định**, và **hồ sơ talkshow mẫu** (F-063) cũng bật (đề xuất BA). Đúng ý anh? Có creator nào cần tắt phụ đề mặc định trong hồ sơ không?
 - Phụ đề trong preset: Q-F036-4, 5, 6 **Đã chốt 2026-12-17** theo đề xuất; font phụ đề (Q-F036-7) **Đã chốt 2026-12-17: Texturina 700** — xem F-036.
 - **Q-F074-7 — Đã chốt 2026-12-17 (theo đề xuất):** đổi font chỉ áp clip con đang sửa + có thao tác "Áp font này cho mọi chữ tiêu đề clip con trong dự án" (mục 4b). Câu gốc: Đổi font chữ tiêu đề trên một clip con: chỉ áp clip đó + có thao tác "áp cho mọi chữ tiêu đề trong dự án" (đề xuất BA, mục 4b), hay mặc định **luôn áp cho mọi clip con** trong dự án để giữ đồng bộ? Các clip con tạo sau (Autocut) trong cùng dự án có theo font mới không?
+
+## Tình trạng cài đặt (2026-12-23, Windows)
+**Đã có (phần không cần AI):** đánh dấu clip con bằng kéo trên dải "Clip con", `I`/`O` hoặc các clip liền nhau; đổi title, chỉnh mép, xoá đánh dấu, hoàn tác; mã HL khoá sau lần xuất đầu, đánh số lại; Autocut với chữ tiêu đề **gõ tay** (khung 9:16, tiêu đề, một bước undo); tạo dự án highlight mới khi dự án không phải 9:16; đổi font mọi tiêu đề; xuất lô chọn lọc với mẫu tên, `_v2`, bỏ qua clip không đổi, huỷ từng clip/cả lô, xuất lại clip lỗi.
+
+**Chưa có:**
+- Tự lấy câu hỏi làm tiêu đề, phụ đề karaoke, nắn mép theo lời nói — chờ F-036. Quét từ tục khi Autocut — chờ F-053. Mặc định theo hồ sơ creator — chờ F-063.
+- Tạm dừng/tiếp tục khi rời app trên iPhone, hỏi "Tiếp tục / Huỷ" sau khi app bị tắt, chạy nền khi đóng hộp thoại — chờ hàng đợi job (ADR-011). Hiện lô chạy tuần tự trong hộp thoại xuất.
+- Autocut nhiều clip một lần; ảnh tổng hợp khung đầu.
+
+**Khác đặc tả:**
+- Hộp thoại Autocut cho sửa ngay chữ tiêu đề đang có (để nguyên = giữ), thay cho câu hỏi "Giữ chữ đã sửa / Thay bằng chữ tự động" vì chưa có chữ tự động.
+- Clip "Đã xuất" chỉ bị bỏ qua khi file cũ còn trong thư mục đang chọn; file đã bị xoá hoặc chọn thư mục khác thì xuất lại với tên cũ.
+- Hoàn tác về đúng nội dung lúc xuất thì trạng thái trở lại "Đã xuất". Số HL của clip con đã xoá không dùng lại. Đánh số lại không hoàn tác được.

@@ -4,6 +4,7 @@
 #include <cstdio>
 
 #include "model/json_io.h"
+#include "model/subclips.h"
 
 namespace ac::model {
 
@@ -202,7 +203,9 @@ TrackType Editor::default_track_for(ClipType clip) noexcept {
 Id Editor::new_id(const char* prefix) {
   for (;;) {
     Id id = ids_.next(prefix);
-    if (doc_.find_track_index(id) < 0 && doc_.clip(id) == nullptr && doc_.find_media(id) == nullptr) return id;
+    if (doc_.find_track_index(id) < 0 && doc_.clip(id) == nullptr && doc_.find_media(id) == nullptr &&
+        std::none_of(doc_.subclips.begin(), doc_.subclips.end(), [&](const Subclip& s) { return s.id == id; }))
+      return id;
   }
 }
 
@@ -256,9 +259,11 @@ bool same_document(const Document& a, const Document& b) {
   const bool same_settings = sa.aspect == sb.aspect && sa.canvas_w == sb.canvas_w && sa.canvas_h == sb.canvas_h &&
                              sa.fps.num == sb.fps.num && sa.fps.den == sb.fps.den && sa.background == sb.background;
   if (a.id != b.id || a.name != b.name || !same_settings || a.extra != b.extra ||
-      a.tracks.size() != b.tracks.size() || a.media.size() != b.media.size()) {
+      a.highlight != b.highlight || a.subclips.size() != b.subclips.size() || a.tracks.size() != b.tracks.size() || a.media.size() != b.media.size()) {
     return false;
   }
+  for (size_t i = 0; i < a.subclips.size(); ++i)
+    if (!same_subclip(a.subclips[i], b.subclips[i])) return false;
   for (size_t i = 0; i < a.media.size(); ++i)
     if (a.media[i] != b.media[i] && to_json(*a.media[i]) != to_json(*b.media[i])) return false;
   for (size_t i = 0; i < a.tracks.size(); ++i)

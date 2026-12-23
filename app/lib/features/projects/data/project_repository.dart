@@ -73,6 +73,45 @@ class ProjectRepository {
     return folder;
   }
 
+  /// New highlight project holding [startFl]..[endFl] of [document] (F-074
+  /// 3e); the original project is not touched. Returns its folder.
+  Future<String> createFromRange({
+    required String name,
+    required JsonMap document,
+    required int startFl,
+    required int endFl,
+    String? title,
+  }) async {
+    final folder = _newFolder();
+    final h = await engine.createProject(
+      dirOf(folder),
+      name: name,
+      aspect: ProjectAspect.portrait,
+      creatorId: document['creatorId'] as String?,
+    );
+    var ok = false;
+    try {
+      final r = await engine.execute(h, {
+        'cmd': 'project.import_range',
+        'document': document,
+        'startFl': startFl,
+        'endFl': endFl,
+      });
+      await engine.execute(h, {
+        'cmd': 'subclip.autocut',
+        'startFl': 0,
+        'endFl': (r['durationFl'] as int?) ?? endFl - startFl,
+        if (title != null && title.trim().isNotEmpty) 'content': title,
+      });
+      ok = true;
+    } finally {
+      await engine.closeProject(h);
+      // Only the folder made above, still without anything of the user.
+      if (!ok) await engine.deleteProject(dirOf(folder));
+    }
+    return folder;
+  }
+
   Future<void> rename(String folder, String newName) async {
     final opened = await engine.openProject(dirOf(folder));
     try {

@@ -73,6 +73,13 @@ final _trackType = str(
   oneOf: ['main', 'overlay', 'audio'],
 );
 
+final _subclipId = str('Child clip id, e.g. "s_1".');
+final _subclipTitle = str(
+  'Title for the list and file names; null = follows the title on the '
+  'picture.',
+  nullable: true,
+);
+
 final Json _font = object(
   {
     'family': str('Family name, e.g. "Texturina" or "Be Vietnam Pro".'),
@@ -503,6 +510,125 @@ final List<CommandSpec> controlCommands = [
     returns: 'clipId, textLayout',
     errors: ['clip_not_found', 'not_text', 'empty_text', 'text_too_long'],
     example: {'clipId': 'c_text', 'content': 'Tiêu đề mới'},
+  ),
+  CommandSpec(
+    name: 'subclip.add',
+    label: 'Tạo clip con',
+    feature: 'F-074',
+    description:
+        'Mark a range of the timeline as a child clip (highlight), exported '
+        'as a file of its own. At least 1 s, no overlap. It gets a code '
+        '(HL01...) by timeline order; read it from project_get_state.',
+    params: object(
+      {
+        'startSec': number('Start on the timeline.', min: 0),
+        'endSec': number('End on the timeline.', min: 0),
+        'title': _subclipTitle,
+      },
+      required: ['startSec', 'endSec'],
+    ),
+    returns: 'subclipId',
+    errors: ['subclip_overlap', 'subclip_too_short', 'subclip_limit'],
+    example: {'startSec': 0, 'endSec': 2},
+  ),
+  CommandSpec(
+    name: 'subclip.update',
+    label: 'Sửa clip con',
+    feature: 'F-074',
+    description: 'Move the edges of a child clip or change its title.',
+    params: object(
+      {
+        'subclipId': _subclipId,
+        'startSec': number('New start.', min: 0),
+        'endSec': number('New end.', min: 0),
+        'title': _subclipTitle,
+      },
+      required: ['subclipId'],
+    ),
+    returns: 'changed',
+    errors: ['subclip_not_found', 'subclip_overlap', 'subclip_too_short'],
+    example: {'subclipId': 's_1', 'title': 'Câu hỏi đầu tiên'},
+  ),
+  CommandSpec(
+    name: 'subclip.remove',
+    label: 'Xoá clip con',
+    feature: 'F-074',
+    description: 'Remove the marks only; the timeline stays as it is.',
+    params: object(
+      {
+        'subclipIds': listOf(
+          str('Child clip id.'),
+          'Child clip ids, without repeats.',
+          min: 1,
+        ),
+      },
+      required: ['subclipIds'],
+    ),
+    returns: 'changed',
+    errors: ['subclip_not_found'],
+    example: {
+      'subclipIds': ['s_1'],
+    },
+  ),
+  CommandSpec(
+    name: 'subclip.autocut',
+    label: 'Autocut highlight',
+    feature: 'F-074',
+    description:
+        'Highlight format for a child clip, or for a range (which becomes '
+        'one): 16:9 picture centred on black in a 9:16 project, plus the '
+        'title. Never exports. Without content the title stays, or the '
+        'result is flagged no_title.',
+    params: object({
+      'subclipId': _subclipId,
+      'startSec': number('Range start, instead of subclipId.', min: 0),
+      'endSec': number('Range end.', min: 0),
+      'content': str('Title, up to 2 lines ("\\n" between them).'),
+      'keepText': boolean(
+        'true = a title already there is kept. Default false: content '
+        'replaces it.',
+      ),
+    }),
+    returns: 'subclipId, createdSubclip, titleClipId, textLayout, flags',
+    errors: [
+      'not_portrait',
+      'subclip_not_found',
+      'subclip_overlap',
+      'subclip_too_short',
+    ],
+    example: {'subclipId': 's_1', 'content': 'Câu hỏi\ncủa anh em'},
+  ),
+  CommandSpec(
+    name: 'subclip.set_title_font',
+    label: 'Đổi font mọi tiêu đề clip con',
+    feature: 'F-074',
+    description: 'Font of the titles of all child clips, also future ones.',
+    params: object({'font': _font}, required: ['font']),
+    returns: 'updated',
+    errors: ['bad_text'],
+    example: {
+      'font': {'family': 'Be Vietnam Pro', 'weight': 700},
+    },
+  ),
+  CommandSpec(
+    name: 'subclip.set_options',
+    label: 'Đổi cách đặt tên clip con',
+    feature: 'F-074',
+    description:
+        'File names of child clips made by the app: first HL number, name '
+        'template and live date. null = default.',
+    params: object({
+      'startNumber': integer('First number.', min: 1, max: 999),
+      'nameTemplate': str(
+        'Variables {ngày live}, {HL}, {title}, {tên dự án}. Default '
+        '{ngày live}_{HL}_{title}.',
+        nullable: true,
+      ),
+      'liveDate': str('MMDDYYYY.', nullable: true),
+    }),
+    returns: 'changed',
+    errors: [],
+    example: {'startNumber': 5},
   ),
   CommandSpec(
     name: 'media.relink',

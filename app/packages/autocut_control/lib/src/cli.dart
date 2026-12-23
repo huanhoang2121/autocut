@@ -29,7 +29,7 @@ Kết quả là JSON trên stdout. Thời gian tính bằng giây.
   autocut import <file..> [--to-timeline]
   autocut projects | create <tên> [--aspect 9:16] | open <id> | close
   autocut export <file.mp4> [--short-side 1080] [--fps 30] [--quality high]
-                 [--encoder quality] [--wait]
+                 [--encoder quality] [--subclip s_1] [--wait]
   autocut export-status [<id>] | export-cancel <id>
   autocut watch                          in mỗi thay đổi một dòng JSON
   autocut call <tool> ['<tham số JSON>'] gọi thẳng một tool
@@ -229,6 +229,7 @@ Object? _parseJson(String text, String what) {
           'fps': ?a.integer('fps'),
           'quality': ?a.one('quality'),
           'encoder': ?a.one('encoder'),
+          'subclipId': ?a.one('subclip'),
         },
       );
     case 'export-status':

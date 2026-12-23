@@ -1313,4 +1313,298 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiDeny => 'Refuse';
+
+  @override
+  String get subclips => 'Child clips';
+
+  @override
+  String get subclipCreate => 'Create child clip';
+
+  @override
+  String get subclipAutocut => 'Autocut highlight';
+
+  @override
+  String get subclipAutocutShort => 'Autocut';
+
+  @override
+  String get subclipExport => 'Export…';
+
+  @override
+  String get subclipExportOne => 'Export this clip';
+
+  @override
+  String get subclipRemove => 'Remove child clip';
+
+  @override
+  String get subclipRemoveHint =>
+      'Only the mark is removed, the timeline stays';
+
+  @override
+  String get subclipRename => 'Rename';
+
+  @override
+  String get subclipTitle => 'Title';
+
+  @override
+  String get subclipTitleAuto => 'Follows the title on the picture';
+
+  @override
+  String get subclipPosition => 'Position';
+
+  @override
+  String get subclipDuration => 'Duration';
+
+  @override
+  String get subclipStatus => 'Status';
+
+  @override
+  String get subclipEmpty => 'No child clips yet';
+
+  @override
+  String get subclipEmptyHint =>
+      'Drag on the “Child clips” strip of the timeline (or set the in point with I and the out point with O), then press “Create child clip”.';
+
+  @override
+  String get subclipStripHint => 'Drag here to mark a range';
+
+  @override
+  String get subclipNeedRange => 'Mark a range on the timeline first';
+
+  @override
+  String get subclipNotAdjacent =>
+      'Select clips that follow one another without gaps';
+
+  @override
+  String get subclipRange => 'Marked range';
+
+  @override
+  String get subclipRangeClear => 'Clear range';
+
+  @override
+  String subclipOverlap(String code) {
+    return 'The range overlaps child clip $code';
+  }
+
+  @override
+  String get subclipTooShort => 'A child clip must be at least 1 second long';
+
+  @override
+  String get subclipLimit => 'At most 200 child clips per project';
+
+  @override
+  String subclipGone(String count) {
+    return '$count child clips were removed: nothing is left in them';
+  }
+
+  @override
+  String get subclipLocked => 'Code fixed since the first export';
+
+  @override
+  String get subclipUnlocked => 'Temporary code, follows the timeline order';
+
+  @override
+  String get subclipRenumber => 'Renumber in timeline order';
+
+  @override
+  String get subclipRenumberBody =>
+      'Fixed HL codes change to the current order and no longer match exported file names. This cannot be undone.';
+
+  @override
+  String get subclipRenumberDo => 'Renumber';
+
+  @override
+  String get statusNever => 'Not exported';
+
+  @override
+  String get statusExported => 'Exported';
+
+  @override
+  String get statusModified => 'Changed since export';
+
+  @override
+  String get statusFailed => 'Failed last time';
+
+  @override
+  String get flagNoTitle => 'No title yet';
+
+  @override
+  String get flagTooShort => 'Shorter than 1 second';
+
+  @override
+  String get flagFontReplaced => 'Replaced font';
+
+  @override
+  String get autocutDialogBody =>
+      'Puts this range into the 9:16 highlight format (16:9 picture centred on black) and sets the title. Nothing is exported.';
+
+  @override
+  String get autocutTitleLabel => 'Title (up to 2 lines, blank if none yet)';
+
+  @override
+  String get autocutNewProjectTitle => 'Create a new highlight project?';
+
+  @override
+  String autocutNewProjectBody(String name) {
+    return 'This project is not 9:16. Autocut creates “$name” with only the marked range; this project stays as it is.';
+  }
+
+  @override
+  String get autocutNewProjectDo => 'Create and open';
+
+  @override
+  String autocutDone(String code) {
+    return 'Autocut done: $code';
+  }
+
+  @override
+  String get titleFontAll =>
+      'Use this font for all child-clip titles in the project';
+
+  @override
+  String titleFontAllDone(String count) {
+    return 'Changed the font of $count titles';
+  }
+
+  @override
+  String get exportWhole => 'Whole project as 1 file';
+
+  @override
+  String exportSubclips(String count) {
+    return 'Child clips ($count)';
+  }
+
+  @override
+  String exportPickNeeded(String count) {
+    return 'To export ($count)';
+  }
+
+  @override
+  String exportPickAll(String count) {
+    return 'All ($count)';
+  }
+
+  @override
+  String get exportPickNone => 'None';
+
+  @override
+  String exportPicked(String n, String total, String time) {
+    return '$n/$total selected · $time';
+  }
+
+  @override
+  String get exportNameTemplate => 'File name';
+
+  @override
+  String exportNameTemplateHelp(String vars) {
+    return 'Variables: $vars';
+  }
+
+  @override
+  String exportNameUnknown(String name) {
+    return 'There is no variable $name';
+  }
+
+  @override
+  String exportNameUnclosed(String brace) {
+    return '“$brace” has no matching brace';
+  }
+
+  @override
+  String get exportNameNoClip =>
+      'The name needs HL or title, or all clips get the same name';
+
+  @override
+  String exportNameExample(String name) {
+    return 'Example: $name';
+  }
+
+  @override
+  String get exportStartNumber => 'First number';
+
+  @override
+  String get exportLiveDate => 'Live date';
+
+  @override
+  String get exportLiveDateBad => 'MMDDYYYY, for example 12232026';
+
+  @override
+  String exportNClips(String count) {
+    return 'Export $count clips';
+  }
+
+  @override
+  String exportNewVersion(String name) {
+    return '→ saved as a new version $name (nothing is overwritten)';
+  }
+
+  @override
+  String exportOfflineClips(String codes) {
+    return '$codes: media files are missing, these clips will fail; the others are exported';
+  }
+
+  @override
+  String batchTitle(String i, String n) {
+    return 'Exporting clip $i/$n';
+  }
+
+  @override
+  String batchOverall(String pct) {
+    return '$pct% of the batch';
+  }
+
+  @override
+  String get batchWaiting => 'Waiting';
+
+  @override
+  String get batchSkipClip => 'Cancel this clip';
+
+  @override
+  String get batchDrop => 'Drop';
+
+  @override
+  String get batchCancelAll => 'Cancel all';
+
+  @override
+  String get batchCancelBody =>
+      'The unfinished file is deleted. Finished clips keep their files.';
+
+  @override
+  String get batchNote =>
+      'What is exported is the project as it was when you pressed Export.';
+
+  @override
+  String batchDone(String ok, String total) {
+    return 'Exported $ok/$total clips';
+  }
+
+  @override
+  String batchSummary(
+    String ok,
+    String skipped,
+    String failed,
+    String cancelled,
+  ) {
+    return '$ok done · $skipped skipped · $failed failed · $cancelled cancelled';
+  }
+
+  @override
+  String batchRetry(String count) {
+    return 'Export the failed clips again ($count)';
+  }
+
+  @override
+  String get batchSkipped => 'Skipped: already exported, unchanged';
+
+  @override
+  String get batchCancelled => 'Cancelled';
+
+  @override
+  String get batchNotRun => 'Not exported: the batch stopped';
+
+  @override
+  String get batchNameTaken =>
+      'A file with this name already exists — change the title or template, or move the file';
+
+  @override
+  String get batchMediaOffline => 'Media files of this clip are missing';
 }

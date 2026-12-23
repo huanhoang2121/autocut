@@ -140,12 +140,23 @@ struct Settings {
 bool canvas_for_aspect(const std::string& aspect, int32_t* w, int32_t* h) noexcept;
 bool is_supported_fps(core::Rational fps) noexcept;
 
+// Child clip (F-074): a marked timeline range exported as its own file.
+struct Subclip {
+  Id id;
+  int64_t start_fl = 0;
+  int64_t end_fl = 0;
+  std::optional<std::string> title;  // typed by the user; unset = follows the title text
+  Json extra = Json::object();
+};
+
 struct Document {
   Id id;
   std::string name;
   Settings settings;
   std::vector<MediaPtr> media;
   std::vector<TrackPtr> tracks;  // tracks[0] is always the main track
+  std::vector<Subclip> subclips;   // sorted, never overlapping (F-074)
+  Json highlight = Json::object();  // project options: startNumber, nameTemplate, liveDate, titleFont
   Json extra = Json::object();
 
   const Track& main_track() const { return *tracks.front(); }
