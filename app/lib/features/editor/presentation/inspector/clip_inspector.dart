@@ -15,6 +15,8 @@ import '../../application/editor_controller.dart';
 import '../../application/inspector_ui.dart';
 import '../../domain/clip_transform.dart';
 import '../../domain/timeline_model.dart';
+import '../text/font_picker.dart';
+import '../text/text_tab.dart';
 import 'inspector_fields.dart';
 
 class ClipInspector extends ConsumerWidget {
@@ -48,6 +50,15 @@ class ClipInspector extends ConsumerWidget {
     final uiCtrl = ref.read(inspectorUiProvider(projectId).notifier);
     final single = clips.length == 1 ? clips.first : null;
 
+    if (single != null && single.isText && ui.fontPickerClipId == single.id) {
+      return FontPicker(
+        key: ValueKey('font-picker-${single.id}'),
+        projectId: projectId,
+        clip: single,
+        compact: compact,
+      );
+    }
+
     final List<InspectorTab> tabs;
     final String kindKey;
     if (single != null) {
@@ -61,7 +72,7 @@ class ClipInspector extends ConsumerWidget {
       kindKey = 'multi';
       tabs = [
         InspectorTab.picture,
-        if (clips.any((c) => c.kind != 'image')) InspectorTab.audio,
+        if (clips.any((c) => c.hasAudioTab)) InspectorTab.audio,
       ];
     }
     final remembered = ui.tabByKind[kindKey];
@@ -71,6 +82,11 @@ class ClipInspector extends ConsumerWidget {
         : (single != null ? tabs.first : tabs.last);
 
     final Widget content = switch (tab) {
+      InspectorTab.text => TextTab(
+        key: ValueKey('text-tab-${single!.id}'),
+        projectId: projectId,
+        clip: single,
+      ),
       InspectorTab.picture =>
         single == null
             ? _Hint(l.multiPictureHint)
@@ -148,11 +164,12 @@ class _Header extends StatelessWidget {
         : '${switch (single.kind) {
             'audio' => l.clipKindAudio,
             'image' => l.clipKindImage,
+            'text' => l.clipKindTitle,
             _ => l.clipKindVideo,
           }} · ${_trackName(l, single.trackId)}';
     String? info;
     if (single != null) {
-      final size = single.kind == 'audio'
+      final size = !single.hasVideo
           ? null
           : '${single.sourceSize.width.round()}×'
                 '${single.sourceSize.height.round()}';
@@ -249,7 +266,11 @@ class _Tabs extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  tab == InspectorTab.picture ? l.tabPicture : l.tabAudio,
+                  switch (tab) {
+                    InspectorTab.text => l.tabText,
+                    InspectorTab.picture => l.tabPicture,
+                    InspectorTab.audio => l.tabAudio,
+                  },
                   style: t.text.label.copyWith(
                     color: tab == selected ? t.colors.text1 : t.colors.text2,
                   ),
@@ -543,7 +564,7 @@ class AudioTab extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = context.ac;
     final ctrl = ref.read(editorControllerProvider(projectId).notifier);
-    final audible = clips.where((c) => c.kind != 'image').toList();
+    final audible = clips.where((c) => c.hasAudioTab).toList();
     final ids = [for (final c in audible) c.id];
     final first = audible.first;
     final same = audible.every((c) => (c.volume - first.volume).abs() < 1e-6);

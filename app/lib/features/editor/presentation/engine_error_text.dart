@@ -13,6 +13,10 @@ String engineErrorText(AppLocalizations l, EngineException e) {
     'no_clip_at_time' || 'outside_clip' => l.errNoClipAtPlayhead,
     'no_audio' => l.errNoAudio,
     'already_detached' => l.errAlreadyDetached,
+    'empty_text' => l.titleEmpty,
+    'text_too_long' => l.errTextTooLong,
+    'track_limit' => l.errTrackLimit,
+    'font_not_found' => l.errFontNotFound,
     'crop_too_small' => l.errCropTooSmall,
     _ => l.actionFailed(code.isEmpty ? e.error.wireName : code),
   };

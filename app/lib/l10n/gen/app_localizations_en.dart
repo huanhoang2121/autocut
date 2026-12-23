@@ -923,4 +923,227 @@ class AppLocalizationsEn extends AppLocalizations {
   String durationMinutes(String m, String s) {
     return '$m min $s s';
   }
+
+  @override
+  String get addTitle => 'Add title';
+
+  @override
+  String get titleDefault => 'Enter title';
+
+  @override
+  String get tabText => 'Text';
+
+  @override
+  String get clipKindTitle => 'Title';
+
+  @override
+  String get titleContent => 'Content (max. 2 lines)';
+
+  @override
+  String get titleTooLong => 'Title is long — consider shortening it';
+
+  @override
+  String get titleEmpty => 'The title cannot be empty';
+
+  @override
+  String get errTextTooLong => 'Text is too long (max. 1000 characters)';
+
+  @override
+  String get errTrackLimit => 'The maximum number of tracks is reached';
+
+  @override
+  String get errFontNotFound => 'Font not found on this machine';
+
+  @override
+  String get fontLabel => 'Font';
+
+  @override
+  String get weightLabel => 'Weight';
+
+  @override
+  String get menuFont => 'Font…';
+
+  @override
+  String get fontPickerTitle => 'Choose font';
+
+  @override
+  String get fontSearchHint => 'Search fonts by name';
+
+  @override
+  String get fontPreviewLabel => 'Preview';
+
+  @override
+  String get fontPreviewSample => 'Sample';
+
+  @override
+  String get fontPreviewText => 'Selected text';
+
+  @override
+  String get fontGroupRecent => 'Recent';
+
+  @override
+  String get fontGroupBold => 'Heavy · titles';
+
+  @override
+  String get fontGroupSans => 'Sans serif';
+
+  @override
+  String get fontGroupSerif => 'Serif';
+
+  @override
+  String get fontGroupHand => 'Handwriting';
+
+  @override
+  String get fontGroupDecor => 'Decorative · gothic';
+
+  @override
+  String get fontSystemScanning => 'Scanning fonts on this machine…';
+
+  @override
+  String get fontSystemError => 'Could not read the fonts on this machine';
+
+  @override
+  String get fontAppError => 'Could not read the app fonts';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get fontClearSearch => 'Clear search';
+
+  @override
+  String get fontSourceApp => 'App';
+
+  @override
+  String get fontSourceSystem => 'System';
+
+  @override
+  String get fontNoVietnamese => 'Ă! No Vietnamese';
+
+  @override
+  String get fontReplaced => '⇄ Substitute font';
+
+  @override
+  String get fontReplacedNote =>
+      'Opening the project on a machine with the original font shows it again.';
+
+  @override
+  String get fontOneWeight => 'This font has only one weight';
+
+  @override
+  String get fontKeysHint => '↑↓ try · Enter choose · Esc cancel';
+
+  @override
+  String get fontDone => 'Done';
+
+  @override
+  String get missingGlyphTitle => 'Font lacks Vietnamese characters';
+
+  @override
+  String get missingGlyphOther => 'Choose another font';
+
+  @override
+  String get missingGlyphUse => 'Use anyway';
+
+  @override
+  String get missingFontsView => 'View';
+
+  @override
+  String get missingFontsTitle => 'Project fonts missing on this machine';
+
+  @override
+  String get weight100 => 'Thin';
+
+  @override
+  String get weight200 => 'Extra light';
+
+  @override
+  String get weight300 => 'Light';
+
+  @override
+  String get weight400 => 'Regular';
+
+  @override
+  String get weight500 => 'Medium';
+
+  @override
+  String get weight600 => 'Semi bold';
+
+  @override
+  String get weight700 => 'Bold';
+
+  @override
+  String get weight800 => 'Extra bold';
+
+  @override
+  String get weight900 => 'Black';
+
+  @override
+  String fontGroupApp(int n) {
+    return 'App fonts · $n';
+  }
+
+  @override
+  String fontGroupSystem(int n) {
+    return 'Fonts on this machine · $n';
+  }
+
+  @override
+  String fontWeights(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n weights',
+      one: '1 weight',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fontNoResult(String q) {
+    return 'No font named “$q”';
+  }
+
+  @override
+  String fontTrying(String font) {
+    return 'Trying: $font';
+  }
+
+  @override
+  String fontWeightChanged(int from, int to) {
+    return 'Weight changed $from → $to (the font has no $from)';
+  }
+
+  @override
+  String missingGlyphBody(String font) {
+    return '“$font” does not have every Vietnamese character. Missing ones may look wrong or show as empty boxes in the video.';
+  }
+
+  @override
+  String missingFontsNotice(int n, String names, int m) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n project fonts are',
+      one: '1 project font is',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      m,
+      locale: localeName,
+      other: '$m text layers use',
+      one: '1 text layer uses',
+    );
+    return '$_temp0 not on this machine: $names — $_temp1 a substitute font';
+  }
+
+  @override
+  String missingFontsLayers(int m) {
+    String _temp0 = intl.Intl.pluralLogic(
+      m,
+      locale: localeName,
+      other: '$m text layers',
+      one: '1 text layer',
+    );
+    return '$_temp0';
+  }
 }

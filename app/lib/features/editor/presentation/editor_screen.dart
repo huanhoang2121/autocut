@@ -31,6 +31,7 @@ import '../domain/timeline_geometry.dart';
 import 'engine_error_text.dart';
 import 'inspector/clip_inspector.dart';
 import 'preview/preview_canvas.dart';
+import 'text/missing_fonts.dart';
 import 'timeline/timeline_view.dart';
 
 class EditorScreen extends ConsumerStatefulWidget {
@@ -68,7 +69,18 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     super.dispose();
   }
 
-  void _openExport() => context.go(AppRoutes.export(widget.projectId));
+  Future<void> _openExport() async {
+    // Typing in progress is kept, a font only being tried is not exported.
+    await _ctrl.settleText();
+    if (mounted) context.go(AppRoutes.export(widget.projectId));
+  }
+
+  Future<void> _addTitle() async {
+    final l = AppLocalizations.of(context);
+    final id = await _ctrl.addTitle(l.titleDefault);
+    if (id == null || !mounted) return;
+    ref.read(inspectorUiProvider(widget.projectId).notifier).editNewText(id);
+  }
 
   void _leave() {
     // Refresh the list (name/duration/modified changed while editing).
@@ -106,6 +118,31 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _timelineKey.currentState?.zoomToFit(),
   };
 
+  /// A text field has the focus: editing keys belong to it.
+  static bool get _typing {
+    final focus = FocusManager.instance.primaryFocus?.context;
+    return focus != null &&
+        (focus.widget is EditableText ||
+            focus.findAncestorWidgetOfExactType<EditableText>() != null);
+  }
+
+  /// Runs the matching shortcut. While typing only the app-wide ones work
+  /// (design-system 8.5): Backspace, S or Mod+Z must not change the clip.
+  KeyEventResult _onShortcutKey(EditorState s, KeyEvent e) {
+    final typing = _typing;
+    for (final MapEntry(key: activator, value: run) in _bindings(s).entries) {
+      if (!activator.accepts(e, HardwareKeyboard.instance)) continue;
+      if (typing &&
+          e.logicalKey != LogicalKeyboardKey.keyE &&
+          e.logicalKey != LogicalKeyboardKey.keyI) {
+        return KeyEventResult.ignored;
+      }
+      run();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   /// Space play/pause, ←/→ one frame, Shift+←/→ one second, Home/End
   /// (F-007, design-system 8.5; J/K/L wait for Q-F007-2). Ignored while a
   /// text field has focus so typing and caret movement keep working.
@@ -116,12 +153,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         HardwareKeyboard.instance.isAltPressed) {
       return KeyEventResult.ignored;
     }
-    final focus = FocusManager.instance.primaryFocus?.context;
-    if (focus != null &&
-        (focus.widget is EditableText ||
-            focus.findAncestorWidgetOfExactType<EditableText>() != null)) {
-      return KeyEventResult.ignored;
-    }
+    if (_typing) return KeyEventResult.ignored;
     final k = e.logicalKey;
     final playback = ref.read(
       playbackControllerProvider(widget.projectId).notifier,
@@ -198,21 +230,33 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     final Widget body;
     switch (async) {
       case AsyncData(:final value):
-        final editor = CallbackShortcuts(
-          bindings: _bindings(value),
+        final editor = Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onKeyEvent: (_, e) => _onShortcutKey(value, e),
           child: Focus(
             autofocus: true,
             onKeyEvent: _onTransportKey,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final wc = AcWindowClass.of(constraints.maxWidth);
-                final titleBar = _TitleBar(
-                  state: value,
-                  compact: wc.isCompact,
-                  onBack: _leave,
-                  onExport: _openExport,
-                  onUndo: _ctrl.undo,
-                  onRedo: _ctrl.redo,
+                final Widget titleBar = Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _TitleBar(
+                      state: value,
+                      compact: wc.isCompact,
+                      onBack: _leave,
+                      onExport: _openExport,
+                      onUndo: _ctrl.undo,
+                      onRedo: _ctrl.redo,
+                    ),
+                    MissingFontsNotice(
+                      projectId: widget.projectId,
+                      state: value,
+                    ),
+                  ],
                 );
                 final timeline = KeyedSubtree(
                   key: _timelineAreaKey,
@@ -220,6 +264,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                     key: _timelineKey,
                     projectFolder: widget.projectId,
                     compact: wc.isCompact,
+                    onAddTitle: _addTitle,
                     emptyState: _EmptyTimeline(
                       onImport: () => _import(toTimeline: true),
                       desktop: _desktop,
@@ -232,6 +277,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                     state: value,
                     timeline: timeline,
                     projectId: widget.projectId,
+                    onAddTitle: _addTitle,
                   );
                 }
                 return _WideLayout(
@@ -241,6 +287,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                   height: constraints.maxHeight,
                   timeline: timeline,
                   projectId: widget.projectId,
+                  onAddTitle: _addTitle,
                 );
               },
             ),
@@ -353,7 +400,10 @@ class _WideLayout extends StatelessWidget {
     required this.height,
     required this.timeline,
     required this.projectId,
+    required this.onAddTitle,
   });
+
+  final VoidCallback onAddTitle;
 
   final Widget titleBar;
   final EditorState state;
@@ -382,7 +432,10 @@ class _WideLayout extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (showLeft) ...[
-                const SizedBox(width: AcLayout.editorRail, child: _Rail()),
+                SizedBox(
+                  width: AcLayout.editorRail,
+                  child: _Rail(onAddTitle: onAddTitle),
+                ),
                 SizedBox(
                   width: leftWidth,
                   child: MediaPanel(
@@ -429,7 +482,10 @@ class _CompactLayout extends ConsumerWidget {
     required this.state,
     required this.timeline,
     required this.projectId,
+    required this.onAddTitle,
   });
+
+  final VoidCallback onAddTitle;
 
   final Widget titleBar;
   final EditorState state;
@@ -444,7 +500,9 @@ class _CompactLayout extends ConsumerWidget {
       builder: (context, constraints) {
         final h = constraints.maxHeight;
         // Sheet top stays below the preview (clip-inspector.html B).
-        final sheetHeight = (h * 0.42).clamp(240.0, 380.0);
+        final sheetHeight = ui.fontPickerClipId != null
+            ? h * 0.5
+            : (h * 0.42).clamp(240.0, 380.0);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -471,7 +529,11 @@ class _CompactLayout extends ConsumerWidget {
             else
               SizedBox(
                 height: AcLayout.mobileToolbar,
-                child: _MobileToolbar(projectId: projectId, state: state),
+                child: _MobileToolbar(
+                  projectId: projectId,
+                  state: state,
+                  onAddTitle: onAddTitle,
+                ),
               ),
           ],
         );
@@ -574,7 +636,9 @@ class _TitleBar extends StatelessWidget {
 // ------------------------------------------------------------------ panels
 
 class _Rail extends StatelessWidget {
-  const _Rail();
+  const _Rail({required this.onAddTitle});
+
+  final VoidCallback onAddTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -591,7 +655,12 @@ class _Rail extends StatelessWidget {
             onPressed: () {},
           ),
           AcIconButton(icon: Icons.music_note_outlined, tooltip: l.railMusic),
-          AcIconButton(icon: Icons.title, tooltip: l.railText),
+          AcIconButton(
+            key: const ValueKey('rail-text'),
+            icon: Icons.title,
+            tooltip: l.addTitle,
+            onPressed: onAddTitle,
+          ),
           AcIconButton(
             icon: Icons.subtitles_outlined,
             tooltip: l.railSubtitles,
@@ -733,7 +802,13 @@ class _TransportBar extends ConsumerWidget {
 /// Phone bottom toolbar (editor.html B): general tools, or the clip actions
 /// when a clip is selected (Cắt, Âm lượng, Tốc độ, Tách âm, Nhân bản, Xoá).
 class _MobileToolbar extends ConsumerWidget {
-  const _MobileToolbar({required this.projectId, required this.state});
+  const _MobileToolbar({
+    required this.projectId,
+    required this.state,
+    required this.onAddTitle,
+  });
+
+  final VoidCallback onAddTitle;
 
   final String projectId;
   final EditorState state;
@@ -783,10 +858,17 @@ class _MobileToolbar extends ConsumerWidget {
           ctrl.splitAtPlayhead,
           key: const ValueKey('mobile-split'),
         ),
+        if (one?.isText ?? false)
+          tool(
+            Icons.title,
+            l.tabText,
+            () => ui.open('text', InspectorTab.text),
+            key: const ValueKey('mobile-text'),
+          ),
         tool(
           Icons.volume_up_outlined,
           l.toolVolume,
-          clips.any((c) => c.kind != 'image')
+          clips.any((c) => c.hasAudioTab)
               ? () => ui.open(kind, InspectorTab.audio)
               : null,
           key: const ValueKey('mobile-volume'),
@@ -835,6 +917,12 @@ class _MobileToolbar extends ConsumerWidget {
           l.toolMedia,
           () => _showMediaSheet(context, projectId),
           key: const ValueKey('mobile-media'),
+        ),
+        tool(
+          Icons.title,
+          l.addTitle,
+          onAddTitle,
+          key: const ValueKey('mobile-add-title'),
         ),
         if (fake)
           tool(

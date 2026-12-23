@@ -25,6 +25,50 @@ enum TrackKind {
   };
 }
 
+/// Content of a text clip (F-015, F-074).
+class ClipText {
+  const ClipText({
+    required this.preset,
+    required this.content,
+    this.font,
+    this.layout,
+  });
+
+  /// Reads the `text` object of a clip; karaoke words are joined.
+  factory ClipText.fromJson(Map<Object?, Object?> j, {TextLayoutInfo? layout}) {
+    final words = j['words'];
+    final font = j['font'];
+    return ClipText(
+      preset: j['preset'] as String? ?? TextPresets.highlightTitle,
+      content: words is List && words.isNotEmpty
+          ? words.map((w) => w is Map ? w['text'] : w).join(' ')
+          : j['content'] as String? ?? '',
+      font: font is Map ? FontRef.fromJson(font) : null,
+      layout: layout,
+    );
+  }
+
+  final String preset;
+  final String content;
+
+  /// Font stored in the clip; null = the font of the preset.
+  final FontRef? font;
+
+  /// Engine layout; null when the engine could not lay the text out.
+  final TextLayoutInfo? layout;
+
+  bool get isTitle => preset == TextPresets.highlightTitle;
+
+  /// The wanted font is missing on this machine and another one is drawn.
+  bool get fontReplaced => layout?.fontFallback ?? false;
+
+  bool get tooLong => layout?.titleTooLong ?? false;
+
+  /// Font asked for: the stored one, else what the preset draws.
+  FontRef get wantedFont =>
+      font ?? layout?.font ?? const FontRef(family: 'Texturina', weight: 700);
+}
+
 class TimelineClip {
   const TimelineClip({
     required this.id,
@@ -45,7 +89,11 @@ class TimelineClip {
     this.transform = ClipTransform.identity,
     this.sourceSize = const Size(1920, 1080),
     this.locator = '',
+    this.text,
   });
+
+  /// Set for text clips only.
+  final ClipText? text;
 
   /// Media locator (absolute path or platform ref) for thumbnails/waveform.
   final String locator;
@@ -53,7 +101,7 @@ class TimelineClip {
   final String id;
   final String trackId;
 
-  /// `video` | `audio` | `image`.
+  /// `video` | `audio` | `image` | `text`.
   final String kind;
   final String mediaId;
   final int startFl;
@@ -82,7 +130,13 @@ class TimelineClip {
 
   int get durationFl => srcOutFl - srcInFl;
   int get endFl => startFl + durationFl;
-  bool get hasVideo => kind != 'audio';
+  bool get isText => kind == 'text';
+
+  /// Has a picture from a media file (text layers are drawn by the engine).
+  bool get hasVideo => kind == 'video' || kind == 'image';
+
+  /// The Audio tab applies (videos keep it after detaching their sound).
+  bool get hasAudioTab => kind == 'audio' || kind == 'video';
 
   /// Plays sound on this clip (images never; detached videos no longer).
   bool get hasAudio =>
@@ -184,7 +238,11 @@ class TimelineModel {
     return s.toList()..sort();
   }
 
-  factory TimelineModel.fromProjectJson(JsonMap doc) {
+  /// [layoutOf] returns the engine layout of a clip's `text` object.
+  factory TimelineModel.fromProjectJson(
+    JsonMap doc, {
+    TextLayoutInfo? Function(Map<Object?, Object?> text)? layoutOf,
+  }) {
     final media = <String, JsonMap>{
       for (final m in (doc['media'] as List? ?? const []).cast<Map>())
         m['id'] as String: m.cast<String, Object?>(),
@@ -211,17 +269,26 @@ class TimelineModel {
         var srcH = (video?['height'] as num?)?.toDouble() ?? 1080;
         final rotation = (video?['rotation'] as num?)?.toInt() ?? 0;
         if (rotation % 180 != 0) (srcW, srcH) = (srcH, srcW);
+        final id = c['id'] as String;
+        final kind = c['type'] as String? ?? 'video';
+        final rawText = c['text'];
+        final text = kind == 'text' && rawText is Map
+            ? ClipText.fromJson(rawText, layout: layoutOf?.call(rawText))
+            : null;
         final clip = TimelineClip(
-          id: c['id'] as String,
+          id: id,
           trackId: trackId,
-          kind: c['type'] as String? ?? 'video',
+          kind: kind,
           mediaId: c['mediaId'] as String? ?? '',
           startFl: c['startFl'] as int,
           srcInFl: c['srcInFl'] as int,
           srcOutFl: c['srcOutFl'] as int,
           srcDurationFl: (probe['durationFl'] as int?) ?? 0,
-          name: locator.isEmpty ? (c['id'] as String) : p.basename(locator),
-          fingerprint: m['fingerprint'] as String? ?? c['mediaId'] as String,
+          name: text != null
+              ? text.content.replaceAll('\n', ' ')
+              : (locator.isEmpty ? id : p.basename(locator)),
+          fingerprint:
+              m['fingerprint'] as String? ?? c['mediaId'] as String? ?? id,
           volume: (audio['volume'] as num?)?.toDouble() ?? 1,
           muted: audio['muted'] as bool? ?? false,
           sourceHasAudio: probe.isEmpty || probe['audio'] != null,
@@ -230,6 +297,7 @@ class TimelineModel {
           transform: ClipTransform.fromJson(c['transform']),
           sourceSize: Size(srcW, srcH),
           locator: source,
+          text: text,
         );
         clips.add(clip);
         if (clip.endFl > duration) duration = clip.endFl;

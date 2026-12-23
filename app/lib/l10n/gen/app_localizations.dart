@@ -1714,6 +1714,366 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{m} phút {s} giây'**
   String durationMinutes(String m, String s);
+
+  /// No description provided for @addTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm tiêu đề'**
+  String get addTitle;
+
+  /// No description provided for @titleDefault.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập tiêu đề'**
+  String get titleDefault;
+
+  /// No description provided for @tabText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ'**
+  String get tabText;
+
+  /// No description provided for @clipKindTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiêu đề'**
+  String get clipKindTitle;
+
+  /// No description provided for @titleContent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung (tối đa 2 dòng)'**
+  String get titleContent;
+
+  /// No description provided for @titleTooLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ tiêu đề dài — nên rút gọn'**
+  String get titleTooLong;
+
+  /// No description provided for @titleEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiêu đề không được để trống'**
+  String get titleEmpty;
+
+  /// No description provided for @errTextTooLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ quá dài (tối đa 1000 ký tự)'**
+  String get errTextTooLong;
+
+  /// No description provided for @errTrackLimit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đạt số track tối đa'**
+  String get errTrackLimit;
+
+  /// No description provided for @errFontNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy font trên máy này'**
+  String get errFontNotFound;
+
+  /// No description provided for @fontLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Font'**
+  String get fontLabel;
+
+  /// No description provided for @weightLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ đậm'**
+  String get weightLabel;
+
+  /// No description provided for @menuFont.
+  ///
+  /// In vi, this message translates to:
+  /// **'Font…'**
+  String get menuFont;
+
+  /// No description provided for @fontPickerTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn font'**
+  String get fontPickerTitle;
+
+  /// No description provided for @fontSearchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm font — gõ tên, không cần dấu'**
+  String get fontSearchHint;
+
+  /// No description provided for @fontPreviewLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trước'**
+  String get fontPreviewLabel;
+
+  /// No description provided for @fontPreviewSample.
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu mẫu'**
+  String get fontPreviewSample;
+
+  /// No description provided for @fontPreviewText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ đang chọn'**
+  String get fontPreviewText;
+
+  /// No description provided for @fontGroupRecent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gần đây'**
+  String get fontGroupRecent;
+
+  /// No description provided for @fontGroupBold.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đậm dày · tiêu đề'**
+  String get fontGroupBold;
+
+  /// No description provided for @fontGroupSans.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không chân'**
+  String get fontGroupSans;
+
+  /// No description provided for @fontGroupSerif.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có chân'**
+  String get fontGroupSerif;
+
+  /// No description provided for @fontGroupHand.
+  ///
+  /// In vi, this message translates to:
+  /// **'Viết tay'**
+  String get fontGroupHand;
+
+  /// No description provided for @fontGroupDecor.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang trí · gothic'**
+  String get fontGroupDecor;
+
+  /// No description provided for @fontSystemScanning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang quét font trên máy…'**
+  String get fontSystemScanning;
+
+  /// No description provided for @fontSystemError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được font trên máy'**
+  String get fontSystemError;
+
+  /// No description provided for @fontAppError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được font của app'**
+  String get fontAppError;
+
+  /// No description provided for @retry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử lại'**
+  String get retry;
+
+  /// No description provided for @fontClearSearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá tìm'**
+  String get fontClearSearch;
+
+  /// No description provided for @fontSourceApp.
+  ///
+  /// In vi, this message translates to:
+  /// **'App'**
+  String get fontSourceApp;
+
+  /// No description provided for @fontSourceSystem.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy'**
+  String get fontSourceSystem;
+
+  /// No description provided for @fontNoVietnamese.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ă! Thiếu dấu'**
+  String get fontNoVietnamese;
+
+  /// No description provided for @fontReplaced.
+  ///
+  /// In vi, this message translates to:
+  /// **'⇄ Font thay thế'**
+  String get fontReplaced;
+
+  /// No description provided for @fontReplacedNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở trên máy có font gốc sẽ tự hiện lại đúng font.'**
+  String get fontReplacedNote;
+
+  /// No description provided for @fontOneWeight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Font chỉ có 1 độ đậm'**
+  String get fontOneWeight;
+
+  /// No description provided for @fontKeysHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'↑↓ thử · Enter chọn · Esc huỷ'**
+  String get fontKeysHint;
+
+  /// No description provided for @fontDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xong'**
+  String get fontDone;
+
+  /// No description provided for @missingGlyphTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Font thiếu chữ có dấu tiếng Việt'**
+  String get missingGlyphTitle;
+
+  /// No description provided for @missingGlyphOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn font khác'**
+  String get missingGlyphOther;
+
+  /// No description provided for @missingGlyphUse.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vẫn dùng'**
+  String get missingGlyphUse;
+
+  /// No description provided for @missingFontsView.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem'**
+  String get missingFontsView;
+
+  /// No description provided for @missingFontsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Font trong dự án không có trên máy'**
+  String get missingFontsTitle;
+
+  /// No description provided for @weight100.
+  ///
+  /// In vi, this message translates to:
+  /// **'Rất mảnh'**
+  String get weight100;
+
+  /// No description provided for @weight200.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mảnh hơn'**
+  String get weight200;
+
+  /// No description provided for @weight300.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mảnh'**
+  String get weight300;
+
+  /// No description provided for @weight400.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thường'**
+  String get weight400;
+
+  /// No description provided for @weight500.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa'**
+  String get weight500;
+
+  /// No description provided for @weight600.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đậm vừa'**
+  String get weight600;
+
+  /// No description provided for @weight700.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đậm'**
+  String get weight700;
+
+  /// No description provided for @weight800.
+  ///
+  /// In vi, this message translates to:
+  /// **'Rất đậm'**
+  String get weight800;
+
+  /// No description provided for @weight900.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đen'**
+  String get weight900;
+
+  /// No description provided for @fontGroupApp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Font của app · {n}'**
+  String fontGroupApp(int n);
+
+  /// No description provided for @fontGroupSystem.
+  ///
+  /// In vi, this message translates to:
+  /// **'Font trên máy · {n}'**
+  String fontGroupSystem(int n);
+
+  /// No description provided for @fontWeights.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} độ đậm'**
+  String fontWeights(int n);
+
+  /// No description provided for @fontNoResult.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có font nào tên “{q}”'**
+  String fontNoResult(String q);
+
+  /// No description provided for @fontTrying.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang thử: {font}'**
+  String fontTrying(String font);
+
+  /// No description provided for @fontWeightChanged.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đổi độ đậm {from} → {to} (font không có {from})'**
+  String fontWeightChanged(int from, int to);
+
+  /// No description provided for @missingGlyphBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Font “{font}” không có đủ chữ có dấu tiếng Việt. Các chữ bị thiếu có thể hiện sai hoặc thành ô trống trong video.'**
+  String missingGlyphBody(String font);
+
+  /// No description provided for @missingFontsNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án dùng {n} font không có trên máy này: {names} — {m} lớp chữ đang hiển thị bằng font thay thế'**
+  String missingFontsNotice(int n, String names, int m);
+
+  /// No description provided for @missingFontsLayers.
+  ///
+  /// In vi, this message translates to:
+  /// **'{m} lớp chữ'**
+  String missingFontsLayers(int m);
 }
 
 class _AppLocalizationsDelegate

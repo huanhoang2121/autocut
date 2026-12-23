@@ -1,4 +1,4 @@
-// Real engine over dart:ffi (engine/include/autocut_engine.h, ABI 0.5).
+// Real engine over dart:ffi (engine/include/autocut_engine.h, ABI 0.6).
 //
 // - The library is shipped by packages/autocut_engine_native (Windows today).
 // - Events: NativeCallable.listener wakeup -> drain ac_engine_poll_event on
@@ -198,8 +198,9 @@ class FfiEngine implements EngineApi {
     final lib = _libraryPath;
     final appData = config.appDataDir;
     final cache = config.cacheDir;
+    final resources = config.resourcesDir;
     final (rc, address, msg) = await Isolate.run(
-      () => _nativeCreateEngine(lib, appData, cache, temp, level),
+      () => _nativeCreateEngine(lib, appData, cache, temp, level, resources),
     );
     if (rc != 0) throw _error(rc, msg);
     _engine = Pointer.fromAddress(address);
@@ -365,6 +366,42 @@ class FfiEngine implements EngineApi {
       ..accurate = request.accurate ? 1 : 0;
     return _lib.ac_thumbnails_start(_e, req, out);
   }, (_) {});
+
+  // ------------------------------------------------------------ text, fonts
+
+  AcTextBindings? _textBindings;
+
+  AcTextBindings get _tx {
+    final b = _textBindings;
+    if (b != null) return b;
+    _lib; // loads FFmpeg + the engine first
+    try {
+      return _textBindings = AcTextBindings(DynamicLibrary.open(_libraryPath));
+    } on ArgumentError {
+      // Engine older than ABI 0.6.
+      throw const EngineException(AcError.notImplemented, 'not_implemented');
+    }
+  }
+
+  @override
+  EngineTask<List<FontFamilyInfo>> listFonts({bool system = false}) =>
+      _startTask(
+        (out, _) =>
+            _tx.ac_font_list_start(_e, system ? acFontListSystem : 0, out),
+        FontFamilyInfo.listFromJson,
+      );
+
+  @override
+  Future<TextLayoutInfo> measureText(JsonMap text) async =>
+      TextLayoutInfo.fromJson(
+        _json(
+          (out, a) => _tx.ac_text_measure(
+            _e,
+            jsonEncode(text).toNativeUtf8(allocator: a),
+            out,
+          ),
+        ),
+      );
 
   // ------------------------------------------------------------ waveform
 
@@ -802,6 +839,7 @@ String _lastError(AcBindings b) => b.ac_last_error_message().toDartString();
   String cache,
   String temp,
   int logLevel,
+  String? resources,
 ) {
   final b = _bindingsIn(lib);
   return using((a) {
@@ -819,7 +857,10 @@ String _lastError(AcBindings b) => b.ac_last_error_message().toDartString();
       ..platformOpenFn = nullptr
       ..platformCloseFn = nullptr
       ..platformUserData = nullptr
-      ..androidJavaVm = nullptr;
+      ..androidJavaVm = nullptr
+      ..resourcesDir = resources == null
+          ? nullptr
+          : resources.toNativeUtf8(allocator: a);
     final out = a<AcEnginePtr>()..value = nullptr;
     final rc = b.ac_engine_create(cfg, out);
     return (rc, out.value.address, rc == 0 ? '' : _lastError(b));

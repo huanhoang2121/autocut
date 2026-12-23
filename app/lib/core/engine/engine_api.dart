@@ -7,8 +7,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'engine_text.dart';
 import 'engine_types.dart';
 
+export 'engine_text.dart';
 export 'engine_types.dart';
 
 typedef JsonMap = Map<String, Object?>;
@@ -208,11 +210,17 @@ class EngineConfig {
     required this.appDataDir,
     required this.cacheDir,
     this.logLevel = 'info',
+    this.resourcesDir,
   });
 
   final String appDataDir;
   final String cacheDir;
   final String logLevel;
+
+  /// Folder with `fonts/<family>/*.ttf` (ABI 0.6). Null = the `resources`
+  /// folder next to the engine library, which is where the Windows plugin
+  /// installs it. TODO(macOS/iOS): pass the path inside the app bundle.
+  final String? resourcesDir;
 }
 
 /// One thumbnail request (`ac_thumbnail_request`).
@@ -321,6 +329,17 @@ abstract interface class EngineApi {
   /// [events] (buffer = RGBA8, json = width/height/stride/time); the task
   /// result completes after the last one.
   EngineTask<void> thumbnails(ThumbnailRequest request);
+
+  // --- Text and fonts (engine-api.md 6.7) -----------------------------------
+
+  /// `ac_font_list_start`: fonts shipped with the app, plus the fonts
+  /// installed on the machine with [system]. The engine scans the machine
+  /// once per run (~1 s the first time); later calls return the same list.
+  EngineTask<List<FontFamilyInfo>> listFonts({bool system = false});
+
+  /// `ac_text_measure`: lays out a `text` object (see [TextLayoutInfo])
+  /// without a project.
+  Future<TextLayoutInfo> measureText(JsonMap text);
 
   // --- Waveform (engine-api.md 8) -------------------------------------------
 

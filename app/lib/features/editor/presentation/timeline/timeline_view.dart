@@ -31,6 +31,7 @@ class TimelineView extends ConsumerStatefulWidget {
     required this.projectFolder,
     this.compact = false,
     this.emptyState,
+    this.onAddTitle,
   });
 
   final String projectFolder;
@@ -39,6 +40,9 @@ class TimelineView extends ConsumerStatefulWidget {
   /// Shown over the tracks while the project has no clips (editor.html C8:
   /// drop/import entry). Defaults to a short hint.
   final Widget? emptyState;
+
+  /// Adds a highlight title at the playhead (F-074).
+  final VoidCallback? onAddTitle;
 
   @override
   ConsumerState<TimelineView> createState() => TimelineViewState();
@@ -368,9 +372,11 @@ class TimelineViewState extends ConsumerState<TimelineView> {
   }
 
   static bool _accepts(TrackKind track, String clipKind) => switch (track) {
-    TrackKind.main || TrackKind.overlay => clipKind != 'audio',
+    TrackKind.main ||
+    TrackKind.overlay => clipKind == 'video' || clipKind == 'image',
     TrackKind.audio => clipKind == 'audio',
-    _ => false,
+    TrackKind.text => clipKind == 'text',
+    TrackKind.subtitle => false,
   };
 
   /// Pending trim delta (source flicks).
@@ -390,12 +396,24 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     int? snapped;
     final isMain = hit.lane.track.kind == TrackKind.main;
     late int newIn, newOut, newStart;
+    // Text has no source: the start may extend to the previous neighbour,
+    // the end to the next one (engine-api.md 6.3).
+    var minStartDelta = -c.srcInFl;
+    var maxEndDelta = srcMax - c.srcOutFl;
+    if (c.isText) {
+      final clips = hit.lane.track.clips;
+      final i = clips.indexWhere((x) => x.id == c.id);
+      minStartDelta = (i > 0 ? clips[i - 1].endFl : 0) - c.startFl;
+      if (i >= 0 && i + 1 < clips.length) {
+        maxEndDelta = clips[i + 1].startFl - c.endFl;
+      }
+    }
     if (_mode == _DragMode.trimStart) {
-      delta = delta.clamp(-c.srcInFl, c.durationFl - minDur);
+      delta = delta.clamp(minStartDelta, c.durationFl - minDur);
       if (!isMain) {
         final sn = _snap(c.startFl + delta, points);
         if (sn != null) {
-          delta = (sn - c.startFl).clamp(-c.srcInFl, c.durationFl - minDur);
+          delta = (sn - c.startFl).clamp(minStartDelta, c.durationFl - minDur);
           snapped = sn;
         }
       }
@@ -404,13 +422,10 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       // Main track ripples: the clip keeps its start, the rest shifts.
       newStart = isMain ? c.startFl : c.startFl + delta;
     } else {
-      delta = delta.clamp(minDur - c.durationFl, srcMax - c.srcOutFl);
+      delta = delta.clamp(minDur - c.durationFl, maxEndDelta);
       final sn = _snap(c.endFl + delta, points);
       if (sn != null) {
-        delta = (sn - c.endFl).clamp(
-          minDur - c.durationFl,
-          srcMax - c.srcOutFl,
-        );
+        delta = (sn - c.endFl).clamp(minDur - c.durationFl, maxEndDelta);
         snapped = sn;
       }
       newIn = c.srcInFl;
@@ -542,6 +557,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                 onZoomIn: () => zoomBy(1.5),
                 onZoomOut: () => zoomBy(1 / 1.5),
                 onFit: zoomToFit,
+                onAddTitle: widget.onAddTitle,
                 onSplit: () => _split(s),
                 onDelete: _ctrl.deleteSelection,
                 onDuplicate: () => _duplicate(s),
@@ -840,7 +856,10 @@ class TimelineViewState extends ConsumerState<TimelineView> {
           on: sel.length == 1 && clip.canDetachAudio,
         ),
         item('volume', l.menuVolume, on: audible.isNotEmpty),
-        item('picture', l.menuPicture, on: sel.length == 1 && clip.hasVideo),
+        if (clip.isText)
+          item('font', l.menuFont, on: sel.length == 1)
+        else
+          item('picture', l.menuPicture, on: sel.length == 1 && clip.hasVideo),
       ],
     );
     if (!mounted || action == null) return;
@@ -863,6 +882,8 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         if (id != null) _ctrl.select({id});
       case 'volume':
         ui.open(sel.length == 1 ? clip.kind : 'multi', InspectorTab.audio);
+      case 'font':
+        ui.openFontPicker(clip.id);
       case 'picture':
         ui.open(clip.kind, InspectorTab.picture);
     }
@@ -988,7 +1009,10 @@ class _TimelineToolbar extends StatelessWidget {
     required this.onSplit,
     required this.onDelete,
     required this.onDuplicate,
+    this.onAddTitle,
   });
+
+  final VoidCallback? onAddTitle;
 
   final EditorState state;
   final bool snapEnabled;
@@ -1051,6 +1075,13 @@ class _TimelineToolbar extends StatelessWidget {
             tooltip: l.actionDuplicate,
             shortcut: 'Mod+D',
             onPressed: state.selection.length == 1 ? onDuplicate : null,
+          ),
+          divider(),
+          AcIconButton(
+            key: const ValueKey('add-title'),
+            icon: Icons.title,
+            tooltip: l.addTitle,
+            onPressed: onAddTitle,
           ),
           const Spacer(),
           if (hasSel)

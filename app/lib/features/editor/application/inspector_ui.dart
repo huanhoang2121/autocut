@@ -4,16 +4,18 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum InspectorTab { picture, audio }
+enum InspectorTab { text, picture, audio }
 
 class InspectorUi {
   const InspectorUi({
     this.tabByKind = const {},
     this.sheetOpen = false,
     this.cropClipId,
+    this.fontPickerClipId,
+    this.focusTextClipId,
   });
 
-  /// Last tab per clip kind (`video`, `image`, `audio`).
+  /// Last tab per clip kind (`video`, `image`, `audio`, `text`).
   final Map<String, InspectorTab> tabByKind;
 
   /// Phone: the bottom sheet is shown.
@@ -22,15 +24,29 @@ class InspectorUi {
   /// Clip whose crop is being edited on the preview, or null.
   final String? cropClipId;
 
+  /// Text clip whose font picker replaces the inspector, or null.
+  final String? fontPickerClipId;
+
+  /// Text clip just added: its content field takes the focus once.
+  final String? focusTextClipId;
+
   InspectorUi copyWith({
     Map<String, InspectorTab>? tabByKind,
     bool? sheetOpen,
     String? cropClipId,
     bool clearCrop = false,
+    String? Function()? fontPickerClipId,
+    String? Function()? focusTextClipId,
   }) => InspectorUi(
     tabByKind: tabByKind ?? this.tabByKind,
     sheetOpen: sheetOpen ?? this.sheetOpen,
     cropClipId: clearCrop ? null : (cropClipId ?? this.cropClipId),
+    fontPickerClipId: fontPickerClipId == null
+        ? this.fontPickerClipId
+        : fontPickerClipId(),
+    focusTextClipId: focusTextClipId == null
+        ? this.focusTextClipId
+        : focusTextClipId(),
   );
 }
 
@@ -47,6 +63,7 @@ class InspectorUiController extends Notifier<InspectorUi> {
       switch (kind) {
         'audio' => const [InspectorTab.audio],
         'image' => const [InspectorTab.picture],
+        'text' => const [InspectorTab.text],
         _ =>
           hasAudio
               ? const [InspectorTab.picture, InspectorTab.audio]
@@ -69,6 +86,25 @@ class InspectorUiController extends Notifier<InspectorUi> {
   );
 
   void closeSheet() => state = state.copyWith(sheetOpen: false);
+
+  /// A title was just added: open its panel with the content field focused.
+  void editNewText(String clipId) {
+    open('text', InspectorTab.text);
+    state = state.copyWith(focusTextClipId: () => clipId);
+  }
+
+  void textFocused() {
+    if (state.focusTextClipId == null) return;
+    state = state.copyWith(focusTextClipId: () => null);
+  }
+
+  void openFontPicker(String clipId) =>
+      state = state.copyWith(fontPickerClipId: () => clipId, sheetOpen: true);
+
+  void closeFontPicker() {
+    if (state.fontPickerClipId == null) return;
+    state = state.copyWith(fontPickerClipId: () => null);
+  }
 
   void startCrop(String clipId) => state = state.copyWith(cropClipId: clipId);
 

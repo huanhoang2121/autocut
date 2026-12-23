@@ -588,5 +588,137 @@
         "type": "String"
       }
     }
+  },
+  "addTitle": "Thêm tiêu đề",
+  "titleDefault": "Nhập tiêu đề",
+  "tabText": "Chữ",
+  "clipKindTitle": "Tiêu đề",
+  "titleContent": "Nội dung (tối đa 2 dòng)",
+  "titleTooLong": "Chữ tiêu đề dài — nên rút gọn",
+  "titleEmpty": "Tiêu đề không được để trống",
+  "errTextTooLong": "Chữ quá dài (tối đa 1000 ký tự)",
+  "errTrackLimit": "Đã đạt số track tối đa",
+  "errFontNotFound": "Không tìm thấy font trên máy này",
+  "fontLabel": "Font",
+  "weightLabel": "Độ đậm",
+  "menuFont": "Font…",
+  "fontPickerTitle": "Chọn font",
+  "fontSearchHint": "Tìm font — gõ tên, không cần dấu",
+  "fontPreviewLabel": "Xem trước",
+  "fontPreviewSample": "Câu mẫu",
+  "fontPreviewText": "Chữ đang chọn",
+  "fontGroupRecent": "Gần đây",
+  "fontGroupBold": "Đậm dày · tiêu đề",
+  "fontGroupSans": "Không chân",
+  "fontGroupSerif": "Có chân",
+  "fontGroupHand": "Viết tay",
+  "fontGroupDecor": "Trang trí · gothic",
+  "fontSystemScanning": "Đang quét font trên máy…",
+  "fontSystemError": "Không đọc được font trên máy",
+  "fontAppError": "Không đọc được font của app",
+  "retry": "Thử lại",
+  "fontClearSearch": "Xoá tìm",
+  "fontSourceApp": "App",
+  "fontSourceSystem": "Máy",
+  "fontNoVietnamese": "Ă! Thiếu dấu",
+  "fontReplaced": "⇄ Font thay thế",
+  "fontReplacedNote": "Mở trên máy có font gốc sẽ tự hiện lại đúng font.",
+  "fontOneWeight": "Font chỉ có 1 độ đậm",
+  "fontKeysHint": "↑↓ thử · Enter chọn · Esc huỷ",
+  "fontDone": "Xong",
+  "missingGlyphTitle": "Font thiếu chữ có dấu tiếng Việt",
+  "missingGlyphOther": "Chọn font khác",
+  "missingGlyphUse": "Vẫn dùng",
+  "missingFontsView": "Xem",
+  "missingFontsTitle": "Font trong dự án không có trên máy",
+  "weight100": "Rất mảnh",
+  "weight200": "Mảnh hơn",
+  "weight300": "Mảnh",
+  "weight400": "Thường",
+  "weight500": "Vừa",
+  "weight600": "Đậm vừa",
+  "weight700": "Đậm",
+  "weight800": "Rất đậm",
+  "weight900": "Đen",
+  "fontGroupApp": "Font của app · {n}",
+  "@fontGroupApp": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "fontGroupSystem": "Font trên máy · {n}",
+  "@fontGroupSystem": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "fontWeights": "{n} độ đậm",
+  "@fontWeights": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "fontNoResult": "Không có font nào tên “{q}”",
+  "@fontNoResult": {
+    "placeholders": {
+      "q": {
+        "type": "String"
+      }
+    }
+  },
+  "fontTrying": "Đang thử: {font}",
+  "@fontTrying": {
+    "placeholders": {
+      "font": {
+        "type": "String"
+      }
+    }
+  },
+  "fontWeightChanged": "Đã đổi độ đậm {from} → {to} (font không có {from})",
+  "@fontWeightChanged": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "missingGlyphBody": "Font “{font}” không có đủ chữ có dấu tiếng Việt. Các chữ bị thiếu có thể hiện sai hoặc thành ô trống trong video.",
+  "@missingGlyphBody": {
+    "placeholders": {
+      "font": {
+        "type": "String"
+      }
+    }
+  },
+  "missingFontsNotice": "Dự án dùng {n} font không có trên máy này: {names} — {m} lớp chữ đang hiển thị bằng font thay thế",
+  "@missingFontsNotice": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "missingFontsLayers": "{m} lớp chữ",
+  "@missingFontsLayers": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
   }
 }

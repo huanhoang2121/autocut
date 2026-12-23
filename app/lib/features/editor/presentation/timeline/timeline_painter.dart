@@ -377,9 +377,24 @@ class TimelineTracksPainter extends CustomPainter {
       Paint()..color = trackColor,
     );
 
+    // Text clip too narrow for its label: a dot still tells it needs a look.
+    final text = clip.text;
+    if (text != null &&
+        rect.width < 40 &&
+        (text.fontReplaced || text.tooLong)) {
+      canvas.drawCircle(
+        Offset(rect.right - 5, top + 6),
+        2,
+        Paint()..color = c.warning,
+      );
+    }
+
     // Label (kept visible when the clip starts off-screen).
     if (rect.width > 24) {
-      final tp = _LabelCache.get(clip.name, labelStyle);
+      final tp = _LabelCache.get(
+        text == null ? clip.name : 'T  ${clip.name}',
+        labelStyle,
+      );
       final lx = math.max(x0, 0.0) + 6;
       final ly = top + 4;
       final bg = Rect.fromLTWH(
@@ -397,6 +412,30 @@ class TimelineTracksPainter extends CustomPainter {
         // Status chips after the name (F-014 4, F-013): volume, mute,
         // transform.
         var cx = lx + tp.width + 8;
+        // Warnings go first and stay visible on long titles.
+        final warnings = [
+          if (text != null && rect.width >= 40) ...[
+            if (text.fontReplaced) '⇄',
+            if (text.tooLong) '⇿',
+          ],
+        ];
+        var wx = rect.right - 6;
+        for (final glyph in warnings.reversed) {
+          final cp = _LabelCache.get(
+            glyph,
+            labelStyle.copyWith(color: c.warning),
+          );
+          wx -= cp.width;
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(wx - 3, ly - 1, cp.width + 6, cp.height + 2),
+              const Radius.circular(2),
+            ),
+            Paint()..color = c.surface1,
+          );
+          cp.paint(canvas, Offset(wx, ly));
+          wx -= 8;
+        }
         for (final chip in _chipsOf(clip)) {
           final cp = _LabelCache.get(chip, labelStyle);
           final r = Rect.fromLTWH(cx - 3, ly - 1, cp.width + 6, cp.height + 2);

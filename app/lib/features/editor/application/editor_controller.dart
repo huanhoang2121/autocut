@@ -2,6 +2,7 @@
 // a TimelineModel, keeps selection/playhead, and sends edit commands.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' show Size;
 
@@ -14,6 +15,7 @@ import '../../../core/platform/app_paths.dart';
 import '../../media/domain/media_item.dart';
 import '../domain/clip_transform.dart';
 import '../domain/timeline_model.dart';
+import 'inspector_ui.dart';
 
 class EditorState {
   const EditorState({
@@ -30,6 +32,7 @@ class EditorState {
     this.canUndo = false,
     this.canRedo = false,
     this.revision = 0,
+    this.missingFonts = const [],
   });
 
   final ProjectHandle handle;
@@ -52,6 +55,11 @@ class EditorState {
   final bool canRedo;
   final int revision;
 
+  /// Fonts not on this machine, reported when the project was opened; empty
+  /// after the notice was dismissed. Clips show their own live state
+  /// ([ClipText.fontReplaced]).
+  final List<MissingFont> missingFonts;
+
   EditorState copyWith({
     String? name,
     ProjectAspect? aspect,
@@ -64,6 +72,7 @@ class EditorState {
     bool? canUndo,
     bool? canRedo,
     int? revision,
+    List<MissingFont>? missingFonts,
   }) => EditorState(
     handle: handle,
     projectDocId: projectDocId,
@@ -78,6 +87,7 @@ class EditorState {
     canUndo: canUndo ?? this.canUndo,
     canRedo: canRedo ?? this.canRedo,
     revision: revision ?? this.revision,
+    missingFonts: missingFonts ?? this.missingFonts,
   );
 }
 
@@ -102,9 +112,12 @@ class EditorController extends AsyncNotifier<EditorState> {
     final engine = _engine;
     ref.onDispose(() {
       _errors.close();
+      _typingTimer?.cancel();
       // The engine discards an open transaction on close: commit a gesture
       // or batch still in flight first, then save and release the lock.
-      unawaited(closeProjectCommitting(engine, handle));
+      // A font only being tried is not kept.
+      final trial = _session?.trial ?? false;
+      unawaited(closeProjectCommitting(engine, handle, rollback: trial));
     });
     final doc = await engine.getJson(handle, 'project');
     final sub = engine.events
@@ -116,6 +129,7 @@ class EditorController extends AsyncNotifier<EditorState> {
         .listen((_) => _reload());
     ref.onDispose(sub.cancel);
     final ui = (doc['ui'] as Map?) ?? const {};
+    await _measureTexts(doc);
     return _fromDoc(
       EditorState(
         handle: handle,
@@ -125,14 +139,44 @@ class EditorController extends AsyncNotifier<EditorState> {
         timeline: TimelineModel.empty,
         playheadFl: (ui['playheadFl'] as int?) ?? 0,
         zoom: (ui['timelineZoom'] as num?)?.toDouble() ?? 1,
+        missingFonts: MissingFont.fromWarnings(opened.warnings),
       ),
       doc,
       await engine.getHistory(handle),
     );
   }
 
+  /// Engine layouts by `text` JSON: only edited texts are measured again.
+  final _layouts = <String, TextLayoutInfo?>{};
+
+  /// Lays out the text clips of [doc] that are not cached yet (long-title
+  /// flag, replaced fonts).
+  Future<void> _measureTexts(JsonMap doc) async {
+    final used = <String>{};
+    for (final t in (doc['tracks'] as List? ?? const []).cast<Map>()) {
+      for (final c in (t['items'] as List? ?? const []).cast<Map>()) {
+        final text = c['text'];
+        if (c['type'] != 'text' || text is! Map) continue;
+        final key = jsonEncode(text);
+        used.add(key);
+        if (_layouts.containsKey(key)) continue;
+        try {
+          _layouts[key] = await _engine.measureText(text.cast());
+        } on EngineException {
+          _layouts[key] = null; // drawn without flags
+        }
+      }
+    }
+    if (_layouts.length > used.length + 200) {
+      _layouts.removeWhere((k, _) => !used.contains(k));
+    }
+  }
+
   EditorState _fromDoc(EditorState s, JsonMap doc, JsonMap history) {
-    final timeline = TimelineModel.fromProjectJson(doc);
+    final timeline = TimelineModel.fromProjectJson(
+      doc,
+      layoutOf: (text) => _layouts[jsonEncode(text)],
+    );
     final canvas = (doc['settings'] as Map?)?['canvas'];
     final ids = <String>{
       for (final t in timeline.tracks)
@@ -155,6 +199,8 @@ class EditorController extends AsyncNotifier<EditorState> {
   }
 
   Future<void>? _pendingReload;
+  int _reloadSeq = 0;
+  int _reloadApplied = 0;
 
   /// Coalesces bursts of PROJECT_CHANGED events into one re-read.
   Future<void> _reload() => _pendingReload ??= Future(() async {
@@ -166,12 +212,17 @@ class EditorController extends AsyncNotifier<EditorState> {
     if (!ref.mounted) return;
     final s = state.value;
     if (s == null) return;
+    final seq = ++_reloadSeq;
     try {
       final doc = await _engine.getJson(s.handle, 'project');
       final history = await _engine.getHistory(s.handle);
       final rev = await _engine.getRevision(s.handle);
+      await _measureTexts(doc);
       final cur = state.value;
       if (cur == null || !ref.mounted) return;
+      // Measuring new text can let a later, newer read finish first.
+      if (seq < _reloadApplied) return;
+      _reloadApplied = seq;
       state = AsyncData(_fromDoc(cur, doc, history).copyWith(revision: rev));
     } on EngineException {
       // Project closed underneath (disposing); ignore.
@@ -194,6 +245,7 @@ class EditorController extends AsyncNotifier<EditorState> {
 
   /// Runs one edit command; reports failures on [errors] and returns null.
   Future<JsonMap?> execute(JsonMap command) async {
+    if (_textBusy) await settleText();
     final begin = _gestureBegin;
     if (begin != null) await begin;
     try {
@@ -210,6 +262,7 @@ class EditorController extends AsyncNotifier<EditorState> {
   Future<void> redo() => _history(_engine.redo);
 
   Future<void> _history(Future<void> Function(ProjectHandle) f) async {
+    if (_textBusy) await settleText();
     try {
       await f(_s.handle);
       await _reload();
@@ -222,8 +275,15 @@ class EditorController extends AsyncNotifier<EditorState> {
 
   // ------------------------------------------------------------ selection
 
-  void select(Set<String> ids) =>
-      state = AsyncData(_s.copyWith(selection: Set.unmodifiable(ids)));
+  void select(Set<String> ids) {
+    if (ids.length != _s.selection.length || !ids.containsAll(_s.selection)) {
+      // Leaving a text clip ends its edit: typing is kept, a font only
+      // being tried is not.
+      if (_textBusy) unawaited(settleText());
+      ref.read(inspectorUiProvider(projectFolder).notifier).closeFontPicker();
+    }
+    state = AsyncData(_s.copyWith(selection: Set.unmodifiable(ids)));
+  }
 
   void toggleSelection(String id) {
     final next = {..._s.selection};
@@ -284,6 +344,7 @@ class EditorController extends AsyncNotifier<EditorState> {
     if (_inGesture) return _gestureBegin ?? Future.value();
     _inGesture = true;
     return _gestureBegin = () async {
+      if (_textBusy) await settleText();
       try {
         await _engine.beginTransaction(_s.handle, label, coalesce: true);
       } on EngineException catch (e) {
@@ -322,6 +383,7 @@ class EditorController extends AsyncNotifier<EditorState> {
 
   /// Runs [commands] as one undo step.
   Future<bool> batch(String label, List<JsonMap> commands) async {
+    if (_textBusy) await settleText();
     final h = _s.handle;
     try {
       await _engine.beginTransaction(h, label);
@@ -342,6 +404,171 @@ class EditorController extends AsyncNotifier<EditorState> {
       await _reload();
     }
   }
+
+  // ------------------------------------------------------------ text (F-015)
+
+  /// Typing pause that closes one undo step.
+  static const typingPause = Duration(seconds: 1);
+
+  _TextSession? _session;
+  Timer? _typingTimer;
+
+  /// Text edits run one after another, so a value never lands outside its
+  /// transaction.
+  Future<void> _textQueue = Future.value();
+  int _textOps = 0;
+  int _trialSeq = 0;
+
+  bool get _textBusy => _session != null || _textOps > 0;
+
+  /// Content of [clipId] is being typed (its field is ahead of the model).
+  bool isTyping(String clipId) =>
+      _textOps > 0 || (_session?.clipId == clipId && !_session!.trial);
+
+  Future<T?> _enqueueText<T>(Future<T?> Function() op) {
+    _textOps++;
+    final r = _textQueue.then((_) async {
+      try {
+        return ref.mounted ? await op() : null;
+      } on EngineException catch (e) {
+        reportError(e);
+        return null;
+      } finally {
+        _textOps--;
+      }
+    });
+    _textQueue = r;
+    return r;
+  }
+
+  Future<void> _openSession(String clipId, {required bool trial}) async {
+    final s = _session;
+    if (s != null) {
+      if (s.clipId == clipId && s.trial == trial) return;
+      await _closeSession(keep: !s.trial);
+    }
+    if (_inGesture) await endGesture();
+    await _engine.beginTransaction(
+      _s.handle,
+      trial ? 'Change font' : 'Edit text',
+      coalesce: true,
+    );
+    _session = _TextSession(clipId, trial: trial);
+  }
+
+  Future<void> _closeSession({required bool keep}) async {
+    _typingTimer?.cancel();
+    if (_session == null) return;
+    _session = null;
+    if (keep) {
+      await _engine.commitTransaction(_s.handle);
+    } else {
+      await _engine.rollbackTransaction(_s.handle);
+    }
+    await _reload();
+  }
+
+  Future<JsonMap?> _updateText(String clipId, JsonMap fields) async {
+    final r = await _engine.execute(_s.handle, {
+      'cmd': 'text.update',
+      'clipId': clipId,
+      ...fields,
+    });
+    await _reload();
+    return r;
+  }
+
+  /// Ends the open text edit: typing becomes one undo step, a font trial is
+  /// rolled back. Called before any other edit.
+  Future<void> settleText() async {
+    _typingTimer?.cancel();
+    await _enqueueText(() async {
+      final s = _session;
+      if (s != null) await _closeSession(keep: !s.trial);
+    });
+  }
+
+  /// Adds a highlight title at the playhead (F-074) and selects it.
+  Future<String?> addTitle(String content) async {
+    final r = await execute({
+      'cmd': 'text.add',
+      'preset': TextPresets.highlightTitle,
+      'content': content,
+      'atFl': _s.playheadFl,
+    });
+    final id = r?['clipId'] as String?;
+    if (id != null && ref.mounted) select({id});
+    return id;
+  }
+
+  /// Live content while typing. Keystrokes until a [typingPause] or
+  /// [settleText] are one undo step. Blank text is never sent: it would
+  /// leave an invisible clip.
+  Future<void> typeText(String clipId, String content) async {
+    _typingTimer?.cancel();
+    if (content.trim().isEmpty) return;
+    await _enqueueText(() async {
+      if (_s.timeline.clipById(clipId) == null) return; // deleted meanwhile
+      await _openSession(clipId, trial: false);
+      await _updateText(clipId, {'content': content});
+    });
+    if (!ref.mounted) return;
+    _typingTimer?.cancel();
+    _typingTimer = Timer(typingPause, settleText);
+  }
+
+  /// Keeps the typing step open while the field is blank.
+  void holdTyping() => _typingTimer?.cancel();
+
+  /// Shows [font] on the clip without keeping it (F-015: hover, arrows).
+  Future<void> tryFont(String clipId, FontRef font) async {
+    final seq = ++_trialSeq;
+    await _enqueueText(() async {
+      if (seq != _trialSeq) return; // a newer one is waiting
+      await _openSession(clipId, trial: true);
+      await _updateText(clipId, {'font': font.toJson()});
+    });
+  }
+
+  /// Back to the font before the trial (Esc).
+  Future<void> cancelFontTrial() async {
+    _trialSeq++;
+    await _enqueueText(() async {
+      if (_session?.trial ?? false) await _closeSession(keep: false);
+    });
+  }
+
+  /// Keeps [font] as exactly one undo step, whether or not it was tried.
+  Future<bool> chooseFont(String clipId, FontRef font) async {
+    _trialSeq++;
+    final ok = await _enqueueText(() async {
+      await _openSession(clipId, trial: true);
+      try {
+        await _updateText(clipId, {'font': font.toJson()});
+      } on EngineException {
+        await _closeSession(keep: false);
+        rethrow;
+      }
+      await _closeSession(keep: true);
+      return true;
+    });
+    return ok ?? false;
+  }
+
+  /// Selects the first of [clipIds] still in the project and moves the
+  /// playhead onto it.
+  void revealClips(List<String> clipIds) {
+    for (final id in clipIds) {
+      final clip = _s.timeline.clipById(id);
+      if (clip == null) continue;
+      select({id});
+      setPlayhead(clip.startFl);
+      return;
+    }
+  }
+
+  void dismissMissingFonts() =>
+      state = AsyncData(_s.copyWith(missingFonts: const []));
 
   // ------------------------------------------------------------ edits
 
@@ -470,6 +697,7 @@ class EditorController extends AsyncNotifier<EditorState> {
   Future<void> addSampleClips(int count, {int? seconds}) async {
     final engine = _engine;
     if (engine is! FakeEngine) return;
+    if (_textBusy) await settleText();
     final handle = _s.handle;
     final tag = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
     var atMain = _s.timeline.trackById('t_main')?.clips.lastOrNull?.endFl ?? 0;
@@ -519,14 +747,26 @@ class EditorController extends AsyncNotifier<EditorState> {
 final editorControllerProvider = AsyncNotifierProvider.autoDispose
     .family<EditorController, EditorState, String>(EditorController.new);
 
-/// Commits a transaction left open (gesture, import, batch) and closes the
-/// project. Errors are swallowed: this runs while the editor is disposed.
+/// Open transaction of a text clip: typing, or a font being tried.
+class _TextSession {
+  const _TextSession(this.clipId, {required this.trial});
+
+  final String clipId;
+  final bool trial;
+}
+
+/// Commits a transaction left open (gesture, import, batch), or drops it with
+/// [rollback], and closes the project. Errors are swallowed: this runs while
+/// the editor is disposed.
 Future<void> closeProjectCommitting(
   EngineApi engine,
-  ProjectHandle handle,
-) async {
+  ProjectHandle handle, {
+  bool rollback = false,
+}) async {
   try {
-    await engine.commitTransaction(handle);
+    await (rollback
+        ? engine.rollbackTransaction(handle)
+        : engine.commitTransaction(handle));
   } on EngineException {
     // No transaction open (the usual case).
   }

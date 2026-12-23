@@ -147,6 +147,7 @@ class MediaImportController extends Notifier<ImportState> {
     if (ok.isNotEmpty) {
       final h = editor.handle;
       try {
+        await editor.settleText();
         await engine.beginTransaction(h, 'Import media');
         final mediaIds = <(String, ProbeResult)>[];
         for (final (locator, pr) in ok) {

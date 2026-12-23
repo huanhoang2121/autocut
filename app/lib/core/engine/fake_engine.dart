@@ -10,6 +10,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'engine_api.dart';
+import 'fake_text.dart';
 
 /// Timing knobs; tests use small values.
 class FakeEngineOptions {
@@ -21,6 +22,7 @@ class FakeEngineOptions {
     this.thumbnailInterval = const Duration(milliseconds: 20),
     this.simulateEncoderFallback = false,
     this.persistToDisk = false,
+    this.systemFonts,
   });
 
   final Duration probeDelay;
@@ -38,6 +40,9 @@ class FakeEngineOptions {
   /// open/summary. Uses synchronous IO (small JSON files; keeps widget tests
   /// deterministic). When false, projects live in memory only.
   final bool persistToDisk;
+
+  /// Fonts "installed on the machine"; default [fakeSystemFonts].
+  final List<FontFamilyInfo>? systemFonts;
 }
 
 class FakeEngine implements EngineApi {
@@ -98,7 +103,7 @@ class FakeEngine implements EngineApi {
   (int, int) get abiVersion => (kExpectedAbiMajor, kExpectedAbiMinor);
 
   @override
-  String get versionString => '0.5.0-fake';
+  String get versionString => '0.6.0-fake';
 
   @override
   Stream<EngineEvent> get events => _events.stream;
@@ -367,6 +372,125 @@ class FakeEngine implements EngineApi {
     return task;
   }
 
+  // ---------------------------------------------------------------- text
+
+  List<FontFamilyInfo> get _allFonts => [
+    ...fakeBundledFonts,
+    ...options.systemFonts ?? fakeSystemFonts,
+  ];
+
+  @override
+  EngineTask<List<FontFamilyInfo>> listFonts({bool system = false}) {
+    _check();
+    final id = _newTask();
+    final fonts = system ? _allFonts : fakeBundledFonts;
+    final task = _tracker.track<List<FontFamilyInfo>>(id, (_) => fonts);
+    _taskTimers[id] = Timer(
+      system ? options.probeDelay : Duration.zero,
+      () => _completeTask(id, const <String, Object?>{}),
+    );
+    return task;
+  }
+
+  JsonMap _layoutOf(JsonMap text) => fakeTextLayout(text, _allFonts);
+
+  @override
+  Future<TextLayoutInfo> measureText(JsonMap text) async {
+    _check();
+    return TextLayoutInfo.fromJson(_layoutOf(fakeCheckedText(text)));
+  }
+
+  /// `font_missing` warnings of a document (engine-api.md 6.7).
+  List<JsonMap> _missingFonts(JsonMap doc) {
+    final out = <String, JsonMap>{};
+    for (final t in _tracks(doc)) {
+      for (final c in (t['items'] as List).cast<JsonMap>()) {
+        if (c['type'] != 'text') continue;
+        final text = (c['text'] as Map).cast<String, Object?>();
+        final layout = _layoutOf(text);
+        if (layout['fontFallback'] != true) continue;
+        final w = out.putIfAbsent(
+          jsonEncode(text['font']),
+          () => {
+            'code': 'font_missing',
+            'clipIds': <String>[],
+            'font': text['font'],
+            'fallback': layout['font'],
+            'reason': 'font_not_found',
+          },
+        );
+        (w['clipIds'] as List).add(c['id']);
+      }
+    }
+    return out.values.toList();
+  }
+
+  void _textAdd(JsonMap doc, JsonMap a, _Change ch) {
+    final text = fakeCheckedText(fakeTextFields(a, const {}));
+    final dur = (a['durationFl'] as int?) ?? _imageDefaultFl;
+    if (dur < _minClipFl) {
+      throw const EngineException(AcError.invalidArgument, 'clip_too_short');
+    }
+    final trackId = a['trackId'] as String?;
+    final track = trackId != null
+        ? _track(doc, trackId)
+        : _tracks(doc).firstWhere(
+            (t) => t['type'] == 'text',
+            orElse: () {
+              final t = <String, Object?>{
+                'id': _newId('t'),
+                'type': 'text',
+                'items': <Object?>[],
+              };
+              (doc['tracks'] as List).insert(0, t);
+              ch.structure = true;
+              return t;
+            },
+          );
+    if (!_trackAccepts(track['type'] as String, 'text')) {
+      throw const EngineException(
+        AcError.invalidArgument,
+        'track_type_mismatch',
+      );
+    }
+    final id = _newId('c');
+    final start = max(0, (a['atFl'] as int?) ?? 0);
+    _placeOnSecondary(doc, track, {
+      'id': id,
+      'type': 'text',
+      'startFl': start,
+      'srcInFl': 0,
+      'srcOutFl': dur,
+      'text': text,
+    }, ch);
+    ch.created.add(id);
+    ch.result
+      ..['clipId'] = id
+      ..['trackId'] = _findClip(doc, id)!.$1['id']
+      ..['startFl'] = start
+      ..['textLayout'] = _layoutOf(text);
+  }
+
+  void _textUpdate(JsonMap doc, JsonMap a, _Change ch) {
+    final id = _arg<String>(a, 'clipId');
+    final found = _findClip(doc, id);
+    if (found == null) {
+      throw const EngineException(AcError.notFound, 'clip_not_found');
+    }
+    final clip = found.$2;
+    if (clip['type'] != 'text') {
+      throw const EngineException(AcError.invalidArgument, 'not_text');
+    }
+    final before = (clip['text'] as Map).cast<String, Object?>();
+    final text = fakeCheckedText(fakeTextFields(a, before));
+    ch.noop = jsonEncode(text) == jsonEncode(before);
+    clip['text'] = text;
+    ch.changed.add(id);
+    ch.result
+      ..['clipId'] = id
+      ..['textLayout'] = _layoutOf(text);
+  }
+
   // ---------------------------------------------------------------- projects
 
   _OpenProject _get(ProjectHandle h) {
@@ -580,7 +704,19 @@ class FakeEngine implements EngineApi {
     if (_load(dir) == null) {
       throw const EngineException(AcError.notFound, 'project_not_found');
     }
-    return OpenProjectResult(_openInternal(dir), const []);
+    final handle = _openInternal(dir);
+    final doc = _open[handle.id]!.doc;
+    final missing = _missingFonts(doc);
+    for (final w in missing) {
+      _emit(
+        EngineEvent(
+          type: EngineEventType.fontMissing,
+          objectId: doc['id'] as String,
+          json: jsonEncode({...w}..remove('code')),
+        ),
+      );
+    }
+    return OpenProjectResult(handle, missing);
   }
 
   @override
@@ -814,7 +950,8 @@ class FakeEngine implements EngineApi {
       throw const EngineException(AcError.invalidState, 'no_transaction');
     }
     p.transaction = null;
-    if (p.revision != p.transactionRevision) {
+    // Ending in the starting state is no undo step (engine-api.md 6.6).
+    if (p.revision != p.transactionRevision && !_sameDoc(t.snapshot, p.doc)) {
       p.undo.add(t);
       p.redo.clear();
     }
@@ -833,6 +970,10 @@ class FakeEngine implements EngineApi {
       _afterChange(project, p, _Change()..structure = true);
     }
   }
+
+  /// Equal apart from the UI state (not part of history).
+  static bool _sameDoc(JsonMap a, JsonMap b) =>
+      jsonEncode({...a}..remove('ui')) == jsonEncode({...b}..remove('ui'));
 
   void _restore(_OpenProject p, JsonMap snapshot) {
     // ui state is not part of undo history (F-006).
@@ -906,7 +1047,15 @@ class FakeEngine implements EngineApi {
     if (query.startsWith('object:')) {
       final id = query.substring(7);
       final found = _findClip(doc, id);
-      if (found != null) return _deepCopy(found.$2);
+      if (found != null) {
+        final clip = _deepCopy(found.$2);
+        if (clip['type'] == 'text') {
+          clip['textLayout'] = _layoutOf(
+            (clip['text'] as Map).cast<String, Object?>(),
+          );
+        }
+        return clip;
+      }
       for (final m in (doc['media'] as List).cast<JsonMap>()) {
         if (m['id'] == id) return _deepCopy(m);
       }
@@ -993,11 +1142,12 @@ class FakeEngine implements EngineApi {
     final fps = settings.fps.value;
     final frames = (Flicks.toSeconds(durationFl) * fps).round();
     final totalMs = options.exportDuration.inMilliseconds;
-    final stopwatch = Stopwatch()..start();
+    // Counted in timer ticks, not wall time: tests drive a fake clock.
+    var elapsed = 0;
     var fallbackSent = false;
 
     void tick() {
-      final elapsed = stopwatch.elapsedMilliseconds;
+      elapsed += options.progressInterval.inMilliseconds;
       final progress = totalMs == 0 ? 1.0 : (elapsed / totalMs).clamp(0, 1);
       if (options.simulateEncoderFallback && !fallbackSent && progress >= .3) {
         fallbackSent = true;
@@ -1287,6 +1437,10 @@ class FakeEngine implements EngineApi {
         _applyTransformToTrack(doc, a, ch);
       case 'clip.detach_audio':
         _detachAudio(doc, a, ch);
+      case 'text.add':
+        _textAdd(doc, a, ch);
+      case 'text.update':
+        _textUpdate(doc, a, ch);
       case 'clip.set_muted':
         final m = _arg<bool>(a, 'muted');
         _forClips(doc, a, ch, (c) => (c['audio'] as Map)['muted'] = m);
@@ -1334,7 +1488,7 @@ class FakeEngine implements EngineApi {
         throw const EngineException(AcError.notFound, 'clip_not_found');
       }
       final clip = found.$2;
-      if (clip['type'] == 'audio') {
+      if (clip['type'] == 'audio' || clip['type'] == 'text') {
         throw const EngineException(AcError.invalidArgument, 'not_visual');
       }
       f(clip);
@@ -1617,9 +1771,9 @@ class FakeEngine implements EngineApi {
 
   static bool _trackAccepts(String trackType, String clipKind) =>
       switch (trackType) {
-        'main' || 'overlay' => clipKind != 'audio',
+        'main' || 'overlay' => clipKind != 'audio' && clipKind != 'text',
         'audio' => clipKind == 'audio',
-        _ => true,
+        _ => clipKind == 'text',
       };
 
   /// Index in a main track where a clip dropped at [atFl] is inserted:
@@ -1830,6 +1984,10 @@ class FakeEngine implements EngineApi {
     final (track, clip) = found;
     final edge = _arg<String>(a, 'edge');
     final delta = _arg<int>(a, 'deltaFl');
+    if (clip['type'] == 'text') {
+      _trimText(track, clip, edge, delta, ch);
+      return;
+    }
     final media = _media(doc, clip['mediaId'] as String);
     final srcDur = media['kind'] == 'image'
         ? 1 << 52
@@ -1850,6 +2008,39 @@ class FakeEngine implements EngineApi {
         throw const EngineException(AcError.invalidArgument, 'bad_arg:edge');
     }
     _ripple(track);
+    ch.changed
+      ..add(clip['id'] as String)
+      ..add(track['id'] as String);
+  }
+
+  /// Text has no source: both edges are free up to the neighbours.
+  void _trimText(
+    JsonMap track,
+    JsonMap clip,
+    String edge,
+    int delta,
+    _Change ch,
+  ) {
+    final start = clip['startFl'] as int;
+    final end = _endOf(clip);
+    var lo = 0;
+    var hi = 1 << 52;
+    for (final c in (track['items'] as List).cast<JsonMap>()) {
+      if (identical(c, clip)) continue;
+      if (_endOf(c) <= start) lo = max(lo, _endOf(c));
+      if ((c['startFl'] as int) >= end) hi = min(hi, c['startFl'] as int);
+    }
+    var s = start;
+    var e = end;
+    if (edge == 'start') {
+      s = (start + delta).clamp(lo, end - _minClipFl);
+    } else {
+      e = (end + delta).clamp(start + _minClipFl, hi);
+    }
+    clip
+      ..['startFl'] = s
+      ..['srcInFl'] = 0
+      ..['srcOutFl'] = e - s;
     ch.changed
       ..add(clip['id'] as String)
       ..add(track['id'] as String);

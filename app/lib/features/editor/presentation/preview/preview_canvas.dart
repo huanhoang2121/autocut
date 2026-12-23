@@ -68,6 +68,14 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
     return out;
   }
 
+  /// Text clips under the playhead (only the fallback frame draws them; the
+  /// engine frame already contains them).
+  List<TimelineClip> _visibleTexts() => [
+    for (final t in widget.state.timeline.tracks.reversed)
+      if (t.kind == TrackKind.text && !t.hidden)
+        ?t.clipAt(widget.state.playheadFl),
+  ];
+
   TimelineClip? get _selected {
     final sel = widget.state.selection;
     if (sel.length != 1) return null;
@@ -220,6 +228,14 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
   }
 
   void _onTapUp(TapUpDetails d, Size canvas) {
+    // A click outside the font picker closes it and restores the font.
+    final ui = ref.read(inspectorUiProvider(widget.projectId));
+    if (ui.fontPickerClipId != null) {
+      ref
+          .read(inspectorUiProvider(widget.projectId).notifier)
+          .closeFontPicker();
+      return;
+    }
     // Tap picks the top-most clip under the pointer (or clears selection).
     for (final c in _visible().reversed) {
       if (c.transform.placeOn(canvas, c.sourceSize).contains(d.localPosition)) {
@@ -244,6 +260,7 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
     }
     final aspect = widget.state.canvasSize;
     final visible = _visible();
+    final texts = _visibleTexts();
     final selected = _selected;
     final touch =
         Theme.of(context).platform == TargetPlatform.iOS ||
@@ -287,6 +304,7 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                           fallback: CustomPaint(
                             painter: _FramePainter(
                               clips: visible,
+                              texts: texts,
                               transformOf: _transformOf,
                               selectedId: sel?.id,
                               brightness: t.brightness,
@@ -310,7 +328,7 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                                 ),
                         ),
                       ),
-                      if (visible.isEmpty)
+                      if (visible.isEmpty && texts.isEmpty)
                         Center(
                           child: Text(
                             l.previewLabel,
@@ -433,6 +451,7 @@ class _Pill extends StatelessWidget {
 class _FramePainter extends CustomPainter {
   _FramePainter({
     required this.clips,
+    required this.texts,
     required this.transformOf,
     required this.selectedId,
     required this.brightness,
@@ -441,6 +460,7 @@ class _FramePainter extends CustomPainter {
   });
 
   final List<TimelineClip> clips;
+  final List<TimelineClip> texts;
   final ClipTransform Function(TimelineClip) transformOf;
   final String? selectedId;
   final Brightness brightness;
@@ -463,12 +483,47 @@ class _FramePainter extends CustomPainter {
       _card(canvas, size, c, tr);
       canvas.restore();
     }
+    for (final c in texts) {
+      _title(canvas, size, c.text!);
+    }
     canvas.drawRect(
       frame,
       Paint()
         ..color = border
         ..style = PaintingStyle.stroke,
     );
+  }
+
+  /// Rough stand-in for a title: a yellow strip per line above the 16:9
+  /// source frame. The real look comes from the engine.
+  void _title(Canvas canvas, Size size, ClipText text) {
+    final lines = text.layout?.lines ?? text.content.split('\n');
+    final unit = size.width / 1080;
+    var bottom = size.height / 2 - size.width * 9 / 32 - 16 * unit;
+    for (final line in lines.reversed) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: line,
+          style: labelStyle.copyWith(
+            fontSize: 68 * unit,
+            fontWeight: FontWeight.w700,
+            shadows: const [Shadow(blurRadius: 2)],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      final strip = Rect.fromLTWH(
+        (size.width - tp.width) / 2 - 20 * unit,
+        bottom - tp.height,
+        tp.width + 40 * unit,
+        tp.height,
+      );
+      canvas.drawRect(strip, Paint()..color = const Color(0xFFF9D308));
+      tp.paint(canvas, strip.topLeft + Offset(20 * unit, 0));
+      bottom = strip.top - 8 * unit;
+      tp.dispose();
+    }
   }
 
   void _card(Canvas canvas, Size size, TimelineClip c, ClipTransform tr) {

@@ -1,9 +1,9 @@
-// Dart mirrors of the constants in engine/include/autocut_engine.h (ABI 0.5).
+// Dart mirrors of the constants in engine/include/autocut_engine.h (ABI 0.6).
 // Keep values in sync with the header; engine-api.md is the contract.
 
 /// ABI version this app was written against.
 const int kExpectedAbiMajor = 0;
-const int kExpectedAbiMinor = 5;
+const int kExpectedAbiMinor = 6;
 
 /// `ac_result` codes.
 enum AcError {
@@ -81,6 +81,7 @@ enum EngineEventType {
   projectSaved(11),
   projectSaveFailed(12),
   mediaStatus(13),
+  fontMissing(14),
   playbackState(20),
   previewError(21),
   waveformUpdated(30),

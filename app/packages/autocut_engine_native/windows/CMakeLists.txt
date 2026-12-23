@@ -115,3 +115,14 @@ else()
     "$<TARGET_FILE:autocut_engine>"
     PARENT_SCOPE)
 endif()
+
+# Fonts shipped with the app (OFL.txt next to each family). The engine looks
+# for them in `<folder of autocut_engine.dll>/resources` (engine-api.md 6.7),
+# which is the folder of the exe in every configuration.
+if(IS_DIRECTORY "${AUTOCUT_ENGINE_SOURCE_DIR}/assets/fonts")
+  install(DIRECTORY "${AUTOCUT_ENGINE_SOURCE_DIR}/assets/fonts/"
+    DESTINATION "$<TARGET_FILE_DIR:${BINARY_NAME}>/resources/fonts"
+    COMPONENT Runtime)
+else()
+  message(WARNING "Autocut engine: no fonts in ${AUTOCUT_ENGINE_SOURCE_DIR}/assets/fonts; text layers will not draw")
+endif()

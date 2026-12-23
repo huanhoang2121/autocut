@@ -919,4 +919,203 @@ class AppLocalizationsVi extends AppLocalizations {
   String durationMinutes(String m, String s) {
     return '$m phút $s giây';
   }
+
+  @override
+  String get addTitle => 'Thêm tiêu đề';
+
+  @override
+  String get titleDefault => 'Nhập tiêu đề';
+
+  @override
+  String get tabText => 'Chữ';
+
+  @override
+  String get clipKindTitle => 'Tiêu đề';
+
+  @override
+  String get titleContent => 'Nội dung (tối đa 2 dòng)';
+
+  @override
+  String get titleTooLong => 'Chữ tiêu đề dài — nên rút gọn';
+
+  @override
+  String get titleEmpty => 'Tiêu đề không được để trống';
+
+  @override
+  String get errTextTooLong => 'Chữ quá dài (tối đa 1000 ký tự)';
+
+  @override
+  String get errTrackLimit => 'Đã đạt số track tối đa';
+
+  @override
+  String get errFontNotFound => 'Không tìm thấy font trên máy này';
+
+  @override
+  String get fontLabel => 'Font';
+
+  @override
+  String get weightLabel => 'Độ đậm';
+
+  @override
+  String get menuFont => 'Font…';
+
+  @override
+  String get fontPickerTitle => 'Chọn font';
+
+  @override
+  String get fontSearchHint => 'Tìm font — gõ tên, không cần dấu';
+
+  @override
+  String get fontPreviewLabel => 'Xem trước';
+
+  @override
+  String get fontPreviewSample => 'Câu mẫu';
+
+  @override
+  String get fontPreviewText => 'Chữ đang chọn';
+
+  @override
+  String get fontGroupRecent => 'Gần đây';
+
+  @override
+  String get fontGroupBold => 'Đậm dày · tiêu đề';
+
+  @override
+  String get fontGroupSans => 'Không chân';
+
+  @override
+  String get fontGroupSerif => 'Có chân';
+
+  @override
+  String get fontGroupHand => 'Viết tay';
+
+  @override
+  String get fontGroupDecor => 'Trang trí · gothic';
+
+  @override
+  String get fontSystemScanning => 'Đang quét font trên máy…';
+
+  @override
+  String get fontSystemError => 'Không đọc được font trên máy';
+
+  @override
+  String get fontAppError => 'Không đọc được font của app';
+
+  @override
+  String get retry => 'Thử lại';
+
+  @override
+  String get fontClearSearch => 'Xoá tìm';
+
+  @override
+  String get fontSourceApp => 'App';
+
+  @override
+  String get fontSourceSystem => 'Máy';
+
+  @override
+  String get fontNoVietnamese => 'Ă! Thiếu dấu';
+
+  @override
+  String get fontReplaced => '⇄ Font thay thế';
+
+  @override
+  String get fontReplacedNote =>
+      'Mở trên máy có font gốc sẽ tự hiện lại đúng font.';
+
+  @override
+  String get fontOneWeight => 'Font chỉ có 1 độ đậm';
+
+  @override
+  String get fontKeysHint => '↑↓ thử · Enter chọn · Esc huỷ';
+
+  @override
+  String get fontDone => 'Xong';
+
+  @override
+  String get missingGlyphTitle => 'Font thiếu chữ có dấu tiếng Việt';
+
+  @override
+  String get missingGlyphOther => 'Chọn font khác';
+
+  @override
+  String get missingGlyphUse => 'Vẫn dùng';
+
+  @override
+  String get missingFontsView => 'Xem';
+
+  @override
+  String get missingFontsTitle => 'Font trong dự án không có trên máy';
+
+  @override
+  String get weight100 => 'Rất mảnh';
+
+  @override
+  String get weight200 => 'Mảnh hơn';
+
+  @override
+  String get weight300 => 'Mảnh';
+
+  @override
+  String get weight400 => 'Thường';
+
+  @override
+  String get weight500 => 'Vừa';
+
+  @override
+  String get weight600 => 'Đậm vừa';
+
+  @override
+  String get weight700 => 'Đậm';
+
+  @override
+  String get weight800 => 'Rất đậm';
+
+  @override
+  String get weight900 => 'Đen';
+
+  @override
+  String fontGroupApp(int n) {
+    return 'Font của app · $n';
+  }
+
+  @override
+  String fontGroupSystem(int n) {
+    return 'Font trên máy · $n';
+  }
+
+  @override
+  String fontWeights(int n) {
+    return '$n độ đậm';
+  }
+
+  @override
+  String fontNoResult(String q) {
+    return 'Không có font nào tên “$q”';
+  }
+
+  @override
+  String fontTrying(String font) {
+    return 'Đang thử: $font';
+  }
+
+  @override
+  String fontWeightChanged(int from, int to) {
+    return 'Đã đổi độ đậm $from → $to (font không có $from)';
+  }
+
+  @override
+  String missingGlyphBody(String font) {
+    return 'Font “$font” không có đủ chữ có dấu tiếng Việt. Các chữ bị thiếu có thể hiện sai hoặc thành ô trống trong video.';
+  }
+
+  @override
+  String missingFontsNotice(int n, String names, int m) {
+    return 'Dự án dùng $n font không có trên máy này: $names — $m lớp chữ đang hiển thị bằng font thay thế';
+  }
+
+  @override
+  String missingFontsLayers(int m) {
+    return '$m lớp chữ';
+  }
 }

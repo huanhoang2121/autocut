@@ -1,4 +1,4 @@
-// dart:ffi bindings for engine/include/autocut_engine.h (ABI 0.5).
+// dart:ffi bindings for engine/include/autocut_engine.h (ABI 0.6).
 //
 // Hand-written subset (only the functions FfiEngine calls) because ffigen
 // needs libclang, which is not installed on the dev machines yet. Struct
@@ -43,6 +43,9 @@ final class AcEngineConfig extends Struct {
   external Pointer<Void> platformCloseFn;
   external Pointer<Void> platformUserData;
   external Pointer<Void> androidJavaVm;
+
+  /// [0.6] Folder holding `fonts/<family>/*.ttf`; NULL = `<DLL folder>/resources`.
+  external Pointer<Utf8> resourcesDir;
 }
 
 final class AcEvent extends Struct {
@@ -454,6 +457,31 @@ class AcBindings {
     Pointer<Uint64>,
   )
   ac_export_start;
+}
+
+// ------------------------------------------------------------------ text
+
+/// `AC_FONT_LIST_SYSTEM`: also list the fonts installed on the machine.
+const int acFontListSystem = 1;
+
+/// Text layer functions (ABI 0.6, engine-api.md 6.7). Kept apart from
+/// [AcBindings] so an older engine DLL still loads everything else.
+class AcTextBindings {
+  AcTextBindings(DynamicLibrary lib)
+    : ac_font_list_start = lib
+          .lookupFunction<
+            Int32 Function(AcEnginePtr, Int32, Pointer<Uint64>),
+            int Function(AcEnginePtr, int, Pointer<Uint64>)
+          >('ac_font_list_start'),
+      ac_text_measure = lib
+          .lookupFunction<
+            Int32 Function(AcEnginePtr, Pointer<Utf8>, Pointer<Pointer<Utf8>>),
+            int Function(AcEnginePtr, Pointer<Utf8>, Pointer<Pointer<Utf8>>)
+          >('ac_text_measure');
+
+  final int Function(AcEnginePtr, int, Pointer<Uint64>) ac_font_list_start;
+  final int Function(AcEnginePtr, Pointer<Utf8>, Pointer<Pointer<Utf8>>)
+  ac_text_measure;
 }
 
 // ---------------------------------------------------------------- preview
