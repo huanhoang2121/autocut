@@ -1,6 +1,6 @@
 # Design system — Autocut
 
-> Phiên bản: 0.7 (2026-12-17 — thêm **mục 13.11 kiểu phụ đề "Phụ đề highlight" `hl_sub_karaoke_v1`** (karaoke theo từ, gắn preset "Highlight mặc định"), **mục 3.1 font người dùng chọn** (16 họ kèm app — chốt cuối ngày: thêm Lora, Merriweather, Playfair Display, Texturina; phụ đề highlight dùng Texturina 700 opsz 72; karaoke vào M3 + font trên máy), **component 8.7 bộ chọn font** (F-015 mục 2a); mockup mới `screens/font-picker.html`, luồng `flows/F-015-chon-font.md`; không đổi token UI) · 0.6 (2026-12-16 — thêm **mục 13 mẫu chữ trên video "Highlight vàng"** cho clip highlight 9:16, token `hl*` riêng cho video, font Baloo 2 OFL; không đổi token UI) · 0.5 (đợt 5 — F-074 clip con, Autocut highlight, xuất chọn lọc, xuất trên điện thoại: bổ sung component mục 8.6, thay `HighlightPanel`/`BatchExportDialog` của 8.5; không đổi token; **3 phím mới — đã duyệt 2026-12-07** — mục 9.2, DQ-34) · Ngày: 2026-12-05, cập nhật 2026-12-07 (duyệt phím; thêm component nhỏ ở 8.6: `ResumeExportPrompt`, `EncoderFallbackNotice`, `AppExpiryBanner`, `PackageCleanupPrompt`) · Người viết: Designer
+> Phiên bản: 0.8 (2026-12-23 — tiêu đề `hl_yellow_v1` đổi sang **Texturina 700 opsz 72, 68 px** (px tính lại từ em), mép dải cọ 13.5 theo bộ thông số engine, đóng DQ-42) · 0.7 (2026-12-17 — thêm **mục 13.11 kiểu phụ đề "Phụ đề highlight" `hl_sub_karaoke_v1`** (karaoke theo từ, gắn preset "Highlight mặc định"), **mục 3.1 font người dùng chọn** (16 họ kèm app — chốt cuối ngày: thêm Lora, Merriweather, Playfair Display, Texturina; phụ đề highlight dùng Texturina 700 opsz 72; karaoke vào M3 + font trên máy), **component 8.7 bộ chọn font** (F-015 mục 2a); mockup mới `screens/font-picker.html`, luồng `flows/F-015-chon-font.md`; không đổi token UI) · 0.6 (2026-12-16 — thêm **mục 13 mẫu chữ trên video "Highlight vàng"** cho clip highlight 9:16, token `hl*` riêng cho video, font Baloo 2 OFL; không đổi token UI) · 0.5 (đợt 5 — F-074 clip con, Autocut highlight, xuất chọn lọc, xuất trên điện thoại: bổ sung component mục 8.6, thay `HighlightPanel`/`BatchExportDialog` của 8.5; không đổi token; **3 phím mới — đã duyệt 2026-12-07** — mục 9.2, DQ-34) · Ngày: 2026-12-05, cập nhật 2026-12-07 (duyệt phím; thêm component nhỏ ở 8.6: `ResumeExportPrompt`, `EncoderFallbackNotice`, `AppExpiryBanner`, `PackageCleanupPrompt`) · Người viết: Designer
 > Trạng thái: **đợt 1 đã được chủ dự án duyệt** (gồm bộ phím tắt mục 9 và font mục 3.1). Đợt 2 chỉ bổ sung component mục 8.3; đợt 3 (yêu cầu đổi 2026-12-05: F-073, creator/preset từ tục, gỡ cấm nhạc, F-071, thumbnail chỉ trích câu, F-063 chỉ máy tính) chỉ bổ sung component mục 8.4 — không đổi token, không thêm phím tắt.
 > Phạm vi: token, quy tắc bố cục responsive, màu timeline (track, vùng), danh sách component và trạng thái, bộ phím tắt desktop đề xuất.
 > Nguồn yêu cầu: `CLAUDE.md` (Quyết định đã chốt), `docs/01-requirements/PRD.md` v0.4, `backlog.md`, đặc tả Ready trong `features/`.
@@ -141,9 +141,9 @@ Khung vùng: viền 2 px màu vùng + viền trong 1 px đen 40% (đọc đượ
   | Không chân | Be Vietnam Pro, Montserrat, Nunito, Lexend, Roboto |
   | Viết tay | Lobster, Dancing Script, Patrick Hand |
   | Có chân | Lora, Merriweather, Playfair Display *(thêm 2026-12-17 — bộ kèm app nay **16 họ**)* |
-  | Trang trí · gothic | Texturina *(font phụ đề highlight — 13.11.3)* |
+  | Trang trí · gothic | Texturina *(font tiêu đề `hl_yellow_v1` và phụ đề highlight — 13.3, 13.11.3)* |
   Font mặc định cho lớp chữ không thuộc mẫu nào (và font thay thế khi thiếu font — F-015 2a.7): **Be Vietnam Pro**, độ đậm gần nhất với độ đậm gốc (Designer chốt đề xuất BA).
-- *(2026-12-16)* **Chữ tiêu đề highlight trên video: Baloo 2 ExtraBold** (OFL 1.1, có tiếng Việt) — chỉ dùng trong mẫu chữ "Highlight vàng" do engine vẽ, không dùng cho UI. Chi tiết mục 13.
+- *(2026-12-23 — chủ dự án chốt, thay Baloo 2 ExtraBold 78 px của 2026-12-16)* **Chữ tiêu đề highlight trên video: Texturina 700, `opsz = 72`, cỡ cố định 68 px** (OFL 1.1, kèm app); chuỗi font `["Texturina", "Baloo 2"]`. Chỉ dùng trong mẫu chữ "Highlight vàng" do engine vẽ, không dùng cho UI. Chi tiết mục 13.
 - *(2026-12-17 — chủ dự án chốt)* **Phụ đề highlight trên video: Texturina 700, `opsz=72`** (OFL 1.1, đã kèm app ở `engine/assets/fonts/texturina/`, PM đã kiểm đủ dấu tiếng Việt); dự phòng của mẫu: Baloo 2 700. Chi tiết mục 13.11.3.
 
 ### 3.2 Thang chữ
@@ -634,9 +634,9 @@ Không thêm token UI. Cờ font dùng `warning` + glyph + chữ (N6). Bộ ch�
 y=0     ┌──────────────────────────────┐
         │                              │  nền đen #000000
         │                              │
-y≈410   │ ▓ Anh chúc mừng sinh nhật em ▓│  ← dòng 1: dải cọ vàng ôm theo độ dài dòng
+y≈437   │ ▓ Anh chúc mừng sinh nhật em ▓│  ← dòng 1: dải cọ vàng ôm theo độ dài dòng
         │       ▓ được không ạ? ▓      │  ← dòng 2: dải ngắn hơn, căn giữa
-y≈614   │                              │  ← đáy khối chữ
+y=614   │                              │  ← đáy khối chữ (Texturina 68 px: khối 2 dòng 437–614)
         │        khoảng hở 42 px       │
 y=656   ├──────────────────────────────┤
         │                              │
@@ -646,7 +646,7 @@ y=1264  ├───────────────────────
         │                              │  nền đen
 y=1920  └──────────────────────────────┘
 ```
-Dải đo được trên mẫu: dòng 1 x≈72–1003 (rộng ≈931), dòng 2 x≈284–791 (≈507), mỗi dải cao ≈100 px; chữ ≈75–80 px; chữ **đứng yên suốt clip**, không hiệu ứng vào/ra.
+Dải đo được trên **clip mẫu gốc** (font của app khác, không dùng): dòng 1 x≈72–1003 (rộng ≈931), dòng 2 x≈284–791 (≈507), mỗi dải cao ≈100 px; chữ ≈75–80 px; chữ **đứng yên suốt clip**, không hiệu ứng vào/ra. Thông số chốt cho app (Texturina 68 px, 2026-12-23) ở 13.3–13.7 — khối thấp hơn mẫu gốc nhưng đáy vẫn cách khung 42 px.
 
 ### 13.2 Token màu (cố định, không theo theme sáng/tối của app)
 | Token | Giá trị | Dùng cho |
@@ -662,70 +662,74 @@ Dải đo được trên mẫu: dòng 1 x≈72–1003 (rộng ≈931), dòng 2 x
 ### 13.3 Font
 | Vai trò | Font | Giấy phép | Ghi chú |
 |---|---|---|---|
-| **Chính** | **Baloo 2 — ExtraBold (800)** | SIL Open Font License 1.1 | Nét tròn đậm, đầu nét bo; có bộ ký tự Latin mở rộng + **tiếng Việt** (đủ dấu chồng "ặ, ỗ, ỹ, Ặ"). Đóng gói trong app (bản tĩnh 800 hoặc bản biến thiên đặt `wght=800`), kèm tệp `OFL.txt`. |
-| Dự phòng 1 | Nunito — Black (900) | SIL OFL 1.1 | Tròn, hẹp hơn Baloo ≈ 5%; dùng khi Baloo 2 thiếu glyph. |
-| Dự phòng 2 | Be Vietnam Pro — ExtraBold (800) | SIL OFL 1.1 | Đã có sẵn trong app (mục 3.1). |
+| **Chính** *(chủ dự án chốt 2026-12-23 sau khi xem ảnh engine vẽ)* | **Texturina — 700, `opsz = 72`** | SIL OFL 1.1 | Kèm app ở `engine/assets/fonts/texturina/` (bản đứng `Texturina[opsz,wght].ttf` + `OFL.txt`), PM đã kiểm đủ dấu tiếng Việt. **Cùng font với phụ đề highlight** (13.11.3) → tiêu đề và phụ đề đồng bộ một phong cách. |
+| Dự phòng của mẫu | Baloo 2 — 700 | SIL OFL 1.1 | Chỉ dùng khi thiếu Texturina (nghĩa là bản cài hỏng, vì Texturina kèm app). Khi đó **có báo** như mọi font thiếu (F-015 2a.7): `MissingFontsNotice`, lớp mang `FontFlagChip` "⇄ Font thay thế", cảnh báo trước khi xuất. |
 
-- **Nguồn gốc font trong clip mẫu:** chủ dự án dùng một font có sẵn trong app khác. Font đó **không được lấy** (quy định dự án + giấy phép chỉ dùng trong app đó). Chưa xác định được tên thật/nhà làm font phía sau (tìm theo tên hiển thị không ra kết quả) → dùng font OFL thay thế ở trên. Nếu sau này xác định được font gốc và nó có giấy phép OFL/cho nhúng vào app, đổi sang tải từ nguồn gốc của nhà làm font (DQ-42).
-- **Khác biệt so với mẫu (Baloo 2 ExtraBold):** cùng tinh thần tròn – đậm – đầu nét bo, `g` một tầng; nhưng chữ thường của Baloo 2 có x-height cao và hẹp hơn mẫu khoảng 5–10% (cùng cỡ thì dòng ngắn hơn), nét hơi mảnh hơn mẫu một chút — bù bằng viền 0,075 em; dáng chữ đều, không có nét "lượn tay" như mẫu. Nunito Black (dự phòng) nét dày hơn nhưng dáng hình học, kém "tròn mập" hơn.
+- **Đổi từ Baloo 2 ExtraBold 78 px (2026-12-16) sang Texturina 700 68 px (2026-12-23):** ở Baloo 2 78 px câu mẫu "Anh chúc mừng sinh nhật em" bị tràn bề rộng chữ tối đa; Texturina 68 px vẽ dòng đó rộng **920 px**, dưới giới hạn chữ **931 px** (13.6). Các giá trị theo `em` giữ nguyên, px tính lại ở 68.
+- **Nguồn gốc font trong clip mẫu:** font có sẵn trong app khác → **không lấy**. ~~DQ-42 (tìm font gốc)~~ đóng 2026-12-23: không tìm font gốc nữa, dùng Texturina.
+- **Khác biệt so với mẫu:** Texturina là gothic textura (góc nhọn, nét đậm-mảnh), khác dáng tròn của mẫu gốc; chủ dự án đã chấp nhận sau khi xem ảnh engine vẽ. Nét gothic mảnh ở phần nét nhỏ → viền đen 0,075 em là bắt buộc để đọc trên dải vàng.
 - Không dùng font hệ thống làm dự phòng cho chữ trên video (khác máy sẽ ra khác hình).
 - Chuỗi kiểm thử bắt buộc (Tester chụp so): `Anh chúc mừng sinh nhật em / được không ạ?` và `Ặc! Ỷ Ỹ Ở Ợ — quỹ, ngoặt, nghiêng, Pewnoy?`. Dấu trên/dưới không được chạm dấu của dòng kia, không bị dải hay viền dòng kia che.
 - Văn bản chuẩn hoá NFC trước khi dựng chữ (NFR-04); shaping bằng HarfBuzz (hoặc tương đương) để dấu đặt đúng chỗ.
 
 ### 13.4 Thông số chữ
-Đơn vị: **px ở canvas rộng 1080**; với canvas khác nhân hệ số `k = W / 1080` (ví dụ 720 × 1280 → k = 0,667). Thông số theo `em` tính trên cỡ chữ `S` = 78 px (1 em = 78 px ở canvas 1080).
+Đơn vị: **px ở canvas rộng 1080**; với canvas khác nhân hệ số `k = W / 1080` (ví dụ 720 × 1280 → k = 0,667). Thông số theo `em` tính trên cỡ chữ `S` = 68 px (1 em = 68 px ở canvas 1080).
 
 | Thông số | Giá trị | Ghi chú |
 |---|---|---|
-| Cỡ chữ `S` | **78 px — cố định** *(chủ dự án chốt 2026-12-16, F-074 mục 4a)* | Một cỡ chung cho mọi dòng; **không tự co chữ** dù dòng dài (xem 13.6) |
-| Khoảng cách dòng (bước dòng) `P` | **1,30 em** (101 px ở 78) | Đủ chỗ dấu chồng tầng trên + dấu nặng dòng trên |
+| Cỡ chữ `S` | **68 px — cố định** *(chủ dự án chốt 2026-12-23; thay 78 px của 2026-12-16)* | Một cỡ chung cho mọi dòng; **không tự co chữ** dù dòng dài (xem 13.6) |
+| Khoảng cách dòng (bước dòng) `P` | **1,30 em** (≈ 88 px ở 68) | Đủ chỗ dấu chồng tầng trên + dấu nặng dòng trên |
 | Khoảng chữ | 0 (mặc định font) | Không giãn chữ |
 | Căn | Giữa | Theo tâm ngang khung nguồn |
-| Viền chữ | **0,075 em ngoài nét** (≈ 6 px ở 78; sàn 4 px ở mọi cỡ) | Vẽ nét viền rộng gấp đôi (≈ 12 px, căn giữa đường nét) **dưới** thân chữ → phần lộ ra là viền ngoài; nối góc **tròn** (round join/cap) |
-| Bóng đổ | Lệch **(+0,05 em, +0,065 em)** ≈ (+4, +5) px; **không nhoè** (blur 0); alpha 100% | Bóng là bản sao hình (thân + viền) tô `hlTextShadow` — kiểu "nổi khối" xuống-phải |
+| Viền chữ | **0,075 em ngoài nét** (≈ 5 px ở 68; sàn 4 px ở mọi cỡ) | Vẽ nét viền rộng gấp đôi (≈ 10 px, căn giữa đường nét) **dưới** thân chữ → phần lộ ra là viền ngoài; nối góc **tròn** (round join/cap) |
+| Bóng đổ | Lệch **(+0,05 em, +0,065 em)** ≈ (+3, +4) px; **không nhoè** (blur 0); alpha 100% | Bóng là bản sao hình (thân + viền) tô `hlTextShadow` — kiểu "nổi khối" xuống-phải |
 | Chữ hoa/thường | Giữ nguyên như người dùng gõ | Không tự viết hoa |
 
 ### 13.5 Dải cọ vàng (nền từng dòng)
 **Hình chữ nhật gốc của dòng i** (trước khi làm mép):
-- Ngang: ôm **bề rộng thật của dòng** (đã tính viền + bóng) cộng đệm `padX` = **0,14 em** (≈ 11 px) mỗi bên. Không kéo dài dải bằng nhau giữa các dòng (dòng ngắn → dải ngắn).
-- Dọc: cao `bandH` = **1,10 em** (≈ 86 px), tâm dải trùng tâm hộp dòng (hộp dòng cao `P`). Đường cơ sở chữ đặt tại `tâm dải + 0,35 em` (tâm chiều cao chữ hoa nằm giữa dải). Dấu trên của chữ hoa được phép nhô khỏi dải (như mẫu).
+- Ngang: ôm **bề rộng thật của dòng** (đã tính viền + bóng) cộng đệm `padX` = **0,14 em** (≈ 10 px ở 68) mỗi bên. Không kéo dài dải bằng nhau giữa các dòng (dòng ngắn → dải ngắn).
+- Dọc: cao `bandH` = **1,10 em** (≈ 75 px ở 68), tâm dải trùng tâm hộp dòng (hộp dòng cao `P`). Đường cơ sở chữ đặt tại `tâm dải + 0,35 em` (≈ 24 px; tâm chiều cao chữ hoa nằm giữa dải). Dấu trên của chữ hoa được phép nhô khỏi dải (như mẫu).
 
-**Mép cọ răng cưa** — sinh bằng **vector thủ tục** trong engine (không dùng ảnh/texture của bên khác; không cần tệp tài nguyên):
-1. Đi quanh chu vi hình chữ nhật gốc theo chiều kim đồng hồ, lấy điểm mẫu cách đều:
-   - Cạnh trên/dưới: bước `0,16 em` (≈ 12 px), biên độ `Av` = **0,10 em** (≈ 8 px).
-   - Hai đầu trái/phải: bước `0,09 em` (≈ 7 px), biên độ `Ah` = **0,16 em** (≈ 12 px) — đầu dải "xơ" hơn như vệt cọ bắt đầu/kết thúc.
-2. Mỗi điểm đẩy **ra ngoài** theo pháp tuyến một đoạn `d`:
-   - mặc định `d = A × (0,30 + 0,70·r)` với `r ∈ [0,1)` ngẫu nhiên;
-   - xác suất 20%: **gai** `d = 1,8 A`;
-   - xác suất 12%: **khuyết** `d = −0,6 A` (cắn vào trong).
-   - Bốn góc: đẩy thêm ngẫu nhiên theo đường chéo `[−0,5 A, +1,0 A]` để góc không vuông.
-3. Nối các điểm bằng **đoạn thẳng** (không làm mượt — mép sắc như cọ khô), tô kín `hlBand`, khử răng cưa điểm ảnh (AA) ở mép.
-4. **Tất định**: bộ sinh số ngẫu nhiên gieo hạt bằng băm (ví dụ FNV-1a 64-bit) của `chuỗi NFC của dòng + chỉ số dòng + id mẫu "hl_yellow_v1"` → cùng chữ luôn ra cùng hình mép giữa preview, export, các máy và các lần mở lại (Tester so ảnh được). Đổi chữ → mép đổi (chấp nhận).
-5. Hai dải liền nhau được phép chồng nhau (gai dòng 2 cắm vào dải dòng 1) — vẽ hợp (union) cùng màu nên thành một khối liền như mẫu.
+**Mép cọ** — sinh bằng **vector thủ tục** trong engine (không dùng ảnh/texture của bên khác; không cần tệp tài nguyên). *(2026-12-23: thay bộ "điểm mẫu + gai/khuyết" cũ bằng **bộ thông số engine đang dùng**, chủ dự án đã xem ảnh.)* Đơn vị **px ở canvas 1080, nhân `k`** (không theo em):
+
+| Thành phần | Thông số | Ý nghĩa |
+|---|---|---|
+| Đoạn mép (cạnh trên/dưới) | dài **60–160 px** (ngẫu nhiên mỗi đoạn) | Mép trên/dưới chia thành các đoạn gần thẳng nối tiếp nhau |
+| Lệch đoạn | **−2 … +6 px** so với cạnh hình chữ nhật gốc (dương = ra ngoài) | Mỗi đoạn nằm cao/thấp khác nhau một chút |
+| Bậc giữa hai đoạn | **3–8 px** | Chỗ nối hai đoạn là một bậc ngắn (không vuốt mượt) |
+| Gợn trên đoạn | biên độ **1 px**, bước sóng **40–90 px** | Đoạn không thẳng tuyệt đối — rung nhẹ như vệt cọ |
+| Sợi lông ở bậc | xác suất **0,75** mỗi bậc; cao **1–3 px**, dài **5–25 px** | Sợi xơ mảnh chạy dọc mép tại chỗ bậc |
+| Lông đầu dải (trái/phải) | cao **1–4 px**, dài **0–20 px**, **không vượt 0,16 em** (≈ 11 px ở 68) tính từ đầu dải | Hai đầu dải "xơ" như vệt cọ bắt đầu/kết thúc; giới hạn 0,16 em là `Ah` dùng ở 13.6 bước 4 |
+| Hai dòng | dải dòng 1 và dòng 2 **chồng nhau 4 px** theo chiều dọc | Engine kéo mép giáp nhau của hai dải cho chồng đúng 4 px → hợp (union) thành một khối liền như mẫu |
+
+Quy tắc chung:
+1. Nối điểm bằng đoạn thẳng/đường gợn như bảng, tô kín `hlBand`, khử răng cưa điểm ảnh (AA) ở mép.
+2. **Tất định**: bộ sinh số ngẫu nhiên gieo hạt bằng băm (ví dụ FNV-1a 64-bit) của `chuỗi NFC của dòng + chỉ số dòng + id mẫu "hl_yellow_v1"` → cùng chữ luôn ra cùng hình mép giữa preview, export, các máy và các lần mở lại (Tester so ảnh được). Đổi chữ → mép đổi (chấp nhận).
+3. Mọi số px nhân `k` theo canvas (720 × 1280 → × 0,667); số ngẫu nhiên lấy trước khi nhân để hình mép giống nhau giữa các độ phân giải.
 
 Hướng mở rộng (không làm ở bản đầu): hồ sơ creator dùng **ảnh mặt nạ mép** do đội tự vẽ (PNG alpha, cấu trúc 3 phần đầu–thân lặp–đuôi, thân lặp ngang) thay cho vector thủ tục. Ghi để Dev BE chừa chỗ trong tham số (`edge.mode = procedural | mask`).
 
 ### 13.6 Xuống dòng, cân dòng, chữ dài
-*(Chủ dự án chốt 2026-12-16, F-074 mục 4a — đóng DQ-41)* Tối đa **2 dòng**, cỡ **cố định 78 px**, **không tự co chữ**, không cắt chữ, không dòng 3. Thứ tự xử lý:
+*(Chủ dự án chốt 2026-12-16, F-074 mục 4a — đóng DQ-41)* Tối đa **2 dòng**, cỡ **cố định 68 px** *(2026-12-23; trước là 78)*, **không tự co chữ**, không cắt chữ, không dòng 3. Thứ tự xử lý:
 1. **Giữ chỗ xuống dòng người dùng / bộ quy tắc đã đặt** (ký tự xuống dòng trong lớp chữ). Không tự gộp 2 dòng thành 1.
-2. Chuỗi **1 dòng** đặt vừa ở 78 px trong bề rộng tối đa → giữ 1 dòng (không ép thành 2).
-3. Chuỗi 1 dòng **không vừa** ở 78 px → tự tách 2 dòng tại ranh giới từ, chọn điểm tách có chi phí nhỏ nhất:
+2. Chuỗi **1 dòng** đặt vừa ở 68 px trong bề rộng tối đa → giữ 1 dòng (không ép thành 2).
+3. Chuỗi 1 dòng **không vừa** ở 68 px → tự tách 2 dòng tại ranh giới từ, chọn điểm tách có chi phí nhỏ nhất:
    - ưu tiên **dòng 1 dài hơn hoặc bằng dòng 2** (khối "đáy hẹp" như mẫu); phạt nặng khi dòng 2 dài hơn dòng 1 quá 10%;
    - thưởng điểm tách ngay sau `,` `?` `!` `.` `:` `;` `—`;
    - **cấm**: dòng 2 chỉ còn 1 âm tiết; tách giữa tên riêng có trong từ điển creator (F-036 mục 14) hoặc giữa số và đơn vị ("3 triệu", "2 giờ").
-4. **Bề rộng tối đa của dải** = W − 2 × 54 px (lề an toàn 5% mỗi bên) = **972 px**; bề rộng tối đa của chữ = 972 − 2 × (`padX` + gai `Ah`).
-5. **Chữ dài** — sau bước 1–3 mà dòng dài nhất vẫn rộng hơn bề rộng tối đa ở 78 px (hoặc chuỗi cần hơn 2 dòng mới vừa):
-   - **Không co chữ, không cắt chữ, không thêm "…", không sinh dòng 3.** Chữ vẫn hiện **đủ** ở 78 px; dải cọ vẫn ôm theo dòng nên **tràn quá lề 54 px** (vượt mép canvas thì phần ngoài canvas bị khuất — đó là lý do phải gắn cờ).
+4. **Bề rộng tối đa của dải** = W − 2 × 54 px (lề an toàn 5% mỗi bên) = **972 px**; bề rộng tối đa của chữ = 972 − 2 × (`padX` + lông đầu dải `Ah`) = 972 − 2 × (0,14 + 0,16) em = 972 − 2 × 20,4 ≈ **931 px** ở 68.
+5. **Chữ dài** — sau bước 1–3 mà dòng dài nhất vẫn rộng hơn bề rộng tối đa ở 68 px (hoặc chuỗi cần hơn 2 dòng mới vừa):
+   - **Không co chữ, không cắt chữ, không thêm "…", không sinh dòng 3.** Chữ vẫn hiện **đủ** ở 68 px; dải cọ vẫn ôm theo dòng nên **tràn quá lề 54 px** (vượt mép canvas thì phần ngoài canvas bị khuất — đó là lý do phải gắn cờ).
    - Chuỗi 1 dòng tự tách vẫn tách đúng 2 dòng theo bước 3 (chọn điểm tách làm dòng dài nhất ngắn nhất có thể), không tách thêm.
    - Gắn cờ **"Chữ tiêu đề dài — nên rút gọn"** (`SubclipFlag`, mức `warning`, glyph ⇿) cho clip con / đề xuất F-063 đó; người dùng tự sửa chữ. Cờ tự mất khi chữ vừa lại.
    - Trên preview (chỉ trong app, không vào file xuất): phần dải vượt lề 54 px có viền chấm `warning` 1 px để thấy chỗ tràn; ô sửa chữ câu hỏi hiện dòng cam "Dòng 1 dài hơn khung — nên rút gọn" dưới dòng bị tràn.
-   - Điều kiện gắn cờ đo theo **bề rộng thật** của dòng ở 78 px, không theo số ký tự: chữ rộng (nhiều "m", "w", chữ hoa) có thể bị cờ dù ≤ 35 ký tự. Ở 78 px Baloo 2, một dòng vừa khoảng **26–28 ký tự** tiếng Việt thường (mẫu: "Anh chúc mừng sinh nhật em" = 26 ký tự, dải ≈ 931 px).
+   - Điều kiện gắn cờ đo theo **bề rộng thật** của dòng ở 68 px, không theo số ký tự: chữ rộng (nhiều "m", "w", chữ hoa) có thể bị cờ dù ngắn. Ở Texturina 700 68 px, trung bình ≈ 35 px/ký tự → một dòng vừa khoảng **25–26 ký tự** tiếng Việt thường (mẫu: "Anh chúc mừng sinh nhật em" = 26 ký tự, rộng **920 px** / giới hạn chữ 931 px — sát ngưỡng, thêm 1 ký tự rộng là bị cờ).
 6. Xuất video vẫn được khi có cờ (cờ chỉ nhắc, không chặn), giống các cờ khác của F-074.
 
 ### 13.7 Vị trí — neo theo khung nguồn
 - **Neo đáy**: đáy khối chữ (đáy hộp dòng cuối) = **mép trên khung nguồn − 42 px** (`gap` = 0,039 W). Khối 1 dòng và 2 dòng đều sát khung như nhau; khối 2 dòng mọc lên trên.
-  - Mẫu 2 dòng ở 78 px: khối cao 2 × 101 = 202 → y = 412 … 614 (khớp đo 410–614).
-  - Mẫu 1 dòng: y = 513 … 614.
+  - Mẫu 2 dòng ở 68 px: khối cao 2 × 88 = 177 → y ≈ 437 … 614 (clip mẫu gốc đo 410–614 với font khác, cỡ lớn hơn).
+  - Mẫu 1 dòng: y ≈ 526 … 614.
 - **Ngang**: tâm khối = tâm ngang khung nguồn (khung vừa ngang → x = 540).
 - Khung nguồn đổi vị trí/tỉ lệ (crop F-013 hoặc bố cục F-064 trong hồ sơ creator) → khối chữ **đi theo mép trên của khung**; nếu đỉnh khối < 10% chiều cao canvas (y < 192) → kẹp đỉnh khối tại y = 192 và cho chồng lên khung nguồn (vẫn đọc được nhờ dải + viền).
 - Bố cục F-064 nhiều vùng: neo vào mép trên của **vùng chính** (vùng 1).
@@ -744,16 +748,19 @@ Lớp chữ nằm trên khung nguồn và trên lớp phủ khác của clip (c�
 ```json
 {
   "preset": "hl_yellow_v1",
-  "font": { "family": ["Baloo 2", "Nunito", "Be Vietnam Pro"], "weight": [800, 900, 800] },
-  "sizePx": 78, "autoShrink": false, "refCanvasWidth": 1080,
+  "font": { "family": ["Texturina", "Baloo 2"], "weight": [700, 700], "axes": { "Texturina": { "opsz": 72 } } },
+  "sizePx": 68, "autoShrink": false, "refCanvasWidth": 1080, "maxTextWidthPx": 931,
   "lineHeightEm": 1.30, "maxLines": 2, "align": "center", "overflow": "show_and_flag",
   "fill": "#FFFFFF",
   "stroke": { "color": "#000000", "outerWidthEm": 0.075, "minPx": 4, "join": "round" },
   "shadow": { "color": "#000000", "dxEm": 0.05, "dyEm": 0.065, "blur": 0, "opacity": 1.0 },
   "band": { "color": "#F9D308", "perLine": true, "padXEm": 0.14, "heightEm": 1.10,
-            "edge": { "mode": "procedural", "stepEm": 0.16, "ampEm": 0.10,
-                      "endStepEm": 0.09, "endAmpEm": 0.16,
-                      "spikeProb": 0.20, "spikeMul": 1.8, "notchProb": 0.12, "notchMul": -0.6,
+            "edge": { "mode": "procedural", "unit": "px@1080",
+                      "segmentLenPx": [60, 160], "segmentOffsetPx": [-2, 6], "stepPx": [3, 8],
+                      "ripple": { "ampPx": 1, "wavelengthPx": [40, 90] },
+                      "hair": { "prob": 0.75, "heightPx": [1, 3], "lenPx": [5, 25] },
+                      "endHair": { "heightPx": [1, 4], "lenPx": [0, 20], "maxEm": 0.16 },
+                      "lineOverlapPx": 4,
                       "seed": "fnv1a(textNFC|lineIndex|preset)" } },
   "anchor": { "to": "sourceFrameTop", "gapPx": 42, "safeMarginXPx": 54, "minTopRatio": 0.10 },
   "animation": "none"
@@ -762,9 +769,9 @@ Lớp chữ nằm trên khung nguồn và trên lớp phủ khác của clip (c�
 Tên trường chỉ là gợi ý; đơn vị và giá trị là phần thiết kế chốt.
 
 ### 13.10 Nghiệm thu nhanh (cho Tester)
-- Render chuỗi mẫu 2 dòng trên canvas 1080 × 1920: khối chữ y ≈ 410–616, đáy cách khung nguồn 40–44 px; dải dòng 1 rộng hơn dải dòng 2; mép dải răng cưa; render 2 lần ra ảnh giống hệt (tất định).
+- Render chuỗi mẫu 2 dòng trên canvas 1080 × 1920 (Texturina 700, 68 px): khối chữ y ≈ 437–614, đáy cách khung nguồn 40–44 px; dòng "Anh chúc mừng sinh nhật em" rộng ≈ 920 px, **không** có cờ ⇿; dải dòng 1 rộng hơn dải dòng 2, hai dải chồng 4 px; mép dải có đoạn/bậc/sợi lông theo 13.5; render 2 lần ra ảnh giống hệt (tất định).
 - Clip con do F-063 đề xuất và clip con sau Autocut (F-074) trong cùng dự án: font, cỡ, vị trí, hiệu ứng trùng nhau (F-074 mục 4).
-- Chữ dài hơn bề rộng tối đa: vẫn 78 px, đủ chữ, tối đa 2 dòng, dải tràn lề; clip mang cờ "Chữ tiêu đề dài — nên rút gọn"; sửa ngắn lại → cờ mất.
+- Chữ dài hơn bề rộng tối đa (931 px): vẫn 68 px, đủ chữ, tối đa 2 dòng, dải tràn lề; clip mang cờ "Chữ tiêu đề dài — nên rút gọn"; sửa ngắn lại → cờ mất.
 - Canvas 720 × 1280: mọi thông số nhân 0,667, bố cục tương đương.
 
 ### 13.11 Kiểu phụ đề "Phụ đề highlight" (`hl_sub_karaoke_v1`)
@@ -775,7 +782,7 @@ Tên trường chỉ là gợi ý; đơn vị và giá trị là phần thiết 
 
 #### 13.11.1 Hình mẫu tham chiếu (khung 1080 × 1920)
 ```
-y≈412   │  ▓ Có nên nghỉ việc để làm YouTube ▓ │  ← tiêu đề hl_yellow_v1 (13.1), neo đáy trên khung
+y≈437   │  ▓ Có nên nghỉ việc để làm YouTube ▓ │  ← tiêu đề hl_yellow_v1 (13.1), neo đáy trên khung
 y≈614   │        ▓ toàn thời gian không ạ? ▓   │
 y=656   ├──────────────────────────────────────┤
         │      khung nguồn 16:9 1080×608        │
@@ -815,7 +822,7 @@ Font gốc trong mẫu: chữ trang trí kiểu **uncial / gothic nét mềm** (
   O Ò Ó Ỏ Õ Ọ Ô Ồ Ố Ổ Ỗ Ộ Ơ Ờ Ớ Ở Ỡ Ợ U Ù Ú Ủ Ũ Ụ Ư Ừ Ứ Ử Ữ Ự Y Ỳ Ý Ỷ Ỹ Ỵ Đ
   ```
   Nhìn chuỗi `mình nghỉ việc · Ặc! Ỷ Ỹ Ở Ợ quỹ ngoặt nghiêng` ở 54 px (Texturina 700, opsz 72): dấu chồng (ặ, ỗ, ỹ) không chạm chữ, dấu hỏi/ngã phân biệt được.
-- **Chuỗi font của mẫu: `["Texturina", "Baloo 2"]`**, độ đậm `[700, 700]`, trục `opsz = 72` cho Texturina. Thiếu font đầu (bản app lỗi đóng gói) → dùng font sau, **không** gắn cờ "Font thay thế" (đây là dự phòng có chủ đích của mẫu, không phải font người dùng chọn). Người dùng đổi font của kiểu này qua `FontPicker` (8.7) — khi đó áp quy tắc F-015 2a.
+- **Chuỗi font của mẫu: `["Texturina", "Baloo 2"]`**, độ đậm `[700, 700]`, trục `opsz = 72` cho Texturina. Thiếu Texturina (bản cài hỏng, vì font này kèm app) → vẽ bằng Baloo 2 và **báo như mọi font thiếu** (F-015 2a.7, chủ dự án chốt): `MissingFontsNotice` khi mở dự án, kiểu phụ đề/lớp tiêu đề mang "⇄ Font thay thế", có dòng trong "Kiểm tra trước khi xuất". Người dùng đổi font của kiểu này qua `FontPicker` (8.7) — khi đó áp quy tắc F-015 2a.
 - Không dùng font hệ thống làm dự phòng (khác máy ra khác hình); NFC + HarfBuzz như 13.3.
 
 #### 13.11.4 Thông số chữ

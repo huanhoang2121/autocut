@@ -86,7 +86,7 @@ h2.sec{font-size:17px;margin:40px 0 12px}
 /* video canvas 9:16 */
 .cv{position:relative;width:225px;height:400px;overflow:hidden;background:#000}
 .talkface{position:absolute;left:0;right:0;background:radial-gradient(ellipse 14% 30% at 50% 50%,#d8a789 0 60%,transparent 61%),radial-gradient(ellipse 26% 34% at 50% 104%,#3a4f7a 0 70%,transparent 71%),#060607}
-.qtx{position:absolute;left:0;right:0;z-index:1;text-align:center;font:800 11px/1.30 "Baloo 2","Nunito",var(--ui);color:#fff;white-space:nowrap}
+.qtx{position:absolute;left:0;right:0;z-index:1;text-align:center;font:700 11px/1.30 "Texturina","Baloo 2",var(--ui);font-variation-settings:"opsz" 72;color:#fff;white-space:nowrap}
 .qtx span{position:relative;display:inline-block;padding:0 .14em;text-shadow:-.075em -.075em 0 #000,.075em -.075em 0 #000,-.075em .075em 0 #000,.075em .075em 0 #000,0 -.075em 0 #000,0 .075em 0 #000,-.075em 0 0 #000,.075em 0 0 #000,.125em .14em 0 #000}
 .qtx span::before{content:"";position:absolute;z-index:-1;left:-.12em;right:-.12em;top:.02em;bottom:.02em;background:#F9D308;clip-path:polygon(0% 22%,4% 5%,10% 14%,17% 1%,25% 11%,33% 2%,42% 12%,50% 0%,58% 11%,67% 2%,75% 12%,83% 1%,91% 12%,100% 18%,98% 50%,100% 82%,92% 100%,84% 88%,75% 99%,66% 89%,57% 100%,48% 88%,39% 99%,30% 89%,21% 100%,12% 90%,4% 98%,0% 78%,2% 50%)}
 .hsub{position:absolute;left:0;right:0;z-index:1;text-align:center;font:700 8px/1.35 "Texturina","Baloo 2","Nunito",var(--ui);color:#fff;white-space:nowrap;text-shadow:0 .04em .26em rgba(0,0,0,.4)}
@@ -186,7 +186,7 @@ h2.sec{font-size:17px;margin:40px 0 12px}
       </div>
       <div class="fp-list">
         <div class="gh">Gần đây</div>
-        <div class="fr sel"><div class="n">Baloo 2<span class="w">5 độ đậm</span></div><div class="pvw" style="font-family:'Baloo 2';font-weight:800">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
+        <div class="fr sel"><div class="n">Texturina — font mẫu Highlight vàng<span class="w">9 độ đậm</span></div><div class="pvw" style="font-family:Texturina;font-weight:700">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
         <div class="gh">Font của app <span class="note" style="font-weight:400">16</span></div>
         <div class="gh sub">Đậm dày · tiêu đề</div>
         <div class="fr try"><div class="n">Paytone One<span class="w">1 độ đậm</span></div><div class="pvw" style="font-family:'Paytone One'">Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</div></div>
@@ -220,7 +220,7 @@ h2.sec{font-size:17px;margin:40px 0 12px}
   <li><b>Ô tìm</b> focus sẵn: gõ một phần tên, không phân biệt hoa thường và dấu ("be viet" → Be Vietnam Pro); phần khớp in đậm trong tên; lọc trên cả 2 nhóm.</li>
   <li><b>Xem trước</b>: "Câu mẫu" (mặc định — <code>Phượng, Nguyễn, Đắk Lắk, ỷ, ữ</code>, đủ dấu chồng để lộ font thiếu dấu) hoặc "Chữ đang chọn" (nội dung lớp chữ, ≤ 30 ký tự, "…" khi dài). Lựa chọn được nhớ.</li>
   <li><b>Nhóm</b>: Gần đây (≤ 5) · Font của app (16, nhóm con Đậm dày · tiêu đề / Không chân / Có chân (Lora, Merriweather, Playfair Display) / Viết tay / Trang trí · gothic (Texturina); nhóm rỗng thì ẩn) · Font trên máy. Header dính khi cuộn. Hàng đang dùng có ✓ + nền <code>accentSoft</code>.</li>
-  <li><b>Đang thử</b> (rê chuột 120 ms hoặc ↑/↓): hàng nền <code>surface3</code> + vạch trái <code>accent</code>; preview vẽ lại bằng font thử ≤ 200 ms (chip "Đang thử: …" trên preview). Chữ tiêu đề giữ neo đáy, cỡ 78 px, tự ngắt lại theo bề rộng thật; dài quá → cờ "⇿ Chữ tiêu đề dài" như 13.6 (không co chữ). Nhấp / Enter = chọn (1 bước undo).</li>
+  <li><b>Đang thử</b> (rê chuột 120 ms hoặc ↑/↓): hàng nền <code>surface3</code> + vạch trái <code>accent</code>; preview vẽ lại bằng font thử ≤ 200 ms (chip "Đang thử: …" trên preview). Chữ tiêu đề giữ neo đáy, cỡ 68 px, tự ngắt lại theo bề rộng thật; dài quá → cờ "⇿ Chữ tiêu đề dài" như 13.6 (không co chữ). Nhấp / Enter = chọn (1 bước undo).</li>
   <li><b>Font trên máy</b>: liệt kê khi mở trang, quét lại nền mỗi lần mở (vòng quay nhỏ ở header, danh sách cũ vẫn dùng được) + "↻ Làm mới". Font có cờ <b>"Ă! Thiếu dấu"</b>: ký tự thiếu trong dòng xem trước vẽ bằng font dự phòng, tô cam + gạch chân chấm; vẫn chọn được (hỏi lại — C4).</li>
   <li><b>Preview</b>: phụ đề karaoke (<code>hl_sub_karaoke_v1</code>) vẫn chạy bình thường khi đang thử font tiêu đề — đổi font tiêu đề không đổi font phụ đề (hai kiểu riêng).</li>
   <li><b>Timeline</b>: clip chữ dùng font thay thế mang glyph "⇄" (cam) ở nhãn; clip dùng font thiếu dấu mang "Ă!". Track Phụ đề ghi kiểu "· karaoke"; vạch <code>¦</code> = chỗ engine chia cụm.</li>
@@ -362,13 +362,13 @@ h2.sec{font-size:17px;margin:40px 0 12px}
     <h4>C7. ProjectFontsDialog — "Font trong dự án"</h4>
     <table class="tbl">
       <tr><th>Font</th><th>Nguồn</th><th>Lớp</th><th>Trạng thái</th></tr>
-      <tr><td style="font-family:'Baloo 2';font-weight:800">Baloo 2</td><td>App</td><td class="mono">12</td><td style="color:var(--ok)">✓ Có</td></tr>
-      <tr><td>Texturina</td><td>App</td><td class="mono">1 kiểu PĐ</td><td style="color:var(--ok)">✓ Có</td></tr>
+      <tr><td style="font-family:Texturina;font-weight:700">Texturina</td><td>App</td><td class="mono">12 + 1 kiểu PĐ</td><td style="color:var(--ok)">✓ Có</td></tr>
+      <tr><td>Be Vietnam Pro</td><td>App</td><td class="mono">4</td><td style="color:var(--ok)">✓ Có</td></tr>
       <tr><td>Kenh B Display</td><td>Máy</td><td class="mono">3</td><td style="color:var(--warn)">⇄ Thiếu → Be Vietnam Pro</td></tr>
-      <tr><td>Tieu De Sans</td><td>Máy</td><td class="mono">2</td><td style="color:var(--warn)">⇄ Thiếu → Baloo 2 (font mẫu)</td></tr>
+      <tr><td>Tieu De Sans</td><td>Máy</td><td class="mono">2</td><td style="color:var(--warn)">⇄ Thiếu → Texturina (font mẫu)</td></tr>
     </table>
     <div class="r2" style="margin-top:8px"><button class="btn">Chọn các lớp</button><button class="btn pri">Thay font thiếu bằng…</button></div>
-    <p class="note" style="margin-top:8px">Chọn một hàng font thiếu → "Thay font thiếu bằng…" mở <code>FontPicker</code>; xác nhận = mọi lớp dùng font đó đổi sang font mới, <b>1 bước undo</b>, tên gốc bị thay (người dùng tự chọn). "Chọn các lớp" = chọn các clip chữ đó trên timeline. Lớp thuộc mẫu (<code>hl_yellow_v1</code>) thay bằng font mặc định của mẫu; lớp thường thay bằng Be Vietnam Pro.</p>
+    <p class="note" style="margin-top:8px">Chọn một hàng font thiếu → "Thay font thiếu bằng…" mở <code>FontPicker</code>; xác nhận = mọi lớp dùng font đó đổi sang font mới, <b>1 bước undo</b>, tên gốc bị thay (người dùng tự chọn). "Chọn các lớp" = chọn các clip chữ đó trên timeline. Lớp thuộc mẫu (<code>hl_yellow_v1</code>) thay bằng font mặc định của mẫu (Texturina; nếu chính Texturina thiếu — bản cài hỏng — thì Baloo 2, cũng báo "⇄ Font thay thế"); lớp thường thay bằng Be Vietnam Pro.</p>
   </div>
 
   <div class="card">

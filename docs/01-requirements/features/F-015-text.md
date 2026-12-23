@@ -34,10 +34,10 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
 
      | Họ font | Nhóm (để Designer xếp danh sách — đề xuất BA) | Ghi chú |
      |---|---|---|
-     | Baloo 2 | Đậm dày / tiêu đề, nét tròn | Font mặc định của mẫu chữ "Highlight vàng" (`hl_yellow_v1`), dùng độ đậm ExtraBold — F-074 mục 4a |
+     | Baloo 2 | Đậm dày / tiêu đề, nét tròn | **Font thay thế** của mẫu chữ "Highlight vàng" (`hl_yellow_v1`) khi thiếu Texturina (Đã chốt 2026-12-23; ~~font mặc định ExtraBold 78 px~~ — đổi vì câu mẫu tràn khung) — F-074 mục 4a |
      | Be Vietnam Pro | Không chân | Có Regular, Bold, ExtraBold |
      | Montserrat | Không chân | |
-     | Nunito | Không chân, nét tròn | Font dự phòng của mẫu "Highlight vàng" (design-system mục 13) |
+     | Nunito | Không chân, nét tròn | ~~Font dự phòng của mẫu "Highlight vàng"~~ (thay bằng Baloo 2 từ 2026-12-23) |
      | Lexend | Không chân | |
      | Roboto | Không chân | |
      | Oswald | Đậm dày / tiêu đề, chữ hẹp | |
@@ -49,7 +49,7 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
      | Lora | **Có chân** | Thêm 2026-12-17 (Q-F015-6) |
      | Merriweather | **Có chân** | Thêm 2026-12-17 (Q-F015-6) |
      | Playfair Display | **Có chân**, dạng tiêu đề | Thêm 2026-12-17 (Q-F015-6) |
-     | Texturina | Trang trí (nét kiểu chữ cổ mềm) | Thêm 2026-12-17 — **font phụ đề mẫu "Highlight mặc định", độ đậm 700** (Q-F036-7, chủ dự án chọn) |
+     | Texturina | Trang trí (nét kiểu chữ cổ mềm) | Thêm 2026-12-17 — **font phụ đề mẫu "Highlight mặc định", độ đậm 700** (Q-F036-7, chủ dự án chọn); từ **2026-12-23** cũng là **font mặc định chữ tiêu đề `hl_yellow_v1`, độ đậm 700, cỡ 68 px** (F-074 mục 4a) |
 
      - Given app vừa cài trên bất kỳ nền tảng chính nào (Windows, macOS, iOS), không có mạng, When mở danh sách font, Then thấy đủ **16** họ font trên, dùng được ngay, không cần tải thêm.
      - Given chữ mẫu "Phượng, Nguyễn, Đắk Lắk, ỷ, ữ, Ặ, ỗ, ỹ" đặt bằng từng font kèm app, When export 1080p, Then mọi chữ hiển thị đúng dấu bằng **chính font đó** (không rơi sang font dự phòng), không ô vuông, không dấu tách rời.
@@ -83,7 +83,7 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
    - **2a.7 Dự án mở trên máy thiếu font** (máy khác, máy đã gỡ font, gói F-073, app phiên bản khác).
      - Dự án ghi cho mỗi lớp chữ: **tên họ font, độ đậm, kiểu nghiêng và nguồn** ("kèm app" hoặc "trên máy"). Chi tiết cách ghi do Dev quyết.
      - Given lớp chữ dùng font **không có** trên máy đang mở, When mở dự án, Then dự án **vẫn mở được bình thường**, không mất lớp chữ nào; lớp đó được vẽ bằng **font thay thế**:
-       - lớp thuộc một mẫu chữ (ví dụ "Highlight vàng") → **font mặc định của mẫu** đó (Baloo 2 ExtraBold cho `hl_yellow_v1`);
+       - lớp thuộc một mẫu chữ (ví dụ "Highlight vàng") → **font mặc định của mẫu** đó (Texturina 700 cho `hl_yellow_v1`); nếu chính font mặc định của mẫu cũng thiếu → **font thay thế khai báo trong mẫu** (Baloo 2 cho `hl_yellow_v1` — Đã chốt 2026-12-23), giữ cỡ chữ của mẫu (68 px);
        - lớp không thuộc mẫu nào → **font mặc định cho chữ của app** (đề xuất BA: Be Vietnam Pro, giữ độ đậm gần nhất — Designer chốt).
      - App báo **một lần mỗi lần mở dự án**: "Dự án dùng <n> font không có trên máy này: <tên font>… — <m> lớp chữ đang hiển thị bằng font thay thế", xem lại được sau (Designer quyết vị trí); mỗi lớp bị thay mang chỉ báo "Font thay thế" và tên font gốc.
      - **Không ghi đè** tên font gốc trong dự án: Given dự án mở ở máy thiếu font rồi lưu (có hoặc không sửa lớp chữ khác), When mở lại trên máy có font gốc, Then lớp chữ hiển thị lại bằng font gốc. Chỉ khi người dùng **tự chọn font khác** cho lớp đó thì font gốc mới bị thay (1 bước undo).

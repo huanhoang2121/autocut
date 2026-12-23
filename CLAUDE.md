@@ -100,5 +100,8 @@ Mỗi tính năng có mã `F-xxx` (ví dụ `F-001 Cắt clip`) dùng xuyên su�
 - Mẫu highlight (và hồ sơ talkshow mẫu) bật sẵn phụ đề karaoke `hl_sub_karaoke_v1` (M3): 1 dòng dưới khung nguồn, chữ trắng, chỉ từ đang nói vàng #FAFF0B; mặc định 3 từ/câu (chỉnh 1–5); câu quá rộng thì chia câu ngắn hơn, không xuống dòng, không co chữ.
 - Tính năng tham khảo: F-076…F-079 ở v2, F-080 Could v2 (chỉ ghi thư mục đồng bộ trên máy, không đăng nhập đám mây); F-071 tự giảm nhạc khi có giọng, F-036 nhận dạng theo khối, F-063 giới hạn N clip (mặc định tắt) ở M3; F-072 −14 LUFS khi xuất ở v2, mẫu highlight không bật. B-roll không lấy nguồn ngoài. F-039 TTS chuyển Won't.
 
+## Quyết định đã chốt (2026-12-23) — font tiêu đề highlight
+- Tiêu đề highlight `hl_yellow_v1` dùng **Texturina 700, cỡ 68 px** (thay đề xuất Baloo 2 cỡ 78, vì câu mẫu bị tràn); cùng font với phụ đề. Vẫn cỡ cố định, tối đa 2 dòng, người dùng đổi được font.
+
 ## Phạm vi
 Nguồn sự thật về tính năng là `docs/01-requirements/backlog.md`.
