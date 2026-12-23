@@ -17,9 +17,9 @@
 | nv-codec-headers | `h264_nvenc` (tuỳ chọn) | MIT | Header | Đề xuất | |
 | AMF headers | `h264_amf` (tuỳ chọn) | MIT | Header | Đề xuất | |
 | sokol_gfx + sokol-shdc | Lớp trừu tượng GPU, biên dịch chéo shader | zlib | Tĩnh (header) | Đề xuất | ADR-003, chốt sau S2 |
-| HarfBuzz | Shaping text tiếng Việt | MIT ("Old MIT") | Tĩnh | Đề xuất | |
-| FreeType | Raster glyph | FreeType License (FTL) (chọn FTL, không GPLv2) | Tĩnh | Đề xuất | Cần dòng ghi công theo FTL |
-| utf8proc | Chuẩn hoá Unicode NFC | MIT | Tĩnh | Đề xuất | NFR-04 |
+| HarfBuzz 10.4.0 | Shaping chữ tiếng Việt (dấu chồng, kerning), đường viền glyph (hb-draw, áp trục font biến thiên `wght`), đọc thông tin font (bảng name, OS/2, fvar, cmap) cho lớp chữ F-015 / mẫu §13 | MIT ("Old MIT") | Tĩnh (link vào DLL engine) | **Dùng** (BE-TEXT, 2026-12-17) | FetchContent `harfbuzz-10.4.0.tar.xz`, SHA-256 `480b6d25…9beaad8` ghim trong `engine/cmake/AutocutDependencies.cmake`; biên dịch bản gộp `src/harfbuzz.cc` với hàm font OpenType riêng của HarfBuzz (không FreeType, không ICU/glib). Kèm tệp `COPYING` của HarfBuzz khi phát hành |
+| FreeType | Raster glyph | FreeType License (FTL) | — | **Không dùng** (BE-TEXT) | HarfBuzz đã cho đường viền glyph (kể cả font biến thiên); engine tự raster (vùng phủ chính xác + viền bằng trường khoảng cách) nên không cần FreeType. Chỉ thêm lại nếu cần hinting cỡ nhỏ |
+| utf8proc | Chuẩn hoá Unicode NFC | MIT | — | **Không dùng** (BE-TEXT) | NFC tự viết trên bảng UCD có sẵn trong HarfBuzz (`hb_unicode_decompose/compose/combining_class`) |
 | miniaudio 0.11.22 | Thiết bị ra âm thanh preview + đồng hồ phát (BE-7) | MIT-0 / Public domain (lựa chọn) | Tĩnh (header, biên dịch trong `src/audio/miniaudio_impl.c`) | **Dùng** (BE-7, 2026-12-10) | FetchContent `0.11.22.tar.gz`, SHA-256 `bcb07bfb…6b7cd492f` ghim trong `engine/cmake/AutocutDependencies.cmake`; chỉ dùng API thiết bị mức thấp (tắt decoding/encoding/generation/resource manager/node graph/engine). macOS/iOS cần framework CoreAudio/AudioToolbox (đã thêm vào CMake) |
 | Signalsmith Stretch | Co giãn tốc độ giữ cao độ (F-009) | MIT | Tĩnh | Đề xuất | Thay thế: SoundTouch (LGPL-2.1, liên kết động) |
 | nlohmann/json 3.12.0 | JSON tài liệu dự án, lệnh | MIT | Header | **Dùng** (BE-3, 2026-12-07) | FetchContent `json.tar.xz`, SHA-256 `42f6e95c…dfff7aa` ghim trong `engine/cmake/AutocutDependencies.cmake`; có thể đổi yyjson (MIT) nếu cần tốc độ |
@@ -74,7 +74,8 @@
 
 | Tài nguyên | Giấy phép | TT | Ghi chú |
 |---|---|---|---|
-| Font Be Vietnam Pro | SIL OFL 1.1 | Đề xuất (Designer DQ-05) | |
+| Font chữ trên video đóng gói cùng engine (16 họ, `engine/assets/fonts/<họ>/`, mỗi thư mục kèm `OFL.txt`; nguồn: kho google/fonts thư mục `ofl/`): Anton, **Baloo 2** (mặc định `hl_yellow_v1`, biến thiên wght 400–800, dùng 800), **Be Vietnam Pro** (Regular/Bold/ExtraBold), Dancing Script, Lexend, Lobster, Lora, Merriweather, Montserrat, Nunito, Oswald, Patrick Hand, Paytone One, Playfair Display, Roboto, **Texturina** (biến thiên opsz+wght, mặc định phụ đề `hl_sub_karaoke_v1`: wght 700, opsz 72) | SIL OFL 1.1 | **Dùng** (BE-TEXT, 2026-12-17) | Đủ chữ tiếng Việt (engine kiểm cmap, test `TextFonts.BundledFamiliesAllSupportVietnamese`). Phát hành: thư mục `resources/fonts` cạnh DLL engine (CMake target `ac_resources`, `install(DIRECTORY …)`), giữ nguyên `OFL.txt`; không đổi tên font (điều khoản Reserved Font Name). SHA-256 Baloo2[wght].ttf `d47a6852…abb025c2` |
+| Font Be Vietnam Pro (giao diện app) | SIL OFL 1.1 | Đề xuất (Designer DQ-05) | Bản trong engine dùng cho chữ trên video; UI Flutter đóng gói riêng (Dev FE) |
 | Font JetBrains Mono | SIL OFL 1.1 | Đề xuất | Timecode |
 | Bộ âm thay thế "piu" + ≥ 4 âm khác (F-051 4a) | Tự tạo hoặc CC0 | Chưa có | Ghi nguồn từng file |
 

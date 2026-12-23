@@ -5,14 +5,92 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 
 #include "render/layout.h"
+#include "text/text_layer.h"
 
 namespace ac::render {
 
 void TimelineRenderer::clear() {
   sources_.clear();
   failed_.clear();
+  texts_.clear();
+}
+
+// Text clips visible at t, drawn above every picture layer in track order.
+// frame_rows: {top, bottom, centre x} of the main-track picture in canvas
+// pixels, or nullptr (default 16:9 frame).
+void TimelineRenderer::draw_texts(const model::Document& doc, int64_t t, int32_t rw, int32_t rh,
+                                  const float* frame_rows) {
+  if (!fonts_) return;
+  const int32_t cw = doc.settings.canvas_w;
+  const int32_t ch = doc.settings.canvas_h;
+  const float sx = static_cast<float>(rw) / static_cast<float>(cw);
+  const float sy = static_cast<float>(rh) / static_cast<float>(ch);
+  text::Anchor an = text::default_anchor(static_cast<float>(rw), static_cast<float>(rh));
+  if (frame_rows != nullptr) {
+    an.frame_top = frame_rows[0] * sy;
+    an.frame_bottom = frame_rows[1] * sy;
+    an.center_x = frame_rows[2] * sx;
+  }
+  std::set<std::string> seen;
+  for (const auto& track : doc.tracks) {
+    if (track->hidden || (track->type != model::TrackType::Text && track->type != model::TrackType::Subtitle)) continue;
+    for (const auto& c : track->items) {
+      if (c->type != model::ClipType::Text || !c->text.is_object()) continue;
+      if (t < c->start_fl || t >= c->end_fl()) continue;
+      text::TextSpec spec;
+      try {
+        spec = text::TextSpec::from_json(c->text);
+      } catch (const std::exception&) {
+        continue;
+      }
+      const text::TextStyle* st = text::find_style(spec.preset);
+      const int active = spec.active_word(t - c->start_fl);
+      char anchor_key[160];
+      std::snprintf(anchor_key, sizeof(anchor_key), "|%d|%d|%.3f|%.3f|%.3f|%d", rw, rh, an.frame_top,
+                    an.frame_bottom, an.center_x, active);
+      const std::string key = c->text.dump() + anchor_key;
+      seen.insert(c->id);
+      auto& slot = texts_[c->id];
+      if (!slot) slot = std::make_unique<TextEntry>();
+      TextEntry& e = *slot;
+      if (e.key != key) {
+        e.key = key;
+        e.empty = true;
+        const text::ResolvedFont rf = fonts_->resolve(spec.font, text::font_chain(*st));
+        if (!rf.font) continue;
+        const text::TextLayout layout = text::layout_text(spec, *st, *rf.font);
+        text::TextBitmap bmp = text::render_text(layout, spec, *st, *rf.font, an, active);
+        if (bmp.empty()) continue;
+        ac::media::FramePtr f(av_frame_alloc());
+        f->format = AV_PIX_FMT_RGBA;
+        f->width = bmp.w;
+        f->height = bmp.h;
+        f->data[0] = bmp.rgba.data();
+        f->linesize[0] = bmp.w * 4;
+        std::string msg;
+        if (!e.uploader.upload(gfx_, f.get(), &e.tex, &msg)) continue;
+        e.x = bmp.x;
+        e.y = bmp.y;
+        e.w = bmp.w;
+        e.h = bmp.h;
+        e.empty = false;
+      }
+      if (e.empty) continue;
+      // Output pixels -> canvas units; the bitmap lands 1:1 on the pixel grid.
+      const double x0 = e.x / static_cast<double>(sx), x1 = (e.x + e.w) / static_cast<double>(sx);
+      const double y0 = e.y / static_cast<double>(sy), y1 = (e.y + e.h) / static_cast<double>(sy);
+      Quad q;
+      q.pos = {Vec2{x0, y0}, Vec2{x1, y0}, Vec2{x0, y1}, Vec2{x1, y1}};
+      q.uv = {Vec2{0, 0}, Vec2{1, 0}, Vec2{0, 1}, Vec2{1, 1}};
+      comp_.draw(e.tex, q);
+    }
+  }
+  for (auto it = texts_.begin(); it != texts_.end();) {
+    it = seen.count(it->first) != 0 ? std::next(it) : texts_.erase(it);
+  }
 }
 
 void TimelineRenderer::render(const model::Document& doc, int64_t t, gfx::RenderTarget& target,
@@ -32,6 +110,8 @@ void TimelineRenderer::render(const model::Document& doc, int64_t t, gfx::Render
     bg = parse_rgba(doc.settings.background.value("rgba", "#000000FF"));
   }
   comp_.begin(target, rect, cw, ch, bg);
+  float frame_rows[3] = {0, 0, 0};
+  bool have_frame = false;
   for (const Layer& l : layers_at(doc, t)) {
     std::string msg;
     auto it = sources_.find(l.media->id);
@@ -56,8 +136,23 @@ void TimelineRenderer::render(const model::Document& doc, int64_t t, gfx::Render
     st.decode_ms += std::chrono::duration<double, std::milli>(Clock::now() - d0).count();
     st.all_hw = st.all_hw && tex.hardware;
     st.any = true;
-    comp_.draw(tex, layout_quad(l.clip->transform, cw, ch, tex.width, tex.height, src.rotation()));
+    const Quad q = layout_quad(l.clip->transform, cw, ch, tex.width, tex.height, src.rotation());
+    if (l.track_index == 0 && !have_frame) {
+      double top = q.pos[0].y, bottom = q.pos[0].y, left = q.pos[0].x, right = q.pos[0].x;
+      for (const auto& p : q.pos) {
+        top = std::min(top, p.y);
+        bottom = std::max(bottom, p.y);
+        left = std::min(left, p.x);
+        right = std::max(right, p.x);
+      }
+      frame_rows[0] = static_cast<float>(top);
+      frame_rows[1] = static_cast<float>(bottom);
+      frame_rows[2] = static_cast<float>((left + right) / 2);
+      have_frame = true;
+    }
+    comp_.draw(tex, q);
   }
+  draw_texts(doc, t, rw, rh, have_frame ? frame_rows : nullptr);
   comp_.finish();
   if (stats != nullptr) *stats = st;
 }

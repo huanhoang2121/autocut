@@ -9,7 +9,7 @@
 
 namespace ac::model {
 
-inline constexpr int kFormatVersion = 1;
+inline constexpr int kFormatVersion = 2;  // v2 (BE-TEXT): text clips carry "text"
 inline constexpr int kMinReaderVersion = 1;
 
 // Thrown by from_json on schema violations.

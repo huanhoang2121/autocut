@@ -80,6 +80,7 @@ Json to_json(const Clip& c) {
   if (c.is_visual()) j["transform"] = transform_to_json(c.transform);
   j["audio"] = Json{{"volume", c.audio.volume}, {"muted", c.audio.muted}, {"detached", c.audio.detached}};
   if (!c.detached_from.empty()) j["detachedFrom"] = c.detached_from;
+  if (!c.text.is_null()) j["text"] = c.text;
   return j;
 }
 
@@ -125,9 +126,10 @@ Clip clip_from_json(const Json& j) {
     c.audio.detached = get_or<bool>(a, "detached", false);
   }
   c.detached_from = get_or<std::string>(j, "detachedFrom", "");
+  if (j.contains("text") && j["text"].is_object()) c.text = j["text"];
   if (c.src_out_fl < c.src_in_fl) throw SchemaError("srcOutFl < srcInFl in " + c.id);
   c.extra = strip(j, {"id", "type", "mediaId", "startFl", "srcInFl", "srcOutFl", "durationFl", "speed",
-                      "transform", "audio", "detachedFrom"});
+                      "transform", "audio", "detachedFrom", "text"});
   return c;
 }
 

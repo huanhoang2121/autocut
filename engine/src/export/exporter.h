@@ -11,6 +11,7 @@
 #include "api/engine_impl.h"
 #include "export/export_settings.h"
 #include "model/types.h"
+#include "text/font.h"
 
 namespace ac::exporter {
 
@@ -19,6 +20,7 @@ struct ExportJob {
   std::map<std::string, std::string> paths;  // media id -> readable path ("" = offline)
   Settings settings;
   std::string output_path;  // UTF-8
+  std::shared_ptr<text::FontLibrary> fonts;  // text clips (BE-TEXT)
 };
 
 struct FallbackInfo {

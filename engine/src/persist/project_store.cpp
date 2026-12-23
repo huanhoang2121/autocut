@@ -13,7 +13,10 @@ namespace fs = std::filesystem;
 using model::Json;
 
 const std::map<int, MigrationStep>& default_migrations() {
-  static const std::map<int, MigrationStep> steps;  // v1 is the first format version
+  // v1 -> v2 (BE-TEXT): text clips gained the "text" object. v1 files cannot
+  // contain text clips with content (no command created them), so the step
+  // only renumbers; v1 readers keep "text" as an unknown field (round-trip).
+  static const std::map<int, MigrationStep> steps{{1, [](const Json& in) { return in; }}};
   return steps;
 }
 

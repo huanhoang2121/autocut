@@ -40,11 +40,13 @@ add_executable(ac_engine_unit_tests
   unit/test_preview.cpp
   unit/test_audio_mixer.cpp
   unit/test_export.cpp
+  unit/test_text.cpp
   $<TARGET_OBJECTS:autocut_engine_obj>)
 target_link_libraries(ac_engine_unit_tests PRIVATE autocut_engine_obj GTest::gtest_main)
 ac_set_warnings(ac_engine_unit_tests)
 target_compile_definitions(ac_engine_unit_tests PRIVATE
-  AC_TEST_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+  AC_TEST_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+  AC_ASSETS_DIR="${AC_RESOURCES_SOURCE_DIR}")
 if(AC_WITH_FFMPEG)
   ac_copy_ffmpeg_runtime(ac_engine_unit_tests)
 endif()

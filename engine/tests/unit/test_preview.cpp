@@ -21,6 +21,7 @@
 #include "api/preview_internal.h"
 #include "autocut_engine.h"
 #include "core/flicks.h"
+#include "text/text_layer.h"
 
 #if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
 #include <d3d11.h>
@@ -705,6 +706,68 @@ TEST_F(PreviewTest, BenchPlaybackAndScrub) {
     std::printf("[ bench ] %s scrub: first frame avg %.1f ms, exact avg %.1f ms, exact max %.1f ms\n",
                 force_sw ? "sw" : "hw", first_sum / 20, exact_sum / 20, exact_max);
   }
+}
+
+
+// BE-TEXT: the GPU path draws the CPU text bitmap 1:1 (opaque pixels exact),
+// and karaoke colours switch exactly at the word's first frame.
+TEST_F(PreviewTest, TextLayerMatchesCpuRenderAndKaraokeSwitchesOnFrames) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  make_project("9:16", v, probe(v));
+  const int64_t F = S / 30;
+  const std::string title = u8"Anh chúc mừng sinh nhật em\nđược không ạ?";
+  const Json words = Json::array({Json{{"text", u8"Chúc"}, {"startFl", 0}, {"endFl", 15 * F}},
+                                  Json{{"text", u8"mừng"}, {"startFl", 15 * F}, {"endFl", 30 * F}},
+                                  Json{{"text", u8"nhé"}, {"startFl", 30 * F}, {"endFl", 60 * F}}});
+  exec({{"cmd", "text.add"}, {"content", title}, {"atFl", 0}, {"durationFl", 2 * S}});
+  exec({{"cmd", "text.add"}, {"preset", ac::text::kPresetKaraoke}, {"atFl", 0}, {"words", words}});
+
+  // CPU reference bitmaps.
+  ac::text::FontLibrary lib(AC_ASSETS_DIR);
+  auto bitmap = [&](const Json& j, int active) {
+    const ac::text::TextSpec spec = ac::text::TextSpec::from_json(j);
+    const ac::text::TextStyle& st = *ac::text::find_style(spec.preset);
+    const ac::text::FontPtr f = lib.resolve(spec.font, ac::text::font_chain(st)).font;
+    return ac::text::render_text(ac::text::layout_text(spec, st, *f), spec, st, *f,
+                                 ac::text::default_anchor(1080, 1920), active);
+  };
+  const auto tb = bitmap(Json{{"preset", ac::text::kPresetTitle}, {"content", title}}, -1);
+  const Json kj{{"preset", ac::text::kPresetKaraoke}, {"words", words}};
+  const auto k0 = bitmap(kj, 0);
+  const auto k1 = bitmap(kj, 1);
+
+  // Opaque bitmap pixels that differ from the frame by more than 1 level.
+  auto mismatches = [](const std::vector<uint8_t>& img, const ac::text::TextBitmap& b, int* opaque) {
+    int bad = 0;
+    *opaque = 0;
+    for (int y = 0; y < b.h; ++y)
+      for (int x = 0; x < b.w; ++x) {
+        const int cx = b.x + x, cy = b.y + y;
+        const uint8_t* s = &b.rgba[(static_cast<size_t>(y) * b.w + x) * 4];
+        if (s[3] != 255 || cx < 0 || cy < 0 || cx >= 1080 || cy >= 1920) continue;
+        ++*opaque;
+        const uint8_t* d = &img[(static_cast<size_t>(cy) * 1080 + cx) * 4];
+        for (int c = 0; c < 3; ++c)
+          if (std::abs(static_cast<int>(s[c]) - static_cast<int>(d[c])) > 1) {
+            ++bad;
+            break;
+          }
+      }
+    return bad;
+  };
+  FrameSignal& sig = new_signal();
+  ac_preview* p = make_preview(&sig);
+  ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 1080, 1920));
+  const auto f14 = render_at(p, &sig, 14 * F, 1080, 1920);
+  const auto f15 = render_at(p, &sig, 15 * F, 1080, 1920);
+  int n = 0;
+  EXPECT_EQ(mismatches(f14, tb, &n), 0);
+  EXPECT_GT(n, 50000);
+  EXPECT_EQ(mismatches(f14, k0, &n), 0);
+  EXPECT_GT(n, 1000);
+  EXPECT_EQ(mismatches(f15, k1, &n), 0);
+  EXPECT_GT(mismatches(f15, k0, &n), 200);  // word 0 is white again at frame 15
+  EXPECT_EQ(mismatches(f15, tb, &n), 0);    // the title does not change
 }
 
 #endif

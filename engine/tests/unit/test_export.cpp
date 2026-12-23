@@ -16,6 +16,7 @@
 #include <nlohmann/json.hpp>
 
 #include "autocut_engine.h"
+#include "text/text_layer.h"
 #include "core/flicks.h"
 #include "export/export_settings.h"
 #include "model/types.h"
@@ -379,6 +380,72 @@ TEST_F(ExportTest, MonoSourceKeepsItsLevelOnBothChannels) {
     std::printf("[ info ] mono -12 dBFS source -> exported channel %d: %.2f dBFS\n", ch, dbfs);
     EXPECT_NEAR(dbfs, -12.0, 0.5) << "channel " << ch;
   }
+}
+
+// BE-TEXT: text layers reach the file at full resolution and karaoke words
+// switch on the exact frame (lossy encode: compare means, not pixels).
+TEST_F(ExportTest, TextLayersReachTheFileFrameExact) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  const Json pr = probe(v);
+  const Json init = {{"name", "p"}, {"aspect", "9:16"}, {"fps", {{"num", 30}, {"den", 1}}}};
+  ASSERT_EQ(ac_project_create(engine_, (root_ / "proj").u8string().c_str(), init.dump().c_str(), &project_), AC_OK);
+  const Json m = exec({{"cmd", "media.add"}, {"locator", v}, {"probe", pr}});
+  exec({{"cmd", "clip.insert"}, {"mediaId", m["mediaId"]}});
+  const int64_t F = S / 30;
+  const std::string title = u8"Anh chúc mừng sinh nhật em\nđược không ạ?";
+  const Json words = Json::array({Json{{"text", u8"Chúc"}, {"startFl", 0}, {"endFl", 15 * F}},
+                                  Json{{"text", u8"mừng"}, {"startFl", 15 * F}, {"endFl", 30 * F}}});
+  exec({{"cmd", "text.add"}, {"content", title}, {"atFl", 0}, {"durationFl", 2 * S}});
+  exec({{"cmd", "text.add"}, {"preset", ac::text::kPresetKaraoke}, {"atFl", 0}, {"words", words}});
+  const std::string out = (root_ / "text.mp4").u8string();
+  const Done d = export_to(out, Json{{"shortSide", 1080}, {"quality", "high"}});
+  ASSERT_EQ(d.type, AC_EVENT_TASK_COMPLETED) << d.json.dump();
+  ASSERT_EQ(d.json["width"], 1080);
+  ASSERT_EQ(d.json["height"], 1920);
+
+  ac::text::FontLibrary lib(AC_ASSETS_DIR);
+  auto bitmap = [&](const Json& j, int active) {
+    const ac::text::TextSpec spec = ac::text::TextSpec::from_json(j);
+    const ac::text::TextStyle& st = *ac::text::find_style(spec.preset);
+    const ac::text::FontPtr f = lib.resolve(spec.font, ac::text::font_chain(st)).font;
+    return ac::text::render_text(ac::text::layout_text(spec, st, *f), spec, st, *f,
+                                 ac::text::default_anchor(1080, 1920), active);
+  };
+  const auto tb = bitmap(Json{{"preset", ac::text::kPresetTitle}, {"content", title}}, -1);
+  const auto k0 = bitmap(Json{{"preset", ac::text::kPresetKaraoke}, {"words", words}}, 0);
+  // Mean abs RGB difference over the opaque pixels of a bitmap; mean blue
+  // channel of the frame over the bitmap's yellow (active-word) pixels.
+  auto compare = [](const std::vector<uint8_t>& img, const ac::text::TextBitmap& b, double* blue_on_yellow) {
+    double sum = 0, blue = 0;
+    int64_t n = 0, ny = 0;
+    for (int y = 0; y < b.h; ++y)
+      for (int x = 0; x < b.w; ++x) {
+        const int cx = b.x + x, cy = b.y + y;
+        const uint8_t* s = &b.rgba[(static_cast<size_t>(y) * b.w + x) * 4];
+        if (s[3] != 255 || cx < 0 || cy < 0 || cx >= 1080 || cy >= 1920) continue;
+        const uint8_t* q = &img[(static_cast<size_t>(cy) * 1080 + cx) * 4];
+        for (int c = 0; c < 3; ++c) sum += std::abs(static_cast<int>(s[c]) - static_cast<int>(q[c]));
+        ++n;
+        if (s[0] == 0xFA && s[1] == 0xFF && s[2] == 0x0B) {
+          blue += q[2];
+          ++ny;
+        }
+      }
+    if (blue_on_yellow != nullptr) *blue_on_yellow = ny > 0 ? blue / static_cast<double>(ny) : -1;
+    return n > 0 ? sum / static_cast<double>(n * 3) : 1e9;
+  };
+  const auto f14 = frame_rgba(out, 14 * F, 1080, 1920);
+  const auto f15 = frame_rgba(out, 15 * F, 1080, 1920);
+  double b14 = 0, b15 = 0;
+  const double title_diff = compare(f14, tb, nullptr);
+  const double k14 = compare(f14, k0, &b14);
+  compare(f15, k0, &b15);
+  std::printf("[ info ] exported text vs CPU render: title %.2f, caption %.2f / 255; word-0 blue %.0f (f14) -> %.0f (f15)\n",
+              title_diff, k14, b14, b15);
+  EXPECT_LT(title_diff, 8.0);
+  EXPECT_LT(k14, 12.0);
+  EXPECT_LT(b14, 90.0);   // yellow at frame 14
+  EXPECT_GT(b15, 170.0);  // white at frame 15
 }
 
 TEST_F(ExportTest, VolumeAndMuteReachTheFile) {

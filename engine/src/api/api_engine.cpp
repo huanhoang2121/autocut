@@ -154,6 +154,8 @@ extern "C" AC_API ac_result ac_engine_create(const ac_engine_config* config, ac_
     engine->cache = std::make_shared<ac::cache::CacheManager>(ac::persist::u8_path(engine->cache_dir),
                                                              engine->cache_quota_bytes);
     engine->waveforms = std::make_shared<ac::media::WaveformRegistry>();
+    engine->fonts = std::make_shared<ac::text::FontLibrary>(
+        non_empty(cfg.resources_dir) ? std::string(cfg.resources_dir) : ac::text::default_resources_dir());
     // Start-up cache upkeep: drop leftovers of interrupted tasks, apply the quota.
     engine->start_internal(ac::core::TaskPriority::Background, [cache = engine->cache](ac::core::TaskContext&) {
       cache->clear_tmp();

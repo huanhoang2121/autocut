@@ -4,10 +4,12 @@
 #include <cmath>
 #include <functional>
 #include <set>
+#include <stdexcept>
 #include <unordered_map>
 #include <vector>
 
 #include "model/json_io.h"
+#include "text/text_layer.h"
 
 namespace ac::model {
 namespace {
@@ -794,6 +796,71 @@ void cmd_clip_detach_audio(Ctx& x) {
 }
 
 // ---------------------------------------------------------------------------
+// text.* (BE-TEXT, F-015, design-system §13)
+// ---------------------------------------------------------------------------
+// Validates a "text" object; the stored form is the normalised TextSpec JSON.
+Json checked_text(const Json& t) {
+  try {
+    return text::TextSpec::from_json(t).to_json();
+  } catch (const std::invalid_argument& e) {
+    const std::string m = e.what();
+    const size_t colon = m.find(':');
+    throw CommandError(AC_ERR_INVALID_ARGUMENT, colon == std::string::npos ? "bad_text" : m.substr(0, colon),
+                       colon == std::string::npos ? m : m.substr(colon + 2));
+  }
+}
+
+Json text_fields(const Json& cmd, Json base) {
+  for (const char* k : {"preset", "content", "words", "font"}) {
+    if (!cmd.contains(k)) continue;
+    if (cmd[k].is_null()) {
+      base.erase(k);
+    } else {
+      base[k] = cmd[k];
+    }
+  }
+  if (cmd.contains("content") && !cmd["content"].is_null()) base.erase("words");
+  if (cmd.contains("words") && !cmd["words"].is_null()) base.erase("content");
+  return base;
+}
+
+void cmd_text_add(Ctx& x) {
+  Json t = checked_text(text_fields(x.cmd, Json::object()));
+  Clip c;
+  c.id = x.ed.new_id("c");
+  c.type = ClipType::Text;
+  int64_t dur = opt_i64(x.cmd, "durationFl").value_or(kDefaultImageDurationFl);
+  if (!x.cmd.contains("durationFl") && t.contains("words") && !t["words"].empty())
+    dur = t["words"].back().value("endFl", dur);
+  dur = x.ed.snap(dur);
+  if (dur < x.ed.min_clip() || dur > kMaxStillDurationFl)
+    throw CommandError(AC_ERR_INVALID_ARGUMENT, "clip_too_short", "text duration out of range");
+  set_duration(c, dur);
+  c.text = std::move(t);
+  const Id id = c.id;
+  int ti = -1;
+  if (auto tid = opt_str(x.cmd, "trackId")) {
+    ti = x.ed.track_index(*tid);
+  } else {
+    for (size_t i = 0; i < x.ed.doc().tracks.size() && ti < 0; ++i)
+      if (x.ed.doc().tracks[i]->type == TrackType::Text) ti = static_cast<int>(i);
+    if (ti < 0) ti = x.ed.add_track(TrackType::Text);
+  }
+  put_clip(x.ed, std::move(c), ti, opt_i64(x.cmd, "atFl").value_or(0));
+  add_created(x.result, id);
+  x.result.update(clip_position(x.ed, id));
+}
+
+void cmd_text_update(Ctx& x) {
+  const Id id = req_str(x.cmd, "clipId");
+  Clip c = x.ed.clip(id);
+  if (c.type != ClipType::Text) throw CommandError(AC_ERR_INVALID_ARGUMENT, "not_text", id + " is not a text clip");
+  c.text = checked_text(text_fields(x.cmd, c.text.is_object() ? c.text : Json::object()));
+  x.ed.replace_clip(c);
+  x.result["clipId"] = id;
+}
+
+// ---------------------------------------------------------------------------
 // track.*
 // ---------------------------------------------------------------------------
 void cmd_track_set_flag(Ctx& x, bool muted_flag) {
@@ -833,6 +900,8 @@ const std::unordered_map<std::string, Handler>& handlers() {
       {"clip.set_volume", cmd_clip_set_volume},
       {"clip.set_muted", cmd_clip_set_muted},
       {"clip.detach_audio", cmd_clip_detach_audio},
+      {"text.add", cmd_text_add},
+      {"text.update", cmd_text_update},
       {"track.set_muted", [](Ctx& x) { cmd_track_set_flag(x, true); }},
       {"track.set_hidden", [](Ctx& x) { cmd_track_set_flag(x, false); }},
   };

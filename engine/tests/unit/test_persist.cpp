@@ -80,7 +80,7 @@ TEST_F(Store, SaveThenLoadRoundTripsDocumentAndUi) {
 
   const Json file = Json::parse(slurp(dir_ / "project.acproj"));
   EXPECT_EQ(file["format"], "autocut.project");
-  EXPECT_EQ(file["formatVersion"], 1);
+  EXPECT_EQ(file["formatVersion"], ac::model::kFormatVersion);
   EXPECT_TRUE(file["writer"].contains("engine"));
   EXPECT_EQ(file["ui"]["playheadFl"], 5 * S);
 
@@ -137,7 +137,7 @@ TEST_F(Store, NothingReadableIsCorruptAndEmptyFolderIsNotFound) {
 TEST_F(Store, NewerFormatIsRefused) {
   Json j = Json::parse(ac::persist::serialize_project(doc_named("future"), {}, dir_));
   j["formatVersion"] = 7;
-  j["minReaderVersion"] = 2;
+  j["minReaderVersion"] = ac::model::kFormatVersion + 1;
   spit(dir_ / "project.acproj", j.dump());
   const auto lr = ac::persist::load_project(dir_);
   EXPECT_EQ(lr.code, AC_ERR_VERSION_TOO_NEW);
@@ -165,6 +165,7 @@ TEST_F(Store, MigrationChainRunsAndKeepsOriginal) {
     out.erase("title");
     return out;
   };
+  steps[1] = ac::persist::default_migrations().at(1);
   const auto lr = ac::persist::load_project(dir_, steps);
   ASSERT_EQ(lr.code, AC_OK) << lr.message;
   EXPECT_EQ(lr.doc.name, u8"Dự án cũ");
@@ -179,9 +180,19 @@ TEST_F(Store, MigrationChainRunsAndKeepsOriginal) {
 }
 
 TEST_F(Store, CommittedV1FixtureLoads) {
-  const fs::path fixture = fs::path(AC_TEST_FIXTURES_DIR) / "projects" / "v1" / "basic";
+  // Work on a copy: loading a v1 file migrates it and writes project.acproj.v1.bak
+  // next to it, which must not land in the source tree.
+  const fs::path source = fs::path(AC_TEST_FIXTURES_DIR) / "projects" / "v1" / "basic";
+  const fs::path fixture = dir_ / "fixture_copy";
+  fs::create_directories(fixture);
+  fs::copy_file(source / "project.acproj", fixture / "project.acproj");
   const auto lr = ac::persist::load_project(fixture);
   ASSERT_EQ(lr.code, AC_OK) << lr.message;
+  ASSERT_EQ(lr.warnings.size(), 1u);
+  EXPECT_EQ(lr.warnings[0]["code"], "migrated");
+  EXPECT_EQ(lr.warnings[0]["to"], ac::model::kFormatVersion);
+  EXPECT_TRUE(fs::exists(fixture / "project.acproj.v1.bak"));
+  EXPECT_FALSE(fs::exists(source / "project.acproj.v1.bak"));
   EXPECT_EQ(lr.doc.id, "p_fixture_v1");
   EXPECT_EQ(lr.doc.name, u8"Talkshow mẫu v1");
   EXPECT_EQ(lr.doc.clip_count(), 2u);

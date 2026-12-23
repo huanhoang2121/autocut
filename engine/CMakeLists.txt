@@ -103,6 +103,11 @@ set(AC_ENGINE_SOURCES
   src/model/editor.cpp
   src/model/commands.cpp
   src/model/session.cpp
+  src/text/unicode.cpp
+  src/text/raster.cpp
+  src/text/font.cpp
+  src/text/text_layer.cpp
+  src/api/api_text.cpp
 )
 
 add_library(autocut_engine_obj OBJECT ${AC_ENGINE_SOURCES})
@@ -129,7 +134,7 @@ if(NOT _ac_header_non_ascii STREQUAL "")
   message(FATAL_ERROR "include/autocut_engine.h must be pure ASCII (found bytes >= 0x80)")
 endif()
 find_package(Threads REQUIRED)
-target_link_libraries(autocut_engine_obj PUBLIC Threads::Threads nlohmann_json::nlohmann_json ac_xxhash ac_miniaudio zlib)
+target_link_libraries(autocut_engine_obj PUBLIC Threads::Threads nlohmann_json::nlohmann_json ac_xxhash ac_miniaudio zlib ac_harfbuzz)
 # Third-party single-file implementation: compiled without our warning flags.
 if(MSVC)
   set_source_files_properties(src/audio/miniaudio_impl.c PROPERTIES COMPILE_OPTIONS "/W0")
@@ -160,7 +165,7 @@ endif()
 target_include_directories(autocut_engine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 # zlib-ng (static) is linked into the shared library. For the iOS static
 # library the app must also link zlib-ng (DevOps: see engine/README.md).
-target_link_libraries(autocut_engine PRIVATE Threads::Threads zlib)
+target_link_libraries(autocut_engine PRIVATE Threads::Threads zlib ac_harfbuzz)
 if(WIN32)
   target_link_libraries(autocut_engine PRIVATE d3d11 dxgi d3dcompiler winmm)
 endif()
@@ -182,6 +187,31 @@ install(TARGETS autocut_engine
   LIBRARY DESTINATION lib
   ARCHIVE DESTINATION lib)
 install(FILES include/autocut_engine.h DESTINATION include)
+
+# Engine resources (bundled OFL fonts, BE-TEXT). The engine looks for
+# <directory of the engine library>/resources unless
+# ac_engine_config.resources_dir says otherwise; the app must ship this folder
+# next to the DLL/.so (macOS/iOS: inside the bundle, path passed explicitly).
+set(AC_RESOURCES_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+add_custom_target(ac_resources ALL
+  COMMAND ${CMAKE_COMMAND} -E copy_directory "${AC_RESOURCES_SOURCE_DIR}/fonts"
+          "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/resources/fonts"
+  COMMENT "Copying engine resources (fonts)")
+add_dependencies(autocut_engine ac_resources)
+install(DIRECTORY assets/fonts DESTINATION bin/resources)
+
+# Text template dump tool (BE-TEXT): renders a text preset over a black
+# canvas into a BMP for visual review / font comparison.
+add_executable(ac_text_dump tools/text_dump.cpp $<TARGET_OBJECTS:autocut_engine_obj>)
+target_link_libraries(ac_text_dump PRIVATE autocut_engine_obj)
+ac_set_warnings(ac_text_dump)
+target_compile_definitions(ac_text_dump PRIVATE AC_ASSETS_DIR="${AC_RESOURCES_SOURCE_DIR}")
+if(WIN32)
+  target_link_libraries(ac_text_dump PRIVATE shell32)
+endif()
+if(AC_WITH_FFMPEG)
+  ac_copy_ffmpeg_runtime(ac_text_dump)
+endif()
 
 # ---------------------------------------------------------------------------
 # Tests

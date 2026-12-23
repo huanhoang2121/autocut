@@ -35,8 +35,8 @@ struct Layer {
 };
 
 // Visual layers at timeline time t, bottom to top: main track first, then the
-// overlay tracks in document order. Hidden tracks, text/subtitle tracks (no text
-// renderer yet) and clips without media are skipped. t is clamped to the last
+// overlay tracks in document order. Hidden tracks, text/subtitle tracks (drawn
+// separately by TimelineRenderer, BE-TEXT) and clips without media are skipped. t is clamped to the last
 // frame of the timeline so "seek to end" shows the final frame.
 std::vector<Layer> layers_at(const model::Document& doc, int64_t t);
 

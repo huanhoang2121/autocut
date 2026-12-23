@@ -92,6 +92,7 @@ struct Clip {
   Transform transform;
   ClipAudio audio;
   Id detached_from;         // audio clip created by clip.detach_audio: the video clip id
+  Json text;                // text clips: text layer (text/text_layer.h TextSpec JSON), else null
   Json extra = Json::object();  // fields this engine version does not model (round-trip)
 
   // Timeline duration = source length / speed.

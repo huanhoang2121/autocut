@@ -65,6 +65,7 @@ api::TaskOutcome run_export(const ExportJob& job, core::TaskContext& ctx, api::P
   if (!target) return {AC_ERR_GPU, {}, msg};
   if (ctx.cancelled()) return {AC_ERR_CANCELLED, {}, {}};  // setup is slow (device, encoder): check between steps
   render::TimelineRenderer renderer(*gfx, comp);
+  renderer.set_fonts(job.fonts);
   const render::PathResolver resolve = [&job](const model::MediaRef& m) {
     auto it = job.paths.find(m.id);
     return it != job.paths.end() ? it->second : std::string();

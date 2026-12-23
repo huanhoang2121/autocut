@@ -16,6 +16,7 @@
 #include "gfx/d3d11_compositor.h"
 #include "media/decoder.h"
 #include "model/types.h"
+#include "text/font.h"
 
 namespace ac::render {
 
@@ -132,6 +133,8 @@ class TimelineRenderer {
               bool fast, RenderStats* stats);
   // Drops every decoder (they hold device surfaces).
   void clear();
+  // Fonts for text clips (BE-TEXT); without it text clips are not drawn.
+  void set_fonts(std::shared_ptr<text::FontLibrary> fonts) { fonts_ = std::move(fonts); }
 
  private:
   gfx::D3D11Context& gfx_;
@@ -139,6 +142,18 @@ class TimelineRenderer {
   bool force_sw_ = false;
   std::map<std::string, std::unique_ptr<FrameSource>> sources_;  // media id -> decoder
   std::set<std::string> failed_;
+
+  // Text clips: one bitmap/texture per clip, rebuilt when its key changes.
+  struct TextEntry {
+    std::string key;
+    int32_t x = 0, y = 0, w = 0, h = 0;  // output pixels inside the canvas rect
+    bool empty = true;
+    gfx::FrameUploader uploader;
+    gfx::FrameTexture tex;
+  };
+  void draw_texts(const model::Document& doc, int64_t t, int32_t rw, int32_t rh, const float* frame_rows);
+  std::shared_ptr<text::FontLibrary> fonts_;
+  std::map<std::string, std::unique_ptr<TextEntry>> texts_;  // clip id -> entry
 };
 
 }  // namespace ac::render

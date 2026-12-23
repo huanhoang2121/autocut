@@ -54,7 +54,7 @@ extern "C" {
 /* ------------------------------------------------------------------------- */
 /* ABI major changes break binary compatibility; minor changes only add. */
 #define AC_ABI_VERSION_MAJOR 0
-#define AC_ABI_VERSION_MINOR 5
+#define AC_ABI_VERSION_MINOR 6
 
 #define AC_FLICKS_PER_SECOND 705600000LL
 
@@ -165,6 +165,11 @@ typedef struct ac_engine_config {
   ac_platform_close_fn platform_close_fn;
   void* platform_user_data;
   void* android_java_vm;         /* JavaVM* (Android only, for MediaCodec); else NULL */
+  /* [0.6] Folder with the engine resources ("fonts/<family>/*.ttf" bundled
+   * OFL fonts). NULL or "" = "<folder of the engine library>/resources".
+   * macOS/iOS bundles: pass the path inside the app bundle. Older callers
+   * with a smaller struct_size get the default. */
+  const char* resources_dir;
 } ac_engine_config;
 
 /* Creates the engine. BLOCKING (short: creates threads, probes GPU). Call once. */
@@ -222,6 +227,10 @@ enum {
   AC_EVENT_PROJECT_SAVED = 11,    /* value_i64 = revision saved */
   AC_EVENT_PROJECT_SAVE_FAILED = 12, /* error (e.g. AC_ERR_DISK_FULL) */
   AC_EVENT_MEDIA_STATUS = 13,     /* json: {"mediaId":..,"status":"online|offline|probing"} */
+  /* [0.6] A text clip refers to a font that is not available on this machine;
+   * the clip is drawn with the preset default font. object_id = project id,
+   * json: {"clipIds":[..],"font":{..},"fallback":{..},"reason":"font_not_found"} */
+  AC_EVENT_FONT_MISSING = 14,
   /* preview */
   AC_EVENT_PLAYBACK_STATE = 20,   /* value_i64: AC_PLAYBACK_*; position in value2_i64 */
   AC_EVENT_PREVIEW_ERROR = 21,    /* error */
@@ -333,6 +342,32 @@ AC_API ac_result ac_waveform_prioritize(ac_waveform* waveform, int64_t start, in
  * to call as a Dart leaf call. */
 AC_API ac_result ac_waveform_read(ac_waveform* waveform, int32_t level, int64_t first_bucket,
                                   int32_t count, uint16_t* peaks_out, uint8_t* ready_out);
+
+/* ------------------------------------------------------------------------- */
+/* Text layer and fonts [0.6] (engine-api.md sec. 6.7)                       */
+/* ------------------------------------------------------------------------- */
+/* ac_font_list_start flags */
+#define AC_FONT_LIST_SYSTEM 1   /* also list the fonts installed on the machine */
+
+/* Lists fonts: bundled (always) and, with AC_FONT_LIST_SYSTEM, the system
+ * fonts. Result in AC_EVENT_TASK_COMPLETED json:
+ * {"families":[{"family":"Baloo 2","source":"bundled|system",
+ *   "supportsVietnamese":true,"weights":[400,..,800],
+ *   "faces":[{"path":..,"faceIndex":0,"style":"Regular","postscriptName":..,
+ *     "weight":400,"italic":false,"supportsVietnamese":true,
+ *     "axes":[{"tag":"wght","min":400,"default":400,"max":800}],
+ *     "weightRange":[400,800]}]}]}
+ * The system scan runs once per engine (first call ~0.5-2 s); later calls
+ * reuse it. */
+AC_API ac_result ac_font_list_start(ac_engine* engine, int32_t flags, ac_task_id* out_task);
+
+/* Lays out a text layer without a project: line breaks, measured widths and
+ * flags ("title_too_long", "caption_too_wide"). text_json = the "text" object
+ * of a text clip ({"preset":..,"content":..|"words":[..],"font":{..}}).
+ * BLOCKING, fast (< 5 ms for a title; first use of a font loads it). Result:
+ * {"lines":[..],"lineWidthsPx":[..],"maxWidthPx":..,"flags":[..],
+ *  "font":{..},"fontFallback":false} */
+AC_API ac_result ac_text_measure(ac_engine* engine, const char* text_json, char** out_json);
 
 /* ------------------------------------------------------------------------- */
 /* Project lifecycle [STABLE-M1]                                             */

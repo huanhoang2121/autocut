@@ -86,6 +86,7 @@ struct Slot {
 
 struct ac_preview {
   ac_project* project = nullptr;  // null after detach
+  std::shared_ptr<ac::text::FontLibrary> fonts;  // engine fonts (text clips)
   ac_preview_config config{};
 
   std::mutex m;  // everything below except the render-thread-only block
@@ -237,6 +238,7 @@ void ac_preview::apply_output(const ac_output_target& out) {
         gfx.reset();
       } else {
         renderer = std::make_unique<ac::render::TimelineRenderer>(*gfx, *comp);
+        renderer->set_fonts(fonts);
       }
     }
   }
@@ -612,6 +614,7 @@ AC_API ac_result ac_preview_create(ac_project* project, const ac_preview_config*
     }
     auto p = std::make_unique<ac_preview>();
     p->project = project;
+    p->fonts = project->engine->fonts;
     p->config = *config;
     p->project_id = project->session->snapshot()->id;
     if (config->enable_audio != 0) {

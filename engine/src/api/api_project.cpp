@@ -12,6 +12,7 @@
 #include "api/engine_impl.h"
 #include "api/preview_internal.h"
 #include "api/project_impl.h"
+#include "api/text_api.h"
 #include "autocut_engine.h"
 #include "model/json_io.h"
 #include "persist/project_store.h"
@@ -110,6 +111,22 @@ void add_media_status(const ac_project* project, Json* media) {
     (*media)["resolvedPath"] = st.resolved_path.empty() ? Json(nullptr) : Json(st.resolved_path);
   } else {
     (*media)["status"] = "probing";
+  }
+}
+
+// Text commands: the result gets the layout (lines, widths, flags) of the
+// affected text clip so the UI can show "title too long" at once.
+void add_text_layout(const ac_project* project, Json* result) {
+  if (!result->is_object() || !result->contains("clipId") || !(*result)["clipId"].is_string()) return;
+  Json clip;
+  ac_result code = AC_OK;
+  std::string err;
+  if (!project->session->query("object:" + (*result)["clipId"].get<std::string>(), &clip, &code, &err)) return;
+  if (!clip.is_object() || clip.value("type", std::string()) != "text" || !clip.contains("text")) return;
+  try {
+    (*result)["textLayout"] = text_layout_json(project->engine, clip["text"]);
+  } catch (const std::exception&) {
+    (*result)["textLayout"] = nullptr;
   }
 }
 
@@ -253,7 +270,9 @@ extern "C" AC_API ac_result ac_project_open(ac_engine* engine, const char* proje
         dirty = true;
       }
     }
-    const Json warnings = lr.warnings;
+    Json warnings = lr.warnings;
+    const Json font_warnings = ac::api::missing_font_warnings(engine, lr.doc);
+    for (const auto& w : font_warnings) warnings.push_back(w);
     const std::string id = lr.doc.id;
     ac_project* raw = ac::api::finish_open(engine, std::move(project), project_dir, lr.doc, lr.ui, dirty);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
@@ -266,6 +285,7 @@ extern "C" AC_API ac_result ac_project_open(ac_engine* engine, const char* proje
         return rc;
       }
     }
+    ac::api::push_font_missing_events(engine, id, font_warnings);
     *out_project = raw;
     return AC_OK;
   });
@@ -375,7 +395,9 @@ extern "C" AC_API ac_result ac_project_execute(ac_project* project, const char* 
     const ac::model::ExecResult r = project->session->execute_json(command_json);
     if (r.code != AC_OK) return set_error(r.code, "%s", r.error.c_str());
     project->runtime->notify_change();
-    return ac::api::store_json(r.result, out_result_json, "ac_project_execute");
+    Json result = r.result;
+    ac::api::add_text_layout(project, &result);
+    return ac::api::store_json(result, out_result_json, "ac_project_execute");
   });
 }
 
@@ -465,6 +487,13 @@ extern "C" AC_API ac_result ac_project_get_json(ac_project* project, const char*
       for (auto& m : j) ac::api::add_media_status(project, &m);
     } else if (std::string(query).rfind("object:", 0) == 0) {
       ac::api::add_media_status(project, &j);
+      if (j.is_object() && j.value("type", std::string()) == "text" && j.contains("text")) {
+        try {
+          j["textLayout"] = ac::api::text_layout_json(project->engine, j["text"]);
+        } catch (const std::exception&) {
+          j["textLayout"] = nullptr;
+        }
+      }
     }
     return ac::api::store_json(j, out_json, "ac_project_get_json");
   });

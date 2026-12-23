@@ -72,6 +72,7 @@ AC_API ac_result ac_export_start(ac_project* project, const char* settings_json,
     ac_result rc = parse("ac_export_start", settings_json, &job.settings);
     if (rc != AC_OK) return rc;
     job.doc = project->session->snapshot();
+    job.fonts = project->engine->fonts;
     if (job.doc->duration_fl() <= 0) return set_error(AC_ERR_INVALID_STATE, "ac_export_start: the timeline is empty");
     // Resolve media now: the task never touches the project (it may be closed meanwhile).
     for (const auto& m : job.doc->media) {

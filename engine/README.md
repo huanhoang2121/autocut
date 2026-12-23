@@ -89,6 +89,11 @@ Ghi chú:
 | `AC_WARNINGS_AS_ERRORS` | OFF | `/WX` hoặc `-Werror` |
 | `AC_USE_SYSTEM_GTEST` | OFF | `find_package(GTest)` thay vì FetchContent |
 
+## Tài nguyên (font) và công cụ xem mẫu chữ
+
+- Font chữ trên video (16 họ OFL, `assets/fonts/<họ>/`, kèm `OFL.txt`) được target `ac_resources` chép vào `build/<preset>/bin/resources/fonts`; engine tìm `<thư mục DLL>/resources` nếu `ac_engine_config.resources_dir` để trống. App phải phát hành thư mục `resources/fonts` cạnh DLL (macOS/iOS: trong bundle, truyền `resources_dir`).
+- `bin/ac_text_dump.exe --out title.bmp` vẽ mẫu `hl_yellow_v1` với câu thử §13.3 trên canvas đen 1080×1920 (khung nguồn 16:9 tô xám), in JSON bố cục (dòng, bề rộng, cờ). Tuỳ chọn: `--font <tệp.ttf> --weight 800` (so font), `--text "dòng 1 / dòng 2"`, `--preset hl_sub_karaoke_v1 --words "Chúc/mừng/nhé" --active 1`, `--width 720 --height 1280`, `--no-frame`.
+
 ## Nền tảng khác (chưa chạy thử — DevOps-1/CI)
 
 ```sh

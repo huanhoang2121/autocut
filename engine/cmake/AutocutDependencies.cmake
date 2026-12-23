@@ -68,3 +68,26 @@ if(_ac_saved_bsl_defined)
 else()
   unset(BUILD_SHARED_LIBS)
 endif()
+
+# HarfBuzz 10.4.0 (MIT "Old MIT") — text shaping (Vietnamese combining marks,
+# kerning), glyph outlines with variable-font axes (hb-draw), font metadata
+# (name table, OS/2 weight, fvar axes, cmap coverage) for the text layer
+# (BE-TEXT, F-015, design-system §13). Built from the single-file amalgamation
+# src/harfbuzz.cc with HarfBuzz's own OpenType font functions (no FreeType,
+# no ICU/glib); the upstream build files are not used.
+# Offline: -DFETCHCONTENT_SOURCE_DIR_HARFBUZZ=<extracted harfbuzz dir>
+FetchContent_Declare(harfbuzz
+  URL https://github.com/harfbuzz/harfbuzz/releases/download/10.4.0/harfbuzz-10.4.0.tar.xz
+  URL_HASH SHA256=480b6d25014169300669aa1fc39fb356c142d5028324ea52b3a27648b9beaad8
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+  SOURCE_SUBDIR ac-no-cmake)
+FetchContent_MakeAvailable(harfbuzz)
+add_library(ac_harfbuzz STATIC "${harfbuzz_SOURCE_DIR}/src/harfbuzz.cc")
+target_include_directories(ac_harfbuzz SYSTEM PUBLIC "${harfbuzz_SOURCE_DIR}/src")
+set_target_properties(ac_harfbuzz PROPERTIES POSITION_INDEPENDENT_CODE ON
+  CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+if(MSVC)
+  target_compile_options(ac_harfbuzz PRIVATE /W0 /bigobj /utf-8)
+else()
+  target_compile_options(ac_harfbuzz PRIVATE -w)
+endif()

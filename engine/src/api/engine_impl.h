@@ -3,6 +3,7 @@
 
 #include "cache/cache_manager.h"
 #include "media/waveform.h"
+#include "text/font.h"
 
 #include <atomic>
 #include <chrono>
@@ -65,6 +66,7 @@ struct ac_engine {
   // pointers: waveform handles may outlive the engine (reads stay valid).
   std::shared_ptr<ac::cache::CacheManager> cache;
   std::shared_ptr<ac::media::WaveformRegistry> waveforms;
+  std::shared_ptr<ac::text::FontLibrary> fonts;  // bundled + system fonts (BE-TEXT)
   std::unique_ptr<ac::core::TaskQueue> tasks;
   std::atomic<int32_t> app_state{AC_APP_STATE_FOREGROUND};
   // One ac_export_start at a time (F-023, AC_ERR_BUSY).
