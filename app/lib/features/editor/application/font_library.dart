@@ -16,8 +16,8 @@ final bundledFontsProvider = FutureProvider<List<FontFamilyInfo>>((ref) async {
   return engine.listFonts().result;
 }, retry: (_, _) => null);
 
-/// Fonts installed on this machine. The engine scans once per run, so fonts
-/// installed while the app is open show up after a restart.
+/// Fonts installed on this machine. Invalidate to look for fonts installed or
+/// removed meanwhile; the old list stays available until the new one is there.
 final systemFontsProvider = FutureProvider<List<FontFamilyInfo>>((ref) async {
   final engine = await ref.watch(engineProvider.future);
   final all = await engine.listFonts(system: true).result;

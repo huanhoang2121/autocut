@@ -1865,6 +1865,18 @@ abstract class AppLocalizations {
   /// **'Đang quét font trên máy…'**
   String get fontSystemScanning;
 
+  /// No description provided for @fontRescan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Làm mới'**
+  String get fontRescan;
+
+  /// No description provided for @fontRescanning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang quét…'**
+  String get fontRescanning;
+
   /// No description provided for @fontSystemError.
   ///
   /// In vi, this message translates to:

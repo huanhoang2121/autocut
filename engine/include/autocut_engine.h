@@ -348,6 +348,7 @@ AC_API ac_result ac_waveform_read(ac_waveform* waveform, int32_t level, int64_t 
 /* ------------------------------------------------------------------------- */
 /* ac_font_list_start flags */
 #define AC_FONT_LIST_SYSTEM 1   /* also list the fonts installed on the machine */
+#define AC_FONT_LIST_RESCAN 2   /* with SYSTEM: look for fonts added or removed since the last scan */
 
 /* Lists fonts: bundled (always) and, with AC_FONT_LIST_SYSTEM, the system
  * fonts. Result in AC_EVENT_TASK_COMPLETED json:
@@ -357,8 +358,9 @@ AC_API ac_result ac_waveform_read(ac_waveform* waveform, int32_t level, int64_t 
  *     "weight":400,"italic":false,"supportsVietnamese":true,
  *     "axes":[{"tag":"wght","min":400,"default":400,"max":800}],
  *     "weightRange":[400,800]}]}]}
- * The system scan runs once per engine (first call ~0.5-2 s); later calls
- * reuse it. */
+ * The system fonts are scanned on the first call and then cached; with
+ * AC_FONT_LIST_RESCAN the folders are read again (unchanged files are not
+ * reopened). Condensed faces are a family of their own ("Arial Narrow"). */
 AC_API ac_result ac_font_list_start(ac_engine* engine, int32_t flags, ac_task_id* out_task);
 
 /* Lays out a text layer without a project: line breaks, measured widths and

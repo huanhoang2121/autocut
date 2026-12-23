@@ -96,13 +96,14 @@ AC_API ac_result ac_font_list_start(ac_engine* engine, int32_t flags, ac_task_id
     if (!ac::api::is_live_engine(engine))
       return set_error(AC_ERR_INVALID_ARGUMENT, "ac_font_list_start: invalid engine handle");
     if (out_task == nullptr) return set_error(AC_ERR_INVALID_ARGUMENT, "ac_font_list_start: out_task is NULL");
-    if ((flags & ~AC_FONT_LIST_SYSTEM) != 0)
+    if ((flags & ~(AC_FONT_LIST_SYSTEM | AC_FONT_LIST_RESCAN)) != 0)
       return set_error(AC_ERR_INVALID_ARGUMENT, "ac_font_list_start: unknown flags 0x%x", static_cast<unsigned>(flags));
     const bool system = (flags & AC_FONT_LIST_SYSTEM) != 0;
+    const bool rescan = (flags & AC_FONT_LIST_RESCAN) != 0;
     const ac_task_id id = engine->start_task(
         "font.list", ac::core::TaskPriority::User,
-        [fonts = engine->fonts, system](ac::core::TaskContext&, ac::api::ProgressReporter&) {
-          return ac::api::TaskOutcome{AC_OK, fonts->list_json(system).dump(), std::string()};
+        [fonts = engine->fonts, system, rescan](ac::core::TaskContext&, ac::api::ProgressReporter&) {
+          return ac::api::TaskOutcome{AC_OK, fonts->list_json(system, rescan).dump(), std::string()};
         });
     if (id == 0) return set_error(AC_ERR_INVALID_STATE, "ac_font_list_start: engine is shutting down");
     *out_task = id;

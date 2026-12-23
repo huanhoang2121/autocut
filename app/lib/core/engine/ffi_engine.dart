@@ -386,8 +386,11 @@ class FfiEngine implements EngineApi {
   @override
   EngineTask<List<FontFamilyInfo>> listFonts({bool system = false}) =>
       _startTask(
-        (out, _) =>
-            _tx.ac_font_list_start(_e, system ? acFontListSystem : 0, out),
+        (out, _) => _tx.ac_font_list_start(
+          _e,
+          system ? acFontListSystem | acFontListRescan : 0,
+          out,
+        ),
         FontFamilyInfo.listFromJson,
       );
 

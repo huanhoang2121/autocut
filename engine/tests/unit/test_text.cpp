@@ -516,6 +516,55 @@ TEST_F(TextApi, MeasureReportsLinesAndFlags) {
   EXPECT_EQ(ac_text_measure(engine_, "{bad", &out), AC_ERR_INVALID_ARGUMENT);
 }
 
+TEST(TextFonts, RescanFindsAddedChangedAndRemovedFonts) {
+  std::random_device rd;
+  const fs::path dir = fs::temp_directory_path() / ("autocut_fonts_" + std::to_string(rd()));
+  fs::create_directories(dir);
+  auto any_font = [](const char* family) {
+    for (const auto& f : fs::directory_iterator(fs::path(AC_ASSETS_DIR) / "fonts" / family))
+      if (f.path().extension() == ".ttf") return f.path();
+    return fs::path();
+  };
+  fs::copy_file(any_font("anton"), dir / "a.ttf");
+  FontLibrary l(AC_ASSETS_DIR);
+  l.set_system_dir_for_test(dir.u8string());
+  auto families = [&](bool rescan) {
+    std::set<std::string> s;
+    for (const auto& f : l.system(rescan)) s.insert(f.family);
+    return s;
+  };
+  EXPECT_EQ(families(false), (std::set<std::string>{"Anton"}));
+  fs::copy_file(any_font("lobster"), dir / "b.ttf");
+  EXPECT_EQ(families(false), (std::set<std::string>{"Anton"}));  // cached
+  EXPECT_EQ(families(true), (std::set<std::string>{"Anton", "Lobster"}));
+  fs::copy_file(any_font("lobster"), dir / "a.ttf", fs::copy_options::overwrite_existing);
+  EXPECT_EQ(families(true), (std::set<std::string>{"Lobster"}));  // same path, new content
+  EXPECT_TRUE(fs::remove(dir / "a.ttf"));  // the library keeps no file open
+  EXPECT_TRUE(fs::remove(dir / "b.ttf"));
+  EXPECT_TRUE(families(true).empty());
+  std::error_code ec;
+  fs::remove_all(dir, ec);
+}
+
+#if defined(_WIN32)
+TEST(TextFonts, CondensedFacesAreTheirOwnFamily) {
+  const std::string narrow = "C:\\Windows\\Fonts\\ARIALN.TTF";
+  if (!fs::exists(narrow)) GTEST_SKIP() << "Arial Narrow is not installed";
+  const auto faces = read_font_file(narrow, "system");
+  ASSERT_EQ(faces.size(), 1u);
+  EXPECT_EQ(faces[0].family, "Arial Narrow");
+  // A project saved when this face was still listed under "Arial" keeps it.
+  FontRef r;
+  r.family = "Arial";
+  r.source = "system";
+  r.path = narrow;
+  r.postscript_name = faces[0].postscript_name;
+  const ResolvedFont rf = lib().resolve(r, r);
+  ASSERT_FALSE(rf.fallback);
+  EXPECT_EQ(rf.font->face().path, narrow);
+}
+#endif
+
 TEST_F(TextApi, FontListBundledAndSystem) {
   ac_task_id task = 0;
   ASSERT_EQ(ac_font_list_start(engine_, 0, &task), AC_OK);
@@ -538,6 +587,12 @@ TEST_F(TextApi, FontListBundledAndSystem) {
   EXPECT_GT(sys, 10u);
   EXPECT_GT(sys_viet, 0u);  // e.g. Segoe UI, Arial, Times New Roman
 #endif
+  const auto t1 = std::chrono::steady_clock::now();
+  ASSERT_EQ(ac_font_list_start(engine_, AC_FONT_LIST_SYSTEM | AC_FONT_LIST_RESCAN, &task), AC_OK);
+  const Json again = wait_task(task);
+  std::printf("[ info ] rescan %.0f ms\n",
+              std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count());
+  EXPECT_EQ(again["families"], j["families"]);
   EXPECT_EQ(ac_font_list_start(engine_, 8, &task), AC_ERR_INVALID_ARGUMENT);
 }
 

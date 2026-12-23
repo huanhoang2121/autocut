@@ -295,6 +295,8 @@
   "fontGroupHand": "Handwriting",
   "fontGroupDecor": "Decorative · gothic",
   "fontSystemScanning": "Scanning fonts on this machine…",
+  "fontRescan": "Refresh",
+  "fontRescanning": "Scanning…",
   "fontSystemError": "Could not read the fonts on this machine",
   "fontAppError": "Could not read the app fonts",
   "retry": "Retry",

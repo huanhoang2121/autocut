@@ -44,9 +44,13 @@ sealed class _Item {
 }
 
 class _HeaderItem extends _Item {
-  const _HeaderItem(this.text, {this.sub = false}) : super(28);
+  const _HeaderItem(this.text, {this.sub = false, this.system = false})
+    : super(28);
   final String text;
   final bool sub;
+
+  /// Header of the machine fonts: has the rescan button.
+  final bool system;
 }
 
 enum _Notice { scanning, systemError, appError }
@@ -112,6 +116,13 @@ class _FontPickerState extends ConsumerState<FontPicker> {
     _ui = ref.read(inspectorUiProvider(widget.projectId).notifier);
     _original = widget.clip.text!.wantedFont;
     if (!_touch) _focus.requestFocus();
+    // Fonts installed since the list was read (F-015); the first opening
+    // scans anyway.
+    if (ref.read(systemFontsProvider).hasValue) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _rescan();
+      });
+    }
     ref.read(prefsStoreProvider.future).then((p) {
       if (!mounted) return;
       setState(() {
@@ -135,7 +146,7 @@ class _FontPickerState extends ConsumerState<FontPicker> {
   // ---------------------------------------------------------- actions
 
   void _try(FontFamilyInfo info) {
-    if (_asking || identical(info, _tried)) return;
+    if (_asking || _sameEntry(info, _tried)) return;
     setState(() => _tried = info);
     _ctrl.tryFont(widget.clip.id, info.refFor(_original.weight));
   }
@@ -148,6 +159,12 @@ class _FontPickerState extends ConsumerState<FontPicker> {
   }
 
   void _close() => _ui.closeFontPicker();
+
+  void _rescan() {
+    if (!ref.read(systemFontsProvider).isLoading) {
+      ref.invalidate(systemFontsProvider);
+    }
+  }
 
   Future<void> _choose(FontFamilyInfo info) async {
     if (_asking) return;
@@ -185,6 +202,10 @@ class _FontPickerState extends ConsumerState<FontPicker> {
     }
     if (mounted) _close();
   }
+
+  /// A rescan replaces the list entries, so they are compared by name.
+  static bool _sameEntry(FontFamilyInfo a, FontFamilyInfo? b) =>
+      b != null && _idOf(a) == _idOf(b);
 
   static String _idOf(FontFamilyInfo f) => '${f.source.name}:${f.family}';
 
@@ -254,7 +275,7 @@ class _FontPickerState extends ConsumerState<FontPicker> {
   }
 
   bool _isCurrent(FontFamilyInfo f) =>
-      _tried == null ? f.matches(_original) : identical(f, _tried);
+      _tried == null ? f.matches(_original) : _sameEntry(f, _tried);
 
   void _reveal(List<_Item> items, int index) {
     if (!_scroll.hasClients) return;
@@ -336,13 +357,13 @@ class _FontPickerState extends ConsumerState<FontPicker> {
     }
 
     final sysHits = sysFonts.where(hit).toList();
-    if (system.hasError) {
+    if (system.hasError && !system.isLoading) {
       out.add(const _NoticeItem(_Notice.systemError));
-    } else if (system.isLoading) {
+    } else if (!system.hasValue) {
       out.add(const _NoticeItem(_Notice.scanning));
     } else if (sysHits.isNotEmpty) {
       out
-        ..add(_HeaderItem(l.fontGroupSystem(sysHits.length)))
+        ..add(_HeaderItem(l.fontGroupSystem(sysHits.length), system: true))
         ..addAll(sysHits.map(row));
     }
     return out;
@@ -485,7 +506,7 @@ class _FontPickerState extends ConsumerState<FontPicker> {
                     itemExtentBuilder: (i, _) =>
                         i < items.length ? items[i].height : null,
                     itemBuilder: (context, i) => switch (items[i]) {
-                      final _HeaderItem h => _header(t, h),
+                      final _HeaderItem h => _header(l, t, h, system.isLoading),
                       final _NoticeItem n => _notice(l, t, n.notice),
                       final _FontItem f => _row(l, t, f),
                     },
@@ -510,15 +531,38 @@ class _FontPickerState extends ConsumerState<FontPicker> {
     );
   }
 
-  Widget _header(AcTokens t, _HeaderItem h) => Padding(
-    padding: EdgeInsets.fromLTRB(t.panelPadding, AcSpace.s3, 0, 0),
-    child: Text(
+  Widget _header(AppLocalizations l, AcTokens t, _HeaderItem h, bool scanning) {
+    final text = Text(
       h.text,
       style: h.sub
           ? t.text.caption.copyWith(color: t.colors.text3)
           : t.text.label.copyWith(color: t.colors.text1),
-    ),
-  );
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        t.panelPadding,
+        AcSpace.s3,
+        h.system ? t.panelPadding : 0,
+        0,
+      ),
+      child: !h.system
+          ? text
+          : Row(
+              children: [
+                Expanded(child: text),
+                InkWell(
+                  key: const ValueKey('font-rescan'),
+                  canRequestFocus: false,
+                  onTap: scanning ? null : _rescan,
+                  child: Text(
+                    scanning ? l.fontRescanning : '↻ ${l.fontRescan}',
+                    style: t.text.caption.copyWith(color: t.colors.text2),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
 
   Widget _notice(AppLocalizations l, AcTokens t, _Notice n) => Padding(
     padding: EdgeInsets.symmetric(horizontal: t.panelPadding),

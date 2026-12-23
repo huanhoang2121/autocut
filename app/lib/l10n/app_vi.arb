@@ -614,6 +614,8 @@
   "fontGroupHand": "Viết tay",
   "fontGroupDecor": "Trang trí · gothic",
   "fontSystemScanning": "Đang quét font trên máy…",
+  "fontRescan": "Làm mới",
+  "fontRescanning": "Đang quét…",
   "fontSystemError": "Không đọc được font trên máy",
   "fontAppError": "Không đọc được font của app",
   "retry": "Thử lại",

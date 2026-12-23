@@ -464,6 +464,9 @@ class AcBindings {
 /// `AC_FONT_LIST_SYSTEM`: also list the fonts installed on the machine.
 const int acFontListSystem = 1;
 
+/// `AC_FONT_LIST_RESCAN`: look for fonts added or removed since the last scan.
+const int acFontListRescan = 2;
+
 /// Text layer functions (ABI 0.6, engine-api.md 6.7). Kept apart from
 /// [AcBindings] so an older engine DLL still loads everything else.
 class AcTextBindings {

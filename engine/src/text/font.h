@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -111,11 +112,12 @@ class FontLibrary {
 
   const std::string& resources_dir() const { return resources_dir_; }
   std::vector<FaceInfo> bundled();
-  // Scans the system font folders once (Windows: %WINDIR%\Fonts and the
-  // per-user font folder); later calls return the cached list.
-  std::vector<FaceInfo> system();
+  // Fonts of the system font folders (Windows: %WINDIR%\Fonts and the
+  // per-user font folder). Scanned on the first call, then cached; `rescan`
+  // looks at the folders again (only new or changed files are read).
+  std::vector<FaceInfo> system(bool rescan = false);
   // Font list JSON (engine-api.md, ac_font_list_start result).
-  Json list_json(bool include_system);
+  Json list_json(bool include_system, bool rescan = false);
 
   // Resolves a reference; when it cannot be found, falls back along `chain`
   // (preset fonts, first available wins), then to any bundled face.
@@ -126,8 +128,15 @@ class FontLibrary {
   }
   // Test hook: replace the system scan result.
   void set_system_faces_for_test(std::vector<FaceInfo> faces);
+  // Test hook: folder scanned instead of the system font folders.
+  void set_system_dir_for_test(std::string dir);
 
  private:
+  // read_font_file, remembered while the file keeps its size and time.
+  std::vector<FaceInfo> read_file(const std::string& path, const std::string& source);
+  void scan_dir(const std::filesystem::path& dir, const std::string& source, bool recursive,
+                std::vector<FaceInfo>* out);
+  void scan_system_dirs(std::vector<FaceInfo>* out);
   std::optional<FaceInfo> find(const FontRef& ref);
   FontPtr instance(const FaceInfo& face, int weight, float opsz, std::string* message);
 
@@ -137,7 +146,19 @@ class FontLibrary {
   std::vector<FaceInfo> bundled_;
   bool system_scanned_ = false;
   std::vector<FaceInfo> system_;
+  std::string test_system_dir_;
+  struct CachedFile {
+    std::uintmax_t size = 0;
+    std::filesystem::file_time_type time;
+    std::vector<FaceInfo> faces;
+  };
+  std::mutex files_mu_;                      // taken after mu_ when both are needed
+  std::map<std::string, CachedFile> files_;  // source|path
   std::map<std::string, std::weak_ptr<const FontInstance>> cache_;  // path|index|weight
+  // Last fonts used, kept loaded: shaping tables of large fonts (emoji) take
+  // tens of ms to prepare, too slow to repeat on every key typed.
+  static constexpr size_t kKeepLoaded = 4;
+  std::vector<FontPtr> recent_;  // oldest first
 };
 
 // Directory of the module (DLL/.so/exe) holding the engine code + "/resources".

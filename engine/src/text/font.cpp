@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
+#include <sstream>
 
 #include <hb-ot.h>
 #include <hb.h>
@@ -50,26 +51,24 @@ bool is_font_ext(const fs::path& p) {
   return e == ".ttf" || e == ".otf" || e == ".ttc" || e == ".otc";
 }
 
-void scan_dir(const fs::path& dir, const std::string& source, bool recursive, std::vector<FaceInfo>* out) {
-  std::error_code ec;
-  if (!fs::is_directory(dir, ec)) return;
-  std::vector<fs::path> files;
-  if (recursive) {
-    for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end;
-         !ec && it != end; it.increment(ec)) {
-      if (it->is_regular_file(ec) && is_font_ext(it->path())) files.push_back(it->path());
+// Windows lists condensed faces under the typographic family of the normal
+// width (Arial Narrow = "Arial" + style "Narrow Bold"). Returns the width part
+// of the style name ("Narrow", "Semi Condensed", ""), so such faces become a
+// family of their own.
+std::string width_words(const std::string& style) {
+  std::istringstream in(style);
+  std::string word, prev;
+  while (in >> word) {
+    const std::string w = lower(word);
+    for (const char* k : {"narrow", "condensed", "compressed", "expanded", "extended"}) {
+      if (w.find(k) == std::string::npos) continue;
+      const std::string p = lower(prev);
+      const bool degree = p == "semi" || p == "extra" || p == "ultra";
+      return degree ? prev + " " + word : word;
     }
-  } else {
-    for (fs::directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end;
-         it.increment(ec)) {
-      if (it->is_regular_file(ec) && is_font_ext(it->path())) files.push_back(it->path());
-    }
+    prev = word;
   }
-  std::sort(files.begin(), files.end());  // deterministic order
-  for (const auto& f : files) {
-    auto faces = read_font_file(f.u8string(), source);
-    out->insert(out->end(), faces.begin(), faces.end());
-  }
+  return {};
 }
 
 }  // namespace
@@ -113,6 +112,10 @@ std::vector<FaceInfo> read_font_file(const std::string& path, const std::string&
     if (fi.family.empty()) fi.family = name_of(face, HB_OT_NAME_ID_FONT_FAMILY);
     fi.style = name_of(face, HB_OT_NAME_ID_TYPOGRAPHIC_SUBFAMILY);
     if (fi.style.empty()) fi.style = name_of(face, HB_OT_NAME_ID_FONT_SUBFAMILY);
+    if (source == "system") {
+      const std::string width = width_words(fi.style);
+      if (!width.empty() && lower(fi.family).find(lower(width)) == std::string::npos) fi.family += " " + width;
+    }
     fi.postscript_name = name_of(face, HB_OT_NAME_ID_POSTSCRIPT_NAME);
     hb_font_t* font = hb_font_create(face);
     fi.weight = static_cast<int>(std::lround(hb_style_get_value(font, HB_STYLE_TAG_WEIGHT)));
@@ -283,6 +286,46 @@ void FontInstance::glyph_outline(uint32_t glyph, float size_px, float x, float y
 
 FontLibrary::FontLibrary(std::string resources_dir) : resources_dir_(std::move(resources_dir)) {}
 
+std::vector<FaceInfo> FontLibrary::read_file(const std::string& path, const std::string& source) {
+  std::error_code ec;
+  const auto size = fs::file_size(u8(path), ec);
+  if (ec) return {};
+  const auto time = fs::last_write_time(u8(path), ec);
+  if (ec) return {};
+  const std::string key = source + "|" + path;
+  {
+    std::lock_guard<std::mutex> lock(files_mu_);
+    const auto it = files_.find(key);
+    if (it != files_.end() && it->second.size == size && it->second.time == time) return it->second.faces;
+  }
+  auto faces = read_font_file(path, source);
+  std::lock_guard<std::mutex> lock(files_mu_);
+  files_[key] = CachedFile{size, time, faces};
+  return faces;
+}
+
+void FontLibrary::scan_dir(const fs::path& dir, const std::string& source, bool recursive, std::vector<FaceInfo>* out) {
+  std::error_code ec;
+  if (!fs::is_directory(dir, ec)) return;
+  std::vector<fs::path> files;
+  if (recursive) {
+    for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end;
+         !ec && it != end; it.increment(ec)) {
+      if (it->is_regular_file(ec) && is_font_ext(it->path())) files.push_back(it->path());
+    }
+  } else {
+    for (fs::directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end;
+         it.increment(ec)) {
+      if (it->is_regular_file(ec) && is_font_ext(it->path())) files.push_back(it->path());
+    }
+  }
+  std::sort(files.begin(), files.end());  // deterministic order
+  for (const auto& f : files) {
+    auto faces = read_file(f.u8string(), source);
+    out->insert(out->end(), faces.begin(), faces.end());
+  }
+}
+
 std::vector<FaceInfo> FontLibrary::bundled() {
   std::lock_guard<std::mutex> lock(mu_);
   if (!bundled_scanned_) {
@@ -292,36 +335,53 @@ std::vector<FaceInfo> FontLibrary::bundled() {
   return bundled_;
 }
 
-std::vector<FaceInfo> FontLibrary::system() {
+std::vector<FaceInfo> FontLibrary::system(bool rescan) {
+  std::string test_dir;
   {
     std::lock_guard<std::mutex> lock(mu_);
-    if (system_scanned_) return system_;
+    if (system_scanned_ && !rescan) return system_;
+    test_dir = test_system_dir_;
   }
   std::vector<FaceInfo> faces;
-#if defined(_WIN32)
-  wchar_t buf[MAX_PATH];
-  const UINT n = GetWindowsDirectoryW(buf, MAX_PATH);
-  if (n > 0 && n < MAX_PATH) scan_dir(fs::path(buf) / L"Fonts", "system", false, &faces);
-  if (const wchar_t* local = _wgetenv(L"LOCALAPPDATA")) {
-    scan_dir(fs::path(local) / L"Microsoft" / L"Windows" / L"Fonts", "system", false, &faces);
+  if (test_dir.empty()) {
+    scan_system_dirs(&faces);
+  } else {
+    scan_dir(u8(test_dir), "system", false, &faces);
   }
-#elif defined(__APPLE__)
-  // TODO(BE-TEXT): CoreText enumeration (CTFontManagerCopyAvailableFontURLs) for
-  // macOS/iOS; the folder scan below is a stop-gap for macOS only.
-  scan_dir("/System/Library/Fonts", "system", true, &faces);
-  scan_dir("/Library/Fonts", "system", true, &faces);
-  if (const char* home = std::getenv("HOME")) scan_dir(fs::u8path(home) / "Library" / "Fonts", "system", true, &faces);
-#elif defined(__ANDROID__)
-  scan_dir("/system/fonts", "system", false, &faces);
-#else
-  scan_dir("/usr/share/fonts", "system", true, &faces);
-#endif
   std::lock_guard<std::mutex> lock(mu_);
-  if (!system_scanned_) {
+  if (!system_scanned_ || rescan) {
     system_ = std::move(faces);
     system_scanned_ = true;
   }
   return system_;
+}
+
+void FontLibrary::set_system_dir_for_test(std::string dir) {
+  std::lock_guard<std::mutex> lock(mu_);
+  test_system_dir_ = std::move(dir);
+  system_.clear();
+  system_scanned_ = false;
+}
+
+void FontLibrary::scan_system_dirs(std::vector<FaceInfo>* out) {
+#if defined(_WIN32)
+  wchar_t buf[MAX_PATH];
+  const UINT n = GetWindowsDirectoryW(buf, MAX_PATH);
+  if (n > 0 && n < MAX_PATH) scan_dir(fs::path(buf) / L"Fonts", "system", false, out);
+  if (const wchar_t* local = _wgetenv(L"LOCALAPPDATA")) {
+    scan_dir(fs::path(local) / L"Microsoft" / L"Windows" / L"Fonts", "system", false, out);
+  }
+#elif defined(__APPLE__)
+  // TODO(BE-TEXT): CoreText enumeration (CTFontManagerCopyAvailableFontURLs) for
+  // macOS/iOS; the folder scan below is a stop-gap for macOS only.
+  scan_dir("/System/Library/Fonts", "system", true, out);
+  scan_dir("/Library/Fonts", "system", true, out);
+  if (const char* home = std::getenv("HOME")) scan_dir(fs::u8path(home) / "Library" / "Fonts", "system", true, out);
+#elif defined(__ANDROID__)
+  scan_dir("/system/fonts", "system", false, out);
+#else
+  scan_dir("/usr/share/fonts", "system", true, out);
+#endif
 }
 
 void FontLibrary::set_system_faces_for_test(std::vector<FaceInfo> faces) {
@@ -330,10 +390,10 @@ void FontLibrary::set_system_faces_for_test(std::vector<FaceInfo> faces) {
   system_scanned_ = true;
 }
 
-Json FontLibrary::list_json(bool include_system) {
+Json FontLibrary::list_json(bool include_system, bool rescan) {
   std::vector<FaceInfo> all = bundled();
   if (include_system) {
-    const auto sys = system();
+    const auto sys = system(rescan);
     all.insert(all.end(), sys.begin(), sys.end());
   }
   // Group faces by (source, family).
@@ -392,7 +452,7 @@ std::optional<FaceInfo> FontLibrary::find(const FontRef& ref) {
     // 1. The stored file, if it still holds the same face.
     std::error_code ec;
     if (!ref.path.empty() && fs::is_regular_file(u8(ref.path), ec)) {
-      for (const auto& f : read_font_file(ref.path, "system")) {
+      for (const auto& f : read_file(ref.path, "system")) {
         if (f.face_index == ref.face_index &&
             (ref.postscript_name.empty() || f.postscript_name == ref.postscript_name ||
              lower(f.family) == lower(ref.family))) {
@@ -415,17 +475,28 @@ std::optional<FaceInfo> FontLibrary::find(const FontRef& ref) {
 FontPtr FontLibrary::instance(const FaceInfo& face, int weight, float opsz, std::string* message) {
   const std::string key = face.path + "|" + std::to_string(face.face_index) + "|" + std::to_string(weight) + "|" +
                           std::to_string(opsz);
+  // Called with mu_ held. The font dropped from the list is freed by the caller
+  // of the last reference, usually here.
+  auto keep = [this](const FontPtr& p) {
+    recent_.erase(std::remove(recent_.begin(), recent_.end(), p), recent_.end());
+    recent_.push_back(p);
+    if (recent_.size() > kKeepLoaded) recent_.erase(recent_.begin());
+  };
   {
     std::lock_guard<std::mutex> lock(mu_);
     auto it = cache_.find(key);
     if (it != cache_.end()) {
-      if (auto p = it->second.lock()) return p;
+      if (auto p = it->second.lock()) {
+        keep(p);
+        return p;
+      }
     }
   }
   FontPtr p = FontInstance::create(face, weight, message, opsz);
   if (p) {
     std::lock_guard<std::mutex> lock(mu_);
     cache_[key] = p;
+    keep(p);
   }
   return p;
 }

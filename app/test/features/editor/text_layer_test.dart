@@ -7,6 +7,8 @@ import 'dart:io';
 
 import 'package:autocut/app.dart';
 import 'package:autocut/core/engine/engine_api.dart';
+import 'package:autocut/core/engine/engine_providers.dart';
+import 'package:autocut/core/engine/fake_engine.dart';
 import 'package:autocut/core/engine/fake_text.dart';
 import 'package:autocut/features/editor/application/editor_controller.dart';
 import 'package:autocut/features/editor/application/font_library.dart';
@@ -60,11 +62,23 @@ class _Editor {
 Future<_Editor> _open(
   WidgetTester tester, {
   Size size = const Size(1440, 900),
+  FakeEngineOptions? options,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final c = ProviderContainer(overrides: tempAppOverrides(makeTempRoot()));
+  final c = ProviderContainer(
+    overrides: [
+      ...tempAppOverrides(makeTempRoot()),
+      if (options != null)
+        engineProvider.overrideWith((ref) async {
+          final engine = FakeEngine(options: options);
+          ref.onDispose(engine.dispose);
+          await engine.initialize(await ref.watch(engineConfigProvider.future));
+          return engine;
+        }),
+    ],
+  );
   addTearDown(c.dispose);
   await tester.pumpWidget(
     UncontrolledProviderScope(container: c, child: const AutocutApp()),
@@ -250,6 +264,45 @@ void main() {
     unawaited(e.ctrl.undo());
     await tester.pumpAndSettle();
     expect(e.text.font, isNull);
+    await _teardown(tester);
+  }, variant: _desktop);
+
+  testWidgets('picker: finds fonts installed while the app is open', (
+    tester,
+  ) async {
+    final machine = [...fakeSystemFonts];
+    final e = await _open(
+      tester,
+      options: FakeEngineOptions(systemFonts: machine),
+    );
+    await tester.tap(_key('add-title'));
+    await tester.pumpAndSettle();
+    Future<bool> listed(String family) async {
+      await tester.enterText(_key('font-search'), family);
+      await tester.pumpAndSettle();
+      return _key('font-row-system:$family').evaluate().isNotEmpty;
+    }
+
+    await e.openPicker();
+    expect(await listed('New One'), isFalse);
+    // The button.
+    machine.add(fakeSystemFont('New One'));
+    await tester.enterText(_key('font-search'), fakeSystemFonts.first.family);
+    await tester.pumpAndSettle();
+    await tester.tap(_key('font-rescan'));
+    await tester.pumpAndSettle();
+    expect(await listed('New One'), isTrue);
+    await e.press(LogicalKeyboardKey.escape);
+    // Opening again.
+    machine.add(fakeSystemFont('New Two'));
+    await e.openPicker();
+    expect(await listed('New Two'), isTrue);
+    // The font being tried is still the current row after a rescan.
+    await e.press(LogicalKeyboardKey.arrowDown);
+    await tester.tap(_key('font-rescan'));
+    await tester.pumpAndSettle();
+    await e.press(LogicalKeyboardKey.enter);
+    expect(e.text.font!.family, 'New Two');
     await _teardown(tester);
   }, variant: _desktop);
 

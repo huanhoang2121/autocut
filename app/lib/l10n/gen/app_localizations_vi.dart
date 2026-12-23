@@ -996,6 +996,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get fontSystemScanning => 'Đang quét font trên máy…';
 
   @override
+  String get fontRescan => 'Làm mới';
+
+  @override
+  String get fontRescanning => 'Đang quét…';
+
+  @override
   String get fontSystemError => 'Không đọc được font trên máy';
 
   @override

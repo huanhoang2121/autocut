@@ -17,6 +17,35 @@ String _fixture(String name) =>
 
 const _mp4 = 'h264_aac_320x180_2s.mp4';
 
+/// Pixels in the colour of the title strip in a frame of [video] at 0.5 s.
+Future<int> _yellowPixels(FfiEngine engine, String video) async {
+  final frame = engine.events.firstWhere(
+    (e) => e.type == EngineEventType.thumbnailReady,
+  );
+  await engine
+      .thumbnails(
+        ThumbnailRequest(
+          locator: video,
+          timesFl: [Flicks.fromSeconds(0.5)],
+          maxWidth: 360,
+          maxHeight: 640,
+        ),
+      )
+      .result;
+  final e = await frame;
+  final d = e.data!;
+  final px = e.buffer!;
+  final stride = d['stride']! as int;
+  var n = 0;
+  for (var y = 0; y < (d['height']! as int); y++) {
+    for (var x = 0; x < (d['width']! as int); x++) {
+      final i = y * stride + x * 4;
+      if (px[i] > 200 && px[i + 1] > 160 && px[i + 2] < 90) n++;
+    }
+  }
+  return n;
+}
+
 void main() {
   final dll = findEngineDll(ffmpegOnly: true);
   final skip = dll == null
@@ -113,6 +142,41 @@ void main() {
         p.basename(uniqueExportPath(root.path, 'Xuất thử')),
         'Xuất thử_v2.mp4',
       );
+    });
+
+    test('title over a video is exported', () async {
+      final dir = p.join(root.path, 'T');
+      final h = await engine.createProject(dir, name: 'T');
+      final src = _fixture(_mp4);
+      final probe = await engine.probe(src).result;
+      final added = await engine.execute(h, {
+        'cmd': 'media.add',
+        'locator': src,
+        'probe': probe.json,
+      });
+      await engine.execute(h, {
+        'cmd': 'clip.insert',
+        'mediaId': added['mediaId'],
+      });
+      Future<String> export(String name) async {
+        final out = p.join(root.path, '$name.mp4');
+        await engine
+            .startExport(h, const ExportSettings(shortSide: 360), out)
+            .result
+            .timeout(const Duration(minutes: 2));
+        return out;
+      }
+
+      final plain = await _yellowPixels(engine, await export('plain'));
+      await engine.execute(h, {
+        'cmd': 'text.add',
+        'preset': TextPresets.highlightTitle,
+        'content': 'Người yêu cũ nhắn tin\nlúc nửa đêm',
+        'atFl': 0,
+      });
+      final out = await export('title');
+      expect(await _yellowPixels(engine, out), greaterThan(plain + 500));
+      await engine.closeProject(h);
     });
 
     test('cancel stops the export and leaves no file', () async {

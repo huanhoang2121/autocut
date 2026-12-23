@@ -333,8 +333,8 @@ abstract interface class EngineApi {
   // --- Text and fonts (engine-api.md 6.7) -----------------------------------
 
   /// `ac_font_list_start`: fonts shipped with the app, plus the fonts
-  /// installed on the machine with [system]. The engine scans the machine
-  /// once per run (~1 s the first time); later calls return the same list.
+  /// installed on the machine with [system]. Every [system] call looks for
+  /// fonts added or removed since the last one (known files are not reread).
   EngineTask<List<FontFamilyInfo>> listFonts({bool system = false});
 
   /// `ac_text_measure`: lays out a `text` object (see [TextLayoutInfo])

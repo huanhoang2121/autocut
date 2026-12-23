@@ -1000,6 +1000,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fontSystemScanning => 'Scanning fonts on this machine…';
 
   @override
+  String get fontRescan => 'Refresh';
+
+  @override
+  String get fontRescanning => 'Scanning…';
+
+  @override
   String get fontSystemError => 'Could not read the fonts on this machine';
 
   @override
