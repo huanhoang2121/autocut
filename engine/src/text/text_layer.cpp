@@ -27,7 +27,11 @@ TextStyle make_title() {
   s.preset = kPresetTitle;
   s.font.family = title_defaults::kFamily;
   s.font.weight = title_defaults::kWeight;
-  s.fallback_chain = {};
+  s.font.opsz = title_defaults::kOpsz;
+  FontRef fallback;
+  fallback.family = title_defaults::kFallbackFamily;
+  fallback.weight = title_defaults::kFallbackWeight;
+  s.fallback_chain = {fallback};
   s.size_px = title_defaults::kSizePx;
   s.line_height_em = 1.30f;
   s.max_lines = 2;

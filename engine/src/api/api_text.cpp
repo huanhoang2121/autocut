@@ -26,10 +26,7 @@ Json text_layout_json(ac_engine* engine, const Json& text_obj) {
   l.font_fallback = rf.fallback;
   l.font_reason = rf.reason;
   l.font = spec.font;
-  if (rf.fallback) {
-    l.font = st->font;
-    l.font.family = rf.font->face().family;
-  }
+  if (rf.fallback) l.font = rf.used;
   return l.to_json();
 }
 
@@ -45,18 +42,26 @@ Json missing_font_warnings(ac_engine* engine, const model::Document& doc) {
       } catch (const std::exception&) {
         continue;  // invalid text objects are not drawn
       }
-      if (!spec.font_set) continue;
+      // Template fonts are checked too: a missing bundled font means a damaged
+      // install, and the user is told either way (F-015 2a.7).
       const text::TextStyle* st = text::find_style(spec.preset);
       const text::ResolvedFont rf = engine->fonts->resolve(spec.font, text::font_chain(*st));
       if (!rf.fallback) continue;
-      const std::string key = spec.font.to_json().dump();
+      // One warning per (wanted font, substitute) pair.
+      // Optical size is a rendering detail of the template, not a different
+      // font: title and subtitle share one warning.
+      Json wanted = spec.font.to_json();
+      Json used = rf.used.to_json();
+      wanted.erase("opsz");
+      used.erase("opsz");
+      const std::string key = wanted.dump() + "|" + used.dump();
       auto it = missing.find(key);
       if (it == missing.end()) {
         it = missing
                  .emplace(key, Json{{"code", "font_missing"},
                                     {"clipIds", Json::array()},
                                     {"font", spec.font.to_json()},
-                                    {"fallback", st->font.to_json()},
+                                    {"fallback", rf.used.to_json()},
                                     {"reason", rf.reason}})
                  .first;
       }

@@ -3,6 +3,7 @@
 // missing-font fallback) and preview/export pixel parity (Windows + FFmpeg).
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <filesystem>
@@ -10,6 +11,7 @@
 #include <set>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -41,6 +43,13 @@ FontPtr font_of(const std::string& family, int weight) {
   r.weight = weight;
   const ResolvedFont rf = lib().resolve(r, r);
   EXPECT_FALSE(rf.fallback) << family;
+  return rf.font;
+}
+
+// The title template's own font (family, weight and optical size).
+FontPtr title_font() {
+  const ResolvedFont rf = lib().resolve(find_style(kPresetTitle)->font, std::vector<FontRef>{});
+  EXPECT_FALSE(rf.fallback);
   return rf.font;
 }
 
@@ -113,7 +122,7 @@ TEST(TextFonts, VariableWeightChangesAdvances) {
   const TextStyle& st = *find_style(kPresetTitle);
   const TextLayout a = layout_text(title(u8"Anh chúc mừng"), st, *regular);
   const TextLayout b = layout_text(title(u8"Anh chúc mừng"), st, *bold);
-  std::printf("[ info ] Baloo 2 'Anh chúc mừng' at 78 px: advance %.1f (400) vs %.1f (800)\n", a.lines[0].advance,
+  std::printf("[ info ] Baloo 2 'Anh chúc mừng' at %.0f px: advance %.1f (400) vs %.1f (800)\n", st.size_px, a.lines[0].advance,
               b.lines[0].advance);
   EXPECT_GT(b.lines[0].advance, a.lines[0].advance + 5.0f);
   // Static faces: weight selects the file.
@@ -128,12 +137,14 @@ TEST(TextFonts, MissingFontFallsBackToPresetDefault) {
   missing.path = "C:/nowhere/NoSuchFont.ttf";
   missing.postscript_name = "NoSuchFont-Bold";
   const TextStyle& st = *find_style(kPresetTitle);
-  const ResolvedFont rf = lib().resolve(missing, st.font);
+  const ResolvedFont rf = lib().resolve(missing, font_chain(st));
   ASSERT_TRUE(rf.font);
   EXPECT_TRUE(rf.fallback);
   EXPECT_EQ(rf.reason, "font_not_found");
-  EXPECT_EQ(rf.font->face().family, "Baloo 2");
-  EXPECT_EQ(rf.font->weight(), 800);
+  EXPECT_EQ(rf.font->face().family, title_defaults::kFamily);
+  EXPECT_EQ(rf.font->weight(), title_defaults::kWeight);
+  EXPECT_EQ(rf.used.family, title_defaults::kFamily);  // what the font_missing warning reports
+  EXPECT_EQ(rf.used.opsz, title_defaults::kOpsz);
   // Karaoke chain: preset font missing -> next in chain (Baloo 2).
   FontRef gone;
   gone.family = "Gone Serif";
@@ -143,6 +154,7 @@ TEST(TextFonts, MissingFontFallsBackToPresetDefault) {
   const ResolvedFont chained = lib().resolve(gone, std::vector<FontRef>{gone2, baloo});
   ASSERT_TRUE(chained.font);
   EXPECT_EQ(chained.font->face().family, "Baloo 2");
+  EXPECT_EQ(chained.used.family, "Baloo 2");
   // Missing bundled family too.
   FontRef b;
   b.family = "Gone Sans";
@@ -152,7 +164,7 @@ TEST(TextFonts, MissingFontFallsBackToPresetDefault) {
 // --- Shaping and layout ------------------------------------------------------------------
 
 TEST(TextShaping, VietnameseHasNoMissingGlyphsAndMarksStack) {
-  const FontPtr f = font_of(title_defaults::kFamily, title_defaults::kWeight);
+  const FontPtr f = title_font();
   const TextStyle& st = *find_style(kPresetTitle);
   for (const std::string& s : {kTitle, kMarks}) {
     const TextLayout l = layout_text(title(s), st, *f);
@@ -176,7 +188,7 @@ TEST(TextShaping, VietnameseHasNoMissingGlyphsAndMarksStack) {
 }
 
 TEST(TextLayoutTest, BreaksLongTitleIntoTwoBalancedLines) {
-  const FontPtr f = font_of(title_defaults::kFamily, title_defaults::kWeight);
+  const FontPtr f = title_font();
   const TextStyle& st = *find_style(kPresetTitle);
   EXPECT_NEAR(st.max_text_width_px(), 972.0f - 2 * (0.14f + 0.16f) * title_defaults::kSizePx, 0.01);
 
@@ -200,7 +212,7 @@ TEST(TextLayoutTest, BreaksLongTitleIntoTwoBalancedLines) {
   ASSERT_EQ(forced.lines.size(), 2u);
   EXPECT_EQ(forced.lines[1].text, u8"được không ạ?");
 
-  // Too long for 2 lines at 78 px: never shrinks, never a 3rd line, flagged.
+  // Too long for 2 lines at the template size: never shrinks, never a 3rd line, flagged.
   const std::string longer = kTitle + " " + kTitle + " " + kTitle;
   const TextLayout lng = layout_text(title(longer), st, *f);
   ASSERT_EQ(lng.lines.size(), 2u);
@@ -262,7 +274,7 @@ TEST(TextBand, BrushEdgeIsDeterministicSeededByTextAndBounded) {
 }
 
 TEST(TextRender, TitleTemplateMatchesSpecAndIsDeterministic) {
-  const FontPtr f = font_of(title_defaults::kFamily, title_defaults::kWeight);
+  const FontPtr f = title_font();
   const TextStyle& st = *find_style(kPresetTitle);
   const TextSpec spec = title(u8"Anh chúc mừng sinh nhật em\nđược không ạ?");
   const TextLayout l = layout_text(spec, st, *f);
@@ -294,7 +306,8 @@ TEST(TextRender, TitleTemplateMatchesSpecAndIsDeterministic) {
       if (p[3] == 255 && p[0] == 0 && p[1] == 0 && p[2] == 0) ++black;
     }
   std::printf("[ info ] title ink rows %d..%d, cols %d..%d\n", top, bottom, left, right);
-  EXPECT_NEAR(top, 412, 16);
+  // Block of 2 line boxes whose bottom sits 42 px above the frame (656 - 42 = 614).
+  EXPECT_NEAR(top, 614 - 2 * st.line_height_em * st.size_px, 16);
   EXPECT_NEAR(bottom, 614, 16);
   EXPECT_LE(bottom, 656 - 30);  // clear gap above the source frame
   EXPECT_NEAR((left + right) / 2.0, 540, 8);
@@ -309,10 +322,10 @@ TEST(TextRender, TitleTemplateMatchesSpecAndIsDeterministic) {
 }
 
 TEST(TextRender, GoldenHashes) {
-  // Golden values for this build of the engine with the bundled Baloo 2 /
+  // Golden values for this build of the engine with the bundled Texturina /
   // Be Vietnam Pro files. A change means the template's pixels changed:
-  // review the ac_text_dump output before updating. Brush edge v2 (2026-12-23).
-  const FontPtr f = font_of(title_defaults::kFamily, title_defaults::kWeight);
+  // review the ac_text_dump output before updating. Brush edge v2, Texturina 700 opsz 12 at 68 px (2026-12-23).
+  const FontPtr f = title_font();
   const TextStyle& st = *find_style(kPresetTitle);
   const TextSpec spec = title(u8"Anh chúc mừng sinh nhật em\nđược không ạ?");
   const TextBitmap a = render_text(layout_text(spec, st, *f), spec, st, *f, default_anchor(1080, 1920), -1);
@@ -320,8 +333,8 @@ TEST(TextRender, GoldenHashes) {
   const TextBitmap m = render_text(layout_text(marks, st, *f), marks, st, *f, default_anchor(1080, 1920), -1);
   std::printf("[ info ] golden title %016llx marks %016llx\n", static_cast<unsigned long long>(hash_bitmap(a)),
               static_cast<unsigned long long>(hash_bitmap(m)));
-  EXPECT_EQ(hash_bitmap(a), 0x48e17e1708023d97ull);
-  EXPECT_EQ(hash_bitmap(m), 0x3c3fe2a7351fbeedull);
+  EXPECT_EQ(hash_bitmap(a), 0x46f56cb6c7d73dc9ull);
+  EXPECT_EQ(hash_bitmap(m), 0x39998ad8307dd03full);
 }
 
 // --- Karaoke ------------------------------------------------------------------------------------
@@ -406,7 +419,8 @@ TEST(TextSpecJson, ValidatesInput) {
   const TextSpec s = TextSpec::from_json(Json{{"content", u8"Nguye\u0302\u0303n\r\nA"}});
   EXPECT_EQ(s.content, u8"Nguyễn\nA");
   EXPECT_FALSE(s.font_set);
-  EXPECT_EQ(s.font.family, "Baloo 2");
+  EXPECT_EQ(s.font.family, title_defaults::kFamily);
+  EXPECT_EQ(s.font.opsz, title_defaults::kOpsz);
 }
 
 // --- C API ------------------------------------------------------------------------------------------
@@ -479,7 +493,16 @@ TEST_F(TextApi, MeasureReportsLinesAndFlags) {
   EXPECT_EQ(j["lines"].size(), 2u);
   EXPECT_EQ(j["flags"], Json::array({"title_too_long"}));
   EXPECT_FALSE(j["fontFallback"].get<bool>());
-  EXPECT_EQ(j["font"]["family"], "Baloo 2");
+  EXPECT_EQ(j["font"]["family"], title_defaults::kFamily);
+
+  // The owner's sample title fits the template defaults: 2 lines, no flag.
+  const Json sample{{"preset", kPresetTitle}, {"content", u8"Anh chúc mừng sinh nhật em\nđược không ạ?"}};
+  ASSERT_EQ(ac_text_measure(engine_, sample.dump().c_str(), &out), AC_OK);
+  j = Json::parse(out);
+  ac_string_free(out);
+  std::printf("[ info ] sample title: %s\n", j["lines"].dump().c_str());
+  EXPECT_EQ(j["lines"].size(), 2u);
+  EXPECT_TRUE(j["flags"].empty()) << j.dump();
 
   const Json missing{{"content", "x"}, {"font", {{"family", "Nope"}, {"source", "system"}, {"path", "C:/x.ttf"}}}};
   ASSERT_EQ(ac_text_measure(engine_, missing.dump().c_str(), &out), AC_OK);
@@ -564,7 +587,7 @@ TEST_F(TextApi, CommandsAndMissingFontWarningOnOpen) {
   ASSERT_EQ(w.size(), 1u) << w.dump();
   EXPECT_EQ(w[0]["code"], "font_missing");
   EXPECT_EQ(w[0]["clipIds"], Json::array({id}));
-  EXPECT_EQ(w[0]["fallback"]["family"], "Baloo 2");
+  EXPECT_EQ(w[0]["fallback"]["family"], title_defaults::kFamily);  // the font actually used
   bool event = false;
   while (ac_engine_poll_event(engine_, &ev) == 1) {
     if (ev.type == AC_EVENT_FONT_MISSING) {
@@ -580,4 +603,66 @@ TEST_F(TextApi, CommandsAndMissingFontWarningOnOpen) {
   ac_string_free(obj);
   EXPECT_TRUE(c2["textLayout"]["fontFallback"].get<bool>());
   EXPECT_EQ(c2["text"]["font"]["family"], "Gone Sans");  // reference kept for when the font returns
+}
+
+// A damaged install without the template font (Texturina): the chain falls back
+// to Baloo 2 and the user is told (F-015 2a.7, F-074 4a), naming both fonts.
+TEST_F(TextApi, MissingTemplateFontFallsBackAndWarns) {
+  const fs::path damaged = root_ / "res";
+  fs::create_directories(damaged / "fonts");
+  fs::copy(fs::path(AC_ASSETS_DIR) / "fonts" / "baloo2", damaged / "fonts" / "baloo2", fs::copy_options::recursive);
+  const std::string res = damaged.u8string();
+  ac_engine_destroy(engine_);
+  engine_ = nullptr;
+  ac_engine_config c;
+  std::memset(&c, 0, sizeof(c));
+  c.struct_size = sizeof(c);
+  c.app_data_dir = app_.c_str();
+  c.cache_dir = app_.c_str();
+  c.temp_dir = app_.c_str();
+  c.max_worker_threads = 2;
+  c.resources_dir = res.c_str();
+  ASSERT_EQ(ac_engine_create(&c, &engine_), AC_OK) << ac_last_error_message();
+
+  ASSERT_EQ(ac_project_create(engine_, dir_.c_str(), R"({"name":"t","aspect":"9:16"})", &project_), AC_OK);
+  Json r = exec({{"cmd", "text.add"}, {"content", kTitle}, {"atFl", 0}});
+  const std::string title_id = r["clipId"];
+  EXPECT_TRUE(r["textLayout"]["fontFallback"].get<bool>());
+  EXPECT_EQ(r["textLayout"]["font"]["family"], "Baloo 2");
+  EXPECT_EQ(r["textLayout"]["font"]["weight"], title_defaults::kFallbackWeight);
+  r = exec({{"cmd", "text.add"},
+            {"preset", kPresetKaraoke},
+            {"atFl", 10 * S},
+            {"words", Json::array({Json{{"text", u8"chào"}, {"startFl", 0}, {"endFl", S / 2}}})}});
+  const std::string sub_id = r["clipId"];
+  ASSERT_EQ(ac_project_save_now(project_), AC_OK);
+  ASSERT_EQ(ac_project_close(project_), AC_OK);
+  project_ = nullptr;
+  ac_event ev;
+  while (ac_engine_poll_event(engine_, &ev) == 1) ac_event_dispose(&ev);
+
+  char* warnings = nullptr;
+  ASSERT_EQ(ac_project_open(engine_, dir_.c_str(), &project_, &warnings), AC_OK) << ac_last_error_message();
+  const Json w = Json::parse(warnings);
+  ac_string_free(warnings);
+  // Title and subtitle both want Texturina 700 and get Baloo 2 700: one
+  // warning (one per wanted font + substitute pair) naming both clips.
+  ASSERT_EQ(w.size(), 1u) << w.dump();
+  EXPECT_EQ(w[0]["code"], "font_missing");
+  EXPECT_EQ(w[0]["reason"], "font_not_found");
+  EXPECT_EQ(w[0]["font"]["family"], "Texturina");
+  EXPECT_EQ(w[0]["font"]["weight"], 700);
+  EXPECT_EQ(w[0]["fallback"]["family"], "Baloo 2");
+  EXPECT_EQ(w[0]["fallback"]["weight"], title_defaults::kFallbackWeight);
+  std::vector<std::string> ids = w[0]["clipIds"].get<std::vector<std::string>>();
+  std::vector<std::string> want{title_id, sub_id};
+  std::sort(ids.begin(), ids.end());
+  std::sort(want.begin(), want.end());
+  EXPECT_EQ(ids, want);
+  int events = 0;
+  while (ac_engine_poll_event(engine_, &ev) == 1) {
+    if (ev.type == AC_EVENT_FONT_MISSING) ++events;
+    ac_event_dispose(&ev);
+  }
+  EXPECT_EQ(events, 1);
 }

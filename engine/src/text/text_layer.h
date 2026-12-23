@@ -27,13 +27,17 @@ struct Rgba {
   float r = 1, g = 1, b = 1, a = 1;
 };
 
-// Title template defaults (hl_yellow_v1). The owner is still choosing the
-// title font and size: change them here only; tests and tools read these.
-// Changing them changes the title golden hashes in test_text.cpp.
+// Title template defaults (hl_yellow_v1): change them here only; tests and
+// tools read these. Changing them changes the title golden hashes in
+// test_text.cpp. Owner's choice 2026-12-23: Texturina 700, opsz 12, 68 px,
+// then Baloo 2 700 when Texturina is missing (reported as font_missing).
 namespace title_defaults {
-inline constexpr char kFamily[] = "Baloo 2";
-inline constexpr int kWeight = 800;
-inline constexpr float kSizePx = 78;  // at the 1080 px reference width
+inline constexpr char kFamily[] = "Texturina";
+inline constexpr int kWeight = 700;
+inline constexpr float kOpsz = 12;
+inline constexpr float kSizePx = 68;  // at the 1080 px reference width
+inline constexpr char kFallbackFamily[] = "Baloo 2";
+inline constexpr int kFallbackWeight = 700;
 }  // namespace title_defaults
 
 // Brush-stroke edge of the title band. Lengths in px at the reference canvas

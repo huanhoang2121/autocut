@@ -435,6 +435,7 @@ ResolvedFont FontLibrary::resolve(const FontRef& ref, const std::vector<FontRef>
   std::string msg;
   if (auto face = find(ref)) {
     r.font = instance(*face, ref.weight, ref.opsz, &msg);
+    r.used = ref;
     if (r.font) return r;
     r.reason = "font_unreadable";
   } else {
@@ -443,12 +444,20 @@ ResolvedFont FontLibrary::resolve(const FontRef& ref, const std::vector<FontRef>
   r.fallback = true;
   for (const auto& fb : chain) {
     if (auto face = find(fb)) r.font = instance(*face, fb.weight, fb.opsz, &msg);
-    if (r.font) return r;
+    if (r.font) {
+      r.used = fb;
+      return r;
+    }
   }
   const int w = chain.empty() ? 400 : chain.front().weight;
   for (const auto& f : bundled()) {
     r.font = instance(f, w, 0, &msg);
-    if (r.font) break;
+    if (r.font) {
+      r.used = FontRef{};
+      r.used.family = f.family;
+      r.used.weight = w;
+      break;
+    }
   }
   return r;
 }

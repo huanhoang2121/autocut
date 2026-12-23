@@ -1,6 +1,6 @@
 # Design system — Autocut
 
-> Phiên bản: 0.8 (2026-12-23 — tiêu đề `hl_yellow_v1` đổi sang **Texturina 700 opsz 72, 68 px** (px tính lại từ em), mép dải cọ 13.5 theo bộ thông số engine, đóng DQ-42) · 0.7 (2026-12-17 — thêm **mục 13.11 kiểu phụ đề "Phụ đề highlight" `hl_sub_karaoke_v1`** (karaoke theo từ, gắn preset "Highlight mặc định"), **mục 3.1 font người dùng chọn** (16 họ kèm app — chốt cuối ngày: thêm Lora, Merriweather, Playfair Display, Texturina; phụ đề highlight dùng Texturina 700 opsz 72; karaoke vào M3 + font trên máy), **component 8.7 bộ chọn font** (F-015 mục 2a); mockup mới `screens/font-picker.html`, luồng `flows/F-015-chon-font.md`; không đổi token UI) · 0.6 (2026-12-16 — thêm **mục 13 mẫu chữ trên video "Highlight vàng"** cho clip highlight 9:16, token `hl*` riêng cho video, font Baloo 2 OFL; không đổi token UI) · 0.5 (đợt 5 — F-074 clip con, Autocut highlight, xuất chọn lọc, xuất trên điện thoại: bổ sung component mục 8.6, thay `HighlightPanel`/`BatchExportDialog` của 8.5; không đổi token; **3 phím mới — đã duyệt 2026-12-07** — mục 9.2, DQ-34) · Ngày: 2026-12-05, cập nhật 2026-12-07 (duyệt phím; thêm component nhỏ ở 8.6: `ResumeExportPrompt`, `EncoderFallbackNotice`, `AppExpiryBanner`, `PackageCleanupPrompt`) · Người viết: Designer
+> Phiên bản: 0.8 (2026-12-23 — tiêu đề `hl_yellow_v1` đổi sang **Texturina 700 opsz 12, 68 px** (px tính lại từ em), mép dải cọ 13.5 theo bộ thông số engine, đóng DQ-42) · 0.7 (2026-12-17 — thêm **mục 13.11 kiểu phụ đề "Phụ đề highlight" `hl_sub_karaoke_v1`** (karaoke theo từ, gắn preset "Highlight mặc định"), **mục 3.1 font người dùng chọn** (16 họ kèm app — chốt cuối ngày: thêm Lora, Merriweather, Playfair Display, Texturina; phụ đề highlight dùng Texturina 700 opsz 72; karaoke vào M3 + font trên máy), **component 8.7 bộ chọn font** (F-015 mục 2a); mockup mới `screens/font-picker.html`, luồng `flows/F-015-chon-font.md`; không đổi token UI) · 0.6 (2026-12-16 — thêm **mục 13 mẫu chữ trên video "Highlight vàng"** cho clip highlight 9:16, token `hl*` riêng cho video, font Baloo 2 OFL; không đổi token UI) · 0.5 (đợt 5 — F-074 clip con, Autocut highlight, xuất chọn lọc, xuất trên điện thoại: bổ sung component mục 8.6, thay `HighlightPanel`/`BatchExportDialog` của 8.5; không đổi token; **3 phím mới — đã duyệt 2026-12-07** — mục 9.2, DQ-34) · Ngày: 2026-12-05, cập nhật 2026-12-07 (duyệt phím; thêm component nhỏ ở 8.6: `ResumeExportPrompt`, `EncoderFallbackNotice`, `AppExpiryBanner`, `PackageCleanupPrompt`) · Người viết: Designer
 > Trạng thái: **đợt 1 đã được chủ dự án duyệt** (gồm bộ phím tắt mục 9 và font mục 3.1). Đợt 2 chỉ bổ sung component mục 8.3; đợt 3 (yêu cầu đổi 2026-12-05: F-073, creator/preset từ tục, gỡ cấm nhạc, F-071, thumbnail chỉ trích câu, F-063 chỉ máy tính) chỉ bổ sung component mục 8.4 — không đổi token, không thêm phím tắt.
 > Phạm vi: token, quy tắc bố cục responsive, màu timeline (track, vùng), danh sách component và trạng thái, bộ phím tắt desktop đề xuất.
 > Nguồn yêu cầu: `CLAUDE.md` (Quyết định đã chốt), `docs/01-requirements/PRD.md` v0.4, `backlog.md`, đặc tả Ready trong `features/`.
@@ -143,7 +143,7 @@ Khung vùng: viền 2 px màu vùng + viền trong 1 px đen 40% (đọc đượ
   | Có chân | Lora, Merriweather, Playfair Display *(thêm 2026-12-17 — bộ kèm app nay **16 họ**)* |
   | Trang trí · gothic | Texturina *(font tiêu đề `hl_yellow_v1` và phụ đề highlight — 13.3, 13.11.3)* |
   Font mặc định cho lớp chữ không thuộc mẫu nào (và font thay thế khi thiếu font — F-015 2a.7): **Be Vietnam Pro**, độ đậm gần nhất với độ đậm gốc (Designer chốt đề xuất BA).
-- *(2026-12-23 — chủ dự án chốt, thay Baloo 2 ExtraBold 78 px của 2026-12-16)* **Chữ tiêu đề highlight trên video: Texturina 700, `opsz = 72`, cỡ cố định 68 px** (OFL 1.1, kèm app); chuỗi font `["Texturina", "Baloo 2"]`. Chỉ dùng trong mẫu chữ "Highlight vàng" do engine vẽ, không dùng cho UI. Chi tiết mục 13.
+- *(2026-12-23 — chủ dự án chốt, thay Baloo 2 ExtraBold 78 px của 2026-12-16)* **Chữ tiêu đề highlight trên video: Texturina 700, `opsz = 12`, cỡ cố định 68 px** (OFL 1.1, kèm app); chuỗi font `["Texturina", "Baloo 2"]`. Chỉ dùng trong mẫu chữ "Highlight vàng" do engine vẽ, không dùng cho UI. Chi tiết mục 13.
 - *(2026-12-17 — chủ dự án chốt)* **Phụ đề highlight trên video: Texturina 700, `opsz=72`** (OFL 1.1, đã kèm app ở `engine/assets/fonts/texturina/`, PM đã kiểm đủ dấu tiếng Việt); dự phòng của mẫu: Baloo 2 700. Chi tiết mục 13.11.3.
 
 ### 3.2 Thang chữ
@@ -662,7 +662,7 @@ Dải đo được trên **clip mẫu gốc** (font của app khác, không dùn
 ### 13.3 Font
 | Vai trò | Font | Giấy phép | Ghi chú |
 |---|---|---|---|
-| **Chính** *(chủ dự án chốt 2026-12-23 sau khi xem ảnh engine vẽ)* | **Texturina — 700, `opsz = 72`** | SIL OFL 1.1 | Kèm app ở `engine/assets/fonts/texturina/` (bản đứng `Texturina[opsz,wght].ttf` + `OFL.txt`), PM đã kiểm đủ dấu tiếng Việt. **Cùng font với phụ đề highlight** (13.11.3) → tiêu đề và phụ đề đồng bộ một phong cách. |
+| **Chính** *(chủ dự án chốt 2026-12-23 sau khi xem ảnh engine vẽ)* | **Texturina — 700, `opsz = 12`** | SIL OFL 1.1 | Kèm app ở `engine/assets/fonts/texturina/` (bản đứng `Texturina[opsz,wght].ttf` + `OFL.txt`), PM đã kiểm đủ dấu tiếng Việt. **Cùng font với phụ đề highlight** (13.11.3) → tiêu đề và phụ đề đồng bộ một phong cách. |
 | Dự phòng của mẫu | Baloo 2 — 700 | SIL OFL 1.1 | Chỉ dùng khi thiếu Texturina (nghĩa là bản cài hỏng, vì Texturina kèm app). Khi đó **có báo** như mọi font thiếu (F-015 2a.7): `MissingFontsNotice`, lớp mang `FontFlagChip` "⇄ Font thay thế", cảnh báo trước khi xuất. |
 
 - **Đổi từ Baloo 2 ExtraBold 78 px (2026-12-16) sang Texturina 700 68 px (2026-12-23):** ở Baloo 2 78 px câu mẫu "Anh chúc mừng sinh nhật em" bị tràn bề rộng chữ tối đa; Texturina 68 px vẽ dòng đó rộng **920 px**, dưới giới hạn chữ **931 px** (13.6). Các giá trị theo `em` giữ nguyên, px tính lại ở 68.
@@ -748,7 +748,7 @@ Lớp chữ nằm trên khung nguồn và trên lớp phủ khác của clip (c�
 ```json
 {
   "preset": "hl_yellow_v1",
-  "font": { "family": ["Texturina", "Baloo 2"], "weight": [700, 700], "axes": { "Texturina": { "opsz": 72 } } },
+  "font": { "family": ["Texturina", "Baloo 2"], "weight": [700, 700], "axes": { "Texturina": { "opsz": 12 } } },
   "sizePx": 68, "autoShrink": false, "refCanvasWidth": 1080, "maxTextWidthPx": 931,
   "lineHeightEm": 1.30, "maxLines": 2, "align": "center", "overflow": "show_and_flag",
   "fill": "#FFFFFF",

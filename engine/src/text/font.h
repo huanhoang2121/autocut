@@ -100,6 +100,7 @@ struct ResolvedFont {
   FontPtr font;
   bool fallback = false;    // the requested font was not found; `font` is the default
   std::string reason;       // "font_not_found" | "font_unreadable" | ""
+  FontRef used;             // the reference actually drawn (fallback entry when fallback)
 };
 
 // Bundled fonts (<resources>/fonts/<family>/*.ttf|otf) and, on demand, the

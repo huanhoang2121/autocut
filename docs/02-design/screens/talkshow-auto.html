@@ -161,9 +161,9 @@ canvas.wf{display:block;width:100%;height:100%}
 .cv916{position:relative;width:208px;height:370px;background:#000;overflow:hidden}
 .src16{position:absolute;left:0;right:0;background:radial-gradient(ellipse 14% 30% at 50% 50%,#d8a789 0 60%,transparent 61%),radial-gradient(ellipse 26% 34% at 50% 104%,#3a4f7a 0 70%,transparent 71%),#060607}
 /* Mẫu chữ "Highlight vàng" (design-system mục 13) — minh hoạ gần đúng bằng CSS; engine vẽ thật.
-   Neo đáy: bottom = chiều cao canvas − (mép trên khung nguồn − 42px×k). Cỡ chữ CỐ ĐỊNH = 68px×k (k = rộng canvas/1080), Texturina 700 opsz 72 (chốt 2026-12-23), không tự co; dòng quá dài → cờ "⇿ Chữ tiêu đề dài — nên rút gọn".
+   Neo đáy: bottom = chiều cao canvas − (mép trên khung nguồn − 42px×k). Cỡ chữ CỐ ĐỊNH = 68px×k (k = rộng canvas/1080), Texturina 700 opsz 12 (chốt 2026-12-23), không tự co; dòng quá dài → cờ "⇿ Chữ tiêu đề dài — nên rút gọn".
    Lưu ý mockup: máy chưa có Texturina thì hiện font dự phòng (bề rộng khác), nên ở preview nhỏ cỡ chữ có thể lệch 68×k chỉ để giữ tỉ lệ bề rộng dòng. */
-.qtext{position:absolute;left:0;right:0;z-index:1;text-align:center;font:700 15px/1.30 "Texturina","Baloo 2",var(--ui);font-variation-settings:"opsz" 72;color:#fff;white-space:nowrap}
+.qtext{position:absolute;left:0;right:0;z-index:1;text-align:center;font:700 15px/1.30 "Texturina","Baloo 2",var(--ui);font-variation-settings:"opsz" 12;color:#fff;white-space:nowrap}
 .qtext span{position:relative;display:inline-block;padding:0 .14em;text-shadow:-.075em -.075em 0 #000,.075em -.075em 0 #000,-.075em .075em 0 #000,.075em .075em 0 #000,0 -.075em 0 #000,0 .075em 0 #000,-.075em 0 0 #000,.075em 0 0 #000,.125em .14em 0 #000}
 .qtext span::before{content:"";position:absolute;z-index:-1;left:-.12em;right:-.12em;top:.02em;bottom:.02em;background:#F9D308;clip-path:polygon(0% 22%,3% 6%,7% 15%,11% 2%,16% 11%,21% 0%,27% 10%,32% 3%,38% 13%,44% 1%,50% 9%,56% 0%,62% 12%,68% 3%,74% 10%,80% 0%,86% 13%,91% 4%,96% 11%,100% 18%,98% 34%,100% 50%,97% 66%,100% 82%,95% 93%,90% 100%,84% 89%,78% 98%,72% 88%,66% 100%,60% 90%,54% 99%,48% 87%,42% 100%,36% 91%,30% 98%,24% 88%,18% 100%,12% 90%,7% 99%,3% 87%,0% 78%,2% 63%,0% 47%,3% 31%)}.tp{height:44px;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--s1);border-top:1px solid var(--bd)}
 .rp{background:var(--s1);border-left:1px solid var(--bd);overflow:hidden;display:flex;flex-direction:column}
@@ -985,7 +985,7 @@ u.nm{text-decoration:underline dotted var(--info) 2px;text-underline-offset:3px}
 </div>
 
 <h2 class="sec">D. Mẫu chữ tiêu đề "Highlight vàng" — tham chiếu bố cục 1080 × 1920 (vẽ tỉ lệ 1/3)</h2>
-<p class="lead">Áp cho mọi clip highlight 9:16 (F-063 đề xuất và F-074 Autocut). Thông số chốt ở <code>design-system.md</code> mục 13; ở đây chỉ minh hoạ bằng CSS (chữ: Texturina 700 opsz 72, 68 px — chốt 2026-12-23; máy chưa cài Texturina sẽ hiện font dự phòng nên bề rộng dòng trong mockup chỉ gần đúng — trong app dòng "Anh chúc mừng sinh nhật em" rộng 920 px / giới hạn 931 px, cỡ luôn 68 px, không co; mép dải là đa giác tạm, hình mép thật theo design-system 13.5). Chữ đứng yên suốt clip.</p>
+<p class="lead">Áp cho mọi clip highlight 9:16 (F-063 đề xuất và F-074 Autocut). Thông số chốt ở <code>design-system.md</code> mục 13; ở đây chỉ minh hoạ bằng CSS (chữ: Texturina 700 opsz 12, 68 px — chốt 2026-12-23; máy chưa cài Texturina sẽ hiện font dự phòng nên bề rộng dòng trong mockup chỉ gần đúng — trong app dòng "Anh chúc mừng sinh nhật em" rộng 920 px / giới hạn 931 px, cỡ luôn 68 px, không co; mép dải là đa giác tạm, hình mép thật theo design-system 13.5). Chữ đứng yên suốt clip.</p>
 <div class="row">
   <div>
     <p class="cap">D1. 2 dòng — cỡ chuẩn 68 px (Texturina 700)</p>
@@ -1025,7 +1025,7 @@ u.nm{text-decoration:underline dotted var(--info) 2px;text-underline-offset:3px}
       <span>Khung nguồn</span><span>16:9 vừa ngang 1080 × 608, giữa dọc: y 656 → 1264 (vạch xanh băng)</span>
       <span>Khối chữ</span><span>Neo đáy: đáy = mép trên khung − <b>42</b>; 2 dòng ở 68 px: y 437 → 614 (vạch hồng); tâm ngang = tâm khung</span>
       <span>Lề an toàn</span><span>Dải không vượt <b>54</b> mỗi bên → rộng dải ≤ 972 (vạch xanh lá)</span>
-      <span>Chữ</span><span>Texturina 700 (opsz 72), <b>#FFFFFF</b>, 68 px <b>cố định, không tự co</b>, bước dòng 1,30 em (≈ 88), căn giữa, tối đa 2 dòng; bề rộng chữ tối đa 931 (≈ 25–26 ký tự); quá rộng → giữ nguyên, dải tràn lề, cờ "⇿ Chữ tiêu đề dài — nên rút gọn" (D3)</span>
+      <span>Chữ</span><span>Texturina 700 (opsz 12), <b>#FFFFFF</b>, 68 px <b>cố định, không tự co</b>, bước dòng 1,30 em (≈ 88), căn giữa, tối đa 2 dòng; bề rộng chữ tối đa 931 (≈ 25–26 ký tự); quá rộng → giữ nguyên, dải tràn lề, cờ "⇿ Chữ tiêu đề dài — nên rút gọn" (D3)</span>
       <span>Viền</span><span><b>#000000</b>, 0,075 em ngoài nét (≈ 5 px), nối tròn, sàn 4 px</span>
       <span>Bóng</span><span><b>#000000</b> 100%, lệch (+0,05 em, +0,065 em) ≈ (+3, +4), không nhoè</span>
       <span>Dải cọ</span><span><b>#F9D308</b>, mỗi dòng một dải ôm độ dài dòng + 0,14 em (≈ 10) mỗi bên; cao 1,10 em (≈ 75); mép theo engine: đoạn 60–160, lệch −2…+6, bậc 3–8, gợn 1 / 40–90, sợi lông ở bậc 75% (cao 1–3, dài 5–25), lông đầu dải ≤ 0,16 em; hai dòng chồng 4 (design-system 13.5)</span>
