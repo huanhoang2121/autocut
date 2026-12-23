@@ -124,10 +124,6 @@ AC_API ac_result ac_separation_start(ac_project* /*project*/, const char* /*scop
   AC_STUB("ac_separation_start", kSketch, clear_out(out_task));
 }
 
-AC_API ac_result ac_asr_start(ac_project* /*project*/, const char* /*scope_json*/, ac_task_id* out_task) {
-  AC_STUB("ac_asr_start", kSketch, clear_out(out_task));
-}
-
 AC_API ac_result ac_profanity_match(ac_engine* engine, const char* /*transcript_json*/,
                                     const char* /*wordlist_json*/, char** out_matches_json) {
   AC_ENGINE_STUB("ac_profanity_match", kSketch, clear_out(out_matches_json));

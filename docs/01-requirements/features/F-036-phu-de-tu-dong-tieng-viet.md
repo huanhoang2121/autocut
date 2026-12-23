@@ -185,3 +185,20 @@
 - Q-F009-2 (đã có): phụ đề có co giãn theo khi đổi tốc độ clip — BA đề xuất "có" (mục 10), chờ anh xác nhận.
 - Q-14 (chung): bộ dữ liệu mẫu có phụ đề chuẩn để đo WER.
 - *(Đã quyết 2026-12-04)* Q-F036-3 (Dev BE hỏi): bộ đệm kết quả nhận dạng mức ứng dụng, dùng chung giữa các dự án — **được phép**, chỉ cục bộ trên thiết bị, xem/xoá được (mục 12). Chủ dự án có thể phản hồi nếu muốn khác.
+
+## Tình trạng cài đặt (2026-12-23, Windows)
+**Đã có:** nhận dạng tiếng Việt trên máy, có mốc từng từ; chạy theo khối ~5 phút, huỷ rồi chạy lại thì tiếp từ khối dở; kết quả lưu dùng lại cho mọi dự án, xem dung lượng và xoá được; chọn phạm vi (clip đang chọn / đoạn đánh dấu hoặc clip con / toàn dự án) và 1–5 từ mỗi câu; hỏi trước khi thay phụ đề cũ, giữ được câu sửa tay; phụ đề karaoke; panel danh sách câu: sửa chữ, tách (Ctrl/⌘+K), gộp (Ctrl/⌘+J), thêm, xoá, sửa thời gian, tìm và thay, xoá hết; nhập/xuất SRT; phụ đề tự động đi theo clip; bỏ câu ảo giác, sửa tên riêng theo danh sách mặc định; bật sẵn khi Autocut highlight, gợi ý câu hỏi nghe được làm tiêu đề (F-074); lệnh cho trợ lý AI và CLI (F-075).
+
+**Chưa có:**
+- Che từ tục bằng "piu" và danh sách "từ cần xem" — chờ F-051/F-053.
+- Chế độ "Theo dòng" (ký tự/dòng, 2 dòng) — cần mẫu chữ riêng; hiện chỉ có câu ngắn 1 dòng.
+- Kéo mốc của từng từ; sửa danh sách tên riêng và câu ảo giác trong app; tick từng clip trong hộp thoại tạo; tự phát câu kế khi bấm Enter.
+- macOS, iPhone: chưa đóng gói thư viện nhận dạng nên app báo chưa hỗ trợ. Android: ngoài phạm vi bản đầu.
+- Autocut từ dự án không phải 9:16 (tạo dự án mới) chưa tự chạy phụ đề; mở dự án mới rồi bấm tạo.
+
+**Khác đặc tả:**
+- Câu bị cắt hết phần tiếng khi trim clip thì bị xoá, không giữ ẩn; hoàn tác hoặc tạo lại (dùng kết quả đã lưu) để lấy lại.
+- Phụ đề nằm dưới khung nguồn như clip mẫu; khi hình đã đầy khung (nguồn 9:16, dự án 16:9) thì đặt trong hình, đường chân chữ cách đáy 15 % (khung dọc) hoặc 8 % (khung khác). Chưa kéo được vị trí.
+- Trợ lý AI tạo lại phụ đề mà thay từ 10 câu trở lên thì app hỏi người dùng (luật xoá ≥ 10 clip của F-075).
+- Rời màn hình dựng thì lượt nhận dạng dừng; các khối xong vẫn giữ.
+- WER đo mới dựa trên **một** clip mẫu 34,5 giây (111 từ, 23,4 % — clip có nền ồn, ngưỡng ≤ 25 %). Mức ≤ 15 % với tiếng sạch và tỉ lệ bắt từ tục **chưa kiểm được**, chờ bộ dữ liệu Q-14.

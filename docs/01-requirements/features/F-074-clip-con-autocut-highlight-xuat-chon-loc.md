@@ -261,7 +261,7 @@
 **Đã có (phần không cần AI):** đánh dấu clip con bằng kéo trên dải "Clip con", `I`/`O` hoặc các clip liền nhau; đổi title, chỉnh mép, xoá đánh dấu, hoàn tác; mã HL khoá sau lần xuất đầu, đánh số lại; Autocut với chữ tiêu đề **gõ tay** (khung 9:16, tiêu đề, một bước undo); tạo dự án highlight mới khi dự án không phải 9:16; đổi font mọi tiêu đề; xuất lô chọn lọc với mẫu tên, `_v2`, bỏ qua clip không đổi, huỷ từng clip/cả lô, xuất lại clip lỗi.
 
 **Chưa có:**
-- Tự lấy câu hỏi làm tiêu đề, phụ đề karaoke, nắn mép theo lời nói — chờ F-036. Quét từ tục khi Autocut — chờ F-053. Mặc định theo hồ sơ creator — chờ F-063.
+- Phụ đề karaoke khi Autocut và gợi ý câu hỏi nghe được làm tiêu đề **đã có** từ F-036 (gợi ý chỉ hiện khi clip con chưa có tiêu đề, người dùng bấm mới đặt). Nắn mép theo lời nói: chưa có. Quét từ tục khi Autocut — chờ F-053. Mặc định theo hồ sơ creator — chờ F-063.
 - Tạm dừng/tiếp tục khi rời app trên iPhone, hỏi "Tiếp tục / Huỷ" sau khi app bị tắt, chạy nền khi đóng hộp thoại — chờ hàng đợi job (ADR-011). Hiện lô chạy tuần tự trong hộp thoại xuất.
 - Autocut nhiều clip một lần; ảnh tổng hợp khung đầu.
 

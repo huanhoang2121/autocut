@@ -593,8 +593,12 @@ TextBitmap render_text(const TextLayout& layout, const TextSpec& spec, const Tex
       baseline[i] = band_center[i] + st.baseline_below_band_center_em * em;
     }
   } else {
+    // A picture that fills the canvas leaves no room below it: stay inside.
+    const float lowest = an.canvas_h * (an.canvas_h > an.canvas_w ? st.max_baseline_portrait : st.max_baseline_other);
+    const float below = an.frame_bottom + st.baseline_below_source_px * k;
+    const float first = std::min(below, lowest - static_cast<float>(n - 1) * line_h);
     for (size_t i = 0; i < n; ++i) {
-      baseline[i] = an.frame_bottom + st.baseline_below_source_px * k + static_cast<float>(i) * line_h;
+      baseline[i] = first + static_cast<float>(i) * line_h;
       band_center[i] = baseline[i] - st.baseline_below_band_center_em * em;
     }
   }

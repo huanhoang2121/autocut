@@ -487,6 +487,25 @@ class AcTextBindings {
   ac_text_measure;
 }
 
+/// Speech recognition (ABI 0.7, engine-api.md 9).
+class AcAsrBindings {
+  AcAsrBindings(DynamicLibrary lib)
+    : ac_asr_start = lib
+          .lookupFunction<
+            Int32 Function(Pointer<Void>, Pointer<Utf8>, Pointer<Uint64>),
+            int Function(Pointer<Void>, Pointer<Utf8>, Pointer<Uint64>)
+          >('ac_asr_start'),
+      ac_asr_info = lib
+          .lookupFunction<
+            Int32 Function(AcEnginePtr, Int32, Pointer<Pointer<Utf8>>),
+            int Function(AcEnginePtr, int, Pointer<Pointer<Utf8>>)
+          >('ac_asr_info');
+
+  final int Function(Pointer<Void>, Pointer<Utf8>, Pointer<Uint64>)
+  ac_asr_start;
+  final int Function(AcEnginePtr, int, Pointer<Pointer<Utf8>>) ac_asr_info;
+}
+
 // ---------------------------------------------------------------- preview
 
 /// Opaque `ac_preview*`.

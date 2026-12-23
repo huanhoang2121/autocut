@@ -134,6 +134,8 @@ gantt
 
 ## S3 — Nhận dạng tiếng Việt offline có mốc từ (ADR-004)
 
+> **Đã làm phần Windows (2026-12-23):** chọn VietASR int8 + sherpa-onnx, số đo ở cuối ADR-004. Thiếu bộ dữ liệu Q-14 nên mới đo WER trên một clip mẫu. iPhone, M1: chưa.
+
 **Phụ thuộc**: bộ dữ liệu **Q-14** (≥ 20 clip highlight, ≥ 30 phút, có từ tục, nền game/nhạc; vài tập talkshow có phụ đề chuẩn); đánh dấu tay mốc từ cho ≥ 200 từ (gồm từ tục). Thiếu dữ liệu → chỉ đo tốc độ, **không** chốt mô hình.
 
 **Ứng viên**: **whisper large-v3-turbo** (Q5 và Q8; encoder Core ML trên Apple) — ứng viên chính cho iPhone/M1 từ r3; whisper small Q5; 1 mô hình Whisper tinh chỉnh tiếng Việt (nếu giấy phép cho phép); 1 transducer tiếng Việt (sherpa-onnx) — chủ yếu cho i5/Android. Tăng tốc theo ADR-004 bảng.

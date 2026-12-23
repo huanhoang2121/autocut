@@ -2829,6 +2829,366 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Thiếu file media trong clip này'**
   String get batchMediaOffline;
+
+  /// No description provided for @capAuto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phụ đề tự động'**
+  String get capAuto;
+
+  /// No description provided for @capAutoShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo tự động'**
+  String get capAutoShort;
+
+  /// No description provided for @capAdd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm câu'**
+  String get capAdd;
+
+  /// No description provided for @capNewText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phụ đề mới'**
+  String get capNewText;
+
+  /// No description provided for @capIntro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhận dạng tiếng Việt ngay trên máy, âm thanh không gửi đi đâu. Vẫn dựng tiếp được trong lúc chạy.'**
+  String get capIntro;
+
+  /// No description provided for @capScope.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phạm vi'**
+  String get capScope;
+
+  /// No description provided for @capScopeClips.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip đang chọn ({n})'**
+  String capScopeClips(String n);
+
+  /// No description provided for @capScopeRange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn đã đánh dấu / clip con'**
+  String get capScopeRange;
+
+  /// No description provided for @capScopeAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Toàn bộ dự án'**
+  String get capScopeAll;
+
+  /// No description provided for @capWords.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số từ mỗi câu (tối đa)'**
+  String get capWords;
+
+  /// No description provided for @capWillReplace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phạm vi này đã có {n} câu phụ đề, sẽ được thay bằng kết quả mới.'**
+  String capWillReplace(String n);
+
+  /// No description provided for @capKeepEdited.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ {n} câu viết hoặc sửa tay'**
+  String capKeepEdited(String n);
+
+  /// No description provided for @capCreate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo phụ đề'**
+  String get capCreate;
+
+  /// No description provided for @capReplaceDo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay thế'**
+  String get capReplaceDo;
+
+  /// No description provided for @capLoading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang nạp mô hình nhận dạng…'**
+  String get capLoading;
+
+  /// No description provided for @capRunning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang nhận dạng {percent}'**
+  String capRunning(String percent);
+
+  /// No description provided for @capRunningEta.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang nhận dạng {percent} · còn khoảng {sec} giây'**
+  String capRunningEta(String percent, String sec);
+
+  /// No description provided for @capDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo {n} câu phụ đề.'**
+  String capDone(String n);
+
+  /// No description provided for @capStale.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} clip đã thay đổi trong lúc chạy nên chưa có phụ đề.'**
+  String capStale(String n);
+
+  /// No description provided for @capNoSpeech.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy lời nói trong phạm vi đã chọn.'**
+  String get capNoSpeech;
+
+  /// No description provided for @capQuestion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu hỏi nghe được: “{q}”'**
+  String capQuestion(String q);
+
+  /// No description provided for @capUseAsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt làm tiêu đề'**
+  String get capUseAsTitle;
+
+  /// No description provided for @capModelMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiếu mô hình nhận dạng ({reason}). Cần cài lại hoặc cập nhật app.'**
+  String capModelMissing(String reason);
+
+  /// No description provided for @capUnsupported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiết bị này chưa hỗ trợ phụ đề tự động.'**
+  String get capUnsupported;
+
+  /// No description provided for @capBusy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang có một lượt nhận dạng khác chạy.'**
+  String get capBusy;
+
+  /// No description provided for @capOverlap.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỗ này đã có phụ đề khác'**
+  String get capOverlap;
+
+  /// No description provided for @capNotAdjacent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các câu phải nằm liền nhau'**
+  String get capNotAdjacent;
+
+  /// No description provided for @capEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có phụ đề'**
+  String get capEmpty;
+
+  /// No description provided for @capEmptyHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo tự động từ lời nói, nhập file SRT, hoặc thêm câu tại vị trí đang phát.'**
+  String get capEmptyHint;
+
+  /// No description provided for @capImport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập SRT'**
+  String get capImport;
+
+  /// No description provided for @capExport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất SRT'**
+  String get capExport;
+
+  /// No description provided for @capImportReplace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án đang có {n} câu phụ đề. Nhập file sẽ thay toàn bộ.'**
+  String capImportReplace(String n);
+
+  /// No description provided for @capImported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nhập {n} câu.'**
+  String capImported(String n);
+
+  /// No description provided for @capImportedSkipped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nhập {n} câu, bỏ qua {bad} chỗ lỗi (dòng {lines}).'**
+  String capImportedSkipped(String n, String bad, String lines);
+
+  /// No description provided for @capSrtBad.
+  ///
+  /// In vi, this message translates to:
+  /// **'File không phải SRT UTF-8 hoặc không đọc được. Phụ đề không thay đổi.'**
+  String get capSrtBad;
+
+  /// No description provided for @capExported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu {name}'**
+  String capExported(String name);
+
+  /// No description provided for @capFindReplace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm và thay thế'**
+  String get capFindReplace;
+
+  /// No description provided for @capFind.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm'**
+  String get capFind;
+
+  /// No description provided for @capReplaceWith.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay bằng'**
+  String get capReplaceWith;
+
+  /// No description provided for @capReplaceAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay tất cả'**
+  String get capReplaceAll;
+
+  /// No description provided for @capMatchCase.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phân biệt hoa thường'**
+  String get capMatchCase;
+
+  /// No description provided for @capIgnoreAccents.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ qua dấu khi tìm'**
+  String get capIgnoreAccents;
+
+  /// No description provided for @capReplaced.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thay {hits} chỗ trong {n} câu.'**
+  String capReplaced(String hits, String n);
+
+  /// No description provided for @capClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá toàn bộ phụ đề'**
+  String get capClear;
+
+  /// No description provided for @capClearBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá {n} câu phụ đề trên timeline. Hoàn tác được.'**
+  String capClearBody(String n);
+
+  /// No description provided for @capSplit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tách tại con trỏ'**
+  String get capSplit;
+
+  /// No description provided for @capMerge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gộp với câu sau'**
+  String get capMerge;
+
+  /// No description provided for @capEditTimes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa thời gian'**
+  String get capEditTimes;
+
+  /// No description provided for @capStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt đầu'**
+  String get capStart;
+
+  /// No description provided for @capEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết thúc'**
+  String get capEnd;
+
+  /// No description provided for @capTooWide.
+  ///
+  /// In vi, this message translates to:
+  /// **'dài hơn 1 dòng, nên tách'**
+  String get capTooWide;
+
+  /// No description provided for @capFontAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng font này cho mọi phụ đề'**
+  String get capFontAll;
+
+  /// No description provided for @capEditInPanel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa chữ trong panel Phụ đề'**
+  String get capEditInPanel;
+
+  /// No description provided for @capWithAutocut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo phụ đề tự động'**
+  String get capWithAutocut;
+
+  /// No description provided for @capWithAutocutReplace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn này đã có phụ đề. Bật để tạo lại, câu sửa tay được giữ.'**
+  String get capWithAutocutReplace;
+
+  /// No description provided for @capCacheTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả nhận dạng đã lưu'**
+  String get capCacheTitle;
+
+  /// No description provided for @capCache.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dùng {mb} MB'**
+  String capCache(String mb);
+
+  /// No description provided for @capCacheHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ lại để tạo lại phụ đề không phải nhận dạng từ đầu.'**
+  String get capCacheHint;
+
+  /// No description provided for @capCacheClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá hết'**
+  String get capCacheClear;
+
+  /// No description provided for @capCacheClearBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá kết quả nhận dạng của mọi dự án. Phụ đề trên timeline không đổi; lần tạo sau phải nhận dạng lại từ đầu. Không hoàn tác được.'**
+  String get capCacheClearBody;
 }
 
 class _AppLocalizationsDelegate

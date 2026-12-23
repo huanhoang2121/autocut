@@ -28,6 +28,9 @@ Kết quả là JSON trên stdout. Thời gian tính bằng giây.
   autocut snapshot [--at 12.5,20] [--size 960] [-o <thư mục>]
   autocut import <file..> [--to-timeline]
   autocut projects | create <tên> [--aspect 9:16] | open <id> | close
+  autocut captions [--start 10] [--end 40] [--clip c_1] [--words 3] [--wait]
+                                         nhận dạng tiếng Việt và tạo phụ đề
+  autocut captions-status [--srt] | captions-cancel
   autocut export <file.mp4> [--short-side 1080] [--fps 30] [--quality high]
                  [--encoder quality] [--subclip s_1] [--wait]
   autocut export-status [<id>] | export-cancel <id>
@@ -220,6 +223,20 @@ Object? _parseJson(String text, String what) {
       return ('project_open', {'projectId': a.arg(1, 'mã dự án')});
     case 'close':
       return ('project_close', {});
+    case 'captions':
+      return (
+        'captions_generate',
+        {
+          if (a.all('clip') case final ids when ids.isNotEmpty) 'clipIds': ids,
+          'startSec': ?a.number('start'),
+          'endSec': ?a.number('end'),
+          'maxWords': ?a.integer('words'),
+        },
+      );
+    case 'captions-status':
+      return ('captions_status', {if (a.flag('srt')) 'srt': true});
+    case 'captions-cancel':
+      return ('captions_cancel', {});
     case 'export':
       return (
         'export_start',
@@ -268,7 +285,7 @@ Future<int> runCli(
 
   ControlClient? client;
   try {
-    final a = CliArgs(args, flags: {'full', 'to-timeline', 'wait', 'help'});
+    final a = CliArgs(args, flags: {'full', 'to-timeline', 'wait', 'srt', 'help'});
     if (a.flag('help') || a.rest.isEmpty || a.rest.first == 'help') {
       out(_usage);
       return a.rest.isEmpty && !a.flag('help') ? 2 : 0;
@@ -356,6 +373,14 @@ Future<int> runCli(
           'ok': true,
           ...((s['exports']! as List).single as Map).cast<String, Object?>(),
         };
+      } while (r['state'] == 'running');
+      if (r['state'] != 'done') r = {...r, 'ok': false};
+    }
+    if (wait && call.$1 == 'captions_generate' && r['ok'] == true) {
+      do {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        r = await client!.call('captions_status', {});
+        if (r['ok'] != true) return finish(r);
       } while (r['state'] == 'running');
       if (r['state'] != 'done') r = {...r, 'ok': false};
     }

@@ -154,8 +154,11 @@ extern "C" AC_API ac_result ac_engine_create(const ac_engine_config* config, ac_
     engine->cache = std::make_shared<ac::cache::CacheManager>(ac::persist::u8_path(engine->cache_dir),
                                                              engine->cache_quota_bytes);
     engine->waveforms = std::make_shared<ac::media::WaveformRegistry>();
-    engine->fonts = std::make_shared<ac::text::FontLibrary>(
-        non_empty(cfg.resources_dir) ? std::string(cfg.resources_dir) : ac::text::default_resources_dir());
+    const std::string resources =
+        non_empty(cfg.resources_dir) ? std::string(cfg.resources_dir) : ac::text::default_resources_dir();
+    engine->fonts = std::make_shared<ac::text::FontLibrary>(resources);
+    engine->asr = std::make_shared<ac::api::AsrService>(resources + "/asr",
+                                                        ac::persist::u8_path(engine->app_data_dir) / "transcripts");
     // Start-up cache upkeep: drop leftovers of interrupted tasks, apply the quota.
     engine->start_internal(ac::core::TaskPriority::Background, [cache = engine->cache](ac::core::TaskContext&) {
       cache->clear_tmp();
@@ -245,7 +248,8 @@ extern "C" AC_API void ac_engine_on_memory_warning(ac_engine* engine) {
       set_error(AC_ERR_INVALID_ARGUMENT, "ac_engine_on_memory_warning: invalid engine handle");
       return;
     }
-    AC_LOGW(engine->logger, kTag, "memory warning received (no caches to drop yet)");
+    engine->asr->unload();  // loaded again on the next use
+    AC_LOGI(engine->logger, kTag, "memory warning: speech model unloaded");
   });
 }
 

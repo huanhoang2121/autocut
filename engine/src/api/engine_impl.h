@@ -11,6 +11,7 @@
 #include <memory>
 #include <string>
 
+#include "api/asr_service.h"
 #include "api/event_queue.h"
 #include "autocut_engine.h"
 #include "core/logger.h"
@@ -67,6 +68,7 @@ struct ac_engine {
   std::shared_ptr<ac::cache::CacheManager> cache;
   std::shared_ptr<ac::media::WaveformRegistry> waveforms;
   std::shared_ptr<ac::text::FontLibrary> fonts;  // bundled + system fonts (BE-TEXT)
+  std::shared_ptr<ac::api::AsrService> asr;      // speech recognition (F-036)
   std::unique_ptr<ac::core::TaskQueue> tasks;
   std::atomic<int32_t> app_state{AC_APP_STATE_FOREGROUND};
   // One ac_export_start at a time (F-023, AC_ERR_BUSY).

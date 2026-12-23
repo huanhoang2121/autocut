@@ -13,6 +13,7 @@ import 'package:autocut/core/engine/ffi_engine.dart';
 import 'package:autocut/core/settings/prefs_store.dart';
 import 'package:autocut/features/ai_control/application/ai_control.dart';
 import 'package:autocut/features/ai_control/application/ai_state.dart';
+import 'package:autocut/features/captions/application/captions_controller.dart';
 import 'package:autocut/features/editor/application/editor_controller.dart';
 import 'package:autocut_control/autocut_control.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,6 +46,7 @@ class _App {
           options: const FakeEngineOptions(
             probeDelay: Duration.zero,
             exportDuration: Duration(milliseconds: 400),
+            asrDuration: Duration(milliseconds: 400),
             progressInterval: Duration(milliseconds: 50),
             persistToDisk: true,
           ),
@@ -531,6 +533,50 @@ void main() {
       );
     });
 
+    test('captions: in the background, one undo step, SRT', () async {
+      Future<Json> settled() async {
+        while (true) {
+          final s = await c.call('captions_status', {'srt': true});
+          if (s['state'] != 'running') return s;
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+        }
+      }
+
+      app.c.listen(captionJobProvider('P'), (_, _) {}); // as the screen does
+      unawaited(app.editor.addSampleClips(3));
+      await _until(
+        () => app.c
+            .read(editorControllerProvider('P'))
+            .requireValue
+            .timeline
+            .clipCount >= 3,
+      );
+      final depth = await app.depth();
+      final range = {'startSec': 0, 'endSec': 3, 'maxWords': 2};
+      final r = await c.call('captions_generate', range);
+      expect(r['state'], 'running', reason: '$r');
+      expect((await c.call('captions_generate', range))['code'], 'asr_running');
+      final done = await settled();
+      expect(done['state'], 'done', reason: '$done');
+      expect(done['count'], 3);
+      expect(done['srt'], contains('Anh nghĩ'));
+      expect(done['question'], contains('?'));
+      expect(await app.depth(), depth + 1);
+      final h = await app.engine.getHistory(app.editor.handle);
+      expect(h['undoLabel'], 'AI (Claude Code): Phụ đề tự động');
+
+      await c.call('captions_generate', const {});
+      await c.call('captions_cancel', const {});
+      expect((await settled())['state'], 'cancelled');
+      expect(await app.depth(), depth + 1);
+      expect(
+        (await c.call('captions_generate', {
+          'clipIds': ['nope'],
+        }))['code'],
+        'clip_not_found',
+      );
+    });
+
     test('changes are pushed with their author', () async {
       final events = <Json>[];
       c.events.listen(events.add);
@@ -622,9 +668,26 @@ void main() {
           subclip = (r['result']! as Map)['subclipId'];
         }
 
+        final captions = <Object?>[];
+        if (spec.name.startsWith('captions.') && spec.name != 'captions.add') {
+          for (final (i, text) in ['Xin chào cả', 'nhà mình'].indexed) {
+            final r = await c.call('command_execute', {
+              'command': {
+                'cmd': 'captions.add',
+                'text': text,
+                'startSec': i,
+                'endSec': i + 1,
+              },
+            });
+            captions.add((r['result']! as Map)['clipId']);
+          }
+        }
+
         // The ids and times of the example, put on this project.
         Object? fit(Object? v, String key) => switch (v) {
           'm_1' => media,
+          'c_1' when captions.isNotEmpty => captions[0],
+          'c_2' when captions.isNotEmpty => captions[1],
           'c_1' => clips.first,
           'c_text' => text,
           's_1' => subclip,

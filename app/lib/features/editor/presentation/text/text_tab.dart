@@ -137,7 +137,7 @@ class _TextTabState extends ConsumerState<TextTab> {
           key: const ValueKey('title-content'),
           controller: _content,
           focusNode: _focus,
-          // Karaoke words are timed one by one (subtitle editor, M3).
+          // Karaoke words are timed one by one (caption panel, F-036).
           readOnly: !text.isTitle,
           minLines: 2,
           maxLines: 2,
@@ -165,6 +165,26 @@ class _TextTabState extends ConsumerState<TextTab> {
         const SizedBox(height: AcSpace.s4),
         _FontRows(projectId: widget.projectId, clip: widget.clip),
         // F-074 4b: the font belongs to this title until asked otherwise.
+        // One look for all captions (F-036 5); their text is edited in the list.
+        if (text.preset == TextPresets.karaoke) ...[
+          const SizedBox(height: AcSpace.s4),
+          OutlinedButton(
+            key: const ValueKey('caption-font-all'),
+            onPressed: () => _ctrl.execute({
+              'cmd': 'captions.set_look',
+              'look': {'font': text.wantedFont.toJson()},
+            }),
+            child: Text(l.capFontAll, textAlign: TextAlign.center),
+          ),
+          const SizedBox(height: AcSpace.s2),
+          OutlinedButton(
+            key: const ValueKey('caption-open-panel'),
+            onPressed: () => ref
+                .read(inspectorUiProvider(widget.projectId).notifier)
+                .showLeft(LeftPanel.captions),
+            child: Text(l.capEditInPanel, textAlign: TextAlign.center),
+          ),
+        ],
         if (text.isTitle &&
             (ref
                     .watch(editorControllerProvider(widget.projectId))

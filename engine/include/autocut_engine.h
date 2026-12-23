@@ -54,7 +54,7 @@ extern "C" {
 /* ------------------------------------------------------------------------- */
 /* ABI major changes break binary compatibility; minor changes only add. */
 #define AC_ABI_VERSION_MAJOR 0
-#define AC_ABI_VERSION_MINOR 6
+#define AC_ABI_VERSION_MINOR 7
 
 #define AC_FLICKS_PER_SECOND 705600000LL
 
@@ -671,8 +671,20 @@ AC_API ac_result ac_model_verify(ac_engine* engine, const char* model_locator, c
 /* F-056 / F-051 4b: separate stems for clips/ranges (scope_json). */
 AC_API ac_result ac_separation_start(ac_project* project, const char* scope_json, ac_task_id* out_task);
 
-/* F-036 / F-053 / F-065: transcribe scope (clips/ranges) with word timestamps. */
+/* F-036: offline Vietnamese speech recognition of timeline clips [0.7].
+ * scope_json (all optional): {"clipIds":[..] | "rangeFl":{"startFl","endFl"},
+ * "maxWords":1..5, "names":[{"right","heard":[..]}], "falsePhrases":[..],
+ * "look":{"preset","font"}}. Without clipIds: every audible main-track clip and
+ * detached voice clip (music clips are skipped). The project is not changed:
+ * pass the TASK_COMPLETED json to the command captions.apply {"asr": json}.
+ * Recognised audio is kept in app data and reused by every project; a
+ * cancelled run continues at the last finished block (~5 min).
+ * Errors: AC_ERR_MODEL_MISSING (message = reason), AC_ERR_BUSY (one run at a
+ * time), AC_ERR_INVALID_STATE "no_audio". JSON: engine-api.md sec. 9. */
 AC_API ac_result ac_asr_start(ac_project* project, const char* scope_json, ac_task_id* out_task);
+/* Speech model and stored transcripts: {"available","reason","version",
+ * "cacheBytes"}. clear_cache != 0 deletes the stored transcripts first [0.7]. */
+AC_API ac_result ac_asr_info(ac_engine* engine, int32_t clear_cache, char** out_json);
 /* F-052/F-053 matching of a transcript against the forbidden word list (pure, fast). */
 AC_API ac_result ac_profanity_match(ac_engine* engine, const char* transcript_json, const char* wordlist_json,
                                     char** out_matches_json);

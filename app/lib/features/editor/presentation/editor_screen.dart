@@ -31,6 +31,9 @@ import '../domain/timeline_geometry.dart';
 import 'engine_error_text.dart';
 import 'inspector/clip_inspector.dart';
 import 'preview/preview_canvas.dart';
+import '../../captions/application/captions_controller.dart';
+import '../../captions/presentation/caption_actions.dart';
+import '../../captions/presentation/caption_panel.dart';
 import 'subclips/subclip_actions.dart';
 import 'subclips/subclip_panels.dart';
 import 'text/missing_fonts.dart';
@@ -86,6 +89,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   SubclipActions get _subclips =>
       SubclipActions(context, ref, widget.projectId);
 
+  CaptionActions get _captions =>
+      CaptionActions(context, ref, widget.projectId);
+
   Future<void> _addTitle() async {
     final l = AppLocalizations.of(context);
     final id = await _ctrl.addTitle(l.titleDefault);
@@ -114,6 +120,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     _mod(LogicalKeyboardKey.keyI): _import,
     _mod(LogicalKeyboardKey.keyH, shift: true): _subclips.autocut,
     _mod(LogicalKeyboardKey.keyN, shift: true): _subclips.create,
+    _mod(LogicalKeyboardKey.keyT, shift: true): _captions.generate,
     _mod(LogicalKeyboardKey.keyE, shift: true): _subclips.export,
     const SingleActivator(LogicalKeyboardKey.keyI): _ctrl.markIn,
     const SingleActivator(LogicalKeyboardKey.keyO): _ctrl.markOut,
@@ -155,9 +162,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       final appWide =
           activator is SingleActivator &&
           (activator.control || activator.meta) &&
-          !activator.shift &&
-          (e.logicalKey == LogicalKeyboardKey.keyE ||
-              e.logicalKey == LogicalKeyboardKey.keyI);
+          (activator.shift
+              ? e.logicalKey == LogicalKeyboardKey.keyT
+              : e.logicalKey == LogicalKeyboardKey.keyE ||
+                    e.logicalKey == LogicalKeyboardKey.keyI);
       if (typing && !appWide) {
         return KeyEventResult.ignored;
       }
@@ -240,6 +248,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     final async = ref.watch(editorControllerProvider(widget.projectId));
     // Keep the import controller alive for the whole editor session.
     ref.watch(mediaImportProvider(widget.projectId).select((s) => s.running));
+    // A recognition goes on while its panel is closed.
+    ref.watch(
+      captionJobProvider(widget.projectId).select((s) => s.running),
+    );
     ref.listen(editorControllerProvider(widget.projectId), (prev, next) {
       if (prev?.hasValue != true && next.hasValue) {
         _errorSub?.cancel();
@@ -493,12 +505,14 @@ class _WideLayout extends ConsumerWidget {
                 ),
                 SizedBox(
                   width: leftWidth,
-                  child: left == LeftPanel.subclips
-                      ? SubclipPanel(projectId: projectId)
-                      : MediaPanel(
-                          projectId: projectId,
-                          footer: _SampleClipButtons(projectId: projectId),
-                        ),
+                  child: switch (left) {
+                    LeftPanel.subclips => SubclipPanel(projectId: projectId),
+                    LeftPanel.captions => CaptionPanel(projectId: projectId),
+                    LeftPanel.media => MediaPanel(
+                      projectId: projectId,
+                      footer: _SampleClipButtons(projectId: projectId),
+                    ),
+                  },
                 ),
               ],
               Expanded(
@@ -741,8 +755,11 @@ class _Rail extends StatelessWidget {
             onPressed: onAddTitle,
           ),
           AcIconButton(
+            key: const ValueKey('rail-captions'),
             icon: Icons.subtitles_outlined,
             tooltip: l.railSubtitles,
+            selected: left == LeftPanel.captions,
+            onPressed: () => onLeft(LeftPanel.captions),
           ),
           AcIconButton(icon: Icons.graphic_eq, tooltip: l.railRegions),
           AcIconButton(icon: Icons.flag_outlined, tooltip: l.railBannedWords),
@@ -1037,6 +1054,19 @@ class _MobileToolbar extends ConsumerWidget {
             ),
           ),
           key: const ValueKey('mobile-subclips'),
+        ),
+        tool(
+          Icons.subtitles_outlined,
+          l.railSubtitles,
+          () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            builder: (context) => SizedBox(
+              height: MediaQuery.sizeOf(context).height * 0.6,
+              child: CaptionPanel(projectId: projectId),
+            ),
+          ),
+          key: const ValueKey('mobile-captions'),
         ),
       ];
     }

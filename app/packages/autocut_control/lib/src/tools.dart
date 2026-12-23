@@ -220,6 +220,38 @@ final List<ToolSpec> controlTools = [
     object({}),
   ),
   ToolSpec(
+    'captions_generate',
+    Permission.edit,
+    'Recognise Vietnamese speech on this computer and put short karaoke '
+        'captions on the caption track, in the background. Replaces the '
+        'captions there, except those written or changed by hand. Follow it '
+        'with captions_status. One undo step.',
+    object({
+      'clipIds': listOf(
+        str('Clip id.'),
+        'Only the sound of these clips. Default: startSec-endSec.',
+        min: 1,
+      ),
+      'startSec': number('Timeline range. Default: everything.', min: 0),
+      'endSec': number('End of the range.', min: 0),
+      'maxWords': integer('Words per caption. Default 3.', min: 1, max: 5),
+      'keepEdited': boolean('Default true.'),
+    }),
+  ),
+  ToolSpec(
+    'captions_status',
+    Permission.read,
+    'State of the last captions_generate, and all captions as SRT text on '
+        'request.',
+    object({'srt': boolean('Also return the captions as SRT.')}),
+  ),
+  ToolSpec(
+    'captions_cancel',
+    Permission.edit,
+    'Stop the recognition. Finished parts are kept for the next run.',
+    object({}),
+  ),
+  ToolSpec(
     'export_start',
     Permission.edit,
     'Export the open project to an MP4 file, in the background. Never '

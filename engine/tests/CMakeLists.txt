@@ -33,6 +33,8 @@ add_executable(ac_engine_unit_tests
   unit/test_model_edit.cpp
   unit/test_model_session.cpp
   unit/test_subclips.cpp
+  unit/test_captions.cpp
+  unit/test_asr.cpp
   unit/test_persist.cpp
   unit/test_package.cpp
   unit/test_media.cpp

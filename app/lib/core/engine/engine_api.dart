@@ -352,6 +352,17 @@ abstract interface class EngineApi {
   /// without a project.
   Future<TextLayoutInfo> measureText(JsonMap text);
 
+  // --- Speech recognition (engine-api.md 9, F-036) --------------------------
+
+  /// `ac_asr_start`: words with times for the clips in [scope], offline. The
+  /// project is not changed; pass the result to `captions.apply`. Throws
+  /// MODEL_MISSING, BUSY or INVALID_STATE `no_audio` through the task.
+  EngineTask<JsonMap> startAsr(ProjectHandle project, JsonMap scope);
+
+  /// `ac_asr_info`: `{available, reason, version, cacheBytes}`; [clearCache]
+  /// first deletes the stored transcripts of every project.
+  Future<JsonMap> asrInfo({bool clearCache = false});
+
   // --- Waveform (engine-api.md 8) -------------------------------------------
 
   /// `ac_waveform_open` (short blocking: opens the media header). Returns a

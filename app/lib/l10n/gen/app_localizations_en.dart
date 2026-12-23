@@ -1607,4 +1607,223 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get batchMediaOffline => 'Media files of this clip are missing';
+
+  @override
+  String get capAuto => 'Automatic captions';
+
+  @override
+  String get capAutoShort => 'Generate';
+
+  @override
+  String get capAdd => 'Add';
+
+  @override
+  String get capNewText => 'New caption';
+
+  @override
+  String get capIntro =>
+      'Recognises Vietnamese on this machine; the sound is not sent anywhere. You can keep editing meanwhile.';
+
+  @override
+  String get capScope => 'Scope';
+
+  @override
+  String capScopeClips(String n) {
+    return 'Selected clips ($n)';
+  }
+
+  @override
+  String get capScopeRange => 'Marked range / child clip';
+
+  @override
+  String get capScopeAll => 'Whole project';
+
+  @override
+  String get capWords => 'Words per caption (at most)';
+
+  @override
+  String capWillReplace(String n) {
+    return '$n captions in this scope will be replaced.';
+  }
+
+  @override
+  String capKeepEdited(String n) {
+    return 'Keep $n captions written or changed by hand';
+  }
+
+  @override
+  String get capCreate => 'Create captions';
+
+  @override
+  String get capReplaceDo => 'Replace';
+
+  @override
+  String get capLoading => 'Loading the speech model…';
+
+  @override
+  String capRunning(String percent) {
+    return 'Recognising $percent';
+  }
+
+  @override
+  String capRunningEta(String percent, String sec) {
+    return 'Recognising $percent · about $sec s left';
+  }
+
+  @override
+  String capDone(String n) {
+    return '$n captions created.';
+  }
+
+  @override
+  String capStale(String n) {
+    return '$n clips changed meanwhile and got no captions.';
+  }
+
+  @override
+  String get capNoSpeech => 'No speech found in this scope.';
+
+  @override
+  String capQuestion(String q) {
+    return 'Question heard: “$q”';
+  }
+
+  @override
+  String get capUseAsTitle => 'Use as title';
+
+  @override
+  String capModelMissing(String reason) {
+    return 'The speech model is missing ($reason). Reinstall or update the app.';
+  }
+
+  @override
+  String get capUnsupported =>
+      'Automatic captions are not supported on this device yet.';
+
+  @override
+  String get capBusy => 'Another recognition is running.';
+
+  @override
+  String get capOverlap => 'Another caption is already there';
+
+  @override
+  String get capNotAdjacent => 'The captions must be next to each other';
+
+  @override
+  String get capEmpty => 'No captions yet';
+
+  @override
+  String get capEmptyHint =>
+      'Generate them from speech, import an SRT file, or add one at the playhead.';
+
+  @override
+  String get capImport => 'Import SRT';
+
+  @override
+  String get capExport => 'Export SRT';
+
+  @override
+  String capImportReplace(String n) {
+    return 'The project has $n captions. The file replaces all of them.';
+  }
+
+  @override
+  String capImported(String n) {
+    return '$n captions imported.';
+  }
+
+  @override
+  String capImportedSkipped(String n, String bad, String lines) {
+    return '$n captions imported, $bad faulty places skipped (lines $lines).';
+  }
+
+  @override
+  String get capSrtBad =>
+      'Not a UTF-8 SRT file, or not readable. The captions are unchanged.';
+
+  @override
+  String capExported(String name) {
+    return 'Saved $name';
+  }
+
+  @override
+  String get capFindReplace => 'Find and replace';
+
+  @override
+  String get capFind => 'Find';
+
+  @override
+  String get capReplaceWith => 'Replace with';
+
+  @override
+  String get capReplaceAll => 'Replace all';
+
+  @override
+  String get capMatchCase => 'Match case';
+
+  @override
+  String get capIgnoreAccents => 'Ignore accents when searching';
+
+  @override
+  String capReplaced(String hits, String n) {
+    return '$hits places replaced in $n captions.';
+  }
+
+  @override
+  String get capClear => 'Delete all captions';
+
+  @override
+  String capClearBody(String n) {
+    return 'Delete $n captions on the timeline. This can be undone.';
+  }
+
+  @override
+  String get capSplit => 'Split at cursor';
+
+  @override
+  String get capMerge => 'Merge with next';
+
+  @override
+  String get capEditTimes => 'Edit times';
+
+  @override
+  String get capStart => 'Start';
+
+  @override
+  String get capEnd => 'End';
+
+  @override
+  String get capTooWide => 'wider than one line, split it';
+
+  @override
+  String get capFontAll => 'Use this font for all captions';
+
+  @override
+  String get capEditInPanel => 'Edit the text in the Captions panel';
+
+  @override
+  String get capWithAutocut => 'Create automatic captions';
+
+  @override
+  String get capWithAutocutReplace =>
+      'This part has captions. Turn on to create them again; those changed by hand are kept.';
+
+  @override
+  String get capCacheTitle => 'Stored recognition results';
+
+  @override
+  String capCache(String mb) {
+    return '$mb MB used';
+  }
+
+  @override
+  String get capCacheHint =>
+      'Kept so that captions can be created again without recognising from scratch.';
+
+  @override
+  String get capCacheClear => 'Delete all';
+
+  @override
+  String get capCacheClearBody =>
+      'Delete the recognition results of all projects. Captions on the timeline stay; the next run starts from scratch. This cannot be undone.';
 }

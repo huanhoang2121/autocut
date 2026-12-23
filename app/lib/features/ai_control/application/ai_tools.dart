@@ -14,6 +14,7 @@ import 'package:path/path.dart' as p;
 import '../../../core/engine/engine_api.dart';
 import '../../../core/engine/engine_providers.dart';
 import '../../../core/router/app_router.dart';
+import '../../captions/application/captions_controller.dart';
 import '../../editor/application/editor_controller.dart';
 import '../../editor/application/playback_controller.dart';
 import '../../editor/domain/subclip.dart';
@@ -113,6 +114,9 @@ class AiTools {
         'project_create' => _create(args),
         'project_open' => _open(who, args),
         'project_close' => _close(who),
+        'captions_generate' => _captions(who, args),
+        'captions_status' => _captionsStatus(args),
+        'captions_cancel' => _captionsCancel(),
         'export_start' => _export(who, args),
         'export_status' => _exportStatus(args),
         'export_cancel' => _exportCancel(args),
@@ -334,7 +338,9 @@ class AiTools {
       for (final (i, spec) in specs.indexed) {
         try {
           final cmd = _resolveRefs(commands[i], results)! as Json;
-          if (spec.name != 'media.relink') checkCommand(cmd);
+          if (spec.name != 'media.relink' && spec != _applyCaptions) {
+            checkCommand(cmd);
+          }
           final r = await engine.execute(h, jsonToEngine(cmd));
           results.add(
             jsonFromEngine(r)
@@ -877,6 +883,157 @@ class AiTools {
   }
 
   // -------------------------------------------------------------- export
+
+  // ------------------------------------------------------------- captions
+
+  /// Outcome of the last run started over the channel.
+  Json _captionRun = const {'state': 'none'};
+
+  static const _applyCaptions = CommandSpec(
+    name: 'captions.apply',
+    label: 'Phụ đề tự động',
+    feature: 'F-036',
+    description: '',
+    params: {},
+    returns: '',
+    errors: [],
+    example: {},
+  );
+
+  Future<Json> _captions(AiCaller who, Json args) async {
+    final c = _editor;
+    final job = captionJobProvider(c.projectFolder);
+    if (ref.read(job).running) {
+      throw const ControlException('asr_running', 'a recognition is running');
+    }
+    final s = _stateOf(c);
+    final clipIds = (args['clipIds'] as List?)?.cast<String>();
+    for (final id in clipIds ?? const <String>[]) {
+      if (s.timeline.clipById(id) == null) {
+        throw ControlException('clip_not_found', 'no clip "$id"');
+      }
+    }
+    (int, int)? range;
+    if (clipIds == null &&
+        (args.containsKey('startSec') || args.containsKey('endSec'))) {
+      final from = secondsToFlicks(args['startSec'] as num? ?? 0);
+      final end = args['endSec'] as num?;
+      final to = end == null ? s.timeline.durationFl : secondsToFlicks(end);
+      if (to <= from) {
+        throw const ControlException(
+          ControlError.badParams,
+          '"endSec" must be after "startSec"',
+          details: {'param': 'endSec'},
+        );
+      }
+      range = (from, to);
+    }
+    _captionRun = {'state': 'running', 'projectId': c.projectFolder};
+    unawaited(_runCaptions(who, c, clipIds, range, args));
+    return {'ok': true, 'state': 'running'};
+  }
+
+  Future<void> _runCaptions(
+    AiCaller who,
+    EditorController c,
+    List<String>? clipIds,
+    (int, int)? range,
+    Json args,
+  ) async {
+    final id = c.projectFolder;
+    try {
+      final r = await ref
+          .read(captionJobProvider(id).notifier)
+          .generate(
+            clipIds: clipIds,
+            range: range,
+            maxWords: args['maxWords'] as int?,
+            keepEdited: args['keepEdited'] as bool? ?? true,
+            apply: (command) => _putCaptions(who, command),
+          );
+      _captionRun = {
+        'projectId': id,
+        if (r == null)
+          'state': 'cancelled'
+        else ...{
+          'state': 'done',
+          'count': r.count,
+          if (r.noSpeech) 'noSpeech': true,
+          if (r.dropped > 0) 'dropped': r.dropped,
+          if (r.stale > 0) 'changedClips': r.stale,
+          if (r.question.isNotEmpty) 'question': r.question,
+        },
+      };
+    } on ControlException catch (e) {
+      _captionRun = {'projectId': id, 'state': 'failed', 'error': e.code};
+    } on EngineException catch (e) {
+      _captionRun = {
+        'projectId': id,
+        'state': 'failed',
+        'error': e.message ?? e.error.wireName,
+      };
+    }
+  }
+
+  /// The edit at the end of a run: same queue, undo label and question
+  /// before a large deletion as any other AI edit.
+  Future<Json?> _putCaptions(AiCaller who, Json command) async {
+    final note = AiCallNote();
+    var mayDelete = allowed.contains(AiConfirmKind.deleteClips);
+    while (true) {
+      final r = await queue.run(
+        who.key,
+        1,
+        () => _apply(
+          who,
+          const [_applyCaptions],
+          [command],
+          '${who.undoPrefix}${_applyCaptions.label}',
+          null,
+          note,
+          batch: false,
+          mayDelete: mayDelete,
+        ),
+      );
+      final diff = r.askFirst;
+      if (diff == null) {
+        return (r.result!['result']! as Map).cast<String, Object?>();
+      }
+      await who.ask(
+        (id, client) => AiConfirm(
+          id: id,
+          client: client,
+          kinds: const {AiConfirmKind.deleteClips},
+          clips: diff.removedClips,
+          duration: Flicks.toDuration(diff.removedFl),
+          percent: (diff.removedShare * 100).round(),
+        ),
+      );
+      mayDelete = true;
+    }
+  }
+
+  Future<Json> _captionsStatus(Json args) async {
+    final c = _editor;
+    final job = ref.read(captionJobProvider(c.projectFolder));
+    return {
+      'ok': true,
+      ..._captionRun,
+      if (job.running) ...{
+        'state': 'running',
+        'progress': (job.progress * 1000).round() / 1000,
+        if (job.eta != null) 'etaSec': job.eta!.inMilliseconds / 1000,
+      },
+      'captions': _stateOf(c).timeline.captions.length,
+      if (args['srt'] == true)
+        ...await c.engine.getJson(c.handle, 'captions.srt'),
+    };
+  }
+
+  Future<Json> _captionsCancel() async {
+    ref.read(captionJobProvider(_editor.projectFolder).notifier).cancel();
+    return {'ok': true};
+  }
 
   static Json _exportJson(AiExport e) => {
     'exportId': e.id,

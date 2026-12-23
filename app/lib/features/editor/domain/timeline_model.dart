@@ -64,6 +64,10 @@ class ClipText {
 
   bool get tooLong => layout?.titleTooLong ?? false;
 
+  /// Karaoke caption wider than one line.
+  bool get captionTooWide =>
+      layout?.flags.contains(TextFlags.captionTooWide) ?? false;
+
   /// Font asked for: the stored one, else what the preset draws.
   FontRef get wantedFont =>
       font ?? layout?.font ?? const FontRef(family: 'Texturina', weight: 700);
@@ -90,7 +94,12 @@ class TimelineClip {
     this.sourceSize = const Size(1920, 1080),
     this.locator = '',
     this.text,
+    this.captionEdited = false,
   });
+
+  /// Caption written or changed by hand, or imported (F-036): a new
+  /// recognition may keep it.
+  final bool captionEdited;
 
   /// Set for text clips only.
   final ClipText? text;
@@ -298,6 +307,11 @@ class TimelineModel {
           sourceSize: Size(srcW, srcH),
           locator: source,
           text: text,
+          captionEdited: switch (c['caption']) {
+            final Map<Object?, Object?> i =>
+              i['edited'] == true || i['source'] != 'auto',
+            _ => false,
+          },
         );
         clips.add(clip);
         if (clip.endFl > duration) duration = clip.endFl;

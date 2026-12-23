@@ -92,7 +92,9 @@ struct TextStyle {
   enum class Anchor { AboveSource, BelowSource } anchor = Anchor::AboveSource;
   float gap_px = 42;                  // AboveSource: block bottom = frame top - gap
   float min_top_ratio = 0.10f;        // AboveSource: block top >= ratio * canvas height
-  float baseline_below_source_px = 248;  // BelowSource: baseline = frame bottom + this
+  float baseline_below_source_px = 248;  // BelowSource: baseline = frame bottom + this,
+  float max_baseline_portrait = 0.85f;   // but not under this part of the canvas height
+  float max_baseline_other = 0.92f;      // (canvas not taller than wide)
 
   float stroke_px() const;            // at the reference width
   float max_text_width_px() const;    // widest line that does not raise the overflow flag

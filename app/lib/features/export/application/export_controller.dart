@@ -214,10 +214,14 @@ bool exportFileNameValid(String stem) =>
 
 /// `<stem>.mp4`, or `<stem>_v2.mp4`, `_v3`… when taken: the engine
 /// overwrites existing files (engine-api 7.2), the app never does (F-023 5).
-String uniqueExportPath(String folder, String stem) {
-  var path = p.join(folder, '$stem.mp4');
+String uniqueExportPath(
+  String folder,
+  String stem, {
+  String extension = '.mp4',
+}) {
+  var path = p.join(folder, '$stem$extension');
   for (var v = 2; File(path).existsSync(); v++) {
-    path = p.join(folder, '${stem}_v$v.mp4');
+    path = p.join(folder, '${stem}_v$v$extension');
   }
   return path;
 }

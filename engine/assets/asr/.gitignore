@@ -1,0 +1,5 @@
+# Fetched by engine/tools/fetch_asr.ps1 (sizes and SHA-256 in bundle.json).
+*.onnx
+*.dll
+*.dylib
+tokens.txt

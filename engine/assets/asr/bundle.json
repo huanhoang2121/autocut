@@ -1,0 +1,53 @@
+{
+  "version": "vietasr-int8-571b7801",
+  "files": [
+    {
+      "name": "encoder.int8.onnx",
+      "size": 72828389,
+      "sha256": "571b7801b887b1ec65630ef3adcf6c3fed610ccdaf4b8c4f8af9d2bbe558331d",
+      "url": "https://huggingface.co/dangvansam/viet-asr/resolve/main/int8/encoder.int8.onnx"
+    },
+    {
+      "name": "decoder.int8.onnx",
+      "size": 4478997,
+      "sha256": "7158b5a057fc56a03df5a95ebc5307d5a58bd67c3180b80c4068056104a9d41c",
+      "url": "https://huggingface.co/dangvansam/viet-asr/resolve/main/int8/decoder.int8.onnx"
+    },
+    {
+      "name": "joiner.int8.onnx",
+      "size": 4228494,
+      "sha256": "857ed7495ac0d7b109fe881a45ed56e0b54de279adc35c9364bfc721358f599a",
+      "url": "https://huggingface.co/dangvansam/viet-asr/resolve/main/int8/joiner.int8.onnx"
+    },
+    {
+      "name": "tokens.txt",
+      "size": 106912,
+      "sha256": "bcf511255ff5a63c6572885accac84265203fba0be304b7243cb912c3975d1e4",
+      "url": "https://huggingface.co/dangvansam/viet-asr/resolve/main/int8/tokens.txt"
+    },
+    {
+      "name": "silero_vad.onnx",
+      "size": 643854,
+      "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx"
+    },
+    {
+      "name": "sherpa-onnx-c-api.dll",
+      "size": 4885504,
+      "sha256": "ea2b0a61d57160b737360d27431921c5b306beb42215684ffe4494c9aee07e72",
+      "os": "windows",
+      "archive": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MD-Release-no-tts.tar.bz2",
+      "archiveSha256": "1499cb2ef70798fec2cd9061ef7d632b4cd437bb6505d253d19f8fa4156bba24",
+      "path": "lib/"
+    },
+    {
+      "name": "onnxruntime.dll",
+      "size": 17136128,
+      "sha256": "422d776ab0e3218260f7f628fcb84606aaa5c21116f720c8619a6da5e0b2e0f9",
+      "os": "windows",
+      "archive": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MD-Release-no-tts.tar.bz2",
+      "archiveSha256": "1499cb2ef70798fec2cd9061ef7d632b4cd437bb6505d253d19f8fa4156bba24",
+      "path": "lib/"
+    }
+  ]
+}

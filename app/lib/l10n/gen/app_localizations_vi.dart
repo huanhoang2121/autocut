@@ -1578,4 +1578,222 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get batchMediaOffline => 'Thiếu file media trong clip này';
+
+  @override
+  String get capAuto => 'Phụ đề tự động';
+
+  @override
+  String get capAutoShort => 'Tạo tự động';
+
+  @override
+  String get capAdd => 'Thêm câu';
+
+  @override
+  String get capNewText => 'Phụ đề mới';
+
+  @override
+  String get capIntro =>
+      'Nhận dạng tiếng Việt ngay trên máy, âm thanh không gửi đi đâu. Vẫn dựng tiếp được trong lúc chạy.';
+
+  @override
+  String get capScope => 'Phạm vi';
+
+  @override
+  String capScopeClips(String n) {
+    return 'Clip đang chọn ($n)';
+  }
+
+  @override
+  String get capScopeRange => 'Đoạn đã đánh dấu / clip con';
+
+  @override
+  String get capScopeAll => 'Toàn bộ dự án';
+
+  @override
+  String get capWords => 'Số từ mỗi câu (tối đa)';
+
+  @override
+  String capWillReplace(String n) {
+    return 'Phạm vi này đã có $n câu phụ đề, sẽ được thay bằng kết quả mới.';
+  }
+
+  @override
+  String capKeepEdited(String n) {
+    return 'Giữ $n câu viết hoặc sửa tay';
+  }
+
+  @override
+  String get capCreate => 'Tạo phụ đề';
+
+  @override
+  String get capReplaceDo => 'Thay thế';
+
+  @override
+  String get capLoading => 'Đang nạp mô hình nhận dạng…';
+
+  @override
+  String capRunning(String percent) {
+    return 'Đang nhận dạng $percent';
+  }
+
+  @override
+  String capRunningEta(String percent, String sec) {
+    return 'Đang nhận dạng $percent · còn khoảng $sec giây';
+  }
+
+  @override
+  String capDone(String n) {
+    return 'Đã tạo $n câu phụ đề.';
+  }
+
+  @override
+  String capStale(String n) {
+    return '$n clip đã thay đổi trong lúc chạy nên chưa có phụ đề.';
+  }
+
+  @override
+  String get capNoSpeech => 'Không tìm thấy lời nói trong phạm vi đã chọn.';
+
+  @override
+  String capQuestion(String q) {
+    return 'Câu hỏi nghe được: “$q”';
+  }
+
+  @override
+  String get capUseAsTitle => 'Đặt làm tiêu đề';
+
+  @override
+  String capModelMissing(String reason) {
+    return 'Thiếu mô hình nhận dạng ($reason). Cần cài lại hoặc cập nhật app.';
+  }
+
+  @override
+  String get capUnsupported => 'Thiết bị này chưa hỗ trợ phụ đề tự động.';
+
+  @override
+  String get capBusy => 'Đang có một lượt nhận dạng khác chạy.';
+
+  @override
+  String get capOverlap => 'Chỗ này đã có phụ đề khác';
+
+  @override
+  String get capNotAdjacent => 'Các câu phải nằm liền nhau';
+
+  @override
+  String get capEmpty => 'Chưa có phụ đề';
+
+  @override
+  String get capEmptyHint =>
+      'Tạo tự động từ lời nói, nhập file SRT, hoặc thêm câu tại vị trí đang phát.';
+
+  @override
+  String get capImport => 'Nhập SRT';
+
+  @override
+  String get capExport => 'Xuất SRT';
+
+  @override
+  String capImportReplace(String n) {
+    return 'Dự án đang có $n câu phụ đề. Nhập file sẽ thay toàn bộ.';
+  }
+
+  @override
+  String capImported(String n) {
+    return 'Đã nhập $n câu.';
+  }
+
+  @override
+  String capImportedSkipped(String n, String bad, String lines) {
+    return 'Đã nhập $n câu, bỏ qua $bad chỗ lỗi (dòng $lines).';
+  }
+
+  @override
+  String get capSrtBad =>
+      'File không phải SRT UTF-8 hoặc không đọc được. Phụ đề không thay đổi.';
+
+  @override
+  String capExported(String name) {
+    return 'Đã lưu $name';
+  }
+
+  @override
+  String get capFindReplace => 'Tìm và thay thế';
+
+  @override
+  String get capFind => 'Tìm';
+
+  @override
+  String get capReplaceWith => 'Thay bằng';
+
+  @override
+  String get capReplaceAll => 'Thay tất cả';
+
+  @override
+  String get capMatchCase => 'Phân biệt hoa thường';
+
+  @override
+  String get capIgnoreAccents => 'Bỏ qua dấu khi tìm';
+
+  @override
+  String capReplaced(String hits, String n) {
+    return 'Đã thay $hits chỗ trong $n câu.';
+  }
+
+  @override
+  String get capClear => 'Xoá toàn bộ phụ đề';
+
+  @override
+  String capClearBody(String n) {
+    return 'Xoá $n câu phụ đề trên timeline. Hoàn tác được.';
+  }
+
+  @override
+  String get capSplit => 'Tách tại con trỏ';
+
+  @override
+  String get capMerge => 'Gộp với câu sau';
+
+  @override
+  String get capEditTimes => 'Sửa thời gian';
+
+  @override
+  String get capStart => 'Bắt đầu';
+
+  @override
+  String get capEnd => 'Kết thúc';
+
+  @override
+  String get capTooWide => 'dài hơn 1 dòng, nên tách';
+
+  @override
+  String get capFontAll => 'Dùng font này cho mọi phụ đề';
+
+  @override
+  String get capEditInPanel => 'Sửa chữ trong panel Phụ đề';
+
+  @override
+  String get capWithAutocut => 'Tạo phụ đề tự động';
+
+  @override
+  String get capWithAutocutReplace =>
+      'Đoạn này đã có phụ đề. Bật để tạo lại, câu sửa tay được giữ.';
+
+  @override
+  String get capCacheTitle => 'Kết quả nhận dạng đã lưu';
+
+  @override
+  String capCache(String mb) {
+    return 'Đang dùng $mb MB';
+  }
+
+  @override
+  String get capCacheHint =>
+      'Giữ lại để tạo lại phụ đề không phải nhận dạng từ đầu.';
+
+  @override
+  String get capCacheClear => 'Xoá hết';
+
+  @override
+  String get capCacheClearBody =>
+      'Xoá kết quả nhận dạng của mọi dự án. Phụ đề trên timeline không đổi; lần tạo sau phải nhận dạng lại từ đầu. Không hoàn tác được.';
 }

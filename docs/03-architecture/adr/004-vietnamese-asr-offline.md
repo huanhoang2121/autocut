@@ -1,6 +1,6 @@
 # ADR-004: Nhận dạng giọng nói tiếng Việt offline có mốc thời gian từng từ
 
-- Trạng thái: **Đề xuất — chưa chốt mô hình; quyết định sau spike S3**
+- Trạng thái: **Đã chọn cho Windows (2026-12-23): VietASR int8 qua sherpa-onnx** — xem "Kết quả đo và lựa chọn". macOS/iOS chưa đo.
 - Ngày: 2026-12-04 · Người viết: Dev BE
 - Liên quan: F-036 (Must M3), F-053 (Must M3), F-065 (Should M3), F-037, F-063/F-068 (v2), ADR-008, spike S3
 - Sửa đổi r2 (2026-12-04): S20 FE là bản **Exynos 990 (Mali-G77 MP11)** → cập nhật bảng tăng tốc + rủi ro; mô hình **đóng gói sẵn trong app** → thay mục 5 của quyết định, thêm §Đóng gói mô hình và §Chiến lược mô hình mobile.
@@ -106,3 +106,19 @@ Kích thước (xấp xỉ theo README whisper.cpp, chưa đo): base Q5 ~57 MB, 
 
 ## Việc cần spike (S3)
 Đo theo thứ tự **iPhone 15 Pro Max → M1 → i5-1135G7** (chốt đạt/không đạt), S20 FE phụ (ghi nhận) — bộ mẫu Q-14: WER (có dấu), độ lệch mốc từ so với mốc tay (trung vị, p90), recall từ cấm, hệ số thời gian thực, RAM đỉnh, kích thước mô hình — cho ít nhất: whisper small Q5, large-v3-turbo Q5, 1 mô hình tinh chỉnh tiếng Việt, 1 transducer tiếng Việt. Riêng S20 FE Exynos: so sánh 4 vs 8 luồng CPU, ggml Vulkan (đối chứng), NNAPI qua ORT (chỉ đối chứng), và đo lần chạy thứ hai liên tiếp (giảm xung nhiệt). Kiểm nạp mô hình từ asset Android không nén (fd + offset) không sao chép.
+
+## Kết quả đo và lựa chọn (2026-12-23, i5-1135G7, 4 luồng)
+Clip mẫu highlight 34,5 giây, 111 từ (chuẩn lấy từ phụ đề in sẵn trong clip). Máy đang chạy thêm app khác nên thời gian chỉ để so tương đối.
+
+| Mô hình | WER | Thời gian cho 34,5 s | Ghi chú |
+|---|---|---|---|
+| Whisper small | 14,4 % | 87 s | chậm hơn thời gian thực, không đạt 90 s ≤ 20 s |
+| Whisper large-v3-turbo | — | 215 s | tự bịa một câu mời đăng ký kênh |
+| VietASR int8, cả clip | 20,7 % | vài giây | lỗi khi đưa một đoạn 64 s |
+| **VietASR int8 trong engine** (cắt ≤ 28 s) | **23,4 %** | 11,2 s kể cả nạp mô hình; 0,03 s khi đã lưu | mốc từ: 43/45 từ lệch ≤ 150 ms |
+
+- 10 phút âm thanh: khoảng 76 s cộng hai lượt (huỷ ở 62 % rồi chạy tiếp), chỉ tiêu 180 s. Tạo lại từ kết quả đã lưu: 0,11 s.
+- **Chọn VietASR** vì là phương án duy nhất đạt tốc độ trên máy tham chiếu; đổi lại sai nhiều hơn Whisper small khoảng 9 điểm % trên clip này. Tên "PewPew" hay bị nhận sai → danh sách tên riêng và sửa tay.
+- Cắt câu bằng Silero VAD. Thư viện nạp lúc chạy từ `<resources>/asr` (~104 MB, kèm app); thiếu hoặc hỏng → `AC_ERR_MODEL_MISSING`, app vẫn chạy.
+- Tệp mô hình không nằm trong git: `engine/tools/fetch_asr.ps1` tải và kiểm SHA-256 theo `engine/assets/asr/bundle.json`.
+- Còn phải đo: tiếng sạch, từ tục, nhạc không lời, iPhone và M1.

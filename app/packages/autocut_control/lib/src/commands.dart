@@ -512,6 +512,147 @@ final List<CommandSpec> controlCommands = [
     example: {'clipId': 'c_text', 'content': 'Tiêu đề mới'},
   ),
   CommandSpec(
+    name: 'captions.add',
+    label: 'Thêm phụ đề',
+    feature: 'F-036',
+    description:
+        'Add one caption on the caption track. Word times are estimated. '
+        'For captions from speech use the tool captions_generate.',
+    params: object(
+      {
+        'text': str('Words of the caption.'),
+        'startSec': number('Start on the timeline.', min: 0),
+        'endSec': number(
+          'Default: 1 s later, or the next caption.',
+          min: 0,
+        ),
+      },
+      required: ['text', 'startSec'],
+    ),
+    returns: 'clipId',
+    errors: ['caption_overlap', 'empty_text', 'clip_too_short'],
+    example: {'text': 'Xin chào cả nhà', 'startSec': 0, 'endSec': 1.5},
+  ),
+  CommandSpec(
+    name: 'captions.update',
+    label: 'Sửa phụ đề',
+    feature: 'F-036',
+    description:
+        'Text or times of one caption. With the same number of words every '
+        'word keeps its time; else the times are estimated.',
+    params: object(
+      {
+        'clipId': _clipId,
+        'text': str('New words.'),
+        'startSec': number('New start on the timeline.', min: 0),
+        'endSec': number('New end on the timeline.', min: 0),
+      },
+      required: ['clipId'],
+    ),
+    returns: 'clipId',
+    errors: [
+      'clip_not_found',
+      'not_caption',
+      'caption_overlap',
+      'empty_text',
+      'clip_too_short',
+    ],
+    example: {'clipId': 'c_1', 'text': 'Xin chào anh em'},
+  ),
+  CommandSpec(
+    name: 'captions.split',
+    label: 'Tách phụ đề',
+    feature: 'F-036',
+    description: 'Split a caption in two before the word wordIndex.',
+    params: object(
+      {
+        'clipId': _clipId,
+        'wordIndex': integer('First word of the second part, from 0.', min: 1),
+      },
+      required: ['clipId', 'wordIndex'],
+    ),
+    returns: 'leftId, rightId',
+    errors: ['clip_not_found', 'not_caption', 'bad_split', 'clip_too_short'],
+    example: {'clipId': 'c_1', 'wordIndex': 2},
+  ),
+  CommandSpec(
+    name: 'captions.merge',
+    label: 'Gộp phụ đề',
+    feature: 'F-036',
+    description: 'Join captions that follow one another into one.',
+    params: object({'clipIds': _clipIds}, required: ['clipIds']),
+    returns: 'clipId',
+    errors: ['clip_not_found', 'not_caption', 'not_adjacent'],
+    example: {
+      'clipIds': ['c_1', 'c_2'],
+    },
+  ),
+  CommandSpec(
+    name: 'captions.replace',
+    label: 'Tìm và thay trong phụ đề',
+    feature: 'F-036',
+    description: 'Find and replace whole words in all captions.',
+    params: object(
+      {
+        'find': str('Word or phrase to look for.'),
+        'replace': str('New text.'),
+        'matchCase': boolean('Default false.'),
+        'ignoreAccents': boolean('Default false.'),
+      },
+      required: ['find', 'replace'],
+    ),
+    returns: 'replaced, captions',
+    errors: ['empty_text'],
+    example: {'find': 'chào', 'replace': 'hello'},
+  ),
+  CommandSpec(
+    name: 'captions.set_look',
+    label: 'Đổi font mọi phụ đề',
+    feature: 'F-036',
+    description: 'One font for all captions.',
+    params: object(
+      {
+        'look': object({'font': _font}, required: ['font']),
+      },
+      required: ['look'],
+    ),
+    returns: 'captions',
+    errors: ['bad_text'],
+    example: {
+      'look': {
+        'font': {'family': 'Be Vietnam Pro', 'weight': 700},
+      },
+    },
+  ),
+  CommandSpec(
+    name: 'captions.import_srt',
+    label: 'Nhập SRT',
+    feature: 'F-036',
+    description: 'Captions from the content of an SRT file.',
+    params: object(
+      {
+        'srt': str('Content of the file.'),
+        'replace': boolean('Default true: replaces all captions.'),
+      },
+      required: ['srt'],
+    ),
+    returns: 'count, errorLines',
+    errors: ['bad_srt'],
+    example: {
+      'srt': '1\n00:00:00,000 --> 00:00:01,000\nXin chào\n',
+    },
+  ),
+  CommandSpec(
+    name: 'captions.clear',
+    label: 'Xoá toàn bộ phụ đề',
+    feature: 'F-036',
+    description: 'Remove every caption.',
+    params: object({}),
+    returns: 'removed',
+    errors: [],
+    example: {},
+  ),
+  CommandSpec(
     name: 'subclip.add',
     label: 'Tạo clip con',
     feature: 'F-074',

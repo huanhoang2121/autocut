@@ -15,6 +15,7 @@ import '../../../../core/design_system/tokens.dart';
 import '../../../../core/design_system/widgets.dart';
 import '../../../../core/engine/engine_api.dart';
 import '../../../../l10n/gen/app_localizations.dart';
+import '../../../captions/presentation/caption_actions.dart';
 import '../../../media/domain/media_item.dart';
 import '../../application/editor_controller.dart';
 import '../../application/inspector_ui.dart';
@@ -923,6 +924,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
           on: sel.length == 1 && clip.canDetachAudio,
         ),
         item('volume', l.menuVolume, on: audible.isNotEmpty),
+        item('captions', l.capAuto, on: audible.isNotEmpty),
         if (clip.isText)
           item('font', l.menuFont, on: sel.length == 1)
         else
@@ -949,6 +951,12 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         if (id != null) _ctrl.select({id});
       case 'volume':
         ui.open(sel.length == 1 ? clip.kind : 'multi', InspectorTab.audio);
+      case 'captions':
+        await CaptionActions(
+          context,
+          ref,
+          widget.projectFolder,
+        ).generate(clipIds: [for (final c in audible) c.id]);
       case 'font':
         ui.openFontPicker(clip.id);
       case 'picture':

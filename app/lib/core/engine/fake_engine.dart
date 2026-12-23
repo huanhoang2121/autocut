@@ -10,6 +10,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'engine_api.dart';
+import 'fake_captions.dart';
 import 'fake_subclips.dart';
 import 'fake_text.dart';
 
@@ -24,6 +25,8 @@ class FakeEngineOptions {
     this.simulateEncoderFallback = false,
     this.persistToDisk = false,
     this.systemFonts,
+    this.asrDuration = const Duration(seconds: 2),
+    this.asrMissing,
   });
 
   final Duration probeDelay;
@@ -35,6 +38,11 @@ class FakeEngineOptions {
   /// Emit AC_EVENT_EXPORT_ENCODER_FALLBACK at ~30% of every export and
   /// report `encoder.fallback:true` in the result (F-023).
   final bool simulateEncoderFallback;
+
+  final Duration asrDuration;
+
+  /// Reason reported when the speech model is missing; null = installed.
+  final String? asrMissing;
 
   /// Write `project.acproj` (+ `.prev`) and `summary.json` into the project
   /// directory like the real engine (overview §5.1), and read them back on
@@ -197,6 +205,7 @@ class FakeEngine implements EngineApi {
     }
     timer.cancel();
     if (_runningExport == taskId) _runningExport = null;
+    if (_runningAsr == taskId) _runningAsr = null;
     scheduleMicrotask(
       () => _emit(
         EngineEvent(type: EngineEventType.taskCancelled, taskId: taskId),
@@ -1048,6 +1057,7 @@ class FakeEngine implements EngineApi {
     if (query == 'project') {
       return _deepCopy({...doc, 'subclips': fakeSubclipsView(doc, p.exports)});
     }
+    if (query == 'captions.srt') return {'srt': fakeSrt(doc)};
     if (query == 'summary') return _summaryOf(doc);
     if (query == 'media') return {'media': _deepCopy(doc)['media']};
     if (query.startsWith('track:')) {
@@ -1135,6 +1145,66 @@ class FakeEngine implements EngineApi {
       return (shortSide, (shortSide * ch / cw / 2).round() * 2);
     }
     return ((shortSide * cw / ch / 2).round() * 2, shortSide);
+  }
+
+  int? _runningAsr;
+  int _transcriptBytes = 0;
+
+  @override
+  EngineTask<JsonMap> startAsr(ProjectHandle project, JsonMap scope) {
+    EngineTask<JsonMap> fail(AcError e, String m) => EngineTask(
+      id: 0,
+      progress: const Stream.empty(),
+      result: Future.error(EngineException(e, m)),
+    );
+    if (options.asrMissing case final reason?) {
+      return fail(AcError.modelMissing, reason);
+    }
+    if (_runningAsr != null) return fail(AcError.busy, 'asr_running');
+    final JsonMap result;
+    try {
+      result = fakeRecognize(_deepCopy(_get(project).doc), scope);
+    } on EngineException catch (e) {
+      return fail(e.error, e.message ?? '');
+    }
+    final id = _newTask();
+    _runningAsr = id;
+    final task = _tracker.track<JsonMap>(id, (j) => j!);
+    var elapsed = 0;
+    void tick() {
+      elapsed += options.progressInterval.inMilliseconds;
+      final total = options.asrDuration.inMilliseconds;
+      if (elapsed >= total) {
+        _runningAsr = null;
+        _transcriptBytes += 20000;
+        _completeTask(id, result);
+        return;
+      }
+      _emit(
+        EngineEvent(
+          type: EngineEventType.taskProgress,
+          taskId: id,
+          progress: elapsed / total,
+          etaMs: total - elapsed,
+          json: '{"stage":"recognizing"}',
+        ),
+      );
+      _taskTimers[id] = Timer(options.progressInterval, tick);
+    }
+
+    _taskTimers[id] = Timer(options.progressInterval, tick);
+    return task;
+  }
+
+  @override
+  Future<JsonMap> asrInfo({bool clearCache = false}) async {
+    if (clearCache) _transcriptBytes = 0;
+    return {
+      'available': options.asrMissing == null,
+      'reason': options.asrMissing,
+      'version': 'fake',
+      'cacheBytes': _transcriptBytes,
+    };
   }
 
   @override
@@ -1457,6 +1527,9 @@ class FakeEngine implements EngineApi {
         _textAdd(doc, a, ch);
       case 'text.update':
         _textUpdate(doc, a, ch);
+      case _ when cmd.startsWith('captions.'):
+        fakeCaptionCommand(doc, cmd, a, ch.result, newId: _newId);
+        ch.structure = true;
       case _ when cmd.startsWith('subclip.'):
         fakeSubclipCommand(
           doc,

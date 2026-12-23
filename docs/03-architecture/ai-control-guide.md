@@ -36,3 +36,11 @@ PowerShell 5.1 làm mất dấu `"` khi truyền JSON cho chương trình ngoài
 autocut exec '{\"cmd\":\"subclip.autocut\",\"startSec\":12,\"endSec\":75,\"content\":\"Câu hỏi\"}'
 autocut export D:\Video\HL01.mp4 --subclip s_1 --quality low --wait
 ```
+
+## Phụ đề tự động (F-036)
+`captions_generate` chạy nền, theo dõi bằng `captions_status` (thêm `srt: true` để đọc chữ), dừng bằng `captions_cancel`. Câu viết hoặc sửa tay được giữ. Lệnh sửa: `captions.add`, `.update`, `.split`, `.merge`, `.replace`, `.set_look`, `.import_srt`, `.clear`.
+
+```powershell
+autocut captions --start 10 --end 45 --words 3 --wait
+autocut captions-status --srt
+```

@@ -1,0 +1,260 @@
+#include "asr/sherpa_recognizer.h"
+
+#include <cstring>
+#include <system_error>
+
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
+
+#include "persist/file_io.h"
+
+// Types and signatures only: every function is looked up at run time.
+#include "../third_party/sherpa-onnx/c-api.h"
+
+namespace fs = std::filesystem;
+
+namespace ac::asr {
+namespace {
+
+#if defined(_WIN32)
+constexpr const char* kLibrary = "sherpa-onnx-c-api.dll";
+#elif defined(__APPLE__)
+constexpr const char* kLibrary = "libsherpa-onnx-c-api.dylib";
+#else
+constexpr const char* kLibrary = "libsherpa-onnx-c-api.so";
+#endif
+
+struct Api {
+#define AC_SHERPA_FN(name) decltype(&SherpaOnnx##name) name = nullptr
+  AC_SHERPA_FN(CreateOfflineRecognizer);
+  AC_SHERPA_FN(DestroyOfflineRecognizer);
+  AC_SHERPA_FN(CreateOfflineStream);
+  AC_SHERPA_FN(DestroyOfflineStream);
+  AC_SHERPA_FN(AcceptWaveformOffline);
+  AC_SHERPA_FN(DecodeOfflineStream);
+  AC_SHERPA_FN(GetOfflineStreamResult);
+  AC_SHERPA_FN(DestroyOfflineRecognizerResult);
+  AC_SHERPA_FN(CreateVoiceActivityDetector);
+  AC_SHERPA_FN(DestroyVoiceActivityDetector);
+  AC_SHERPA_FN(VoiceActivityDetectorAcceptWaveform);
+  AC_SHERPA_FN(VoiceActivityDetectorEmpty);
+  AC_SHERPA_FN(VoiceActivityDetectorPop);
+  AC_SHERPA_FN(VoiceActivityDetectorFront);
+  AC_SHERPA_FN(DestroySpeechSegment);
+  AC_SHERPA_FN(VoiceActivityDetectorFlush);
+#undef AC_SHERPA_FN
+};
+
+void* open_library(const fs::path& path, std::string* message) {
+#if defined(_WIN32)
+  // Altered search path: onnxruntime.dll comes from the same folder, never
+  // the older copy Windows keeps in System32.
+  HMODULE h = LoadLibraryExW(fs::path(path).make_preferred().c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+  if (h == nullptr) *message = "cannot load " + persist::to_u8(path.filename()) + ": " +
+                               persist::error_text(static_cast<int>(GetLastError()));
+  return h;
+#else
+  void* h = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+  if (h == nullptr) *message = std::string("cannot load library: ") + dlerror();
+  return h;
+#endif
+}
+
+template <typename Fn>
+bool find(void* lib, const char* name, Fn* out) {
+#if defined(_WIN32)
+  *out = reinterpret_cast<Fn>(reinterpret_cast<void*>(GetProcAddress(static_cast<HMODULE>(lib), name)));
+#else
+  *out = reinterpret_cast<Fn>(dlsym(lib, name));
+#endif
+  return *out != nullptr;
+}
+
+// Loaded once and kept: ONNX Runtime does not support being unloaded.
+bool load_api(const fs::path& dir, Api* api, std::string* message) {
+  void* lib = open_library(dir / persist::u8_path(kLibrary), message);
+  if (lib == nullptr) return false;
+  bool ok = true;
+#define AC_SHERPA_FN(name)                                   \
+  if (!find(lib, "SherpaOnnx" #name, &api->name)) {          \
+    ok = false;                                              \
+    *message = "sherpa-onnx library lacks SherpaOnnx" #name; \
+  }
+  AC_SHERPA_FN(CreateOfflineRecognizer)
+  AC_SHERPA_FN(DestroyOfflineRecognizer)
+  AC_SHERPA_FN(CreateOfflineStream)
+  AC_SHERPA_FN(DestroyOfflineStream)
+  AC_SHERPA_FN(AcceptWaveformOffline)
+  AC_SHERPA_FN(DecodeOfflineStream)
+  AC_SHERPA_FN(GetOfflineStreamResult)
+  AC_SHERPA_FN(DestroyOfflineRecognizerResult)
+  AC_SHERPA_FN(CreateVoiceActivityDetector)
+  AC_SHERPA_FN(DestroyVoiceActivityDetector)
+  AC_SHERPA_FN(VoiceActivityDetectorAcceptWaveform)
+  AC_SHERPA_FN(VoiceActivityDetectorEmpty)
+  AC_SHERPA_FN(VoiceActivityDetectorPop)
+  AC_SHERPA_FN(VoiceActivityDetectorFront)
+  AC_SHERPA_FN(DestroySpeechSegment)
+  AC_SHERPA_FN(VoiceActivityDetectorFlush)
+#undef AC_SHERPA_FN
+  return ok;
+}
+
+class SherpaRecognizer final : public Recognizer {
+ public:
+  SherpaRecognizer(Api api, std::string version) : api_(api), version_(std::move(version)) {}
+  ~SherpaRecognizer() override {
+    if (rec_ != nullptr) api_.DestroyOfflineRecognizer(rec_);
+  }
+
+  bool create(const std::string& dir, int threads) {
+    const std::string enc = dir + "/encoder.int8.onnx", dec = dir + "/decoder.int8.onnx",
+                      join = dir + "/joiner.int8.onnx", tokens = dir + "/tokens.txt", vad = dir + "/silero_vad.onnx";
+    SherpaOnnxOfflineRecognizerConfig c;
+    std::memset(&c, 0, sizeof(c));
+    c.feat_config.sample_rate = kSampleRate;
+    c.feat_config.feature_dim = 80;
+    c.model_config.transducer.encoder = enc.c_str();
+    c.model_config.transducer.decoder = dec.c_str();
+    c.model_config.transducer.joiner = join.c_str();
+    c.model_config.tokens = tokens.c_str();
+    c.model_config.num_threads = threads;
+    c.model_config.provider = "cpu";
+    c.decoding_method = "greedy_search";
+    rec_ = api_.CreateOfflineRecognizer(&c);
+    vad_model_ = vad;
+    return rec_ != nullptr;
+  }
+
+  std::string version() const override { return version_; }
+
+  std::vector<Span> detect_speech(const float* samples, int64_t count) override {
+    // A new detector per call: segment positions count from its creation.
+    SherpaOnnxVadModelConfig v;
+    std::memset(&v, 0, sizeof(v));
+    v.silero_vad.model = vad_model_.c_str();
+    v.silero_vad.threshold = 0.4f;
+    v.silero_vad.min_silence_duration = 0.25f;
+    v.silero_vad.min_speech_duration = 0.1f;
+    v.silero_vad.window_size = kWindow;
+    v.silero_vad.max_speech_duration = 20.0f;
+    v.sample_rate = kSampleRate;
+    v.num_threads = 1;
+    v.provider = "cpu";
+    const SherpaOnnxVoiceActivityDetector* vad = api_.CreateVoiceActivityDetector(&v, 60.0f);
+    std::vector<Span> out;
+    if (vad == nullptr) return {{0, count}};  // still usable: plan_chunks cuts long audio
+    const auto drain = [&] {
+      while (api_.VoiceActivityDetectorEmpty(vad) == 0) {
+        const SherpaOnnxSpeechSegment* s = api_.VoiceActivityDetectorFront(vad);
+        if (s != nullptr) {
+          out.push_back({s->start, s->start + s->n});
+          api_.DestroySpeechSegment(s);
+        }
+        api_.VoiceActivityDetectorPop(vad);
+      }
+    };
+    for (int64_t p = 0; p + kWindow <= count; p += kWindow) {
+      api_.VoiceActivityDetectorAcceptWaveform(vad, samples + p, kWindow);
+      drain();
+    }
+    api_.VoiceActivityDetectorFlush(vad);
+    drain();
+    api_.DestroyVoiceActivityDetector(vad);
+    return out;
+  }
+
+  bool recognize(const float* samples, int64_t count, std::vector<Token>* out) override {
+    const SherpaOnnxOfflineStream* st = api_.CreateOfflineStream(rec_);
+    if (st == nullptr) return false;
+    api_.AcceptWaveformOffline(st, kSampleRate, samples, static_cast<int32_t>(count));
+    api_.DecodeOfflineStream(rec_, st);
+    const SherpaOnnxOfflineRecognizerResult* r = api_.GetOfflineStreamResult(st);
+    const bool ok = r != nullptr;
+    if (ok && r->timestamps != nullptr && r->tokens_arr != nullptr) {
+      for (int32_t i = 0; i < r->count; ++i) out->push_back({r->tokens_arr[i], static_cast<double>(r->timestamps[i])});
+    }
+    if (r != nullptr) api_.DestroyOfflineRecognizerResult(r);
+    api_.DestroyOfflineStream(st);
+    return ok;
+  }
+
+ private:
+  static constexpr int kWindow = 512;
+  Api api_;
+  std::string version_;
+  const SherpaOnnxOfflineRecognizer* rec_ = nullptr;
+  std::string vad_model_;
+};
+
+}  // namespace
+
+BundleInfo check_bundle(const std::string& dir_utf8) {
+  BundleInfo info;
+  std::string data;
+  const fs::path dir = persist::u8_path(dir_utf8);
+  if (dir_utf8.empty() || !persist::read_file(dir / "bundle.json", &data).ok()) {
+    info.reason = "bundle_missing";
+    return info;
+  }
+  const Json j = Json::parse(data, nullptr, false);
+  if (!j.is_object() || !j.contains("files") || !j["files"].is_array()) {
+    info.reason = "file_damaged: bundle.json";
+    return info;
+  }
+  info.version = j.value("version", std::string());
+  bool has_library = false;
+  for (const auto& f : j["files"]) {
+    const std::string name = f.value("name", std::string());
+    const std::string os = f.value("os", std::string());
+#if defined(_WIN32)
+    const char* here = "windows";
+#elif defined(__APPLE__)
+    const char* here = "macos";
+#else
+    const char* here = "other";
+#endif
+    if (!os.empty() && os != here) continue;
+    if (name == kLibrary) has_library = true;
+    std::error_code ec;
+    const auto size = fs::file_size(dir / persist::u8_path(name), ec);
+    if (ec) {
+      info.reason = "file_missing: " + name;
+      return info;
+    }
+    if (static_cast<int64_t>(size) != f.value("size", int64_t{-1})) {
+      info.reason = "file_damaged: " + name;
+      return info;
+    }
+  }
+  if (!has_library || info.version.empty()) {
+    info.reason = "unsupported_platform";
+    return info;
+  }
+  info.available = true;
+  return info;
+}
+
+std::unique_ptr<Recognizer> load_sherpa(const std::string& dir_utf8, int threads, std::string* message) {
+  const BundleInfo info = check_bundle(dir_utf8);
+  if (!info.available) {
+    *message = info.reason;
+    return nullptr;
+  }
+  Api api;
+  if (!load_api(persist::u8_path(dir_utf8), &api, message)) return nullptr;
+  auto r = std::make_unique<SherpaRecognizer>(api, info.version);
+  if (!r->create(dir_utf8, threads)) {
+    *message = "the speech model could not be loaded";
+    return nullptr;
+  }
+  return r;
+}
+
+}  // namespace ac::asr

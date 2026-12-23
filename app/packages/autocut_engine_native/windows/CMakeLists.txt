@@ -126,3 +126,14 @@ if(IS_DIRECTORY "${AUTOCUT_ENGINE_SOURCE_DIR}/assets/fonts")
 else()
   message(WARNING "Autocut engine: no fonts in ${AUTOCUT_ENGINE_SOURCE_DIR}/assets/fonts; text layers will not draw")
 endif()
+
+# Speech model and its runtime (F-036, engine/tools/fetch_asr.ps1). Too large
+# for git; without them the app says that recognition is not installed.
+if(EXISTS "${AUTOCUT_ENGINE_SOURCE_DIR}/assets/asr/sherpa-onnx-c-api.dll")
+  install(DIRECTORY "${AUTOCUT_ENGINE_SOURCE_DIR}/assets/asr/"
+    DESTINATION "$<TARGET_FILE_DIR:${BINARY_NAME}>/resources/asr"
+    COMPONENT Runtime
+    PATTERN ".gitignore" EXCLUDE)
+else()
+  message(WARNING "Autocut engine: no speech model in ${AUTOCUT_ENGINE_SOURCE_DIR}/assets/asr; run engine/tools/fetch_asr.ps1 for automatic captions")
+endif()

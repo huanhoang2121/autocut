@@ -12,6 +12,11 @@ String engineErrorText(
   List<Subclip>? subclips,
 }) {
   if (e.error == AcError.notImplemented) return l.errNotImplemented;
+  if (e.error == AcError.modelMissing) {
+    return e.message?.startsWith('unsupported_platform') ?? false
+        ? l.capUnsupported
+        : l.capModelMissing(e.message ?? '');
+  }
   if (e.error == AcError.projectLocked) return l.errProjectLocked;
   final parts = (e.message ?? '').split(':');
   final code = parts.first.trim();
@@ -29,6 +34,10 @@ String engineErrorText(
     'subclip_overlap' => l.subclipOverlap(
       subclips?.where((s) => s.id == detail).firstOrNull?.code ?? '',
     ),
+    'asr_running' => l.capBusy,
+    'caption_overlap' => l.capOverlap,
+    'not_adjacent' => l.capNotAdjacent,
+    'bad_srt' => l.capSrtBad,
     'subclip_too_short' => l.subclipTooShort,
     'subclip_limit' => l.subclipLimit,
     _ => l.actionFailed(code.isEmpty ? e.error.wireName : code),

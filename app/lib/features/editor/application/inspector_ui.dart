@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 enum InspectorTab { text, picture, audio }
 
 /// Panel next to the rail.
-enum LeftPanel { media, subclips }
+enum LeftPanel { media, subclips, captions }
 
 class InspectorUi {
   const InspectorUi({

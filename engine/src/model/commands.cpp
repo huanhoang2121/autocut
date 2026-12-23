@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "model/captions.h"
 #include "model/json_io.h"
 #include "model/subclips.h"
 #include "text/text_layer.h"
@@ -1205,13 +1206,22 @@ CommandOutcome apply_command(const DocumentPtr& base, const Json& command, IdGen
   const std::string name = req_str(command, "cmd");
   const auto& table = handlers();
   const auto it = table.find(name);
-  if (it == table.end()) throw CommandError(AC_ERR_NOT_IMPLEMENTED, "unknown_command", name);
+  const bool on_captions = is_caption_command(name);
+  if (it == table.end() && !on_captions) throw CommandError(AC_ERR_NOT_IMPLEMENTED, "unknown_command", name);
 
   Editor ed(*base, ids);
   CommandOutcome out;
   Ctx ctx{ed, command, out.result};
-  it->second(ctx);
+  if (on_captions) {
+    apply_caption_command(ed, name, command, out.result);
+  } else {
+    it->second(ctx);
+  }
   Document next = ed.release();
+  if (!on_captions && name != "project.import_range") {
+    refit_words(*base, next, name, command, out.result);
+    captions_follow(*base, next, name);
+  }
   // Child clips follow their content; a split moves nothing.
   if (!next.subclips.empty() && name.rfind("subclip.", 0) != 0 && name != "clip.split") {
     std::set<Id> moved;

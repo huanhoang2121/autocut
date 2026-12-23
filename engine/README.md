@@ -32,7 +32,7 @@ cũ cho test migrate: `tests/fixtures/projects/v<N>/`.
 
 ```
 engine/
-  include/autocut_engine.h   API C công khai (ABI 0.5)
+  include/autocut_engine.h   API C công khai (ABI 0.7)
   src/api/                   Lớp vỏ C: guard exception, lỗi thread-local, handle, hàng đợi sự kiện, stub
   src/core/                  flicks, task_queue + cancel, logger, json_util
   src/model/                 Tài liệu dự án, lệnh, giao dịch, undo/redo (BE-3)
@@ -91,6 +91,7 @@ Ghi chú:
 
 ## Tài nguyên (font) và công cụ xem mẫu chữ
 
+- Mô hình nhận dạng tiếng Việt (F-036, ~104 MB, `assets/asr/`) **không nằm trong git**: chạy `powershell -File tools/fetch_asr.ps1` một lần trước khi build; thiếu thì engine vẫn chạy và báo `AC_ERR_MODEL_MISSING`.
 - Font chữ trên video (16 họ OFL, `assets/fonts/<họ>/`, kèm `OFL.txt`) được target `ac_resources` chép vào `build/<preset>/bin/resources/fonts`; engine tìm `<thư mục DLL>/resources` nếu `ac_engine_config.resources_dir` để trống. App phải phát hành thư mục `resources/fonts` cạnh DLL (macOS/iOS: trong bundle, truyền `resources_dir`).
 - `bin/ac_text_dump.exe --out title.bmp` vẽ mẫu `hl_yellow_v1` với câu thử §13.3 trên canvas đen 1080×1920 (khung nguồn 16:9 tô xám), in JSON bố cục (dòng, bề rộng, cờ). Tuỳ chọn: `--font <tệp.ttf> --weight 800` hoặc `--family "Be Vietnam Pro"` (so font), `--size 72` (cỡ chữ ở canvas 1080, thay cỡ của mẫu; cỡ/font mặc định của tiêu đề nằm ở `title_defaults` trong `src/text/text_layer.h`), `--text "dòng 1 / dòng 2"`, `--preset hl_sub_karaoke_v1 --words "Chúc/mừng/nhé" --active 1`, `--width 720 --height 1280`, `--no-frame`.
 

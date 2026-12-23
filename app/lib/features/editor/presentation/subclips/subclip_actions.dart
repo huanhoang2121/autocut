@@ -11,6 +11,8 @@ import '../../../../core/design_system/tokens.dart';
 import '../../../../core/engine/engine_api.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../l10n/gen/app_localizations.dart';
+import '../../../captions/application/captions_controller.dart';
+import '../../../captions/presentation/caption_actions.dart';
 import '../../../projects/application/projects_controller.dart';
 import '../../application/editor_controller.dart';
 import '../engine_error_text.dart';
@@ -61,21 +63,25 @@ class SubclipActions {
     final before = old ?? clip?.title ?? '';
 
     if (s.aspect != ProjectAspect.portrait) {
-      final title = await showDialog<String>(
+      final r = await showDialog<_AutocutChoice>(
         context: context,
         builder: (_) => _AutocutDialog(
           title: before,
           newProjectName: '${s.name} Highlight',
         ),
       );
-      if (title != null) await _inNewProject(range, title);
+      if (r != null) await _inNewProject(range, r.title);
       return;
     }
-    final title = await showDialog<String>(
+    final choice = await showDialog<_AutocutChoice>(
       context: context,
-      builder: (_) => _AutocutDialog(title: before),
+      builder: (_) => _AutocutDialog(
+        title: before,
+        hasCaptions: s.timeline.captionsIn(range: range).isNotEmpty,
+      ),
     );
-    if (title == null || !context.mounted) return;
+    if (choice == null || !context.mounted) return;
+    final title = choice.title;
     final id = await _c.autocut(
       subclipId: clip?.id,
       range: range,
@@ -92,6 +98,13 @@ class SubclipActions {
         for (final f in now.flagsOf(done)) subclipFlagText(_l, f),
       ].join(' · '),
     );
+    if (choice.captions) {
+      await CaptionActions(
+        context,
+        ref,
+        projectId,
+      ).run(range: (done.startFl, done.endFl), subclipId: id);
+    }
   }
 
   Future<void> _inNewProject((int, int) range, String title) async {
@@ -156,8 +169,17 @@ class SubclipActions {
   }
 }
 
-class _AutocutDialog extends StatefulWidget {
-  const _AutocutDialog({required this.title, this.newProjectName});
+typedef _AutocutChoice = ({String title, bool captions});
+
+class _AutocutDialog extends ConsumerStatefulWidget {
+  const _AutocutDialog({
+    required this.title,
+    this.newProjectName,
+    this.hasCaptions = false,
+  });
+
+  /// The range has captions already: they are left alone unless asked.
+  final bool hasCaptions;
 
   final String title;
 
@@ -165,10 +187,12 @@ class _AutocutDialog extends StatefulWidget {
   final String? newProjectName;
 
   @override
-  State<_AutocutDialog> createState() => _AutocutDialogState();
+  ConsumerState<_AutocutDialog> createState() => _AutocutDialogState();
 }
 
-class _AutocutDialogState extends State<_AutocutDialog> {
+class _AutocutDialogState extends ConsumerState<_AutocutDialog> {
+  late bool _captions = !widget.hasCaptions;
+
   late final _text = TextEditingController(text: widget.title)
     ..selection = TextSelection(
       baseOffset: 0,
@@ -181,13 +205,21 @@ class _AutocutDialogState extends State<_AutocutDialog> {
     super.dispose();
   }
 
-  void _done() => Navigator.pop(context, _text.text);
+  void _done() => Navigator.pop<_AutocutChoice>(context, (
+    title: _text.text,
+    captions:
+        _captions &&
+        widget.newProjectName == null &&
+        (ref.read(asrInfoProvider).value?.available ?? false),
+  ));
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.ac;
     final other = widget.newProjectName;
+    final info = ref.watch(asrInfoProvider).value;
+    final problem = asrProblem(l, info);
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.enter, control: true): _done,
@@ -226,6 +258,23 @@ class _AutocutDialogState extends State<_AutocutDialog> {
                 ],
                 decoration: const InputDecoration(border: OutlineInputBorder()),
               ),
+              if (other == null)
+                CheckboxListTile(
+                  key: const ValueKey('autocut-captions'),
+                  value: _captions && problem == null,
+                  onChanged: info == null || problem != null
+                      ? null
+                      : (v) => setState(() => _captions = v ?? false),
+                  title: Text(l.capWithAutocut, style: t.text.body),
+                  subtitle: problem != null
+                      ? Text(problem)
+                      : widget.hasCaptions
+                      ? Text(l.capWithAutocutReplace)
+                      : null,
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
             ],
           ),
         ),

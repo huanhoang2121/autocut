@@ -339,6 +339,24 @@ TEST(TextRender, GoldenHashes) {
 
 // --- Karaoke ------------------------------------------------------------------------------------
 
+TEST(TextRender, CaptionStaysInsideAFilledCanvas) {
+  // A 9:16 source in a 9:16 project, 16:9 in 16:9, square: no room below it.
+  const TextSpec spec = TextSpec::from_json(
+      Json{{"preset", kPresetKaraoke}, {"words", Json::array({Json{{"text", "Xin"}, {"startFl", 0}, {"endFl", 100}}})}});
+  const TextStyle& st = *find_style(kPresetKaraoke);
+  const FontPtr f = lib().resolve(st.font, font_chain(st)).font;
+  const TextLayout l = layout_text(spec, st, *f);
+  for (const auto& [w, h] : {std::pair{1080.f, 1920.f}, {1920.f, 1080.f}, {1080.f, 1080.f}, {720.f, 1280.f}}) {
+    Anchor an = default_anchor(w, h);
+    an.frame_top = 0;
+    an.frame_bottom = h;
+    const TextBitmap b = render_text(l, spec, st, *f, an, 0);
+    ASSERT_FALSE(b.empty());
+    EXPECT_LE(b.y + b.h, h) << w << "x" << h;
+    EXPECT_GT(b.y, h * 0.6f) << w << "x" << h;
+  }
+}
+
 TEST(TextKaraoke, ActiveWordSwitchesExactlyAtSpanBoundaries) {
   const Json j{{"preset", kPresetKaraoke},
                {"words", Json::array({Json{{"text", u8"Chúc"}, {"startFl", 0}, {"endFl", S / 2}},

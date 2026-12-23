@@ -1,5 +1,7 @@
 #include "model/session.h"
 
+#include "model/captions.h"
+
 #include <algorithm>
 #include <map>
 
@@ -387,6 +389,14 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
   }
   if (q == "subclips") {
     *out = subclips_view(*doc, ui.subclip_exports);
+    return true;
+  }
+  if (q == "captions") {
+    *out = captions_view(*doc);
+    return true;
+  }
+  if (q == "captions.srt") {
+    *out = Json{{"srt", captions_srt(*doc)}};
     return true;
   }
   if (q == "media") {

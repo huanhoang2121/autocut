@@ -406,6 +406,39 @@ class FfiEngine implements EngineApi {
         ),
       );
 
+  // ------------------------------------------------------------ speech
+
+  AcAsrBindings? _asrBindings;
+
+  AcAsrBindings get _asr {
+    final b = _asrBindings;
+    if (b != null) return b;
+    _lib; // loads FFmpeg + the engine first
+    try {
+      return _asrBindings = AcAsrBindings(DynamicLibrary.open(_libraryPath));
+    } on ArgumentError {
+      // Engine older than ABI 0.7.
+      throw const EngineException(AcError.notImplemented, 'not_implemented');
+    }
+  }
+
+  @override
+  EngineTask<JsonMap> startAsr(ProjectHandle project, JsonMap scope) {
+    final ptr = _p(project);
+    return _startTask(
+      (out, a) => _asr.ac_asr_start(
+        ptr,
+        jsonEncode(scope).toNativeUtf8(allocator: a),
+        out,
+      ),
+      (json) => json ?? const {},
+    );
+  }
+
+  @override
+  Future<JsonMap> asrInfo({bool clearCache = false}) async =>
+      _json((out, _) => _asr.ac_asr_info(_e, clearCache ? 1 : 0, out));
+
   // ------------------------------------------------------------ waveform
 
   final Map<int, AcWaveformPtr> _waveforms = {};

@@ -13,6 +13,7 @@ import '../../../core/design_system/ac_theme.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../core/platform/system_shell.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../captions/presentation/caption_actions.dart';
 import '../application/ai_control.dart';
 import '../application/ai_state.dart';
 
@@ -200,6 +201,8 @@ class _AiSettingsPanelState extends ConsumerState<AiSettingsPanel> {
             ),
             Text(l.aiTokenHint, style: hint),
           ],
+          heading(l.capCacheTitle),
+          const TranscriptCacheTile(),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [

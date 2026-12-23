@@ -109,6 +109,11 @@ set(AC_ENGINE_SOURCES
   src/text/font.cpp
   src/text/text_layer.cpp
   src/api/api_text.cpp
+  src/asr/words.cpp
+  src/asr/transcriber.cpp
+  src/asr/sherpa_recognizer.cpp
+  src/model/captions.cpp
+  src/api/api_asr.cpp
 )
 
 add_library(autocut_engine_obj OBJECT ${AC_ENGINE_SOURCES})
@@ -198,6 +203,15 @@ add_custom_target(ac_resources ALL
   COMMAND ${CMAKE_COMMAND} -E copy_directory "${AC_RESOURCES_SOURCE_DIR}/fonts"
           "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/resources/fonts"
   COMMENT "Copying engine resources (fonts)")
+# Speech model + runtime (F-036): fetched by tools/fetch_asr.ps1, not in git.
+# Without it the engine works, ac_asr_start reports AC_ERR_MODEL_MISSING.
+if(EXISTS "${AC_RESOURCES_SOURCE_DIR}/asr/encoder.int8.onnx")
+  add_custom_command(TARGET ac_resources POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different "${AC_RESOURCES_SOURCE_DIR}/asr"
+            "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/resources/asr")
+else()
+  message(STATUS "Autocut engine: no speech model in assets/asr (run tools/fetch_asr.ps1)")
+endif()
 add_dependencies(autocut_engine ac_resources)
 install(DIRECTORY assets/fonts DESTINATION bin/resources)
 
