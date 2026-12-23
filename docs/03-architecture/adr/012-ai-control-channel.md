@@ -1,6 +1,6 @@
 # ADR-012: Kênh điều khiển cho trợ lý AI và script — đọc/sửa timeline khi app đang mở
 
-- Trạng thái: **Đã chấp nhận 2026-12-09** (chủ dự án chốt toàn bộ theo đề xuất, có điều chỉnh — mục 0 và mục 13; CLAUDE.md "Quyết định đã chốt (2026-12-09)") — chưa có code
+- Trạng thái: **Đã chấp nhận 2026-12-09** (chủ dự án chốt toàn bộ theo đề xuất, có điều chỉnh — mục 0 và mục 13; CLAUDE.md "Quyết định đã chốt (2026-12-09)") — **đã có code 2026-12-23 (Windows)**, khác bản thiết kế ở mục 15
 - Ngày: 2026-12-09 (bản đầu: đề xuất; cùng ngày: chấp nhận + đối chiếu F-075) · Người viết: Dev BE
 - Liên quan: **F-075** (`docs/01-requirements/features/F-075-kenh-dieu-khien-cho-tro-ly-ai.md` — mục 14 đối chiếu từng AC), F-006 (undo/redo, giao dịch), F-005/F-008 (lệnh timeline), F-023 (export), F-062, F-074; overview §1 (A1–A4), §3.2, §4.2; ADR-001 (ranh giới FFI, wakeup + poll); `engine-api.md` §4 (luồng, sự kiện), §6 (lệnh, `PROJECT_CHANGED`, giao dịch/undo, autosave), §7.2 và §16 (export, job)
 - Tài liệu bên ngoài đã tra (2026-12-09): đặc tả MCP bản **2026-07-28** (bản mới nhất) — trang *Transports*, *stdio*, *Streamable HTTP*; gói `dart_mcp` 0.5.2 trên pub.dev
@@ -318,3 +318,24 @@ Engine **không** mở socket, không biết token, chính sách lệnh hay xác
 | J (AC 51–52) vòng đời, crash giữa batch | Mục 7.2, 7.5, 9.2 | Phụ thuộc xác minh autosave trong giao dịch (9.2b) |
 | Giới hạn: 4 client, chờ xác nhận 60 s | Mục 6.2, 6.4 | Đã đổi 2 → 4 client, 120 s → 60 s |
 | Q-F075-1…6 | Mục 0, 13 | Đã được chủ dự án trả lời; Q-F075-4/5 (máy khác, headless): không ở MVP |
+
+## 15. Hiện thực 2026-12-23 — khác gì so với thiết kế ở trên
+
+Code: `app/packages/autocut_control/` (Dart thuần: đường truyền, giao thức, danh mục lệnh, CLI, cầu MCP) và `app/lib/features/ai_control/` (server, hàng đợi, tool, giao diện). Khi mục này khác các mục trên thì **mục này đúng**.
+
+| Chủ đề | Đã làm | Lý do |
+|---|---|---|
+| Phần MCP | Nằm trong tiến trình `autocut mcp`, không ở app. App chỉ nói JSON từng dòng (`auth`, `call`, sự kiện đẩy) | Trợ lý khởi động được trước app; app khởi động lại thì tự nối lại; app không phụ thuộc phiên bản MCP |
+| Phiên bản MCP | 2026-07-28 và các bản cũ dùng `initialize` | |
+| Danh mục lệnh (9.1) | Dữ liệu Dart trong `commands.dart`, chưa phải registry của engine | Test chạy mọi ví dụ của danh mục trên engine thật nên lệch là hỏng test |
+| Kiểm danh tính bên kết nối | Dựa vào quyền: pipe chỉ cho SID người dùng, chặn kết nối từ xa; thư mục `ai-control` chỉ người dùng đọc được. Không hỏi thêm SID/UID của tiến trình kia | Người dùng khác không mở được pipe |
+| Vị trí CLI | `<thư mục app>/cli/autocut.exe`, build cùng app qua CMake | Cạnh app thì trùng tên `autocut.exe` |
+| Nhãn undo | `AI (<client>): <nhãn>`; quyền hoàn tác xét theo nhãn này | Hai client **cùng tên** hoàn tác được bước của nhau |
+| Ngưỡng 30% | Tổng thời lượng clip bị xoá trên mọi track ÷ thời lượng timeline trước lệnh. Vượt ngưỡng thì huỷ giao dịch, hỏi, rồi chạy lại | Đếm trên kết quả thật nên không lách được bằng batch |
+| Mở dự án | Chỉ hỏi khi đang có dự án mở | Không có gì để rời khỏi |
+| "Cho phép loại này đến khi đóng app" | Có cho xoá, đổi tỉ lệ/fps, liên kết lại; không có cho mở/đóng dự án | |
+| Chụp khung hình | Preview thứ hai, không tiếng, đọc điểm ảnh rồi huỷ; ghi PNG vào `ai-control/snapshots`, xoá khi tắt kênh | Không đụng playhead và preview của người dùng |
+| `project_changed` | Gộp 200 ms, có `by` = tên client hoặc `user`; dùng `autocut watch` | |
+
+**Chưa làm:** resources / theo dõi thay đổi qua MCP (AC 50, Should — có `autocut watch` thay tạm), các tool `task_*`, registry lệnh trong engine, ảnh JPEG.
+**Chưa kiểm:** macOS (unix socket viết rồi nhưng chưa chạy; CLI chưa được đóng gói vào bundle).

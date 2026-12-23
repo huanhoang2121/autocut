@@ -1042,7 +1042,7 @@ class FakeEngine implements EngineApi {
       for (final t in _tracks(doc)) {
         if (t['id'] == id) return _deepCopy(t);
       }
-      throw const EngineException(AcError.notFound, 'unknown_track');
+      throw const EngineException(AcError.notFound, 'track_not_found');
     }
     if (query.startsWith('object:')) {
       final id = query.substring(7);
@@ -1250,14 +1250,14 @@ class FakeEngine implements EngineApi {
     for (final m in (doc['media'] as List).cast<JsonMap>()) {
       if (m['id'] == mediaId) return m;
     }
-    throw const EngineException(AcError.notFound, 'unknown_media');
+    throw const EngineException(AcError.notFound, 'media_not_found');
   }
 
   JsonMap _track(JsonMap doc, String trackId) {
     for (final t in _tracks(doc)) {
       if (t['id'] == trackId) return t;
     }
-    throw const EngineException(AcError.notFound, 'unknown_track');
+    throw const EngineException(AcError.notFound, 'track_not_found');
   }
 
   static T _arg<T>(JsonMap cmd, String key) {
@@ -1367,7 +1367,7 @@ class FakeEngine implements EngineApi {
         for (final id in ids) {
           final found = _findClip(doc, id);
           if (found == null) {
-            throw const EngineException(AcError.notFound, 'unknown_clip');
+            throw const EngineException(AcError.notFound, 'clip_not_found');
           }
           final (track, clip) = found;
           (track['items'] as List).remove(clip);
@@ -1378,7 +1378,7 @@ class FakeEngine implements EngineApi {
       case 'clip.duplicate':
         final found = _findClip(doc, _arg<String>(a, 'clipId'));
         if (found == null) {
-          throw const EngineException(AcError.notFound, 'unknown_clip');
+          throw const EngineException(AcError.notFound, 'clip_not_found');
         }
         final (track, clip) = found;
         final copy = _deepCopy(clip)..['id'] = _newId('c');
@@ -1464,7 +1464,7 @@ class FakeEngine implements EngineApi {
     for (final id in _arg<List>(a, 'clipIds').cast<String>()) {
       final found = _findClip(doc, id);
       if (found == null) {
-        throw const EngineException(AcError.notFound, 'unknown_clip');
+        throw const EngineException(AcError.notFound, 'clip_not_found');
       }
       f(found.$2);
       ch.changed.add(id);
@@ -1818,7 +1818,7 @@ class FakeEngine implements EngineApi {
   void _move(JsonMap doc, JsonMap a, _Change ch) {
     final found = _findClip(doc, _arg<String>(a, 'clipId'));
     if (found == null) {
-      throw const EngineException(AcError.notFound, 'unknown_clip');
+      throw const EngineException(AcError.notFound, 'clip_not_found');
     }
     final (from, clip) = found;
     final target = _track(
@@ -1856,7 +1856,7 @@ class FakeEngine implements EngineApi {
     for (final id in ids) {
       final f = _findClip(doc, id);
       if (f == null) {
-        throw const EngineException(AcError.notFound, 'unknown_clip');
+        throw const EngineException(AcError.notFound, 'clip_not_found');
       }
       found.add(f);
     }
@@ -1979,7 +1979,7 @@ class FakeEngine implements EngineApi {
   void _trim(JsonMap doc, JsonMap a, _Change ch) {
     final found = _findClip(doc, _arg<String>(a, 'clipId'));
     if (found == null) {
-      throw const EngineException(AcError.notFound, 'unknown_clip');
+      throw const EngineException(AcError.notFound, 'clip_not_found');
     }
     final (track, clip) = found;
     final edge = _arg<String>(a, 'edge');

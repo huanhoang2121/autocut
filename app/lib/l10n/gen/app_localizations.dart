@@ -2086,6 +2086,270 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{m} lớp chữ'**
   String missingFontsLayers(int m);
+
+  /// No description provided for @aiTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kênh điều khiển cho AI'**
+  String get aiTitle;
+
+  /// No description provided for @aiIntro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho trợ lý AI hoặc script trên chính máy này đọc và sửa dự án đang mở. Mọi thay đổi hiện ngay và hoàn tác được.'**
+  String get aiIntro;
+
+  /// No description provided for @aiModeOff.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt'**
+  String get aiModeOff;
+
+  /// No description provided for @aiModeRead.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đọc'**
+  String get aiModeRead;
+
+  /// No description provided for @aiModeEdit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc và sửa'**
+  String get aiModeEdit;
+
+  /// No description provided for @aiPrivacy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trợ lý AI bạn kết nối có thể gửi dữ liệu đọc được (tên clip, phụ đề, ảnh chụp preview) tới dịch vụ của nó — chỉ kết nối trợ lý bạn tin cậy.'**
+  String get aiPrivacy;
+
+  /// No description provided for @aiStarting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang bật…'**
+  String get aiStarting;
+
+  /// No description provided for @aiOn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang bật · {n} kết nối'**
+  String aiOn(int n);
+
+  /// No description provided for @aiFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không bật được: {error}'**
+  String aiFailed(String error);
+
+  /// No description provided for @aiAskOnConnect.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hỏi khi có kết nối mới'**
+  String get aiAskOnConnect;
+
+  /// No description provided for @aiToken.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã truy cập'**
+  String get aiToken;
+
+  /// No description provided for @aiTokenHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Công cụ autocut trên máy này tự đọc mã. Chỉ cần tới khi tự viết công cụ khác.'**
+  String get aiTokenHint;
+
+  /// No description provided for @aiShow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện'**
+  String get aiShow;
+
+  /// No description provided for @aiHide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ẩn'**
+  String get aiHide;
+
+  /// No description provided for @aiCopy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sao chép'**
+  String get aiCopy;
+
+  /// No description provided for @aiCopied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã sao chép'**
+  String get aiCopied;
+
+  /// No description provided for @aiNewToken.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo mã mới'**
+  String get aiNewToken;
+
+  /// No description provided for @aiConnectHow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết nối'**
+  String get aiConnectHow;
+
+  /// No description provided for @aiConnectClaude.
+  ///
+  /// In vi, this message translates to:
+  /// **'Claude Code — chạy một lần trong terminal:'**
+  String get aiConnectClaude;
+
+  /// No description provided for @aiConnectJson.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trợ lý khác hỗ trợ MCP — cấu hình:'**
+  String get aiConnectJson;
+
+  /// No description provided for @aiConnectCli.
+  ///
+  /// In vi, this message translates to:
+  /// **'Script — thử trong terminal:'**
+  String get aiConnectCli;
+
+  /// No description provided for @aiCliMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản app này chưa kèm công cụ autocut ({path}).'**
+  String aiCliMissing(String path);
+
+  /// No description provided for @aiLog.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhật ký'**
+  String get aiLog;
+
+  /// No description provided for @aiLogEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có lệnh nào'**
+  String get aiLogEmpty;
+
+  /// No description provided for @aiLogExport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất nhật ký…'**
+  String get aiLogExport;
+
+  /// No description provided for @aiLogExported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu {path}'**
+  String aiLogExported(String path);
+
+  /// No description provided for @aiActive.
+  ///
+  /// In vi, this message translates to:
+  /// **'AI đang điều khiển: {names}'**
+  String aiActive(String names);
+
+  /// No description provided for @aiDisconnect.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngắt kết nối'**
+  String get aiDisconnect;
+
+  /// No description provided for @aiExporting.
+  ///
+  /// In vi, this message translates to:
+  /// **'AI đang xuất {name} · {percent}%'**
+  String aiExporting(String name, int percent);
+
+  /// No description provided for @aiExportFallback.
+  ///
+  /// In vi, this message translates to:
+  /// **'bộ mã hoá phần cứng lỗi, đang dùng phần mềm'**
+  String get aiExportFallback;
+
+  /// No description provided for @aiConfirmTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'{client} muốn:'**
+  String aiConfirmTitle(String client);
+
+  /// No description provided for @aiConfirmConnect.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết nối với Autocut'**
+  String get aiConfirmConnect;
+
+  /// No description provided for @aiConfirmDelete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá {n} clip ({duration}, {percent}% thời lượng)'**
+  String aiConfirmDelete(int n, String duration, int percent);
+
+  /// No description provided for @aiConfirmAspect.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tỉ lệ khung hình sang {value}'**
+  String aiConfirmAspect(String value);
+
+  /// No description provided for @aiConfirmFps.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tốc độ khung hình sang {value}'**
+  String aiConfirmFps(String value);
+
+  /// No description provided for @aiConfirmRelink.
+  ///
+  /// In vi, this message translates to:
+  /// **'Liên kết lại media với file có thời lượng khác (clip có thể bị cắt ngắn)'**
+  String get aiConfirmRelink;
+
+  /// No description provided for @aiConfirmOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng dự án hiện tại và mở “{value}”'**
+  String aiConfirmOpen(String value);
+
+  /// No description provided for @aiConfirmClose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu và đóng dự án “{value}”'**
+  String aiConfirmClose(String value);
+
+  /// No description provided for @aiConfirmExporting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video AI đang xuất dở sẽ bị dừng.'**
+  String get aiConfirmExporting;
+
+  /// No description provided for @aiConfirmUndo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có thể hoàn tác sau đó. Tự từ chối nếu không trả lời trong 60 giây.'**
+  String get aiConfirmUndo;
+
+  /// No description provided for @aiConfirmTimeout.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự từ chối nếu không trả lời trong 60 giây.'**
+  String get aiConfirmTimeout;
+
+  /// No description provided for @aiConfirmRemember.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép loại này đến khi đóng app'**
+  String get aiConfirmRemember;
+
+  /// No description provided for @aiAllow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép'**
+  String get aiAllow;
+
+  /// No description provided for @aiDeny.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ chối'**
+  String get aiDeny;
 }
 
 class _AppLocalizationsDelegate

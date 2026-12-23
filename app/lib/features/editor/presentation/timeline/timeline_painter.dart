@@ -110,6 +110,7 @@ class TimelineTracksPainter extends CustomPainter {
     required this.labelStyle,
     required this.visuals,
     this.preview = TimelinePreview.none,
+    this.aiTouched = const {},
     this.mutedLabel = 'Muted',
   }) : super(repaint: visuals);
 
@@ -120,6 +121,9 @@ class TimelineTracksPainter extends CustomPainter {
   final TrackLayout layout;
   final TimelineViewport viewport;
   final Set<String> selection;
+
+  /// Clips an AI assistant just changed (F-075).
+  final Set<String> aiTouched;
   final int playheadFl;
   final TimelinePalette palette;
   final TrackMetrics metrics;
@@ -451,6 +455,17 @@ class TimelineTracksPainter extends CustomPainter {
     }
     canvas.restore();
 
+    if (aiTouched.contains(clip.id)) {
+      canvas
+        ..drawRRect(rrect, Paint()..color = c.success.withValues(alpha: 0.22))
+        ..drawRRect(
+          rrect.deflate(1),
+          Paint()
+            ..color = c.success
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3,
+        );
+    }
     if (selection.contains(clip.id)) {
       canvas.drawRRect(
         rrect.deflate(1),
@@ -495,6 +510,7 @@ class TimelineTracksPainter extends CustomPainter {
       old.viewport.scrollSeconds != viewport.scrollSeconds ||
       old.viewport.scrollY != viewport.scrollY ||
       old.selection != selection ||
+      old.aiTouched != aiTouched ||
       old.playheadFl != playheadFl ||
       old.preview != preview ||
       old.visuals != visuals ||

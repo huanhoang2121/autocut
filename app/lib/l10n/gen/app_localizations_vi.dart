@@ -1124,4 +1124,165 @@ class AppLocalizationsVi extends AppLocalizations {
   String missingFontsLayers(int m) {
     return '$m lớp chữ';
   }
+
+  @override
+  String get aiTitle => 'Kênh điều khiển cho AI';
+
+  @override
+  String get aiIntro =>
+      'Cho trợ lý AI hoặc script trên chính máy này đọc và sửa dự án đang mở. Mọi thay đổi hiện ngay và hoàn tác được.';
+
+  @override
+  String get aiModeOff => 'Tắt';
+
+  @override
+  String get aiModeRead => 'Chỉ đọc';
+
+  @override
+  String get aiModeEdit => 'Đọc và sửa';
+
+  @override
+  String get aiPrivacy =>
+      'Trợ lý AI bạn kết nối có thể gửi dữ liệu đọc được (tên clip, phụ đề, ảnh chụp preview) tới dịch vụ của nó — chỉ kết nối trợ lý bạn tin cậy.';
+
+  @override
+  String get aiStarting => 'Đang bật…';
+
+  @override
+  String aiOn(int n) {
+    return 'Đang bật · $n kết nối';
+  }
+
+  @override
+  String aiFailed(String error) {
+    return 'Không bật được: $error';
+  }
+
+  @override
+  String get aiAskOnConnect => 'Hỏi khi có kết nối mới';
+
+  @override
+  String get aiToken => 'Mã truy cập';
+
+  @override
+  String get aiTokenHint =>
+      'Công cụ autocut trên máy này tự đọc mã. Chỉ cần tới khi tự viết công cụ khác.';
+
+  @override
+  String get aiShow => 'Hiện';
+
+  @override
+  String get aiHide => 'Ẩn';
+
+  @override
+  String get aiCopy => 'Sao chép';
+
+  @override
+  String get aiCopied => 'Đã sao chép';
+
+  @override
+  String get aiNewToken => 'Tạo mã mới';
+
+  @override
+  String get aiConnectHow => 'Kết nối';
+
+  @override
+  String get aiConnectClaude => 'Claude Code — chạy một lần trong terminal:';
+
+  @override
+  String get aiConnectJson => 'Trợ lý khác hỗ trợ MCP — cấu hình:';
+
+  @override
+  String get aiConnectCli => 'Script — thử trong terminal:';
+
+  @override
+  String aiCliMissing(String path) {
+    return 'Bản app này chưa kèm công cụ autocut ($path).';
+  }
+
+  @override
+  String get aiLog => 'Nhật ký';
+
+  @override
+  String get aiLogEmpty => 'Chưa có lệnh nào';
+
+  @override
+  String get aiLogExport => 'Xuất nhật ký…';
+
+  @override
+  String aiLogExported(String path) {
+    return 'Đã lưu $path';
+  }
+
+  @override
+  String aiActive(String names) {
+    return 'AI đang điều khiển: $names';
+  }
+
+  @override
+  String get aiDisconnect => 'Ngắt kết nối';
+
+  @override
+  String aiExporting(String name, int percent) {
+    return 'AI đang xuất $name · $percent%';
+  }
+
+  @override
+  String get aiExportFallback => 'bộ mã hoá phần cứng lỗi, đang dùng phần mềm';
+
+  @override
+  String aiConfirmTitle(String client) {
+    return '$client muốn:';
+  }
+
+  @override
+  String get aiConfirmConnect => 'Kết nối với Autocut';
+
+  @override
+  String aiConfirmDelete(int n, String duration, int percent) {
+    return 'Xoá $n clip ($duration, $percent% thời lượng)';
+  }
+
+  @override
+  String aiConfirmAspect(String value) {
+    return 'Đổi tỉ lệ khung hình sang $value';
+  }
+
+  @override
+  String aiConfirmFps(String value) {
+    return 'Đổi tốc độ khung hình sang $value';
+  }
+
+  @override
+  String get aiConfirmRelink =>
+      'Liên kết lại media với file có thời lượng khác (clip có thể bị cắt ngắn)';
+
+  @override
+  String aiConfirmOpen(String value) {
+    return 'Đóng dự án hiện tại và mở “$value”';
+  }
+
+  @override
+  String aiConfirmClose(String value) {
+    return 'Lưu và đóng dự án “$value”';
+  }
+
+  @override
+  String get aiConfirmExporting => 'Video AI đang xuất dở sẽ bị dừng.';
+
+  @override
+  String get aiConfirmUndo =>
+      'Có thể hoàn tác sau đó. Tự từ chối nếu không trả lời trong 60 giây.';
+
+  @override
+  String get aiConfirmTimeout => 'Tự từ chối nếu không trả lời trong 60 giây.';
+
+  @override
+  String get aiConfirmRemember => 'Cho phép loại này đến khi đóng app';
+
+  @override
+  String get aiAllow => 'Cho phép';
+
+  @override
+  String get aiDeny => 'Từ chối';
 }

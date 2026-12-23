@@ -1,0 +1,691 @@
+// Edit commands offered on the channel. They are the engine's own commands
+// (engine-api.md 6.3) with times in seconds; the app converts and adds the
+// probe of media files. `commands_test.dart` runs every example against the
+// engine, so an entry that does not match it fails there.
+
+import 'dart:math' as math;
+
+import 'protocol.dart';
+import 'schema.dart';
+import 'time_units.dart';
+
+/// What a command needs.
+enum Permission {
+  read,
+  edit,
+
+  /// The user answers a dialog in the app.
+  confirm,
+}
+
+class CommandSpec {
+  const CommandSpec({
+    required this.name,
+    required this.label,
+    required this.feature,
+    required this.description,
+    required this.params,
+    required this.returns,
+    required this.errors,
+    required this.example,
+    this.permission = Permission.edit,
+    this.permissionNote,
+  });
+
+  final String name;
+
+  /// Vietnamese label of the undo step.
+  final String label;
+  final String feature;
+  final String description;
+
+  /// JSON Schema of the parameters, without `cmd`.
+  final Json params;
+  final String returns;
+  final List<String> errors;
+  final Json example;
+  final Permission permission;
+
+  /// When the permission depends on the parameters.
+  final String? permissionNote;
+
+  Json toJson() => {
+    'name': name,
+    'description': description,
+    'feature': feature,
+    'permission': permission.name,
+    'permissionNote': ?permissionNote,
+    'params': params,
+    'returns': returns,
+    'errors': errors,
+    'example': {'cmd': name, ...example},
+  };
+}
+
+final _clipId = str('Clip id, e.g. "c_12".');
+final _clipIds = listOf(str('Clip id.'), 'Clip ids, without repeats.', min: 1);
+final _mediaId = str('Media id from the project media pool, e.g. "m_3".');
+final _trackId = str(
+  'Track id. The main track is "t_main". Default: a fitting track.',
+);
+final _trackType = str(
+  'Kind of track to use when no trackId is given.',
+  oneOf: ['main', 'overlay', 'audio'],
+);
+
+final Json _font = object(
+  {
+    'family': str('Family name, e.g. "Texturina" or "Be Vietnam Pro".'),
+    'weight': integer('100-900.', min: 1, max: 1000),
+    'italic': boolean('Default false.'),
+    'source': str(
+      'bundled = shipped with the app (default), system = installed here.',
+      oneOf: ['bundled', 'system'],
+    ),
+    'path': str('System fonts: font file path.'),
+    'faceIndex': integer('System fonts: face in the file.', min: 0),
+    'postscriptName': str('System fonts: PostScript name.'),
+  },
+  required: ['family', 'weight'],
+  nullable: true,
+  description: 'null = font of the preset.',
+);
+
+final Json _words = listOf(
+  object(
+    {
+      'text': str('One word.'),
+      'startSec': number('From the start of the clip.', min: 0),
+      'endSec': number('From the start of the clip.', min: 0),
+    },
+    required: ['text', 'startSec', 'endSec'],
+  ),
+  'Timed words, for karaoke captions. Use instead of content.',
+  min: 1,
+);
+
+final _preset = str(
+  'hl_yellow_v1 = highlight title (max 2 lines, yellow strip), '
+  'hl_sub_karaoke_v1 = karaoke caption (needs words).',
+  oneOf: ['hl_yellow_v1', 'hl_sub_karaoke_v1'],
+);
+
+final Map<String, Json> _insert = {
+  'mediaId': _mediaId,
+  'trackId': _trackId,
+  'trackType': _trackType,
+  'atSec': number(
+    'Timeline position. On the main track the clip goes to the nearest clip '
+    'boundary and the rest shifts. Default: the end.',
+    min: 0,
+  ),
+  'kind': str(
+    'audio = only the sound of a video, on an audio track.',
+    oneOf: ['auto', 'audio'],
+  ),
+  'srcInSec': number('Start inside the source file. Default 0.', min: 0),
+  'srcOutSec': number('End inside the source. Default: its end.', min: 0),
+  'durationSec': number('Images only. Default 3.', min: 0),
+};
+
+/// Catalogue, in reading order.
+final List<CommandSpec> controlCommands = [
+  CommandSpec(
+    name: 'clip.insert',
+    label: 'Chèn clip',
+    feature: 'F-005',
+    description:
+        'Put a media file (or a range of it) on the timeline as a clip.',
+    params: object(_insert, required: ['mediaId']),
+    returns: 'clipId, trackId, created[]',
+    errors: [
+      'media_not_found',
+      'track_not_found',
+      'track_type_mismatch',
+      'clip_too_short',
+      'no_audio',
+      'track_limit',
+    ],
+    example: {'mediaId': 'm_1', 'srcInSec': 12.5, 'srcOutSec': 30},
+  ),
+  CommandSpec(
+    name: 'clip.insert_many',
+    label: 'Chèn nhiều clip',
+    feature: 'F-002',
+    description: 'Insert several clips one after another, in the given order.',
+    params: object(
+      {
+        'items': listOf(
+          object(_insert, required: ['mediaId']),
+          'Same fields as clip.insert.',
+          min: 1,
+        ),
+        'atSec': number('Position of the first clip.', min: 0),
+        'trackId': _trackId,
+        'trackType': _trackType,
+      },
+      required: ['items'],
+    ),
+    returns: 'created[] in order',
+    errors: ['media_not_found', 'clip_too_short', 'track_type_mismatch'],
+    example: {
+      'items': [
+        {'mediaId': 'm_1', 'srcInSec': 0, 'srcOutSec': 5},
+        {'mediaId': 'm_1', 'srcInSec': 20, 'srcOutSec': 28},
+      ],
+    },
+  ),
+  CommandSpec(
+    name: 'clip.split',
+    label: 'Cắt clip',
+    feature: 'F-008',
+    description:
+        'Split a clip in two at a timeline position. The left part keeps the '
+        'id. Without clipId: the main-track clip at that position.',
+    params: object(
+      {'clipId': _clipId, 'atSec': number('Timeline position.', min: 0)},
+      required: ['atSec'],
+    ),
+    returns: 'leftId, rightId, created[]; changed:false exactly on an edge',
+    errors: ['clip_not_found', 'outside_clip', 'clip_too_short'],
+    example: {'atSec': 3},
+  ),
+  CommandSpec(
+    name: 'clip.trim',
+    label: 'Chỉnh mép clip',
+    feature: 'F-008',
+    description:
+        'Move one edge of a clip. edge=start: a positive delta shortens. '
+        'edge=end: a positive delta lengthens, a negative one shortens. On '
+        'the main track the following clips close up.',
+    params: object(
+      {
+        'clipId': _clipId,
+        'edge': str('Which edge.', oneOf: ['start', 'end']),
+        'deltaSec': number('How far to move the edge.'),
+      },
+      required: ['clipId', 'edge', 'deltaSec'],
+    ),
+    returns:
+        'appliedDeltaSec, durationSec, clamped (null, source_start, '
+        'source_end, min_duration, max_duration, neighbor, timeline_start)',
+    errors: ['clip_not_found'],
+    example: {'clipId': 'c_1', 'edge': 'start', 'deltaSec': 0.5},
+  ),
+  CommandSpec(
+    name: 'clip.delete',
+    label: 'Xoá clip',
+    feature: 'F-008',
+    description:
+        'Remove clips. The main track closes the gap, other tracks keep it.',
+    params: object({'clipIds': _clipIds}, required: ['clipIds']),
+    returns: 'removed[]',
+    errors: ['clip_not_found'],
+    example: {
+      'clipIds': ['c_1'],
+    },
+    permissionNote:
+        'confirm when one call removes 10 clips or more, or more than 30% of '
+        'the timeline duration',
+  ),
+  CommandSpec(
+    name: 'clip.move',
+    label: 'Di chuyển clip',
+    feature: 'F-005',
+    description:
+        'Move a clip in time and/or to another track. On the main track it '
+        'goes to the nearest clip boundary.',
+    params: object(
+      {
+        'clipId': _clipId,
+        'toTrackId': _trackId,
+        'atSec': number('Wanted start.', min: 0),
+      },
+      required: ['clipId', 'atSec'],
+    ),
+    returns: 'clipId, trackId, startSec',
+    errors: [
+      'clip_not_found',
+      'track_not_found',
+      'track_type_mismatch',
+      'track_limit',
+    ],
+    example: {'clipId': 'c_1', 'atSec': 10},
+  ),
+  CommandSpec(
+    name: 'clip.move_many',
+    label: 'Di chuyển nhiều clip',
+    feature: 'F-005',
+    description: 'Shift several clips together, keeping their distances.',
+    params: object(
+      {
+        'clipIds': _clipIds,
+        'deltaSec': number('Shift in time.'),
+        'trackDelta': integer('Shift among tracks of the same kind.'),
+      },
+      required: ['clipIds', 'deltaSec'],
+    ),
+    returns: 'appliedDeltaSec, clips[]',
+    errors: ['clip_not_found', 'track_limit'],
+    example: {
+      'clipIds': ['c_1'],
+      'deltaSec': 1.5,
+    },
+  ),
+  CommandSpec(
+    name: 'clip.duplicate',
+    label: 'Nhân đôi clip',
+    feature: 'F-008',
+    description: 'Copy a clip right after itself.',
+    params: object({'clipId': _clipId}, required: ['clipId']),
+    returns: 'clipId of the copy, trackId, startSec',
+    errors: ['clip_not_found', 'track_limit'],
+    example: {'clipId': 'c_1'},
+  ),
+  CommandSpec(
+    name: 'clip.set_transform',
+    label: 'Đổi vị trí, cỡ hình',
+    feature: 'F-013',
+    description:
+        'Position, zoom, rotation and flip of picture clips. Fields left out '
+        'stay as they are. scale 1 = 100%; x/y are fractions of the canvas, '
+        '0,0 = centre.',
+    params: object(
+      {
+        'clipIds': _clipIds,
+        'x': number('Horizontal offset.', min: -10, max: 10),
+        'y': number('Vertical offset, down is positive.', min: -10, max: 10),
+        'scale': number('0.1-5.', min: 0.1, max: 5),
+        'rotationDeg': number('Clockwise.', min: -360, max: 360),
+        'flipH': boolean('Mirror left-right.'),
+        'flipV': boolean('Mirror up-down.'),
+      },
+      required: ['clipIds'],
+    ),
+    returns: 'changed',
+    errors: ['clip_not_found', 'not_visual', 'scale_out_of_range'],
+    example: {
+      'clipIds': ['c_1'],
+      'scale': 1.15,
+    },
+  ),
+  CommandSpec(
+    name: 'clip.reset_transform',
+    label: 'Đặt lại hình',
+    feature: 'F-013',
+    description: 'Centre, 100%, no rotation, flip or crop. Keeps fit/fill.',
+    params: object({'clipIds': _clipIds}, required: ['clipIds']),
+    returns: 'changed',
+    errors: ['clip_not_found', 'not_visual'],
+    example: {
+      'clipIds': ['c_1'],
+    },
+  ),
+  CommandSpec(
+    name: 'clip.set_crop',
+    label: 'Cắt khung hình',
+    feature: 'F-013',
+    description:
+        'Crop to a rectangle given in fractions of the source picture; null '
+        'removes the crop.',
+    params: object(
+      {
+        'clipId': _clipId,
+        'rect': object(
+          {
+            'x': number('Left.', min: 0, max: 1),
+            'y': number('Top.', min: 0, max: 1),
+            'w': number('Width, at least 0.05.', min: 0, max: 1),
+            'h': number('Height, at least 0.05.', min: 0, max: 1),
+          },
+          required: ['x', 'y', 'w', 'h'],
+          nullable: true,
+        ),
+      },
+      required: ['clipId', 'rect'],
+    ),
+    returns: 'changed',
+    errors: [
+      'clip_not_found',
+      'not_visual',
+      'crop_out_of_range',
+      'crop_too_small',
+    ],
+    example: {
+      'clipId': 'c_1',
+      'rect': {'x': 0.1, 'y': 0, 'w': 0.8, 'h': 1},
+    },
+  ),
+  CommandSpec(
+    name: 'clip.set_fit',
+    label: 'Đổi kiểu vừa khung',
+    feature: 'F-003',
+    description: 'fit = whole picture with bars, fill = fill the canvas.',
+    params: object(
+      {
+        'clipIds': _clipIds,
+        'fit': str('Mode.', oneOf: ['fit', 'fill']),
+      },
+      required: ['clipIds', 'fit'],
+    ),
+    returns: 'changed',
+    errors: ['clip_not_found', 'not_visual'],
+    example: {
+      'clipIds': ['c_1'],
+      'fit': 'fill',
+    },
+  ),
+  CommandSpec(
+    name: 'clip.apply_transform_to_track',
+    label: 'Áp hình cho cả track',
+    feature: 'F-013',
+    description:
+        'Copy position, zoom, rotation and flip (not the crop) of a clip to '
+        'all picture clips of its track.',
+    params: object({'fromClipId': _clipId}, required: ['fromClipId']),
+    returns: 'updated[]',
+    errors: ['clip_not_found', 'not_visual'],
+    example: {'fromClipId': 'c_1'},
+  ),
+  CommandSpec(
+    name: 'clip.set_volume',
+    label: 'Đổi âm lượng',
+    feature: 'F-014',
+    description: 'Volume of clips with sound. 1 = 100%, 4 = 400%.',
+    params: object(
+      {'clipIds': _clipIds, 'volume': number('Linear gain.', min: 0, max: 4)},
+      required: ['clipIds', 'volume'],
+    ),
+    returns: 'changed',
+    errors: ['clip_not_found', 'no_audio', 'volume_out_of_range'],
+    example: {
+      'clipIds': ['c_1'],
+      'volume': 0.4,
+    },
+  ),
+  CommandSpec(
+    name: 'clip.set_muted',
+    label: 'Tắt/bật tiếng clip',
+    feature: 'F-014',
+    description: 'Mute or unmute clips.',
+    params: object(
+      {'clipIds': _clipIds, 'muted': boolean('true = silent.')},
+      required: ['clipIds', 'muted'],
+    ),
+    returns: 'changed',
+    errors: ['clip_not_found', 'no_audio'],
+    example: {
+      'clipIds': ['c_1'],
+      'muted': true,
+    },
+  ),
+  CommandSpec(
+    name: 'clip.detach_audio',
+    label: 'Tách tiếng',
+    feature: 'F-014',
+    description: 'Move the sound of a video clip to its own audio clip.',
+    params: object({'clipId': _clipId}, required: ['clipId']),
+    returns: 'clipId of the audio clip, trackId',
+    errors: ['clip_not_found', 'no_audio', 'already_detached', 'track_limit'],
+    example: {'clipId': 'c_1'},
+  ),
+  CommandSpec(
+    name: 'track.set_muted',
+    label: 'Tắt/bật tiếng track',
+    feature: 'F-014',
+    description: 'Mute or unmute a whole track.',
+    params: object(
+      {'trackId': str('Track id.'), 'muted': boolean('true = silent.')},
+      required: ['trackId', 'muted'],
+    ),
+    returns: 'changed',
+    errors: ['track_not_found'],
+    example: {'trackId': 't_main', 'muted': true},
+  ),
+  CommandSpec(
+    name: 'track.set_hidden',
+    label: 'Ẩn/hiện track',
+    feature: 'F-005',
+    description: 'Hide or show the picture of a whole track.',
+    params: object(
+      {'trackId': str('Track id.'), 'hidden': boolean('true = not drawn.')},
+      required: ['trackId', 'hidden'],
+    ),
+    returns: 'changed',
+    errors: ['track_not_found'],
+    example: {'trackId': 't_main', 'hidden': true},
+  ),
+  CommandSpec(
+    name: 'text.add',
+    label: 'Thêm chữ',
+    feature: 'F-015',
+    description:
+        'Add a title or caption. "\\n" starts a new line. A title too long '
+        'for its two lines is flagged in textLayout.flags (title_too_long), '
+        'never shrunk: shorten it with text.update.',
+    params: object({
+      'content': str('Text, up to 1000 characters.'),
+      'words': _words,
+      'preset': _preset,
+      'font': _font,
+      'atSec': number('Start. Default 0.', min: 0),
+      'durationSec': number('Default 3, or the end of the last word.', min: 0),
+      'trackId': _trackId,
+    }),
+    returns: 'clipId, trackId, startSec, textLayout',
+    errors: [
+      'empty_text',
+      'text_too_long',
+      'unknown_preset',
+      'bad_words',
+      'bad_text',
+      'track_limit',
+    ],
+    example: {'content': 'Câu hỏi\ncủa anh em', 'atSec': 0, 'durationSec': 4},
+  ),
+  CommandSpec(
+    name: 'text.update',
+    label: 'Sửa chữ',
+    feature: 'F-015',
+    description:
+        'Change the text, words, preset or font of a text clip. Fields left '
+        'out stay; font:null goes back to the font of the preset.',
+    params: object(
+      {
+        'clipId': _clipId,
+        'content': str('New text.'),
+        'words': _words,
+        'preset': _preset,
+        'font': _font,
+      },
+      required: ['clipId'],
+    ),
+    returns: 'clipId, textLayout',
+    errors: ['clip_not_found', 'not_text', 'empty_text', 'text_too_long'],
+    example: {'clipId': 'c_text', 'content': 'Tiêu đề mới'},
+  ),
+  CommandSpec(
+    name: 'media.relink',
+    label: 'Liên kết lại media',
+    feature: 'F-001',
+    description:
+        'Point a media entry at another file (moved or replaced). The file is '
+        'only read. A duration differing by more than 0.1 s is refused '
+        'unless force is true; clips may then be cut.',
+    params: object(
+      {
+        'mediaId': _mediaId,
+        'path': str('Absolute path of a local file.'),
+        'force': boolean('Accept another duration.'),
+      },
+      required: ['mediaId', 'path'],
+    ),
+    returns: 'truncatedClips[]',
+    errors: ['media_not_found', 'duration_mismatch', 'NOT_FOUND'],
+    example: {'mediaId': 'm_1', 'path': r'D:\Videos\clip.mp4'},
+    permissionNote: 'confirm with force:true',
+  ),
+  CommandSpec(
+    name: 'project.set_name',
+    label: 'Đổi tên dự án',
+    feature: 'F-001',
+    description: 'Rename the open project.',
+    params: object({'name': str('1-100 characters.')}, required: ['name']),
+    returns: 'changed',
+    errors: ['invalid_name'],
+    example: {'name': 'Talkshow 23-12'},
+  ),
+  CommandSpec(
+    name: 'project.set_creator',
+    label: 'Đổi creator',
+    feature: 'F-051',
+    description: 'Creator the project is for; null = none.',
+    params: object(
+      {'creatorId': str('e.g. "PewPew".', nullable: true)},
+      required: ['creatorId'],
+    ),
+    returns: 'changed',
+    errors: ['invalid_creator'],
+    example: {'creatorId': 'PewPew'},
+  ),
+  CommandSpec(
+    name: 'project.set_aspect',
+    label: 'Đổi tỉ lệ khung',
+    feature: 'F-003',
+    description: 'Canvas aspect ratio of the project.',
+    params: object(
+      {
+        'aspect': str('Ratio.', oneOf: ['9:16', '16:9', '1:1', '4:5']),
+      },
+      required: ['aspect'],
+    ),
+    returns: 'changed',
+    errors: ['unsupported_aspect'],
+    example: {'aspect': '16:9'},
+    permission: Permission.confirm,
+  ),
+  CommandSpec(
+    name: 'project.set_fps',
+    label: 'Đổi tốc độ khung hình',
+    feature: 'F-001',
+    description: 'Frame rate of the project.',
+    params: object(
+      {
+        'fps': object(
+          {
+            'num': integer('Numerator, e.g. 30 or 30000.', min: 1),
+            'den': integer('Denominator, e.g. 1 or 1001.', min: 1),
+          },
+          required: ['num', 'den'],
+        ),
+      },
+      required: ['fps'],
+    ),
+    returns: 'changed',
+    errors: ['unsupported_fps'],
+    example: {
+      'fps': {'num': 60, 'den': 1},
+    },
+    permission: Permission.confirm,
+  ),
+];
+
+final Map<String, CommandSpec> controlCommandsByName = {
+  for (final c in controlCommands) c.name: c,
+};
+
+/// The closest names to [name], best first.
+List<String> closestNames(String name, Iterable<String> known) {
+  int distance(String a, String b) {
+    var prev = List.generate(b.length + 1, (i) => i);
+    for (var i = 1; i <= a.length; i++) {
+      final cur = [i];
+      for (var j = 1; j <= b.length; j++) {
+        cur.add(
+          math.min(
+            math.min(cur[j - 1], prev[j]) + 1,
+            prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1),
+          ),
+        );
+      }
+      prev = cur;
+    }
+    return prev.last;
+  }
+
+  final scored = [
+    for (final k in known)
+      (k.contains(name) || name.contains(k) ? 0 : distance(name, k), k),
+  ]..sort((a, b) => a.$1.compareTo(b.$1));
+  return [
+    for (final (d, k) in scored.take(3))
+      if (d <= math.max(3, name.length ~/ 2)) k,
+  ];
+}
+
+/// Looks up `command['cmd']`; throws `unknown_command` / `bad_params`.
+CommandSpec checkCommandName(Object? command) {
+  if (command is! Map || command['cmd'] is! String) {
+    throw const ControlException(
+      ControlError.badParams,
+      'a command is an object with a string "cmd"',
+      details: {'param': 'cmd'},
+    );
+  }
+  final name = command['cmd'] as String;
+  final spec = controlCommandsByName[name];
+  if (spec == null) {
+    if (name == 'media.add') {
+      throw const ControlException(
+        ControlError.unknownCommand,
+        'use the media_import tool to add files',
+        details: {
+          'suggestions': ['media_import'],
+        },
+      );
+    }
+    final near = closestNames(name, controlCommandsByName.keys);
+    throw ControlException(
+      ControlError.unknownCommand,
+      'unknown command "$name"',
+      details: {'suggestions': near},
+    );
+  }
+  return spec;
+}
+
+/// Checks the name and every parameter.
+CommandSpec checkCommand(Object? command) {
+  final spec = checkCommandName(command);
+  checkSchema(_secondsView(command, spec.params), spec.params);
+  return spec;
+}
+
+/// The command as the schema describes it: no `cmd`, `…Fl` seen as `…Sec`
+/// (both are accepted).
+Object? _secondsView(Object? v, Json schema) {
+  if (v is Map) {
+    final props = schema['properties'] as Map? ?? const {};
+    return <String, Object?>{
+      for (final e in v.entries)
+        if (e.key == 'cmd' && !props.containsKey('cmd'))
+          ...{}
+        else if (e.key case final String k
+            when k.endsWith('Fl') &&
+                e.value is int &&
+                props.containsKey('${k.substring(0, k.length - 2)}Sec'))
+          '${k.substring(0, k.length - 2)}Sec':
+              (e.value as int) / flicksPerSecond
+        else
+          '${e.key}': _secondsView(
+            e.value,
+            (props[e.key] as Map?)?.cast() ?? const {},
+          ),
+    };
+  }
+  if (v is List) {
+    final items = (schema['items'] as Map?)?.cast<String, Object?>();
+    return [for (final e in v) _secondsView(e, items ?? const {})];
+  }
+  return v;
+}

@@ -1,0 +1,11 @@
+name: autocut_control
+description: "Local control channel of Autocut (F-075): transport, protocol, command catalogue, CLI and MCP bridge. Pure Dart."
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  ffi: ^2.2.0
+  path: ^1.9.1

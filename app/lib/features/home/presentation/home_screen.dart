@@ -14,6 +14,8 @@ import '../../../core/engine/engine_api.dart';
 import '../../../core/engine/engine_providers.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../ai_control/application/ai_control.dart';
+import '../../ai_control/presentation/ai_settings.dart';
 import '../../projects/presentation/project_list.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -80,43 +82,49 @@ class _Sidebar extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = context.ac;
     final engine = ref.watch(engineProvider);
-    Widget item(IconData icon, String label, {bool selected = false}) =>
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: AcSpace.s1),
-          child: Material(
-            color: selected ? t.colors.accentSoft : Colors.transparent,
-            borderRadius: BorderRadius.circular(AcRadius.md),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AcRadius.md),
-              onTap: selected ? null : () {},
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AcSpace.s3,
-                  vertical: AcSpace.s3,
+    Widget item(
+      IconData icon,
+      String label, {
+      bool selected = false,
+      Key? key,
+      VoidCallback? onTap,
+    }) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: AcSpace.s1),
+      child: Material(
+        color: selected ? t.colors.accentSoft : Colors.transparent,
+        borderRadius: BorderRadius.circular(AcRadius.md),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AcRadius.md),
+          key: key,
+          onTap: selected ? null : onTap ?? () {},
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AcSpace.s3,
+              vertical: AcSpace.s3,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  size: t.iconSize,
+                  color: selected ? t.colors.accent : t.colors.text2,
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      icon,
-                      size: t.iconSize,
-                      color: selected ? t.colors.accent : t.colors.text2,
+                const SizedBox(width: AcSpace.s3),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: t.text.label.copyWith(
+                      color: selected ? t.colors.text1 : t.colors.text2,
                     ),
-                    const SizedBox(width: AcSpace.s3),
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: t.text.label.copyWith(
-                          color: selected ? t.colors.text1 : t.colors.text2,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
-        );
+        ),
+      ),
+    );
 
     return AcPanel(
       border: const AcBorderSides(right: true),
@@ -137,7 +145,15 @@ class _Sidebar extends ConsumerWidget {
           item(Icons.flag_outlined, l.navBannedWords),
           item(Icons.view_sidebar_outlined, l.navTalkshowAuto),
           const Spacer(),
-          item(Icons.settings_outlined, l.navSettings),
+          // The only settings so far are those of the AI channel (F-075).
+          item(
+            Icons.settings_outlined,
+            l.navSettings,
+            key: const ValueKey('home-settings'),
+            onTap: ref.watch(aiControlSupportedProvider)
+                ? () => showAiSettings(context)
+                : null,
+          ),
           const SizedBox(height: AcSpace.s3),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AcSpace.s3),

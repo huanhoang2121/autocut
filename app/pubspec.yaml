@@ -9,6 +9,8 @@ environment:
   flutter: 3.50.2
 
 dependencies:
+  autocut_control:
+    path: packages/autocut_control
   autocut_engine_native:
     path: packages/autocut_engine_native
   desktop_drop: ^0.8.0

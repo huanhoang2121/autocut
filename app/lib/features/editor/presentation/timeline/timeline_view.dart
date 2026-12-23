@@ -70,6 +70,16 @@ class TimelineViewState extends ConsumerState<TimelineView> {
   Set<String> _dragIds = const {};
   Set<String> _baseSelection = const {};
 
+  /// Set while a clip is moved or trimmed: other writers wait.
+  EditorController? _held;
+
+  void _hold() => _held ??= _ctrl..holdForDrag();
+
+  void _release() {
+    _held?.releaseDrag();
+    _held = null;
+  }
+
   /// x of a media tile being dragged over the tracks (drop indicator).
   double? _dropX;
 
@@ -86,6 +96,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
   @override
   void dispose() {
     _saveUiTimer?.cancel();
+    _release();
     super.dispose();
   }
 
@@ -217,6 +228,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         _mode = hit.zone == ClipZone.startEdge
             ? _DragMode.trimStart
             : _DragMode.trimEnd;
+        _hold();
       } else {
         _mode = _DragMode.pan;
       }
@@ -230,8 +242,10 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     switch (hit.zone) {
       case ClipZone.startEdge:
         _mode = _DragMode.trimStart;
+        _hold();
       case ClipZone.endEdge:
         _mode = _DragMode.trimEnd;
+        _hold();
       case ClipZone.body:
         _beginMove(hit, s);
     }
@@ -239,6 +253,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
 
   void _beginMove(ClipHit hit, EditorState s) {
     _mode = _DragMode.move;
+    _hold();
     _hit = hit;
     if (!s.selection.contains(hit.clip.id)) {
       final next = _ctrlDown || _shiftDown
@@ -491,6 +506,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       default:
         break;
     }
+    _release();
     _moveResult = null;
     _trimDelta = null;
     _hit = null;
@@ -653,6 +669,9 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                                       layout: layout,
                                       viewport: vp,
                                       selection: s.selection,
+                                      aiTouched: ref.watch(
+                                        aiTouchedProvider(widget.projectFolder),
+                                      ),
                                       playheadFl: s.playheadFl,
                                       palette: palette,
                                       metrics: _metrics,

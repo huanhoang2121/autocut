@@ -1152,4 +1152,165 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get aiTitle => 'AI control channel';
+
+  @override
+  String get aiIntro =>
+      'Lets an AI assistant or a script on this computer read and edit the open project. Changes show at once and can be undone.';
+
+  @override
+  String get aiModeOff => 'Off';
+
+  @override
+  String get aiModeRead => 'Read only';
+
+  @override
+  String get aiModeEdit => 'Read and edit';
+
+  @override
+  String get aiPrivacy =>
+      'The assistant you connect may send what it reads (clip names, captions, preview pictures) to its own service — only connect one you trust.';
+
+  @override
+  String get aiStarting => 'Starting…';
+
+  @override
+  String aiOn(int n) {
+    return 'On · $n connected';
+  }
+
+  @override
+  String aiFailed(String error) {
+    return 'Could not start: $error';
+  }
+
+  @override
+  String get aiAskOnConnect => 'Ask before a new connection';
+
+  @override
+  String get aiToken => 'Access code';
+
+  @override
+  String get aiTokenHint =>
+      'The autocut tool on this computer reads it by itself. You only need it for a tool of your own.';
+
+  @override
+  String get aiShow => 'Show';
+
+  @override
+  String get aiHide => 'Hide';
+
+  @override
+  String get aiCopy => 'Copy';
+
+  @override
+  String get aiCopied => 'Copied';
+
+  @override
+  String get aiNewToken => 'New code';
+
+  @override
+  String get aiConnectHow => 'Connect';
+
+  @override
+  String get aiConnectClaude => 'Claude Code — run once in a terminal:';
+
+  @override
+  String get aiConnectJson => 'Another assistant with MCP — configuration:';
+
+  @override
+  String get aiConnectCli => 'Scripts — try in a terminal:';
+
+  @override
+  String aiCliMissing(String path) {
+    return 'This build does not include the autocut tool ($path).';
+  }
+
+  @override
+  String get aiLog => 'Log';
+
+  @override
+  String get aiLogEmpty => 'No commands yet';
+
+  @override
+  String get aiLogExport => 'Export log…';
+
+  @override
+  String aiLogExported(String path) {
+    return 'Saved $path';
+  }
+
+  @override
+  String aiActive(String names) {
+    return 'AI in control: $names';
+  }
+
+  @override
+  String get aiDisconnect => 'Disconnect';
+
+  @override
+  String aiExporting(String name, int percent) {
+    return 'AI exporting $name · $percent%';
+  }
+
+  @override
+  String get aiExportFallback => 'hardware encoder failed, using software';
+
+  @override
+  String aiConfirmTitle(String client) {
+    return '$client wants to:';
+  }
+
+  @override
+  String get aiConfirmConnect => 'Connect to Autocut';
+
+  @override
+  String aiConfirmDelete(int n, String duration, int percent) {
+    return 'Delete $n clips ($duration, $percent% of the duration)';
+  }
+
+  @override
+  String aiConfirmAspect(String value) {
+    return 'Change the aspect ratio to $value';
+  }
+
+  @override
+  String aiConfirmFps(String value) {
+    return 'Change the frame rate to $value';
+  }
+
+  @override
+  String get aiConfirmRelink =>
+      'Relink media to a file of another duration (clips may be cut)';
+
+  @override
+  String aiConfirmOpen(String value) {
+    return 'Close the current project and open “$value”';
+  }
+
+  @override
+  String aiConfirmClose(String value) {
+    return 'Save and close the project “$value”';
+  }
+
+  @override
+  String get aiConfirmExporting => 'The running AI export will be stopped.';
+
+  @override
+  String get aiConfirmUndo =>
+      'You can undo it later. Refused by itself after 60 seconds.';
+
+  @override
+  String get aiConfirmTimeout => 'Refused by itself after 60 seconds.';
+
+  @override
+  String get aiConfirmRemember => 'Allow this kind until the app closes';
+
+  @override
+  String get aiAllow => 'Allow';
+
+  @override
+  String get aiDeny => 'Refuse';
 }

@@ -106,3 +106,24 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
+
+# === autocut command line tool (F-075) ===
+# In its own folder: next to the app both would be named autocut.exe.
+get_directory_property(FLUTTER_ROOT DIRECTORY "${FLUTTER_MANAGED_DIR}"
+  DEFINITION FLUTTER_ROOT)
+set(CLI_PACKAGE "${CMAKE_CURRENT_SOURCE_DIR}/../packages/autocut_control")
+set(CLI_PACKAGES "${CMAKE_CURRENT_SOURCE_DIR}/../.dart_tool/package_config.json")
+set(CLI_EXE "${CMAKE_BINARY_DIR}/cli/autocut.exe")
+file(GLOB_RECURSE CLI_SOURCES CONFIGURE_DEPENDS
+  "${CLI_PACKAGE}/lib/*.dart" "${CLI_PACKAGE}/bin/*.dart")
+add_custom_command(OUTPUT "${CLI_EXE}"
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/cli"
+  COMMAND "${FLUTTER_ROOT}/bin/cache/dart-sdk/bin/dart.exe" compile exe
+    "--packages=${CLI_PACKAGES}" -o "${CLI_EXE}"
+    "${CLI_PACKAGE}/bin/autocut.dart"
+  DEPENDS ${CLI_SOURCES}
+  COMMENT "Compiling the autocut command line tool"
+  VERBATIM)
+add_custom_target(autocut_cli ALL DEPENDS "${CLI_EXE}")
+install(PROGRAMS "${CLI_EXE}" DESTINATION "${CMAKE_INSTALL_PREFIX}/cli"
+  COMPONENT Runtime)

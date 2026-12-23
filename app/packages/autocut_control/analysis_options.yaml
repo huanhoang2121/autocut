@@ -1,0 +1,4 @@
+# No lint package here: this package only depends on ffi and path.
+analyzer:
+  language:
+    strict-casts: true

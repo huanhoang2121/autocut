@@ -722,5 +722,142 @@
         "type": "int"
       }
     }
-  }
+  },
+  "aiTitle": "Kênh điều khiển cho AI",
+  "aiIntro": "Cho trợ lý AI hoặc script trên chính máy này đọc và sửa dự án đang mở. Mọi thay đổi hiện ngay và hoàn tác được.",
+  "aiModeOff": "Tắt",
+  "aiModeRead": "Chỉ đọc",
+  "aiModeEdit": "Đọc và sửa",
+  "aiPrivacy": "Trợ lý AI bạn kết nối có thể gửi dữ liệu đọc được (tên clip, phụ đề, ảnh chụp preview) tới dịch vụ của nó — chỉ kết nối trợ lý bạn tin cậy.",
+  "aiStarting": "Đang bật…",
+  "aiOn": "Đang bật · {n} kết nối",
+  "@aiOn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "aiFailed": "Không bật được: {error}",
+  "@aiFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "aiAskOnConnect": "Hỏi khi có kết nối mới",
+  "aiToken": "Mã truy cập",
+  "aiTokenHint": "Công cụ autocut trên máy này tự đọc mã. Chỉ cần tới khi tự viết công cụ khác.",
+  "aiShow": "Hiện",
+  "aiHide": "Ẩn",
+  "aiCopy": "Sao chép",
+  "aiCopied": "Đã sao chép",
+  "aiNewToken": "Tạo mã mới",
+  "aiConnectHow": "Kết nối",
+  "aiConnectClaude": "Claude Code — chạy một lần trong terminal:",
+  "aiConnectJson": "Trợ lý khác hỗ trợ MCP — cấu hình:",
+  "aiConnectCli": "Script — thử trong terminal:",
+  "aiCliMissing": "Bản app này chưa kèm công cụ autocut ({path}).",
+  "@aiCliMissing": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "aiLog": "Nhật ký",
+  "aiLogEmpty": "Chưa có lệnh nào",
+  "aiLogExport": "Xuất nhật ký…",
+  "aiLogExported": "Đã lưu {path}",
+  "@aiLogExported": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "aiActive": "AI đang điều khiển: {names}",
+  "@aiActive": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDisconnect": "Ngắt kết nối",
+  "aiExporting": "AI đang xuất {name} · {percent}%",
+  "@aiExporting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "aiExportFallback": "bộ mã hoá phần cứng lỗi, đang dùng phần mềm",
+  "aiConfirmTitle": "{client} muốn:",
+  "@aiConfirmTitle": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConfirmConnect": "Kết nối với Autocut",
+  "aiConfirmDelete": "Xoá {n} clip ({duration}, {percent}% thời lượng)",
+  "@aiConfirmDelete": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "aiConfirmAspect": "Đổi tỉ lệ khung hình sang {value}",
+  "@aiConfirmAspect": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConfirmFps": "Đổi tốc độ khung hình sang {value}",
+  "@aiConfirmFps": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConfirmRelink": "Liên kết lại media với file có thời lượng khác (clip có thể bị cắt ngắn)",
+  "aiConfirmOpen": "Đóng dự án hiện tại và mở “{value}”",
+  "@aiConfirmOpen": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConfirmClose": "Lưu và đóng dự án “{value}”",
+  "@aiConfirmClose": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConfirmExporting": "Video AI đang xuất dở sẽ bị dừng.",
+  "aiConfirmUndo": "Có thể hoàn tác sau đó. Tự từ chối nếu không trả lời trong 60 giây.",
+  "aiConfirmTimeout": "Tự từ chối nếu không trả lời trong 60 giây.",
+  "aiConfirmRemember": "Cho phép loại này đến khi đóng app",
+  "aiAllow": "Cho phép",
+  "aiDeny": "Từ chối"
 }

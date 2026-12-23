@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' show Size;
 
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/engine/engine_api.dart';
@@ -110,7 +111,10 @@ class EditorController extends AsyncNotifier<EditorState> {
     final opened = await _engine.openProject(paths.projectDir(projectFolder));
     final handle = opened.handle;
     final engine = _engine;
+    final open = ref.read(openEditorsProvider);
     ref.onDispose(() {
+      _closed = true;
+      open.remove(this);
       _errors.close();
       _typingTimer?.cancel();
       // The engine discards an open transaction on close: commit a gesture
@@ -130,6 +134,11 @@ class EditorController extends AsyncNotifier<EditorState> {
     ref.onDispose(sub.cancel);
     final ui = (doc['ui'] as Map?) ?? const {};
     await _measureTexts(doc);
+    final history = await engine.getHistory(handle);
+    // The project is already on screen when a collaborator hears of it.
+    Timer.run(() {
+      if (!_closed) open.add(this);
+    });
     return _fromDoc(
       EditorState(
         handle: handle,
@@ -142,9 +151,11 @@ class EditorController extends AsyncNotifier<EditorState> {
         missingFonts: MissingFont.fromWarnings(opened.warnings),
       ),
       doc,
-      await engine.getHistory(handle),
+      history,
     );
   }
+
+  bool _closed = false;
 
   /// Engine layouts by `text` JSON: only edited texts are measured again.
   final _layouts = <String, TextLayoutInfo?>{};
@@ -333,6 +344,16 @@ class EditorController extends AsyncNotifier<EditorState> {
   // ------------------------------------------------------------ gestures
 
   bool _inGesture = false;
+
+  /// Drags drawn by the UI that send their command only on release.
+  int _drags = 0;
+
+  void holdForDrag() => _drags++;
+  void releaseDrag() => _drags--;
+
+  /// The user is in the middle of an edit (dragging, sliding, typing, trying
+  /// a font): commands from the AI control channel wait (F-075 AC 31).
+  bool get userBusy => _inGesture || _drags > 0 || _textBusy;
 
   /// Pending `beginTransaction` of a gesture; commands wait for it so the
   /// first live value lands inside the transaction.
@@ -746,6 +767,52 @@ class EditorController extends AsyncNotifier<EditorState> {
 
 final editorControllerProvider = AsyncNotifierProvider.autoDispose
     .family<EditorController, EditorState, String>(EditorController.new);
+
+/// Projects open in this app, for the AI control channel (F-075).
+class OpenEditors extends ChangeNotifier {
+  final List<EditorController> _list = [];
+
+  /// The project on screen, or null.
+  EditorController? get current => _list.lastOrNull;
+
+  void add(EditorController c) {
+    _list.add(c);
+    notifyListeners();
+  }
+
+  void remove(EditorController c) {
+    if (_list.remove(c)) notifyListeners();
+  }
+}
+
+final openEditorsProvider = Provider<OpenEditors>((ref) => OpenEditors());
+
+/// Clips an AI assistant just changed, drawn highlighted for a moment
+/// (F-075 AC 12).
+class AiTouchedClips extends Notifier<Set<String>> {
+  AiTouchedClips(this.projectFolder);
+
+  static const shown = Duration(milliseconds: 1800);
+
+  final String projectFolder;
+  Timer? _timer;
+
+  @override
+  Set<String> build() {
+    ref.onDispose(() => _timer?.cancel());
+    return const {};
+  }
+
+  void show(Iterable<String> ids) {
+    if (ids.isEmpty) return;
+    _timer?.cancel();
+    state = {...state, ...ids};
+    _timer = Timer(shown, () => state = const {});
+  }
+}
+
+final aiTouchedProvider = NotifierProvider.autoDispose
+    .family<AiTouchedClips, Set<String>, String>(AiTouchedClips.new);
 
 /// Open transaction of a text clip: typing, or a font being tried.
 class _TextSession {

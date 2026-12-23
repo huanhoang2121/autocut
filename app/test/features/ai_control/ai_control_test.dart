@@ -1,0 +1,714 @@
+// The control server in the app, driven by a real client over the real
+// transport (F-075), on the fake engine. With an engine DLL the catalogue is
+// also run against the real engine.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:autocut/core/engine/engine_api.dart';
+import 'package:autocut/core/engine/engine_providers.dart';
+import 'package:autocut/core/engine/fake_engine.dart';
+import 'package:autocut/core/engine/ffi_engine.dart';
+import 'package:autocut/core/settings/prefs_store.dart';
+import 'package:autocut/features/ai_control/application/ai_control.dart';
+import 'package:autocut/features/ai_control/application/ai_state.dart';
+import 'package:autocut/features/editor/application/editor_controller.dart';
+import 'package:autocut_control/autocut_control.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+
+import '../../helpers.dart';
+
+class _App {
+  _App(this.root, this.c, this.engine);
+
+  final Directory root;
+  final ProviderContainer c;
+  final EngineApi engine;
+  final List<ControlClient> _clients = [];
+
+  static Future<_App> start({
+    EngineApi? engine,
+    AiMode mode = AiMode.edit,
+    AiControlTimeouts timeouts = const AiControlTimeouts(
+      confirm: Duration(milliseconds: 400),
+      userBusy: Duration(milliseconds: 300),
+      lockout: Duration(milliseconds: 500),
+    ),
+  }) async {
+    final root = makeTempRoot();
+    final e =
+        engine ??
+        FakeEngine(
+          options: const FakeEngineOptions(
+            probeDelay: Duration.zero,
+            exportDuration: Duration(milliseconds: 400),
+            progressInterval: Duration(milliseconds: 50),
+            persistToDisk: true,
+          ),
+        );
+    await e.initialize(
+      EngineConfig(
+        appDataDir: p.join(root.path, 'Autocut'),
+        cacheDir: p.join(root.path, 'Cache'),
+      ),
+    );
+    final c = ProviderContainer(
+      overrides: [
+        ...tempAppOverrides(root),
+        engineProvider.overrideWith((ref) async => e),
+        aiControlTimeoutsProvider.overrideWithValue(timeouts),
+        aiControlSupportedProvider.overrideWithValue(true),
+      ],
+    );
+    final app = _App(root, c, e);
+    addTearDown(app.stop);
+    c.listen(aiControlProvider, (_, _) {});
+    await app.ctrl.ready;
+    await app.ctrl.setMode(mode);
+    final s = app.state;
+    expect(
+      s.status,
+      mode == AiMode.off ? AiServerStatus.off : AiServerStatus.on,
+      reason: s.error,
+    );
+    return app;
+  }
+
+  AiControl get ctrl => c.read(aiControlProvider.notifier);
+  AiControlState get state => c.read(aiControlProvider);
+  ControlDirs get dirs => ControlDirs(p.join(root.path, 'Autocut'));
+
+  Future<void> stop() async {
+    for (final x in _clients) {
+      await x.close();
+    }
+    c.dispose();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await engine.dispose();
+  }
+
+  Future<ControlClient> client([String name = 'Claude Code']) async {
+    final x = await ControlClient.connect(dirs, clientName: name);
+    _clients.add(x);
+    return x;
+  }
+
+  late EditorController editor;
+
+  Future<void> openProject() async {
+    final dir = p.join(root.path, 'Autocut', 'projects', 'P');
+    await engine.closeProject(await engine.createProject(dir, name: 'P'));
+    for (var i = 0; ; i++) {
+      // The engine closes a project on its own thread.
+      try {
+        await engine.closeProject((await engine.openProject(dir)).handle);
+        break;
+      } on EngineException catch (e) {
+        if (e.error != AcError.projectLocked || i >= 50) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
+    final provider = editorControllerProvider('P');
+    c.listen(provider, (_, _) {});
+    c.listen(aiTouchedProvider('P'), (_, _) {}); // as the timeline does
+    await c.read(provider.future);
+    editor = c.read(provider.notifier);
+    await _until(() => c.read(openEditorsProvider).current != null);
+  }
+
+  Future<int> depth() async =>
+      (await engine.getHistory(editor.handle))['depth']! as int;
+
+  String file(String name) {
+    final f = File(p.join(root.path, name))..writeAsBytesSync([0]);
+    return f.path;
+  }
+}
+
+Future<void> _until(bool Function() done) async {
+  final sw = Stopwatch()..start();
+  while (!done()) {
+    if (sw.elapsed > const Duration(seconds: 5)) fail('timed out');
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+}
+
+Json _titles(int n) => {
+  'commands': [
+    for (var i = 0; i < n; i++)
+      {'cmd': 'text.add', 'content': 'T$i', 'atSec': i, 'durationSec': 1},
+  ],
+};
+
+void main() {
+  test('off by default; nothing listens and nothing is written', () async {
+    final app = await _App.start(mode: AiMode.off);
+    expect(app.state.mode, AiMode.off);
+    expect(Directory(app.dirs.root).existsSync(), isFalse);
+    await expectLater(
+      app.client(),
+      throwsA(
+        isA<ControlException>().having(
+          (e) => e.code,
+          'code',
+          'app_not_running',
+        ),
+      ),
+    );
+  });
+
+  test('the mode is remembered', () async {
+    final app = await _App.start(mode: AiMode.read);
+    final prefs = await app.c.read(prefsStoreProvider.future);
+    expect(prefs.get<String>('aiControl.mode'), 'read');
+  });
+
+  test('wrong codes are refused, then blocked for a while', () async {
+    final app = await _App.start();
+    final good = app.dirs.readInstances().single;
+    Future<Json> auth(String token) async {
+      final ch = await connectControl(good.endpoint);
+      await ch.write(
+        encodeLine({
+          'id': 1,
+          'method': 'auth',
+          'params': {
+            'token': token,
+            'protocol': '1.0',
+            'client': {'name': 'x'},
+          },
+        }),
+      );
+      final line = await splitLines(ch.input).first;
+      await ch.close();
+      return ((_decode(line))['result']! as Map).cast();
+    }
+
+    for (var i = 0; i < 5; i++) {
+      expect((await auth('nope'))['code'], 'unauthorized');
+    }
+    expect((await auth(good.token))['code'], 'unauthorized');
+    await Future<void>.delayed(const Duration(milliseconds: 550));
+    expect((await auth(good.token))['ok'], isTrue);
+  });
+
+  test('a call before signing in closes the connection', () async {
+    final app = await _App.start();
+    final ch = await connectControl(app.dirs.readInstances().single.endpoint);
+    await ch.write(
+      encodeLine({
+        'id': 1,
+        'method': 'call',
+        'params': {'tool': 'app_status'},
+      }),
+    );
+    expect(await splitLines(ch.input).toList(), isEmpty);
+    await ch.close();
+  });
+
+  test('at most four clients; disconnecting frees them at once', () async {
+    final app = await _App.start();
+    final all = [for (var i = 0; i < 4; i++) await app.client('C$i')];
+    await expectLater(
+      app.client(),
+      throwsA(
+        isA<ControlException>().having(
+          (e) => e.code,
+          'code',
+          'too_many_clients',
+        ),
+      ),
+    );
+    expect(app.state.clients.map((c) => c.name), ['C0', 'C1', 'C2', 'C3']);
+    final sw = Stopwatch()..start();
+    await app.ctrl.disconnectAll();
+    await Future.wait(all.map((c) => c.closed));
+    expect(sw.elapsed, lessThan(const Duration(seconds: 1)));
+    expect(app.state.clients, isEmpty);
+    await app.client();
+  });
+
+  test('a new access code disconnects the old one', () async {
+    final app = await _App.start();
+    final old = app.state.token;
+    final c = await app.client();
+    await app.ctrl.regenerateToken();
+    await c.closed;
+    expect(app.state.token, isNot(old));
+    await app.client();
+  });
+
+  test('switching off closes connections and removes the endpoint', () async {
+    final app = await _App.start();
+    final c = await app.client();
+    await app.ctrl.setMode(AiMode.off);
+    await c.closed;
+    expect((await c.call('app_status'))['code'], 'channel_disabled');
+    expect(app.dirs.readInstances(), isEmpty);
+  });
+
+  test('closing the app tells the clients and leaves no instance', () async {
+    final app = await _App.start();
+    final c = await app.client();
+    final left = File(p.join(app.dirs.snapshots, 'snap-1-1.png'))
+      ..createSync(recursive: true); // of a process that is gone
+    await app.ctrl.shutdown();
+    expect(left.existsSync(), isFalse);
+    await c.closed;
+    expect((await c.call('app_status'))['code'], 'app_exiting');
+    expect(app.dirs.readInstances(), isEmpty);
+  });
+
+  test('ask before a new connection', () async {
+    final app = await _App.start();
+    app.ctrl.setAskOnConnect(true);
+    final yes = app.client('Bot');
+    await _until(() => app.state.confirms.isNotEmpty);
+    expect(app.state.confirms.single.client, 'Bot');
+    app.ctrl.answer(app.state.confirms.single.id, allow: true);
+    await yes;
+    await expectLater(
+      app.client(), // nobody answers
+      throwsA(isA<ControlException>().having((e) => e.code, 'code', 'denied')),
+    );
+    expect(app.state.confirms, isEmpty);
+  });
+
+  test('read only: reading works, editing is not allowed', () async {
+    final app = await _App.start(mode: AiMode.read);
+    await app.openProject();
+    final c = await app.client();
+    expect((await c.call('project_get_state'))['ok'], isTrue);
+    final r = await c.call('command_batch', _titles(1));
+    expect(r['code'], 'not_allowed');
+    expect(await app.depth(), 0);
+    await app.ctrl.setMode(AiMode.edit); // no reconnect needed
+    expect((await c.call('command_batch', _titles(1)))['ok'], isTrue);
+  });
+
+  test('without a project', () async {
+    final app = await _App.start();
+    final c = await app.client();
+    expect((await c.call('app_status'))['project'], isNull);
+    expect(
+      (await c.call('command_batch', _titles(1)))['code'],
+      'no_project_open',
+    );
+    expect((await c.call('nope'))['code'], 'unknown_tool');
+  });
+
+  group('editing', () {
+    late _App app;
+    late ControlClient c;
+    setUp(() async {
+      app = await _App.start();
+      await app.openProject();
+      c = await app.client();
+    });
+    Future<Json> state() => c.call('project_get_state');
+
+    test('one command: shown at once, one undo step, own undo', () async {
+      final r = await c.call('command_execute', {
+        'command': {'cmd': 'text.add', 'content': 'Xin chào', 'atSec': 1},
+      });
+      expect(r['ok'], isTrue, reason: '$r');
+      expect(r['undoLabel'], 'AI (Claude Code): Thêm chữ');
+      final id = (r['result']! as Map)['clipId'];
+      expect(r['created'], contains(id));
+      expect(app.c.read(aiTouchedProvider('P')), contains(id));
+      final shown = app.c.read(editorControllerProvider('P')).requireValue;
+      expect(shown.timeline.clipById('$id')?.text?.content, 'Xin chào');
+      expect(await app.depth(), 1);
+
+      final u = await c.call('history_undo');
+      expect(u['ok'], isTrue);
+      expect(u['removed'], contains(id));
+      expect((await c.call('history_redo'))['ok'], isTrue);
+
+      final other = await app.client('Bot');
+      expect((await other.call('history_undo'))['code'], 'undo_not_owned');
+      await app.editor.undo();
+      expect((await c.call('history_undo'))['code'], 'nothing_to_undo');
+    });
+
+    test('the step of the user is not undone', () async {
+      await app.editor.addTitle('Của anh');
+      expect((await c.call('history_undo'))['code'], 'undo_not_owned');
+    });
+
+    test(r'batch: one step, $ref, and all or nothing', () async {
+      final ok = await c.call('command_batch', {
+        'label': 'Tiêu đề',
+        'commands': [
+          {'cmd': 'text.add', 'content': 'A', 'atSec': 0, 'durationSec': 2},
+          {
+            'cmd': 'text.update',
+            'clipId': {r'$ref': '#0.clipId'},
+            'content': 'B',
+          },
+        ],
+      });
+      expect(ok['ok'], isTrue, reason: '$ok');
+      expect(ok['undoLabel'], 'AI (Claude Code): Tiêu đề');
+      expect(await app.depth(), 1);
+      final before = (await state())['tracks'];
+
+      final bad = await c.call('command_batch', {
+        'commands': [
+          {'cmd': 'text.add', 'content': 'C', 'atSec': 5},
+          {
+            'cmd': 'clip.delete',
+            'clipIds': ['c_404'],
+          },
+        ],
+      });
+      expect(bad['code'], 'clip_not_found');
+      expect((bad['details']! as Map)['failedIndex'], 1);
+      expect((await state())['tracks'], before);
+      expect(await app.depth(), 1);
+
+      final ref = await c.call('command_batch', {
+        'commands': [
+          {
+            'cmd': 'clip.duplicate',
+            'clipId': {r'$ref': '#0.clipId'},
+          },
+        ],
+      });
+      expect(ref['code'], 'bad_params');
+    });
+
+    test('expectRevision', () async {
+      final rev = (await state())['revision'];
+      await app.editor.addTitle('x');
+      final r = await c.call('command_batch', {
+        ..._titles(1),
+        'expectRevision': rev,
+      });
+      expect(r['code'], 'revision_conflict');
+      expect((r['details']! as Map)['revision'], isNot(rev));
+    });
+
+    test('deleting a lot asks; no answer, no, yes, remember', () async {
+      final made = await c.call('command_batch', _titles(12));
+      final ids = [
+        for (final r in made['results']! as List) (r as Map)['clipId'],
+      ];
+      Future<Json> delete(int from, int n) => c.call('command_execute', {
+        'command': {
+          'cmd': 'clip.delete',
+          'clipIds': ids.sublist(from, from + n),
+        },
+      });
+      // 2 of 12 one-second clips: no question.
+      expect((await delete(0, 2))['ok'], isTrue);
+
+      final timeout = await delete(2, 10);
+      expect(timeout['code'], 'denied');
+      expect((timeout['details']! as Map)['reason'], 'timeout');
+
+      final no = delete(2, 10);
+      await _until(() => app.state.confirms.isNotEmpty);
+      final q = app.state.confirms.single;
+      expect(q.kinds, {AiConfirmKind.deleteClips});
+      expect(q.clips, 10);
+      // The user is not locked while the question is open.
+      await app.editor.addTitle('Của anh');
+      app.ctrl.answer(q.id, allow: false);
+      expect(((await no)['details']! as Map)['reason'], 'user');
+
+      final yes = delete(2, 5); // 5 of 12 s
+      await _until(() => app.state.confirms.isNotEmpty);
+      app.ctrl.answer(
+        app.state.confirms.single.id,
+        allow: true,
+        remember: true,
+      );
+      expect((await yes)['ok'], isTrue);
+      expect((await delete(7, 5))['ok'], isTrue);
+    });
+
+    test('aspect and fps ask', () async {
+      final r = c.call('command_execute', {
+        'command': {'cmd': 'project.set_aspect', 'aspect': '16:9'},
+      });
+      await _until(() => app.state.confirms.isNotEmpty);
+      expect(app.state.confirms.single.value, '16:9');
+      app.ctrl.answer(app.state.confirms.single.id, allow: true);
+      expect((await r)['ok'], isTrue);
+      expect(((await state())['settings']! as Map)['aspect'], '16:9');
+    });
+
+    test('waits for a drag of the user, up to a limit', () async {
+      app.editor.holdForDrag();
+      final late = await c.call('command_batch', _titles(1));
+      expect(late['code'], 'user_busy');
+      expect(late['retryable'], isTrue);
+      final r = c.call('command_batch', _titles(1));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(await app.depth(), 0);
+      app.editor.releaseDrag();
+      expect((await r)['ok'], isTrue);
+    });
+
+    test('queue and rate limits', () async {
+      app.editor.holdForDrag();
+      final waiting = [
+        for (var i = 0; i < 21; i++) c.call('command_batch', _titles(1)),
+      ];
+      expect((await waiting.last)['code'], 'queue_full');
+      app.editor.releaseDrag();
+      await Future.wait(waiting);
+      final many = await Future.wait([
+        for (var i = 0; i < 3; i++) c.call('command_batch', _titles(50)),
+      ]);
+      expect(many.map((r) => r['code']), contains('rate_limited'));
+    });
+
+    test('a batch of 1000 commands', () async {
+      final sw = Stopwatch()..start();
+      final r = await c.call('command_batch', _titles(1000));
+      expect(r['ok'], isTrue, reason: '${r['message']}');
+      expect(await app.depth(), 1);
+      expect(sw.elapsed, lessThan(const Duration(seconds: 20)));
+      final page = await c.call('timeline_query', {
+        'types': ['text'],
+        'limit': 10,
+      });
+      expect(page['total'], 1000);
+      expect(page['nextCursor'], 10);
+    });
+
+    test('import files, bad ones reported', () async {
+      final r = await c.call('media_import', {
+        'paths': [
+          app.file('a.mp4'),
+          p.join(app.root.path, 'none.mp4'),
+          app.file('b.mp4'),
+        ],
+        'toTimeline': true,
+      });
+      expect(r['ok'], isTrue, reason: '$r');
+      expect((r['media']! as List).length, 2);
+      expect((r['clips']! as List).length, 2);
+      expect(((r['failed']! as List).single as Map)['code'], 'media_not_found');
+      expect(await app.depth(), 1);
+      expect(
+        (await c.call('media_import', {
+          'paths': [r'\\server\share\a.mp4'],
+        }))['code'],
+        'bad_params',
+      );
+    });
+
+    test('export: never overwrites, progress, result', () async {
+      await c.call('command_batch', _titles(2));
+      final path = p.join(app.root.path, 'out.mp4');
+      final r = await c.call('export_start', {'path': path});
+      expect(r['ok'], isTrue, reason: '$r');
+      expect(app.state.exports.single.running, isTrue);
+      expect(
+        (await c.call('export_start', {'path': path}))['code'],
+        'file_exists',
+      );
+      await c.close(); // the export goes on
+      await _until(() => !app.state.exports.single.running);
+      final d = await app.client();
+      final s = await d.call('export_status', {'exportId': r['exportId']});
+      expect(((s['exports']! as List).single as Map)['state'], 'done');
+      final taken = await d.call('export_start', {'path': app.file('t.mp4')});
+      expect(taken['code'], 'file_exists');
+      expect(
+        (taken['details']! as Map)['suggestion'],
+        isNot(endsWith('t.mp4')),
+      );
+      expect(
+        (await d.call('export_start', {'path': 'out.mp4'}))['code'],
+        'bad_params',
+      );
+    });
+
+    test('changes are pushed with their author', () async {
+      final events = <Json>[];
+      c.events.listen(events.add);
+      await c.call('command_batch', _titles(1));
+      await _until(() => events.isNotEmpty);
+      expect(events.single['by'], 'Claude Code');
+      events.clear();
+      await app.editor.addTitle('x');
+      await _until(() => events.isNotEmpty);
+      expect(events.last['by'], 'user');
+    });
+
+    test('log: who, what, result; reads merged; no access code', () async {
+      await c.call('command_batch', {..._titles(1), 'label': 'Nhãn'});
+      for (var i = 0; i < 5; i++) {
+        await state();
+      }
+      await c.call('history_redo');
+      final log = app.ctrl.log;
+      expect(log.entries.map((e) => (e.tool, e.result, e.count)), [
+        ('connect', 'ok', 1),
+        ('command_batch', 'ok', 1),
+        ('project_get_state', 'ok', 5),
+        ('history_redo', 'nothing_to_redo', 1),
+      ]);
+      expect(log.toText(), contains('AI (Claude Code): Nhãn'));
+      await log.flush();
+      final file = Directory(p.join(app.root.path, 'Autocut', 'logs'))
+          .listSync()
+          .single;
+      final onDisk = File(file.path).readAsStringSync();
+      expect(onDisk, contains('command_batch'));
+      expect(onDisk, isNot(contains(app.state.token)));
+    });
+
+    test('seek and play', () async {
+      await c.call('command_batch', _titles(3));
+      final r = await c.call('playhead_seek', {'atSec': 1.51});
+      expect(r['playheadSec'], closeTo(1.5, 0.034));
+      expect(
+        (await c.call('app_status'))['project'],
+        containsPair('name', 'P'),
+      );
+    });
+  });
+
+  // ------------------------------------------------------- the real engine
+
+  final dll = findEngineDll(ffmpegOnly: true);
+  final fixture = File('../engine/tests/fixtures/media/h264_aac_320x180_2s.mp4')
+      .absolute
+      .path;
+  group('real engine', skip: dll == null ? 'no FFmpeg engine DLL' : null, () {
+    late _App app;
+    late ControlClient c;
+    setUp(() async {
+      app = await _App.start(
+        engine: FfiEngine(libraryPath: dll),
+        timeouts: const AiControlTimeouts(),
+      );
+      await app.openProject();
+      c = await app.client();
+    });
+
+    test('every example of the catalogue runs', () async {
+      for (final spec in controlCommands) {
+        // A fresh start: three clips (c_1 first) and a title.
+        final clips = <String>[];
+        final setup = await c.call('media_import', {
+          'paths': [fixture],
+        });
+        final media = ((setup['media']! as List).single as Map)['mediaId'];
+        for (var i = 0; i < 3; i++) {
+          final r = await c.call('command_execute', {
+            'command': {'cmd': 'clip.insert', 'mediaId': media},
+          });
+          expect(r['ok'], isTrue, reason: '$r');
+          clips.add((r['result']! as Map)['clipId']! as String);
+        }
+        final t = await c.call('command_execute', {
+          'command': {'cmd': 'text.add', 'content': 'T', 'atSec': 0},
+        });
+        final text = (t['result']! as Map)['clipId'];
+
+        // The ids and times of the example, put on this project.
+        Object? fit(Object? v, String key) => switch (v) {
+          'm_1' => media,
+          'c_1' => clips.first,
+          'c_text' => text,
+          final Map<String, Object?> m => {
+            for (final e in m.entries) e.key: fit(e.value, e.key),
+          },
+          final List<Object?> l => [for (final e in l) fit(e, key)],
+          _ when key == 'srcInSec' => 0,
+          _ when key == 'srcOutSec' => 1.5,
+          _ when key == 'path' => fixture,
+          _ => v,
+        };
+        final command = fit({'cmd': spec.name, ...spec.example}, '')! as Json;
+        final done = c.call('command_execute', {'command': command});
+        final ask = Timer.periodic(const Duration(milliseconds: 5), (_) {
+          for (final q in app.state.confirms) {
+            app.ctrl.answer(q.id, allow: true);
+          }
+        });
+        final r = await done;
+        ask.cancel();
+        expect(r['ok'], isTrue, reason: '${spec.name}: $r');
+        // Clean up for the next one, as the user would.
+        while (await app.depth() > 0) {
+          await app.engine.undo(app.editor.handle);
+        }
+        // 50 commands per second.
+        await Future<void>.delayed(const Duration(milliseconds: 130));
+      }
+    });
+
+    test('snapshots show the timeline at their times', () async {
+      await c.call('media_import', {
+        'paths': [fixture],
+        'toTimeline': true,
+      });
+      final playhead = app.c
+          .read(editorControllerProvider('P'))
+          .requireValue
+          .playheadFl;
+      final r = await c.call('preview_snapshot', {
+        'atSec': [0.2, 1.6],
+        'maxSide': 320,
+      });
+      expect(r['ok'], isTrue, reason: '$r');
+      final images = (r['images']! as List).cast<Map<Object?, Object?>>();
+      expect(images.map((i) => (i['width'], i['height'])), [
+        (180, 320),
+        (180, 320),
+      ]);
+      final bytes = [
+        for (final i in images) File(i['path']! as String).readAsBytesSync(),
+      ];
+      expect(bytes[0].sublist(1, 4), 'PNG'.codeUnits);
+      expect(bytes[0], isNot(bytes[1]));
+      expect(
+        app.c.read(editorControllerProvider('P')).requireValue.playheadFl,
+        playhead,
+      );
+    });
+
+    test('import, cut, title, export a file', () async {
+      await c.call('media_import', {
+        'paths': [fixture],
+        'toTimeline': true,
+      });
+      final b = await c.call('command_batch', {
+        'commands': [
+          {'cmd': 'clip.split', 'atSec': 1},
+          {
+            'cmd': 'clip.set_volume',
+            'clipIds': [
+              {r'$ref': '#0.rightId'},
+            ],
+            'volume': 0.5,
+          },
+          {'cmd': 'text.add', 'content': 'Câu hỏi', 'atSec': 0},
+        ],
+      });
+      expect(b['ok'], isTrue, reason: '$b');
+      final path = p.join(app.root.path, 'hl.mp4');
+      final r = await c.call('export_start', {'path': path, 'shortSide': 720});
+      expect(r['ok'], isTrue, reason: '$r');
+      final sw = Stopwatch()..start();
+      while (app.state.exports.single.running) {
+        if (sw.elapsed > const Duration(seconds: 50)) fail('export too slow');
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(app.state.exports.single.state, AiExportState.done);
+      expect(File(path).lengthSync(), greaterThan(10000));
+    });
+  });
+}
+
+Json _decode(String line) => (jsonDecode(line) as Map).cast();
