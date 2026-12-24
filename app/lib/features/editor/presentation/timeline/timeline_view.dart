@@ -18,10 +18,15 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../../../captions/presentation/caption_actions.dart';
 import '../../../profanity/domain/mute_region.dart';
 import '../../../profanity/presentation/profanity_actions.dart';
+import '../../../music/application/music_edit.dart';
+import '../../../music/application/music_library.dart';
+import '../../../music/presentation/music_actions.dart';
+import '../../../voiceover/presentation/voice_page.dart';
 import '../../../media/domain/media_item.dart';
 import '../../application/editor_controller.dart';
 import '../../application/inspector_ui.dart';
 import '../../application/media_visuals.dart';
+import '../../application/playback_controller.dart';
 import '../../domain/timeline_geometry.dart';
 import '../../domain/timeline_model.dart';
 import '../subclips/subclip_strip.dart';
@@ -48,7 +53,11 @@ class TimelineView extends ConsumerStatefulWidget {
     this.compact = false,
     this.emptyState,
     this.onAddTitle,
+    this.onRecord,
   });
+
+  /// Opens the voiceover page (F-020).
+  final VoidCallback? onRecord;
 
   final String projectFolder;
   final bool compact;
@@ -146,6 +155,24 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     if (s == null || vp == null) return;
     final anchor = vp.xOf(s.playheadFl).clamp(0.0, _canvasSize.width);
     _setViewport(vp.zoomAt(factor, anchor, _limits(s)));
+  }
+
+  /// Turns the page when the playhead plays out of view. Someone who scrolled
+  /// away from it is left alone.
+  void _followPlayhead(int? before, int? now) {
+    final vp = _vp;
+    final width = _canvasSize.width;
+    if (vp == null || before == null || now == null || width <= 0) return;
+    bool inView(int fl) => vp.xOf(fl) >= 0 && vp.xOf(fl) <= width;
+    if (_held != null || !inView(before) || inView(now)) return;
+    if (!ref.read(playbackControllerProvider(widget.projectFolder)).playing) {
+      return;
+    }
+    final lead = width * 0.1 / vp.pxPerSecond;
+    _setViewport(
+      vp.copyWith(scrollSeconds: math.max(0, Flicks.toSeconds(now) - lead)),
+      persist: false,
+    );
   }
 
   /// Fit the whole project in view (Shift+Z).
@@ -723,6 +750,11 @@ class TimelineViewState extends ConsumerState<TimelineView> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(editorControllerProvider(widget.projectFolder));
+    ref.listen<int?>(
+      editorControllerProvider(widget.projectFolder)
+          .select((a) => a.value?.playheadFl),
+      _followPlayhead,
+    );
     final s = async.value;
     final t = context.ac;
     if (s == null) {
@@ -758,6 +790,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                   onZoomIn: () => zoomBy(1.5),
                   onZoomOut: () => zoomBy(1 / 1.5),
                   onFit: zoomToFit,
+                  onRecord: widget.onRecord,
                   onAddTitle: widget.onAddTitle,
                   onSplit: () => _split(s),
                   onDelete: _ctrl.deleteSelection,
@@ -861,7 +894,10 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         _canvasSize = constraints.biggest;
-                        return DragTarget<MediaDragData>(
+                        return DragTarget<Object>(
+                          onWillAcceptWithDetails: (d) =>
+                              d.data is MediaDragData ||
+                              d.data is MusicDragData,
                           onMove: (d) {
                             final box =
                                 context.findRenderObject() as RenderBox?;
@@ -876,7 +912,19 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                                 context.findRenderObject() as RenderBox?;
                             setState(() => _dropX = null);
                             if (box == null) return;
-                            _dropMedia(d.data, box.globalToLocal(d.offset), s);
+                            final at = box.globalToLocal(d.offset);
+                            switch (d.data) {
+                              case final MediaDragData m:
+                                _dropMedia(m, at, s);
+                              case final MusicDragData m:
+                                addSongs(
+                                  this.context,
+                                  ref,
+                                  widget.projectFolder,
+                                  m.songs,
+                                  atFl: _dropFl(at.dx, s),
+                                );
+                            }
                           },
                           builder: (context, _, _) => Listener(
                             onPointerSignal: (e) => _onPointerSignal(e, s),
@@ -913,6 +961,13 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                                         ),
                                         mutedLabel: AppLocalizations.of(context)
                                             .chipMuted,
+                                        longerLabel: (seconds) =>
+                                            AppLocalizations.of(context)
+                                                .musicChipLonger(seconds),
+                                        bannedLabel: AppLocalizations.of(
+                                          context,
+                                        ).musicChipBanned,
+                                        banned: ref.watch(bannedSongsProvider),
                                         hovered: _hovered,
                                         touchFades:
                                             _mobile &&
@@ -927,6 +982,13 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                                             'vi',
                                       ),
                                     ),
+                                  ),
+                                  VoiceGrowingClip(
+                                    projectId: widget.projectFolder,
+                                    timeline: s.timeline,
+                                    layout: layout,
+                                    viewport: vp,
+                                    height: _metrics.heightOf(TrackKind.audio),
                                   ),
                                   if (s.range case final r?)
                                     RangeOverlay(viewport: vp, range: r),
@@ -1066,13 +1128,18 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     final accepts = audio
         ? kind == TrackKind.audio
         : kind == TrackKind.main || kind == TrackKind.overlay;
-    final fps = s.timeline.fps.value;
-    final frames = (vp.secondsAt(local.dx) * fps).round();
     _ctrl.insertMedia(
       data.mediaId,
       trackId: accepts ? lane!.track.id : null,
-      atFl: Flicks.fromSeconds(math.max(0, frames) / fps),
+      atFl: _dropFl(local.dx, s),
     );
+  }
+
+  /// Whole frame under canvas x.
+  int _dropFl(double x, EditorState s) {
+    final fps = s.timeline.fps.value;
+    final frames = ((_vp?.secondsAt(x) ?? 0) * fps).round();
+    return Flicks.fromSeconds(math.max(0, frames) / fps);
   }
 
   /// Right-click menu on a clip (editor.html "Menu ngữ cảnh").
@@ -1297,8 +1364,10 @@ class _TimelineToolbar extends StatelessWidget {
     required this.onDelete,
     required this.onDuplicate,
     this.onAddTitle,
+    this.onRecord,
   });
 
+  final VoidCallback? onRecord;
   final VoidCallback? onAddTitle;
 
   final EditorState state;
@@ -1369,6 +1438,19 @@ class _TimelineToolbar extends StatelessWidget {
             icon: Icons.title,
             tooltip: l.addTitle,
             onPressed: onAddTitle,
+          ),
+          Tooltip(
+            message: '${l.voiceTitle}  Shift+V',
+            child: TextButton.icon(
+              key: const ValueKey('timeline-record'),
+              onPressed: onRecord,
+              icon: Icon(
+                Icons.fiber_manual_record,
+                size: 12,
+                color: t.colors.danger,
+              ),
+              label: Text(l.voiceTitle),
+            ),
           ),
           const Spacer(),
           if (hasSel)

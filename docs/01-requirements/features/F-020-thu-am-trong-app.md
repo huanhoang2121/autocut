@@ -61,6 +61,13 @@ P1 cần đọc lời dẫn trong lúc xem video đã dựng, không phải thu 
 - F-005, F-007 (phát preview), F-014, F-018 (vai trò clip), F-021, F-006, F-001, F-073, F-023.
 - Dùng bởi: F-036, F-053 (quét giọng), F-071 (nhận có giọng). Dev/DevOps: khai báo quyền micro cho từng nền tảng.
 
+## Tình trạng cài đặt (2026-12-24, Windows)
+**Đã có:** trang Thu âm (chọn micro, thanh mức, đếm ngược, thu cùng hình đang phát, bỏ và thu lại), tự dừng và giữ phần đã thu khi mất micro/hết đĩa/đủ 60 phút, khôi phục bản thu sau khi app tắt đột ngột. Bản thu nằm trong thư mục dự án; nhân bản hoặc tạo dự án từ một đoạn thì chép theo. Trợ lý AI không thu được. Thu nhỏ cửa sổ thì dừng thu và giữ phần đã thu.
+
+**Đo bằng micro và loa giả:** lệch với preview tối đa 18,4 ms; mất micro thì dừng trong dưới 1 s.
+
+**Chưa có / chưa kiểm:** micro thật (độ trễ, rút micro, bị chặn quyền, Bluetooth), bản thu dài; nút "Mở cài đặt" trên điện thoại; báo sắp hết đĩa ngoài Windows; mang bản thu theo gói F-073 (gói chưa làm); macOS/iOS chưa chạy.
+
 ## Câu hỏi mở (không chặn)
 - **Q-F020-1** (TB): khi thu mặc định tắt tiếng dự án? *[ĐX: có.]*
 - **Q-F020-2** (TB): không cho trợ lý AI tự bật micro qua F-075? *[ĐX: không cho.]*

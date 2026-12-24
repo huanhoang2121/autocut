@@ -643,6 +643,31 @@ class EditorController extends AsyncNotifier<EditorState> {
     await _reload();
   }
 
+  /// Runs [body] as one undo step; null = failed (reported) and undone.
+  Future<T?> transaction<T>(
+    String label,
+    Future<T> Function(Future<JsonMap> Function(JsonMap command) run) body,
+  ) async {
+    if (_textBusy) await settleText();
+    final h = _s.handle;
+    try {
+      await _engine.beginTransaction(h, label);
+      final result = await body((c) => _engine.execute(h, c));
+      await _engine.commitTransaction(h);
+      return result;
+    } on EngineException catch (e) {
+      try {
+        await _engine.rollbackTransaction(h);
+      } on EngineException {
+        // No open transaction.
+      }
+      reportError(e);
+      return null;
+    } finally {
+      await _reload();
+    }
+  }
+
   /// Runs [commands] as one undo step.
   Future<bool> batch(String label, List<JsonMap> commands) async =>
       await batchResults(label, commands) != null;
@@ -864,6 +889,9 @@ class EditorController extends AsyncNotifier<EditorState> {
 
   Future<void> setMuted(List<String> clipIds, bool muted) =>
       execute({'cmd': 'clip.set_muted', 'clipIds': clipIds, 'muted': muted});
+
+  Future<void> setRole(List<String> clipIds, AudioRole role) =>
+      execute({'cmd': 'clip.set_role', 'clipIds': clipIds, 'role': role.name});
 
   // --------------------------------------------------------- speed (F-009)
 

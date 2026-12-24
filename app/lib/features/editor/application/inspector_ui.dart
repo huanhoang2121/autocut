@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 enum InspectorTab { text, picture, audio, speed }
 
 /// Panel next to the rail.
-enum LeftPanel { media, subclips, captions, profanity }
+enum LeftPanel { media, subclips, music, captions, profanity }
 
 /// What the background page changes (F-004).
 enum BackgroundScope { clips, project }
@@ -23,7 +23,23 @@ class InspectorUi {
     this.focusSpeed = false,
     this.fadeDrag = false,
     this.background,
+    this.replaceMusicId,
+    this.addedMusic = const {},
+    this.focusMusicSearch = false,
+    this.voice = false,
   });
+
+  /// The music panel picks the song that takes the place of this clip.
+  final String? replaceMusicId;
+
+  /// Music clips just added: the panel points at the quick levels.
+  final Set<String> addedMusic;
+
+  /// The music search takes the focus once (Shift+M).
+  final bool focusMusicSearch;
+
+  /// The voiceover page is open (F-020); the microphone is on only then.
+  final bool voice;
 
   /// The speed field takes the focus once (Shift+T).
   final bool focusSpeed;
@@ -62,6 +78,10 @@ class InspectorUi {
     bool? focusSpeed,
     bool? fadeDrag,
     BackgroundScope? Function()? background,
+    String? Function()? replaceMusicId,
+    Set<String>? addedMusic,
+    bool? focusMusicSearch,
+    bool? voice,
   }) => InspectorUi(
     tabByKind: tabByKind ?? this.tabByKind,
     sheetOpen: sheetOpen ?? this.sheetOpen,
@@ -76,6 +96,12 @@ class InspectorUi {
     focusSpeed: focusSpeed ?? this.focusSpeed,
     fadeDrag: fadeDrag ?? this.fadeDrag,
     background: background == null ? this.background : background(),
+    replaceMusicId: replaceMusicId == null
+        ? this.replaceMusicId
+        : replaceMusicId(),
+    addedMusic: addedMusic ?? this.addedMusic,
+    focusMusicSearch: focusMusicSearch ?? this.focusMusicSearch,
+    voice: voice ?? this.voice,
   );
 }
 
@@ -116,9 +142,51 @@ class InspectorUiController extends Notifier<InspectorUi> {
   void open(String kind, InspectorTab tab) => state = state.copyWith(
     tabByKind: {...state.tabByKind, kind: tab},
     sheetOpen: true,
+    voice: false,
   );
 
-  void showLeft(LeftPanel p) => state = state.copyWith(leftPanel: p);
+  void showLeft(LeftPanel p) =>
+      state = state.copyWith(leftPanel: p, replaceMusicId: () => null);
+
+  void openMusic({String? replaceClipId, bool search = false}) =>
+      state = state.copyWith(
+        leftPanel: LeftPanel.music,
+        replaceMusicId: () => replaceClipId,
+        focusMusicSearch: search,
+      );
+
+  void musicSearchFocused() {
+    if (state.focusMusicSearch) state = state.copyWith(focusMusicSearch: false);
+  }
+
+  void endMusicReplace() {
+    if (state.replaceMusicId != null) {
+      state = state.copyWith(replaceMusicId: () => null);
+    }
+  }
+
+  /// Songs were just added: show their volume.
+  void musicAdded(Set<String> clipIds) {
+    open(clipIds.length == 1 ? 'audio' : 'multi', InspectorTab.audio);
+    state = state.copyWith(addedMusic: clipIds);
+  }
+
+  void musicLevelChosen() {
+    if (state.addedMusic.isNotEmpty) {
+      state = state.copyWith(addedMusic: const {});
+    }
+  }
+
+  void openVoice() => state = state.copyWith(
+    voice: true,
+    background: () => null,
+    sheetOpen: false,
+    clearCrop: true,
+  );
+
+  void closeVoice() {
+    if (state.voice) state = state.copyWith(voice: false);
+  }
 
   void closeSheet() =>
       state = state.copyWith(sheetOpen: false, fadeDrag: false);
@@ -138,6 +206,7 @@ class InspectorUiController extends Notifier<InspectorUi> {
 
   void openBackground({required bool project}) => state = state.copyWith(
     background: () => project ? BackgroundScope.project : BackgroundScope.clips,
+    voice: false,
   );
 
   bool get backgroundOpen => state.background != null;

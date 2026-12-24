@@ -74,6 +74,13 @@ P1 cần nhạc chạy suốt video, nhiều bài nối tiếp theo phần. P2 t
 - F-002, F-005, F-008, F-014, F-021 (fade), F-055 (bộ chọn), F-058 (Nhạc của tôi, nhạc bị cấm), F-006, F-007, F-023.
 - Dùng bởi: F-071 (M3), F-036/F-053/F-057 (vai trò "nhạc"), F-059, F-070, F-072 (v2).
 
+## Tình trạng cài đặt (2026-12-24, Windows)
+**Đã có:** panel Nhạc, thêm nhiều bài một lúc tại playhead (100%, tự cắt theo cuối video, fade vào 0,6 s, ra 1,0 s hoặc 3,5 s ở cuối video), kéo thả, Shift+M; mức âm lượng nhanh; Khớp cuối video; Thay bài; nghe thử; chặn bài bị cấm (cả với trợ lý AI); vai trò nhạc/giọng/khác. Quét giọng và từ cấm bỏ qua clip nhạc.
+
+**Đo trên file xuất:** nhạc vào đúng giây, fade đúng các mức trên; bài bắt đầu sau cuối video bị bỏ qua.
+
+**Chưa có / chưa kiểm:** lặp nhạc, trích từ clip; mang nhạc theo gói F-073 (gói chưa làm); nghe thử ra loa và kéo thả chưa bấm tay; macOS/iOS chưa chạy.
+
 ## Câu hỏi mở (không chặn)
 - **Q-F018-1** (TB): thêm nhạc mặc định 100%, tự cắt theo cuối video và tự fade 0,6/3,5 giây? *[ĐX: có.]* 100% giúp F-071 áp đúng bảng mức, nhưng ở M2 nhạc có thể đè giọng cho tới khi người dùng chọn mức 20%.
 - **Q-F018-2** (TB, trước M3): khi áp F-071 lên nhạc đã hạ mức tay, đưa về 100% trước? *[ĐX: hỏi, chọn sẵn "Đưa về 100%".]*

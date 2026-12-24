@@ -83,6 +83,9 @@ class PlaybackController extends Notifier<PlaybackUi> {
     });
   }
 
+  /// The engine preview on screen, if any (recording runs it itself).
+  int? get preview => _preview;
+
   bool _call(void Function(EngineApi e, int p) f) {
     final e = _engine, p = _preview;
     if (e == null || p == null) return false;

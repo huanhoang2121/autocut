@@ -285,7 +285,10 @@ class _GenerateDialog extends ConsumerStatefulWidget {
 class _GenerateDialogState extends ConsumerState<_GenerateDialog> {
   late final List<String> _clips = [
     for (final id in widget.clipIds ?? widget.state.selection)
-      if (widget.state.timeline.clipById(id)?.hasAudio ?? false) id,
+      if (widget.state.timeline.clipById(id) case final c?
+          // Music has no speech; only when asked for (F-018 2).
+          when c.hasAudio && (widget.clipIds != null || !c.isMusic))
+        id,
   ];
   late final (int, int)? _range =
       widget.state.range ??

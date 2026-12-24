@@ -1,0 +1,143 @@
+// Sound in and out next to the project: listening to a file and recording
+// the microphone (docs/03-architecture/m2-music-voice.md 3 and 4).
+
+/// State of `ac_audition_get`.
+class AuditionState {
+  const AuditionState({
+    this.playing = false,
+    this.positionFl = 0,
+    this.durationFl = 0,
+    this.error,
+  });
+
+  factory AuditionState.fromJson(Map<String, Object?> j) => AuditionState(
+    playing: j['playing'] == true,
+    positionFl: (j['positionFl'] as num?)?.toInt() ?? 0,
+    durationFl: (j['durationFl'] as num?)?.toInt() ?? 0,
+    error: j['error'] as String?,
+  );
+
+  /// `no_audio` or `no_output` when the file cannot be played.
+  final String? error;
+  final bool playing;
+  final int positionFl;
+  final int durationFl;
+}
+
+class AudioInput {
+  const AudioInput({
+    required this.id,
+    required this.name,
+    this.isDefault = false,
+    this.bluetooth = false,
+  });
+
+  factory AudioInput.fromJson(Map<Object?, Object?> j) => AudioInput(
+    id: j['id'] as String? ?? '',
+    name: j['name'] as String? ?? '',
+    isDefault: j['isDefault'] == true,
+    bluetooth: j['bluetooth'] == true,
+  );
+
+  final String id;
+  final String name;
+  final bool isDefault;
+  final bool bluetooth;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AudioInput &&
+      other.id == id &&
+      other.name == name &&
+      other.isDefault == isDefault &&
+      other.bluetooth == bluetooth;
+
+  @override
+  int get hashCode => Object.hash(id, name, isDefault, bluetooth);
+}
+
+enum MicAccess { granted, denied, unknown }
+
+/// `ac_audio_inputs`: never opens a microphone.
+class AudioInputs {
+  const AudioInputs({this.inputs = const [], this.access = MicAccess.unknown});
+
+  factory AudioInputs.fromJson(Map<String, Object?> j) => AudioInputs(
+    inputs: [
+      for (final i in (j['inputs'] as List? ?? const []))
+        AudioInput.fromJson(i as Map),
+    ],
+    access: MicAccess.values.asNameMap()[j['access']] ?? MicAccess.unknown,
+  );
+
+  final List<AudioInput> inputs;
+  final MicAccess access;
+}
+
+enum RecorderState {
+  metering,
+  recording,
+  stopped;
+
+  static RecorderState fromCode(int c) =>
+      c >= 0 && c < values.length ? values[c] : stopped;
+}
+
+/// Why a recording ended.
+enum RecordStop {
+  user,
+  maxLength,
+  micLost,
+  diskFull,
+  writeError;
+
+  static RecordStop fromCode(int c) =>
+      c >= 0 && c < values.length ? values[c] : writeError;
+}
+
+/// `ac_recorder_status`.
+class RecorderStatus {
+  const RecorderStatus({
+    required this.state,
+    this.elapsedFl = 0,
+    this.peakDb = -120,
+    this.reason = RecordStop.user,
+  });
+
+  final RecorderState state;
+  final int elapsedFl;
+
+  /// Peak since the last call, dBFS.
+  final double peakDb;
+  final RecordStop reason;
+}
+
+/// A finished recording, in the project folder but not on the timeline.
+class Recording {
+  const Recording({
+    required this.id,
+    required this.atFl,
+    required this.durationFl,
+    this.peakDb,
+    this.reason = RecordStop.user,
+  });
+
+  factory Recording.fromJson(Map<Object?, Object?> j) => Recording(
+    id: j['recordingId']! as String,
+    atFl: (j['atFl'] as num?)?.toInt() ?? 0,
+    durationFl: (j['durationFl'] as num?)?.toInt() ?? 0,
+    peakDb: (j['peakDb'] as num?)?.toDouble(),
+    reason: switch (j['reason']) {
+      final num n => RecordStop.fromCode(n.toInt()),
+      _ => RecordStop.user,
+    },
+  );
+
+  final String id;
+  final int atFl;
+  final int durationFl;
+
+  /// Null when unknown (recovered recordings).
+  final double? peakDb;
+  final RecordStop reason;
+}

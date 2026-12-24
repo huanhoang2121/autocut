@@ -7,9 +7,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'engine_audio.dart';
 import 'engine_text.dart';
 import 'engine_types.dart';
 
+export 'engine_audio.dart';
 export 'engine_text.dart';
 export 'engine_types.dart';
 
@@ -378,6 +380,49 @@ abstract interface class EngineApi {
     int timelineFl, {
     JsonMap? params,
   });
+
+  // --- Listening to a file (m2-music-voice.md 3) ---------------------------
+
+  /// `ac_audition_play`: plays [locator] outside any project; replaces the
+  /// file being played. The caller pauses the project preview first.
+  Future<void> playAudition(String locator, {int startFl = 0});
+  Future<void> stopAudition();
+  AuditionState auditionState();
+
+  // --- Microphone (m2-music-voice.md 4) --------------------------------------
+
+  /// `ac_audio_inputs`; does not open the microphone.
+  Future<AudioInputs> audioInputs();
+
+  /// `ac_recorder_open`: opens the microphone and measures its level until
+  /// [closeRecorder]. '' = the default device. Reasons: `mic_denied`,
+  /// `mic_busy`, `no_mic`.
+  Future<int> openRecorder(ProjectHandle project, {String deviceId = ''});
+
+  /// `ac_recorder_close`: the microphone is off when this completes.
+  Future<void> closeRecorder(int recorder);
+
+  /// `ac_recorder_start`: the engine runs [preview] from [atFl] itself.
+  Future<void> startRecorder(
+    int recorder, {
+    int? preview,
+    required int atFl,
+    required int maxFl,
+    bool playProject = false,
+  });
+
+  /// `ac_recorder_stop`; also fetches the result after the engine stopped by
+  /// itself. Reason `too_short` below half a second.
+  Future<Recording> stopRecorder(int recorder);
+
+  /// `ac_recorder_get` (non-blocking).
+  RecorderStatus recorderStatus(int recorder);
+
+  /// Recordings that are not on the timeline (`recordings` query).
+  Future<List<Recording>> listRecordings(ProjectHandle project);
+
+  /// `ac_recording_discard`.
+  Future<void> discardRecording(ProjectHandle project, String recordingId);
 
   // --- Waveform (engine-api.md 8) -------------------------------------------
 

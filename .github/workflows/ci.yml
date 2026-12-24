@@ -25,6 +25,7 @@ permissions:
   contents: read
 
 env:
+  AUTOCUT_MIC: "null"  # tests never open a real microphone (F-020)
   # Same version as `environment: flutter:` in app/pubspec.yaml; `pub get`
   # fails when they differ.
   FLUTTER_VERSION: '3.50.2'

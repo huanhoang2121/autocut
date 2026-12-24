@@ -87,6 +87,7 @@ Json compactClip(Map<Object?, Object?> c, Map<Object?, Object?> track) {
     'startSec': flicksToSeconds(c['startFl'] as int? ?? 0),
     'endSec': flicksToSeconds(clipEndFl(c)),
     'durationSec': flicksToSeconds(_clipDuration(c)),
+    if (c['type'] == 'audio') 'role': c['role'] ?? 'other',
     if (hasSource) ...{
       'srcInSec': flicksToSeconds(c['srcInFl'] as int? ?? 0),
       'srcOutSec': flicksToSeconds(c['srcOutFl'] as int? ?? 0),

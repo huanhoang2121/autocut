@@ -1,5 +1,7 @@
 import 'package:autocut/app.dart';
+import 'package:autocut/core/engine/engine_api.dart';
 import 'package:autocut/features/editor/application/editor_controller.dart';
+import 'package:autocut/features/editor/application/playback_controller.dart';
 import 'package:autocut/features/editor/presentation/editor_screen.dart';
 import 'package:autocut/features/editor/presentation/timeline/timeline_view.dart';
 import 'package:flutter/gestures.dart';
@@ -135,6 +137,52 @@ void main() {
     await tester.pumpAndSettle();
     final after = _state(c, folder).timeline.clipById(first.id)!;
     expect(after.durationFl, lessThan(first.durationFl));
+    await _teardown(tester);
+  });
+
+  testWidgets('the page turns when the playhead plays out of view', (
+    tester,
+  ) async {
+    final (c, folder) = await _openWithSamples(tester);
+    final state = tester.state<TimelineViewState>(find.byType(TimelineView));
+    final width = tester
+        .getSize(find.byKey(const ValueKey('timeline-canvas')))
+        .width;
+    final editor = c.read(editorControllerProvider(folder).notifier);
+    int at(double x) => state.viewport!.flAt(x);
+
+    // Not playing: moving the playhead leaves the view alone.
+    editor.setPlayhead(at(width - 5));
+    await tester.pump();
+    editor.setPlayhead(at(width + 5));
+    await tester.pump();
+    expect(state.viewport!.scrollSeconds, 0);
+
+    editor.setPlayhead(at(width - 5));
+    await tester.pump();
+    // The fake engine has no preview: only its state counts here.
+    final playback = c.read(playbackControllerProvider(folder).notifier);
+    playback.state = playback.state.copyWith(state: PlaybackState.playing);
+    editor.setPlayhead(at(width + 5));
+    await tester.pump();
+    final x = state.viewport!.xOf(_state(c, folder).playheadFl);
+    expect(state.viewport!.scrollSeconds, greaterThan(0));
+    expect(x, closeTo(width * 0.1, 1));
+
+    final seen = state.viewport!.scrollSeconds;
+    editor.setPlayhead(at(-500));
+    await tester.pump();
+    final paged = state.viewport!.scrollSeconds;
+    expect(paged, lessThan(seen)); // jumped back, e.g. to the start
+
+    // Out of view already: stays where the user looks.
+    playback.state = playback.state.copyWith(state: PlaybackState.paused);
+    editor.setPlayhead(at(width * 3));
+    await tester.pump();
+    playback.state = playback.state.copyWith(state: PlaybackState.playing);
+    editor.setPlayhead(at(width * 3 + 5));
+    await tester.pump();
+    expect(state.viewport!.scrollSeconds, paged);
     await _teardown(tester);
   });
 

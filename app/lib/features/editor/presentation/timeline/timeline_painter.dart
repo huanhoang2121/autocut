@@ -124,6 +124,9 @@ class TimelineTracksPainter extends CustomPainter {
     this.hovered,
     this.touchFades = false,
     this.decimalComma = false,
+    this.banned = const {},
+    this.bannedLabel = 'Banned',
+    this.longerLabel,
   }) : super(repaint: visuals);
 
   /// Thumbnails and waveform peaks (engine or fake).
@@ -151,6 +154,13 @@ class TimelineTracksPainter extends CustomPainter {
   /// Phones: the trim handles of the selected clip are fade handles (F-021).
   final bool touchFades;
   final bool decimalComma;
+
+  /// Fingerprints of songs that may not be used (F-058).
+  final Set<String> banned;
+  final String bannedLabel;
+
+  /// "3,5 s longer" for music past the end of the video.
+  final String Function(String seconds)? longerLabel;
 
   static const double _barStep = 2.6; // 2 px bar + 0.6 px gap (2.2).
 
@@ -451,6 +461,34 @@ class TimelineTracksPainter extends CustomPainter {
         );
     }
 
+    // Music past the end of the video is not exported: dim and hatched.
+    final mainEnd = model.mainEndFl;
+    final over = clip.isMusic && mainEnd > 0
+        ? startFl + durationFl - mainEnd
+        : 0;
+    final isOver = over > model.frameFl;
+    if (isOver) {
+      final from = math.max(rect.left, viewport.xOf(mainEnd));
+      if (from < rect.right) {
+        final cut = Rect.fromLTRB(from, top, rect.right, bottom);
+        canvas
+          ..save()
+          ..clipRect(cut)
+          ..drawRect(cut, Paint()..color = c.bg.withValues(alpha: 0.55));
+        final line = Paint()
+          ..color = c.text3.withValues(alpha: 0.6)
+          ..strokeWidth = 1;
+        final h = bottom - top;
+        // Tied to the timeline, so the lines do not shimmer in a scroll.
+        final first = from - ((from - x0) % 8) - h;
+        for (var x = first; x < rect.right; x += 8) {
+          canvas.drawLine(Offset(x, bottom), Offset(x + h, top), line);
+        }
+        canvas.restore();
+      }
+    }
+    final isBanned = clip.isMusic && banned.contains(clip.fingerprint);
+
     // Top bar 2 px in track colour.
     canvas.drawRect(
       Rect.fromLTWH(rect.left, top, rect.width, 2),
@@ -472,7 +510,11 @@ class TimelineTracksPainter extends CustomPainter {
     // Label (kept visible when the clip starts off-screen).
     if (rect.width > 24) {
       final tp = _LabelCache.get(
-        text == null ? clip.name : 'T  ${clip.name}',
+        text != null
+            ? 'T  ${clip.name}'
+            : clip.kind == 'audio'
+            ? '${clip.role.glyph}  ${clip.name}'
+            : clip.name,
         labelStyle,
       );
       final lx = math.max(x0, 0.0) + 6;
@@ -498,6 +540,9 @@ class TimelineTracksPainter extends CustomPainter {
             if (text.fontReplaced) '⇄',
             if (text.tooLong) '⇿',
           ],
+          if (isBanned) '⊘ $bannedLabel',
+          if (isOver && longerLabel != null)
+            '↦ ${longerLabel!(_seconds(over))}',
           // Always in sight too (F-009 6).
           if (clip.speedNum != clip.speedDen)
             speedChip(clip.speed, comma: decimalComma),
@@ -506,7 +551,11 @@ class TimelineTracksPainter extends CustomPainter {
         for (final glyph in warnings.reversed) {
           final cp = _LabelCache.get(
             glyph,
-            text == null ? labelStyle : labelStyle.copyWith(color: c.warning),
+            glyph.startsWith('⊘')
+                ? labelStyle.copyWith(color: c.danger)
+                : text != null || glyph.startsWith('↦')
+                ? labelStyle.copyWith(color: c.warning)
+                : labelStyle,
           );
           wx -= cp.width;
           canvas.drawRRect(
@@ -535,6 +584,7 @@ class TimelineTracksPainter extends CustomPainter {
     }
     canvas.restore();
 
+    if (isBanned) _dashedBorder(canvas, rrect.deflate(1), c.danger);
     if (aiTouched.contains(clip.id)) {
       canvas
         ..drawRRect(rrect, Paint()..color = c.success.withValues(alpha: 0.22))
@@ -624,6 +674,23 @@ class TimelineTracksPainter extends CustomPainter {
     tp.paint(canvas, box.topLeft + const Offset(5, 2));
   }
 
+  String _seconds(int fl) {
+    final s = Flicks.toSeconds(fl).toStringAsFixed(1);
+    return decimalComma ? s.replaceFirst('.', ',') : s;
+  }
+
+  static void _dashedBorder(Canvas canvas, RRect r, Color color) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    for (final m in (Path()..addRRect(r)).computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 9) {
+        canvas.drawPath(m.extractPath(d, d + 5), paint);
+      }
+    }
+  }
+
   /// "2x", "1.5x", "12.3x".
   static String speedChip(double speed, {bool comma = false}) {
     // One decimal, unless that would say "1x" or turn 0.25x into 0.3x.
@@ -660,6 +727,8 @@ class TimelineTracksPainter extends CustomPainter {
       old.hovered != hovered ||
       old.touchFades != touchFades ||
       old.decimalComma != decimalComma ||
+      old.banned != banned ||
+      old.bannedLabel != bannedLabel ||
       old.playheadFl != playheadFl ||
       old.preview != preview ||
       old.visuals != visuals ||

@@ -4275,6 +4275,762 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Không tìm thấy tệp trong dự án.'**
   String get errMediaNotFound;
+
+  /// No description provided for @roleMusic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc'**
+  String get roleMusic;
+
+  /// No description provided for @roleVoice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giọng'**
+  String get roleVoice;
+
+  /// No description provided for @roleOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khác'**
+  String get roleOther;
+
+  /// No description provided for @roleTooltip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vai trò âm thanh'**
+  String get roleTooltip;
+
+  /// No description provided for @roleNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét từ tục và phụ đề tự động bỏ qua clip Nhạc.'**
+  String get roleNote;
+
+  /// No description provided for @musicPanelTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc'**
+  String get musicPanelTitle;
+
+  /// No description provided for @musicImport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập nhạc'**
+  String get musicImport;
+
+  /// No description provided for @musicImporting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang nhập {done}/{total}'**
+  String musicImporting(String done, String total);
+
+  /// No description provided for @musicSearchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm bài nhạc'**
+  String get musicSearchHint;
+
+  /// No description provided for @musicEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có nhạc. Nhập tệp hoặc trích từ một video.'**
+  String get musicEmpty;
+
+  /// No description provided for @musicExtract.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trích từ video · Sắp có'**
+  String get musicExtract;
+
+  /// No description provided for @musicNoMatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có bài nào tên “{query}”'**
+  String musicNoMatch(String query);
+
+  /// No description provided for @musicNoneHere.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có bài nào ở mục này.'**
+  String get musicNoneHere;
+
+  /// No description provided for @musicClearSearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá tìm'**
+  String get musicClearSearch;
+
+  /// No description provided for @musicRecent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gần đây'**
+  String get musicRecent;
+
+  /// No description provided for @musicFavorites.
+  ///
+  /// In vi, this message translates to:
+  /// **'Yêu thích'**
+  String get musicFavorites;
+
+  /// No description provided for @musicAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get musicAll;
+
+  /// No description provided for @musicBannedList.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bị cấm ({count})'**
+  String musicBannedList(String count);
+
+  /// No description provided for @musicPlay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe thử'**
+  String get musicPlay;
+
+  /// No description provided for @musicStop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng nghe'**
+  String get musicStop;
+
+  /// No description provided for @musicPick.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn bài'**
+  String get musicPick;
+
+  /// No description provided for @musicMore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thao tác khác'**
+  String get musicMore;
+
+  /// No description provided for @musicFavorite.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào yêu thích'**
+  String get musicFavorite;
+
+  /// No description provided for @musicUnfavorite.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ khỏi yêu thích'**
+  String get musicUnfavorite;
+
+  /// No description provided for @musicRename.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tên…'**
+  String get musicRename;
+
+  /// No description provided for @musicRenameTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tên bài'**
+  String get musicRenameTitle;
+
+  /// No description provided for @musicBan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh dấu bị cấm'**
+  String get musicBan;
+
+  /// No description provided for @musicUnban.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gỡ cấm'**
+  String get musicUnban;
+
+  /// No description provided for @musicBanned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã cấm “{name}” trên máy này.'**
+  String musicBanned(String name);
+
+  /// No description provided for @musicUnbanTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gỡ cấm “{name}”?'**
+  String musicUnbanTitle(String name);
+
+  /// No description provided for @musicUnbanBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài này đã từng bị đánh dấu cấm dùng. Gỡ cấm chỉ có hiệu lực trên máy này.'**
+  String get musicUnbanBody;
+
+  /// No description provided for @musicDelete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá khỏi Nhạc của tôi…'**
+  String get musicDelete;
+
+  /// No description provided for @musicDeleteTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá “{name}”?'**
+  String musicDeleteTitle(String name);
+
+  /// No description provided for @musicDeleteBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án đang dùng bài này vẫn phát và xuất được.'**
+  String get musicDeleteBody;
+
+  /// No description provided for @musicAdd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm tại playhead'**
+  String get musicAdd;
+
+  /// No description provided for @musicAddMany.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm {count} bài nối tiếp'**
+  String musicAddMany(String count);
+
+  /// No description provided for @musicReplaceNow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay bằng bài này'**
+  String get musicReplaceNow;
+
+  /// No description provided for @musicReplaceFor.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn bài thay cho “{name}”'**
+  String musicReplaceFor(String name);
+
+  /// No description provided for @musicAdded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thêm {count} bài'**
+  String musicAdded(String count);
+
+  /// No description provided for @musicAddedSkipped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thêm {count} bài, bỏ qua {skipped} bài vì đã hết video'**
+  String musicAddedSkipped(String count, String skipped);
+
+  /// No description provided for @musicIsBanned.
+  ///
+  /// In vi, this message translates to:
+  /// **'“{name}” đang bị cấm dùng. Chưa thêm vào dự án.'**
+  String musicIsBanned(String name);
+
+  /// No description provided for @musicImportBanned.
+  ///
+  /// In vi, this message translates to:
+  /// **'“{name}” đang bị cấm dùng. Chưa nhập.'**
+  String musicImportBanned(String name);
+
+  /// No description provided for @musicImported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nhập {count} bài'**
+  String musicImported(String count);
+
+  /// No description provided for @musicExisting.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} bài đã có sẵn'**
+  String musicExisting(String count);
+
+  /// No description provided for @musicFileFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name}: {reason}'**
+  String musicFileFailed(String name, String reason);
+
+  /// No description provided for @musicDrm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp được bảo vệ, không dùng được'**
+  String get musicDrm;
+
+  /// No description provided for @musicNoSound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp không có tiếng'**
+  String get musicNoSound;
+
+  /// No description provided for @musicVideoFile.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đây là video. Trích nhạc từ video sắp có.'**
+  String get musicVideoFile;
+
+  /// No description provided for @musicCopyright.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trích xuất nhạc từ video không làm bạn có quyền sử dụng bản nhạc đó. Chỉ dùng nhạc bạn có quyền sử dụng.'**
+  String get musicCopyright;
+
+  /// No description provided for @musicGroup.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc nền'**
+  String get musicGroup;
+
+  /// No description provided for @musicLevels.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mức nhanh'**
+  String get musicLevels;
+
+  /// No description provided for @levelMusicOnly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ có nhạc {percent}%'**
+  String levelMusicOnly(String percent);
+
+  /// No description provided for @levelNoSpeech.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cảnh không lời {percent}%'**
+  String levelNoSpeech(String percent);
+
+  /// No description provided for @levelUnderVoice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dưới lời nói {percent}%'**
+  String levelUnderVoice(String percent);
+
+  /// No description provided for @levelKeepOriginal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ tiếng gốc {percent}%'**
+  String levelKeepOriginal(String percent);
+
+  /// No description provided for @musicLevelsNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhiều mức trong một bài: cắt clip nhạc rồi đặt từng phần.'**
+  String get musicLevelsNote;
+
+  /// No description provided for @musicVoiceHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn có lời nói? Chọn Dưới lời nói 20%.'**
+  String get musicVoiceHint;
+
+  /// No description provided for @musicFit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khớp cuối video'**
+  String get musicFit;
+
+  /// No description provided for @musicReplace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay bài…'**
+  String get musicReplace;
+
+  /// No description provided for @musicScenes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm lượng theo cảnh…'**
+  String get musicScenes;
+
+  /// No description provided for @musicScenesSoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp có · M3'**
+  String get musicScenesSoon;
+
+  /// No description provided for @musicLonger.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc dài hơn video {seconds} giây'**
+  String musicLonger(String seconds);
+
+  /// No description provided for @musicShorter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc hết trước video {seconds} giây'**
+  String musicShorter(String seconds);
+
+  /// No description provided for @musicFitShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã kéo hết bài, còn thiếu {seconds} giây'**
+  String musicFitShort(String seconds);
+
+  /// No description provided for @musicChipLonger.
+  ///
+  /// In vi, this message translates to:
+  /// **'dài hơn {seconds} s'**
+  String musicChipLonger(String seconds);
+
+  /// No description provided for @musicChipBanned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bị cấm'**
+  String get musicChipBanned;
+
+  /// No description provided for @musicClipBanned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài này đang bị cấm dùng. Thay bài khác trước khi xuất.'**
+  String get musicClipBanned;
+
+  /// No description provided for @musicExportBanned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án dùng nhạc bị cấm: {names}. Nên thay bài trước khi xuất.'**
+  String musicExportBanned(String names);
+
+  /// No description provided for @errNoMusic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có clip nhạc nào để khớp.'**
+  String get errNoMusic;
+
+  /// No description provided for @errNoMainClip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm video vào track chính trước.'**
+  String get errNoMainClip;
+
+  /// No description provided for @errNotAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ clip âm thanh mới đặt được vai trò.'**
+  String get errNotAudio;
+
+  /// No description provided for @errMusicBanned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài này đang bị cấm dùng.'**
+  String get errMusicBanned;
+
+  /// No description provided for @errMusicTracks.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đủ 10 track âm thanh tại vị trí này.'**
+  String get errMusicTracks;
+
+  /// No description provided for @errRecordingGone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy bản thu.'**
+  String get errRecordingGone;
+
+  /// No description provided for @voiceTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu âm'**
+  String get voiceTitle;
+
+  /// No description provided for @voiceMic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Micro'**
+  String get voiceMic;
+
+  /// No description provided for @voiceSystemMic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo hệ thống'**
+  String get voiceSystemMic;
+
+  /// No description provided for @voiceLevel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mức âm thanh'**
+  String get voiceLevel;
+
+  /// No description provided for @voiceLevelOk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mức vừa'**
+  String get voiceLevelOk;
+
+  /// No description provided for @voiceLevelHigh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá to'**
+  String get voiceLevelHigh;
+
+  /// No description provided for @voiceLevelTry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nói thử để xem mức'**
+  String get voiceLevelTry;
+
+  /// No description provided for @voiceCountIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đếm ngược 3 giây'**
+  String get voiceCountIn;
+
+  /// No description provided for @voiceCountShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đếm 3 giây'**
+  String get voiceCountShort;
+
+  /// No description provided for @voiceHear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe tiếng dự án (dùng tai nghe)'**
+  String get voiceHear;
+
+  /// No description provided for @voiceHearShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe tiếng dự án'**
+  String get voiceHearShort;
+
+  /// No description provided for @voiceOn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật'**
+  String get voiceOn;
+
+  /// No description provided for @voiceOff.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt'**
+  String get voiceOff;
+
+  /// No description provided for @voiceRecordAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu từ playhead {time}'**
+  String voiceRecordAt(String time);
+
+  /// No description provided for @voiceRecord.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu'**
+  String get voiceRecord;
+
+  /// No description provided for @voiceRecordAgain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu lần nữa'**
+  String get voiceRecordAgain;
+
+  /// No description provided for @voiceStop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng'**
+  String get voiceStop;
+
+  /// No description provided for @voiceRecording.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang thu {time}'**
+  String voiceRecording(String time);
+
+  /// No description provided for @voiceCounting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuẩn bị thu. Esc để huỷ.'**
+  String get voiceCounting;
+
+  /// No description provided for @voiceCancel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ đếm'**
+  String get voiceCancel;
+
+  /// No description provided for @voiceDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thu “{name}” ({time})'**
+  String voiceDone(String name, String time);
+
+  /// No description provided for @voiceListen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe lại'**
+  String get voiceListen;
+
+  /// No description provided for @voiceRedo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ và thu lại'**
+  String get voiceRedo;
+
+  /// No description provided for @voiceFinish.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xong'**
+  String get voiceFinish;
+
+  /// No description provided for @voiceClipName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu âm {number}'**
+  String voiceClipName(String number);
+
+  /// No description provided for @voiceBusyEditing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang thu. Bấm Dừng trước.'**
+  String get voiceBusyEditing;
+
+  /// No description provided for @voicePastEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã qua cuối video. Phần này sẽ không được xuất.'**
+  String get voicePastEnd;
+
+  /// No description provided for @voiceNoClips.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm video vào track chính để xuất được'**
+  String get voiceNoClips;
+
+  /// No description provided for @voiceDenied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Micro đang bị chặn.'**
+  String get voiceDenied;
+
+  /// No description provided for @voiceDeniedWindows.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cài đặt › Quyền riêng tư › Micro'**
+  String get voiceDeniedWindows;
+
+  /// No description provided for @voiceDeniedMac.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Micrô'**
+  String get voiceDeniedMac;
+
+  /// No description provided for @voiceDeniedIos.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cài đặt › Autocut › Micrô'**
+  String get voiceDeniedIos;
+
+  /// No description provided for @voiceDeniedOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cài đặt › Ứng dụng › Autocut › Quyền › Micrô'**
+  String get voiceDeniedOther;
+
+  /// No description provided for @voiceOpenSettings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở cài đặt'**
+  String get voiceOpenSettings;
+
+  /// No description provided for @voiceNoMic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy micro. Cắm micro để bắt đầu.'**
+  String get voiceNoMic;
+
+  /// No description provided for @voiceMicBusy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Micro đang được ứng dụng khác sử dụng.'**
+  String get voiceMicBusy;
+
+  /// No description provided for @voiceOpenFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được micro.'**
+  String get voiceOpenFailed;
+
+  /// No description provided for @voiceUnsupported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản engine này chưa hỗ trợ thu âm.'**
+  String get voiceUnsupported;
+
+  /// No description provided for @voiceLowDisk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy còn {size} MB, thu được khoảng {minutes} phút.'**
+  String voiceLowDisk(String size, String minutes);
+
+  /// No description provided for @voiceStopDisk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã dừng vì máy hết dung lượng. Đã giữ phần đã thu.'**
+  String get voiceStopDisk;
+
+  /// No description provided for @voiceStopWrite.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã dừng vì không ghi được tệp. Đã giữ phần đã thu.'**
+  String get voiceStopWrite;
+
+  /// No description provided for @voiceStopMic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Micro bị ngắt lúc {time}. Đã giữ phần đã thu.'**
+  String voiceStopMic(String time);
+
+  /// No description provided for @voiceStopInterrupted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã dừng thu vì app bị ngắt. Đã giữ phần đã thu.'**
+  String get voiceStopInterrupted;
+
+  /// No description provided for @voiceStopMax.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã dừng ở 60 phút. Bấm Thu để thu tiếp.'**
+  String get voiceStopMax;
+
+  /// No description provided for @voiceBluetooth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tai nghe Bluetooth có thể làm tiếng bị trễ hoặc kém nét. Lệch thì kéo clip cho khớp.'**
+  String get voiceBluetooth;
+
+  /// No description provided for @voiceSilent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản thu gần như không có tiếng. Kiểm tra micro.'**
+  String get voiceSilent;
+
+  /// No description provided for @voiceTooShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn thu quá ngắn nên đã bỏ.'**
+  String get voiceTooShort;
+
+  /// No description provided for @voiceLost.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã khôi phục bản thu chưa lưu ({time}).'**
+  String voiceLost(String time);
+
+  /// No description provided for @voiceLostAdd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào timeline'**
+  String get voiceLostAdd;
+
+  /// No description provided for @voiceLostDrop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ'**
+  String get voiceLostDrop;
+
+  /// No description provided for @errNoOutput.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được loa để phát.'**
+  String get errNoOutput;
+
+  /// No description provided for @errRecordingInUse.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản thu này còn trên timeline.'**
+  String get errRecordingInUse;
 }
 
 class _AppLocalizationsDelegate

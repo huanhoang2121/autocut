@@ -28,6 +28,20 @@ enum TrackKind {
   };
 }
 
+/// What an audio clip is for (F-018 2).
+enum AudioRole {
+  music('♪'),
+  voice('●'),
+  other('∿');
+
+  const AudioRole(this.glyph);
+
+  /// Drawn before the clip name.
+  final String glyph;
+
+  static AudioRole parse(Object? s) => values.asNameMap()[s] ?? other;
+}
+
 /// Content of a text clip (F-015, F-074).
 class ClipText {
   const ClipText({
@@ -107,6 +121,7 @@ class TimelineClip {
     this.fadeInFl = 0,
     this.fadeOutFl = 0,
     this.background,
+    this.role = AudioRole.other,
     this._durationFl,
   });
 
@@ -121,6 +136,11 @@ class TimelineClip {
 
   /// Canvas background of this clip only (F-004); null = the project's.
   final CanvasBackground? background;
+
+  /// Only means something on audio clips.
+  final AudioRole role;
+
+  bool get isMusic => kind == 'audio' && role == AudioRole.music;
 
   /// Length told by the engine, if it did.
   final int? _durationFl;
@@ -299,6 +319,23 @@ class TimelineModel {
     return null;
   }
 
+  /// Length of one frame.
+  int get frameFl => (Flicks.perSecond * fps.den / fps.num).round();
+
+  /// End of the main track: nothing after it is exported.
+  int get mainEndFl => trackById('t_main')?.clips.lastOrNull?.endFl ?? 0;
+
+  /// The music clip that ends last.
+  TimelineClip? get lastMusic {
+    TimelineClip? last;
+    for (final t in tracks) {
+      for (final c in t.clips) {
+        if (c.isMusic && c.endFl > (last?.endFl ?? -1)) last = c;
+      }
+    }
+    return last;
+  }
+
   /// All clip edges (snap targets), sorted, without duplicates.
   List<int> edgePoints({Set<String> exclude = const {}}) {
     final s = <int>{0};
@@ -365,7 +402,9 @@ class TimelineModel {
           srcDurationFl: (probe['durationFl'] as int?) ?? 0,
           name: text != null
               ? text.content.replaceAll('\n', ' ')
-              : (locator.isEmpty ? id : p.basename(locator)),
+              : c['name'] as String? ??
+                    m['name'] as String? ??
+                    (locator.isEmpty ? id : p.basename(locator)),
           fingerprint:
               m['fingerprint'] as String? ?? c['mediaId'] as String? ?? id,
           volume: (audio['volume'] as num?)?.toDouble() ?? 1,
@@ -391,6 +430,7 @@ class TimelineModel {
           fadeInFl: audio['fadeInFl'] as int? ?? 0,
           fadeOutFl: audio['fadeOutFl'] as int? ?? 0,
           background: CanvasBackground.fromJson(c['background']),
+          role: AudioRole.parse(c['role']),
           durationFl: c['durationFl'] as int?,
         );
         clips.add(clip);

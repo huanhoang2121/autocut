@@ -23,6 +23,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../media/application/media_import_controller.dart';
 import '../../media/presentation/media_actions.dart';
 import '../../media/presentation/media_panel.dart';
+import '../../music/presentation/music_panel.dart';
 import '../../profanity/application/profanity_controller.dart';
 import '../../profanity/presentation/profanity_actions.dart';
 import '../../profanity/presentation/profanity_panel.dart';
@@ -30,6 +31,8 @@ import '../../projects/application/projects_controller.dart';
 import '../../region_layout/application/region_layout_controller.dart';
 import '../../region_layout/presentation/layout_actions.dart';
 import '../../region_layout/presentation/layout_panel.dart';
+import '../../voiceover/application/voice_controller.dart';
+import '../../voiceover/presentation/voice_page.dart';
 import '../application/editor_controller.dart';
 import '../application/playback_controller.dart';
 import '../application/inspector_ui.dart';
@@ -90,10 +93,17 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   void initState() {
     super.initState();
     FocusManager.instance.addListener(_onFocusChange);
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (s) => _voice.onAppState(s),
+    );
   }
+
+  /// The microphone goes off when the app leaves the screen.
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     FocusManager.instance.removeListener(_onFocusChange);
     _keys.dispose();
     _errorSub?.cancel();
@@ -102,6 +112,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   }
 
   Future<void> _openExport() async {
+    await _voice.close();
+    if (!mounted) return;
     // Typing in progress is kept, a font only being tried is not exported.
     await _ctrl.settleText();
     if (mounted) context.go(AppRoutes.export(widget.projectId));
@@ -127,7 +139,25 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     ref.read(inspectorUiProvider(widget.projectId).notifier).editNewText(id);
   }
 
-  void _leave() {
+  VoiceController get _voice =>
+      ref.read(voiceProvider(widget.projectId).notifier);
+
+  /// Shift+M: the Music panel with its search focused (F-018 6).
+  void _openMusic() {
+    ref
+        .read(inspectorUiProvider(widget.projectId).notifier)
+        .openMusic(search: true);
+    final wc = AcWindowClass.of(MediaQuery.sizeOf(context).width);
+    if (!wc.isDesktopLayout) showMusicSheet(context, widget.projectId);
+  }
+
+  void _openVoice() =>
+      ref.read(inspectorUiProvider(widget.projectId).notifier).openVoice();
+
+  Future<void> _leave() async {
+    // A recording in progress is kept.
+    await _voice.close();
+    if (!mounted) return;
     // Refresh the list (name/duration/modified changed while editing).
     ref.invalidate(projectsControllerProvider);
     context.go(AppRoutes.home);
@@ -168,6 +198,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
 
     const SingleActivator(LogicalKeyboardKey.keyT, shift: true): () =>
         _openSpeed(s),
+    const SingleActivator(LogicalKeyboardKey.keyM, shift: true): _openMusic,
+    const SingleActivator(LogicalKeyboardKey.keyV, shift: true): _openVoice,
     _mod(LogicalKeyboardKey.keyB): () =>
         openLayout(context, ref, widget.projectId),
     _mod(LogicalKeyboardKey.keyD): _ctrl.duplicateSelection,
@@ -242,6 +274,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   /// text field has focus so typing and caret movement keep working.
   KeyEventResult _onTransportKey(FocusNode _, KeyEvent e) {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
+    // Before all others, also Space.
+    if (ref.read(inspectorUiProvider(widget.projectId)).voice) {
+      final r = onVoiceKey(ref, widget.projectId, e, typing: _typing);
+      if (r == KeyEventResult.handled) return r;
+    }
     if (HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isMetaPressed ||
         HardwareKeyboard.instance.isAltPressed) {
@@ -293,7 +330,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       _dragOverTimeline = false;
     });
     final paths = [for (final f in d.files) f.path];
-    if (paths.isEmpty) return;
+    if (paths.isEmpty ||
+        ref.read(voiceProvider(widget.projectId)).phase.locks) {
+      return;
+    }
     await importMediaLocators(
       context,
       ref,
@@ -317,8 +357,25 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     ref.watch(scanProvider(widget.projectId).select((s) => s.job.running));
     // Kept while a dialog of the layout mode is open.
     ref.watch(layoutEditProvider(widget.projectId).select((s) => s.clipId));
+    // Kept for the whole session; the microphone follows the page.
+    ref.watch(voiceProvider(widget.projectId).select((v) => v.phase));
+    ref.listen(inspectorUiProvider(widget.projectId).select((u) => u.voice), (
+      _,
+      open,
+    ) {
+      open ? _voice.open() : _voice.close();
+    });
+    ref.listen(layoutEditProvider(widget.projectId).select((s) => s.clipId), (
+      _,
+      clipId,
+    ) {
+      if (clipId == null) return;
+      ref.read(inspectorUiProvider(widget.projectId).notifier).closeVoice();
+    });
+    _voice.nameOf = (taken) => nextVoiceName(l, taken);
     ref.listen(editorControllerProvider(widget.projectId), (prev, next) {
       if (prev?.hasValue != true && next.hasValue) {
+        _voice.findLost();
         _errorSub?.cancel();
         _errorSub = _ctrl.errors.listen((e) {
           if (!mounted) return;
@@ -364,37 +421,47 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final wc = AcWindowClass.of(constraints.maxWidth);
-                final Widget titleBar = Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _TitleBar(
-                      state: value,
-                      compact: wc.isCompact,
-                      onBack: _leave,
-                      onExport: _openExport,
-                      onUndo: _ctrl.undo,
-                      onRedo: _ctrl.redo,
-                      onBackground: () => ref
-                          .read(inspectorUiProvider(widget.projectId).notifier)
-                          .openBackground(project: true),
-                    ),
-                    MissingFontsNotice(
-                      projectId: widget.projectId,
-                      state: value,
-                    ),
-                  ],
+                final Widget titleBar = VoiceShield(
+                  projectId: widget.projectId,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _TitleBar(
+                        state: value,
+                        compact: wc.isCompact,
+                        onBack: _leave,
+                        onExport: _openExport,
+                        onUndo: _ctrl.undo,
+                        onRedo: _ctrl.redo,
+                        onBackground: () => ref
+                            .read(
+                              inspectorUiProvider(widget.projectId).notifier,
+                            )
+                            .openBackground(project: true),
+                      ),
+                      MissingFontsNotice(
+                        projectId: widget.projectId,
+                        state: value,
+                      ),
+                      LostRecordingsNotice(projectId: widget.projectId),
+                    ],
+                  ),
                 );
                 final timeline = KeyedSubtree(
                   key: _timelineAreaKey,
-                  child: TimelineView(
-                    key: _timelineKey,
-                    projectFolder: widget.projectId,
-                    compact: wc.isCompact,
-                    onAddTitle: _addTitle,
-                    emptyState: _EmptyTimeline(
-                      onImport: () => _import(toTimeline: true),
-                      desktop: _desktop,
+                  child: VoiceShield(
+                    projectId: widget.projectId,
+                    child: TimelineView(
+                      key: _timelineKey,
+                      projectFolder: widget.projectId,
+                      compact: wc.isCompact,
+                      onAddTitle: _addTitle,
+                      onRecord: _openVoice,
+                      emptyState: _EmptyTimeline(
+                        onImport: () => _import(toTimeline: true),
+                        desktop: _desktop,
+                      ),
                     ),
                   ),
                 );
@@ -550,6 +617,9 @@ class _WideLayout extends ConsumerWidget {
     final background = ref.watch(
       inspectorUiProvider(projectId).select((u) => u.background != null),
     );
+    final voice = ref.watch(
+      inspectorUiProvider(projectId).select((u) => u.voice),
+    );
     final layoutClip = layoutId == null
         ? null
         : state.timeline.clipById(layoutId);
@@ -574,43 +644,64 @@ class _WideLayout extends ConsumerWidget {
               if (showLeft) ...[
                 SizedBox(
                   width: AcLayout.editorRail,
-                  child: _Rail(
-                    onAddTitle: onAddTitle,
-                    left: left,
-                    onLeft: ref
-                        .read(inspectorUiProvider(projectId).notifier)
-                        .showLeft,
+                  child: VoiceShield(
+                    projectId: projectId,
+                    child: _Rail(
+                      onAddTitle: onAddTitle,
+                      left: left,
+                      onLeft: ref
+                          .read(inspectorUiProvider(projectId).notifier)
+                          .showLeft,
+                    ),
                   ),
                 ),
                 SizedBox(
                   width: leftWidth,
-                  child: switch (left) {
-                    LeftPanel.subclips => SubclipPanel(projectId: projectId),
-                    LeftPanel.captions => CaptionPanel(projectId: projectId),
-                    LeftPanel.profanity => ProfanityPanel(projectId: projectId),
-                    LeftPanel.media => MediaPanel(
-                      projectId: projectId,
-                      footer: _SampleClipButtons(projectId: projectId),
-                    ),
-                  },
+                  child: VoiceShield(
+                    projectId: projectId,
+                    child: switch (left) {
+                      LeftPanel.music => MusicPanel(projectId: projectId),
+                      LeftPanel.subclips => SubclipPanel(projectId: projectId),
+                      LeftPanel.captions => CaptionPanel(projectId: projectId),
+                      LeftPanel.profanity => ProfanityPanel(
+                        projectId: projectId,
+                      ),
+                      LeftPanel.media => MediaPanel(
+                        projectId: projectId,
+                        footer: _SampleClipButtons(projectId: projectId),
+                      ),
+                    },
+                  ),
                 ),
               ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: PreviewCanvas(projectId: projectId, state: state),
-                    ),
+                    Expanded(child: _preview(projectId, state)),
                     SizedBox(
                       height: 48,
-                      child: _TransportBar(projectId: projectId, state: state),
+                      child: VoiceShield(
+                        projectId: projectId,
+                        child: _TransportBar(
+                          projectId: projectId,
+                          state: state,
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
               // Right panel hides when nothing is selected (screens/README).
-              if (background)
+              if (voice)
+                SizedBox(
+                  width: rightWidth,
+                  child: AcPanel(
+                    border: const AcBorderSides(left: true),
+                    child: VoicePage(projectId: projectId, state: state),
+                  ),
+                )
+              else if (background)
                 SizedBox(
                   width: rightWidth,
                   child: AcPanel(
@@ -655,6 +746,15 @@ class _WideLayout extends ConsumerWidget {
   }
 }
 
+/// The picture, with the countdown and the recording frame over it.
+Widget _preview(String projectId, EditorState state) => VoicePreviewOverlay(
+  projectId: projectId,
+  child: VoiceShield(
+    projectId: projectId,
+    child: PreviewCanvas(projectId: projectId, state: state),
+  ),
+);
+
 class _CompactLayout extends ConsumerWidget {
   const _CompactLayout({
     required this.titleBar,
@@ -693,20 +793,32 @@ class _CompactLayout extends ConsumerWidget {
           children: [
             titleBar,
             // Preview ~36% of the height (design-system.md 6.1).
-            SizedBox(
-              height: h * 0.36,
-              child: PreviewCanvas(projectId: projectId, state: state),
-            ),
+            SizedBox(height: h * 0.36, child: _preview(projectId, state)),
             SizedBox(
               height: AcLayout.mobileTransport,
-              child: _TransportBar(
+              child: VoiceShield(
                 projectId: projectId,
-                state: state,
-                compact: true,
+                child: _TransportBar(
+                  projectId: projectId,
+                  state: state,
+                  compact: true,
+                ),
               ),
             ),
             Expanded(child: timeline),
-            if (ui.background != null)
+            if (ui.voice)
+              SizedBox(
+                height: sheetHeight,
+                child: AcPanel(
+                  border: const AcBorderSides(top: true),
+                  child: VoicePage(
+                    projectId: projectId,
+                    state: state,
+                    compact: true,
+                  ),
+                ),
+              )
+            else if (ui.background != null)
               SizedBox(
                 height: sheetHeight,
                 child: AcPanel(
@@ -893,7 +1005,14 @@ class _Rail extends StatelessWidget {
             selected: left == LeftPanel.subclips,
             onPressed: () => onLeft(LeftPanel.subclips),
           ),
-          AcIconButton(icon: Icons.music_note_outlined, tooltip: l.railMusic),
+          AcIconButton(
+            key: const ValueKey('rail-music'),
+            icon: Icons.music_note_outlined,
+            tooltip: l.railMusic,
+            shortcut: 'Shift+M',
+            selected: left == LeftPanel.music,
+            onPressed: () => onLeft(LeftPanel.music),
+          ),
           AcIconButton(
             key: const ValueKey('rail-text'),
             icon: Icons.title,
@@ -1193,6 +1312,16 @@ class _MobileToolbar extends ConsumerWidget {
           () => _showMediaSheet(context, projectId),
           key: const ValueKey('mobile-media'),
         ),
+        tool(Icons.library_music_outlined, l.railMusic, () {
+          ui.openMusic();
+          showMusicSheet(context, projectId);
+        }, key: const ValueKey('mobile-music')),
+        tool(
+          Icons.mic_none,
+          l.voiceTitle,
+          ui.openVoice,
+          key: const ValueKey('mobile-voice'),
+        ),
         tool(
           Icons.title,
           l.addTitle,
@@ -1255,11 +1384,14 @@ class _MobileToolbar extends ConsumerWidget {
     }
     return AcPanel(
       border: const AcBorderSides(top: true),
-      child: ListView(
+      child: SingleChildScrollView(
         // Each set of tools starts from its first one.
         key: ValueKey(clips.isEmpty ? 'mobile-tools' : 'mobile-clip-tools'),
         scrollDirection: Axis.horizontal,
-        children: tools,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: tools,
+        ),
       ),
     );
   }

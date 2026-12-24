@@ -15,6 +15,7 @@ import '../../application/editor_controller.dart';
 import '../../application/inspector_ui.dart';
 import '../../domain/clip_transform.dart';
 import '../../domain/timeline_model.dart';
+import '../../../music/presentation/music_clip_group.dart';
 import '../../../region_layout/presentation/layout_actions.dart';
 import '../background/background_panel.dart';
 import '../text/font_picker.dart';
@@ -107,6 +108,7 @@ class ClipInspector extends ConsumerWidget {
             : PictureTab(projectId: projectId, state: state, clip: single),
       InspectorTab.audio => AudioTab(
         projectId: projectId,
+        timeline: state.timeline,
         clips: clips,
         compact: compact,
       ),
@@ -124,6 +126,7 @@ class ClipInspector extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Header(
+          projectId: projectId,
           state: state,
           clips: clips,
           compact: compact,
@@ -154,12 +157,14 @@ class ClipInspector extends ConsumerWidget {
 
 class _Header extends StatelessWidget {
   const _Header({
+    required this.projectId,
     required this.state,
     required this.clips,
     required this.compact,
     required this.onClose,
   });
 
+  final String projectId;
   final EditorState state;
   final List<TimelineClip> clips;
   final bool compact;
@@ -221,6 +226,8 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
+          if (clips.every((c) => c.kind == 'audio'))
+            AudioRoleSelect(projectId: projectId, clips: clips),
           if (compact)
             AcIconButton(
               key: const ValueKey('inspector-close'),
@@ -609,10 +616,12 @@ class AudioTab extends ConsumerWidget {
   const AudioTab({
     super.key,
     required this.projectId,
+    required this.timeline,
     required this.clips,
     this.compact = false,
   });
 
+  final TimelineModel timeline;
   final bool compact;
   final String projectId;
   final List<TimelineClip> clips;
@@ -701,6 +710,12 @@ class AudioTab extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AcSpace.s4),
+        if (clips.every((c) => c.isMusic))
+          MusicLevels(
+            key: ValueKey('levels-${ids.join(',')}'),
+            projectId: projectId,
+            clips: clips,
+          ),
         Row(
           children: [
             Expanded(
@@ -728,6 +743,12 @@ class AudioTab extends ConsumerWidget {
         ),
         const SizedBox(height: AcSpace.s4),
         FadeGroup(projectId: projectId, clips: clips, compact: compact),
+        if (single != null && single.isMusic)
+          MusicClipGroup(
+            projectId: projectId,
+            clip: single,
+            timeline: timeline,
+          ),
         if (single != null && single.kind == 'video') ...[
           const SizedBox(height: AcSpace.s2),
           Tooltip(

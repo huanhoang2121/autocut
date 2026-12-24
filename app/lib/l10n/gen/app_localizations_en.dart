@@ -2469,4 +2469,461 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errMediaNotFound => 'The file is not in the project.';
+
+  @override
+  String get roleMusic => 'Music';
+
+  @override
+  String get roleVoice => 'Voice';
+
+  @override
+  String get roleOther => 'Other';
+
+  @override
+  String get roleTooltip => 'Audio role';
+
+  @override
+  String get roleNote =>
+      'The bad word scan and automatic captions skip Music clips.';
+
+  @override
+  String get musicPanelTitle => 'Music';
+
+  @override
+  String get musicImport => 'Import music';
+
+  @override
+  String musicImporting(String done, String total) {
+    return 'Importing $done/$total';
+  }
+
+  @override
+  String get musicSearchHint => 'Search songs';
+
+  @override
+  String get musicEmpty =>
+      'No music yet. Import files or take it from a video.';
+
+  @override
+  String get musicExtract => 'From a video · Coming soon';
+
+  @override
+  String musicNoMatch(String query) {
+    return 'No song called “$query”';
+  }
+
+  @override
+  String get musicNoneHere => 'No songs here yet.';
+
+  @override
+  String get musicClearSearch => 'Clear search';
+
+  @override
+  String get musicRecent => 'Recent';
+
+  @override
+  String get musicFavorites => 'Favourites';
+
+  @override
+  String get musicAll => 'All';
+
+  @override
+  String musicBannedList(String count) {
+    return 'Banned ($count)';
+  }
+
+  @override
+  String get musicPlay => 'Listen';
+
+  @override
+  String get musicStop => 'Stop';
+
+  @override
+  String get musicPick => 'Pick song';
+
+  @override
+  String get musicMore => 'More actions';
+
+  @override
+  String get musicFavorite => 'Add to favourites';
+
+  @override
+  String get musicUnfavorite => 'Remove from favourites';
+
+  @override
+  String get musicRename => 'Rename…';
+
+  @override
+  String get musicRenameTitle => 'Rename song';
+
+  @override
+  String get musicBan => 'Mark as banned';
+
+  @override
+  String get musicUnban => 'Lift ban';
+
+  @override
+  String musicBanned(String name) {
+    return '“$name” is banned on this machine.';
+  }
+
+  @override
+  String musicUnbanTitle(String name) {
+    return 'Lift the ban on “$name”?';
+  }
+
+  @override
+  String get musicUnbanBody =>
+      'This song was marked as banned. Lifting the ban applies to this machine only.';
+
+  @override
+  String get musicDelete => 'Delete from My music…';
+
+  @override
+  String musicDeleteTitle(String name) {
+    return 'Delete “$name”?';
+  }
+
+  @override
+  String get musicDeleteBody =>
+      'Projects that use this song still play and export.';
+
+  @override
+  String get musicAdd => 'Add at playhead';
+
+  @override
+  String musicAddMany(String count) {
+    return 'Add $count songs in a row';
+  }
+
+  @override
+  String get musicReplaceNow => 'Use this song instead';
+
+  @override
+  String musicReplaceFor(String name) {
+    return 'Pick a song instead of “$name”';
+  }
+
+  @override
+  String musicAdded(String count) {
+    return 'Added $count songs';
+  }
+
+  @override
+  String musicAddedSkipped(String count, String skipped) {
+    return 'Added $count songs, left out $skipped because the video had ended';
+  }
+
+  @override
+  String musicIsBanned(String name) {
+    return '“$name” is banned. It was not added to the project.';
+  }
+
+  @override
+  String musicImportBanned(String name) {
+    return '“$name” is banned. It was not imported.';
+  }
+
+  @override
+  String musicImported(String count) {
+    return 'Imported $count songs';
+  }
+
+  @override
+  String musicExisting(String count) {
+    return '$count already there';
+  }
+
+  @override
+  String musicFileFailed(String name, String reason) {
+    return '$name: $reason';
+  }
+
+  @override
+  String get musicDrm => 'This file is protected and cannot be used';
+
+  @override
+  String get musicNoSound => 'This file has no sound';
+
+  @override
+  String get musicVideoFile =>
+      'This is a video. Taking music from a video is coming soon.';
+
+  @override
+  String get musicCopyright =>
+      'Taking music out of a video does not give you the right to use it. Only use music you have the right to use.';
+
+  @override
+  String get musicGroup => 'Background music';
+
+  @override
+  String get musicLevels => 'Quick levels';
+
+  @override
+  String levelMusicOnly(String percent) {
+    return 'Music only $percent%';
+  }
+
+  @override
+  String levelNoSpeech(String percent) {
+    return 'No speech $percent%';
+  }
+
+  @override
+  String levelUnderVoice(String percent) {
+    return 'Under speech $percent%';
+  }
+
+  @override
+  String levelKeepOriginal(String percent) {
+    return 'Keep original sound $percent%';
+  }
+
+  @override
+  String get musicLevelsNote =>
+      'Several levels in one song: split the clip and set each part.';
+
+  @override
+  String get musicVoiceHint => 'Is there speech here? Pick Under speech 20%.';
+
+  @override
+  String get musicFit => 'Fit to video end';
+
+  @override
+  String get musicReplace => 'Replace song…';
+
+  @override
+  String get musicScenes => 'Volume by scene…';
+
+  @override
+  String get musicScenesSoon => 'Coming soon · M3';
+
+  @override
+  String musicLonger(String seconds) {
+    return 'The music is $seconds seconds longer than the video';
+  }
+
+  @override
+  String musicShorter(String seconds) {
+    return 'The music ends $seconds seconds before the video';
+  }
+
+  @override
+  String musicFitShort(String seconds) {
+    return 'The whole song is used, still $seconds seconds short';
+  }
+
+  @override
+  String musicChipLonger(String seconds) {
+    return '$seconds s longer';
+  }
+
+  @override
+  String get musicChipBanned => 'Banned';
+
+  @override
+  String get musicClipBanned =>
+      'This song is banned. Replace it before you export.';
+
+  @override
+  String musicExportBanned(String names) {
+    return 'The project uses banned music: $names. Replace it before you export.';
+  }
+
+  @override
+  String get errNoMusic => 'There is no music clip to fit.';
+
+  @override
+  String get errNoMainClip => 'Add a video to the main track first.';
+
+  @override
+  String get errNotAudio => 'Only audio clips have a role.';
+
+  @override
+  String get errMusicBanned => 'This song is banned.';
+
+  @override
+  String get errMusicTracks => 'There are already 10 audio tracks here.';
+
+  @override
+  String get errRecordingGone => 'The recording was not found.';
+
+  @override
+  String get voiceTitle => 'Record voice';
+
+  @override
+  String get voiceMic => 'Microphone';
+
+  @override
+  String get voiceSystemMic => 'System default';
+
+  @override
+  String get voiceLevel => 'Level';
+
+  @override
+  String get voiceLevelOk => 'Good level';
+
+  @override
+  String get voiceLevelHigh => 'Too loud';
+
+  @override
+  String get voiceLevelTry => 'Say something to see the level';
+
+  @override
+  String get voiceCountIn => 'Count down 3 seconds';
+
+  @override
+  String get voiceCountShort => '3 s countdown';
+
+  @override
+  String get voiceHear => 'Hear the project (use headphones)';
+
+  @override
+  String get voiceHearShort => 'Hear project';
+
+  @override
+  String get voiceOn => 'On';
+
+  @override
+  String get voiceOff => 'Off';
+
+  @override
+  String voiceRecordAt(String time) {
+    return 'Record from playhead $time';
+  }
+
+  @override
+  String get voiceRecord => 'Record';
+
+  @override
+  String get voiceRecordAgain => 'Record another';
+
+  @override
+  String get voiceStop => 'Stop';
+
+  @override
+  String voiceRecording(String time) {
+    return 'Recording $time';
+  }
+
+  @override
+  String get voiceCounting => 'Get ready. Esc cancels.';
+
+  @override
+  String get voiceCancel => 'Cancel countdown';
+
+  @override
+  String voiceDone(String name, String time) {
+    return 'Recorded “$name” ($time)';
+  }
+
+  @override
+  String get voiceListen => 'Listen';
+
+  @override
+  String get voiceRedo => 'Discard and redo';
+
+  @override
+  String get voiceFinish => 'Done';
+
+  @override
+  String voiceClipName(String number) {
+    return 'Voice $number';
+  }
+
+  @override
+  String get voiceBusyEditing => 'Recording. Press Stop first.';
+
+  @override
+  String get voicePastEnd =>
+      'Past the end of the video. This part will not be exported.';
+
+  @override
+  String get voiceNoClips =>
+      'Add a video to the main track to be able to export';
+
+  @override
+  String get voiceDenied => 'The microphone is blocked.';
+
+  @override
+  String get voiceDeniedWindows => 'Settings › Privacy › Microphone';
+
+  @override
+  String get voiceDeniedMac =>
+      'System Settings › Privacy & Security › Microphone';
+
+  @override
+  String get voiceDeniedIos => 'Settings › Autocut › Microphone';
+
+  @override
+  String get voiceDeniedOther =>
+      'Settings › Apps › Autocut › Permissions › Microphone';
+
+  @override
+  String get voiceOpenSettings => 'Open settings';
+
+  @override
+  String get voiceNoMic => 'No microphone found. Plug one in to start.';
+
+  @override
+  String get voiceMicBusy => 'Another app is using the microphone.';
+
+  @override
+  String get voiceOpenFailed => 'The microphone could not be opened.';
+
+  @override
+  String get voiceUnsupported => 'This engine version cannot record yet.';
+
+  @override
+  String voiceLowDisk(String size, String minutes) {
+    return '$size MB left, enough for about $minutes minutes.';
+  }
+
+  @override
+  String get voiceStopDisk =>
+      'Stopped because the disk is full. What was recorded is kept.';
+
+  @override
+  String get voiceStopWrite =>
+      'Stopped because the file could not be written. What was recorded is kept.';
+
+  @override
+  String voiceStopMic(String time) {
+    return 'The microphone was disconnected at $time. What was recorded is kept.';
+  }
+
+  @override
+  String get voiceStopInterrupted =>
+      'Recording stopped because the app was interrupted. What was recorded is kept.';
+
+  @override
+  String get voiceStopMax => 'Stopped at 60 minutes. Press Record to go on.';
+
+  @override
+  String get voiceBluetooth =>
+      'Bluetooth headphones can delay the sound or make it less clear. Drag the clip if it is off.';
+
+  @override
+  String get voiceSilent =>
+      'The recording is almost silent. Check the microphone.';
+
+  @override
+  String get voiceTooShort => 'The recording was too short and was dropped.';
+
+  @override
+  String voiceLost(String time) {
+    return 'Recovered an unsaved recording ($time).';
+  }
+
+  @override
+  String get voiceLostAdd => 'Add to timeline';
+
+  @override
+  String get voiceLostDrop => 'Discard';
+
+  @override
+  String get errNoOutput => 'The speakers could not be opened.';
+
+  @override
+  String get errRecordingInUse => 'This recording is still on the timeline.';
 }

@@ -2436,4 +2436,454 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errMediaNotFound => 'Không tìm thấy tệp trong dự án.';
+
+  @override
+  String get roleMusic => 'Nhạc';
+
+  @override
+  String get roleVoice => 'Giọng';
+
+  @override
+  String get roleOther => 'Khác';
+
+  @override
+  String get roleTooltip => 'Vai trò âm thanh';
+
+  @override
+  String get roleNote => 'Quét từ tục và phụ đề tự động bỏ qua clip Nhạc.';
+
+  @override
+  String get musicPanelTitle => 'Nhạc';
+
+  @override
+  String get musicImport => 'Nhập nhạc';
+
+  @override
+  String musicImporting(String done, String total) {
+    return 'Đang nhập $done/$total';
+  }
+
+  @override
+  String get musicSearchHint => 'Tìm bài nhạc';
+
+  @override
+  String get musicEmpty => 'Chưa có nhạc. Nhập tệp hoặc trích từ một video.';
+
+  @override
+  String get musicExtract => 'Trích từ video · Sắp có';
+
+  @override
+  String musicNoMatch(String query) {
+    return 'Không có bài nào tên “$query”';
+  }
+
+  @override
+  String get musicNoneHere => 'Chưa có bài nào ở mục này.';
+
+  @override
+  String get musicClearSearch => 'Xoá tìm';
+
+  @override
+  String get musicRecent => 'Gần đây';
+
+  @override
+  String get musicFavorites => 'Yêu thích';
+
+  @override
+  String get musicAll => 'Tất cả';
+
+  @override
+  String musicBannedList(String count) {
+    return 'Bị cấm ($count)';
+  }
+
+  @override
+  String get musicPlay => 'Nghe thử';
+
+  @override
+  String get musicStop => 'Dừng nghe';
+
+  @override
+  String get musicPick => 'Chọn bài';
+
+  @override
+  String get musicMore => 'Thao tác khác';
+
+  @override
+  String get musicFavorite => 'Thêm vào yêu thích';
+
+  @override
+  String get musicUnfavorite => 'Bỏ khỏi yêu thích';
+
+  @override
+  String get musicRename => 'Đổi tên…';
+
+  @override
+  String get musicRenameTitle => 'Đổi tên bài';
+
+  @override
+  String get musicBan => 'Đánh dấu bị cấm';
+
+  @override
+  String get musicUnban => 'Gỡ cấm';
+
+  @override
+  String musicBanned(String name) {
+    return 'Đã cấm “$name” trên máy này.';
+  }
+
+  @override
+  String musicUnbanTitle(String name) {
+    return 'Gỡ cấm “$name”?';
+  }
+
+  @override
+  String get musicUnbanBody =>
+      'Bài này đã từng bị đánh dấu cấm dùng. Gỡ cấm chỉ có hiệu lực trên máy này.';
+
+  @override
+  String get musicDelete => 'Xoá khỏi Nhạc của tôi…';
+
+  @override
+  String musicDeleteTitle(String name) {
+    return 'Xoá “$name”?';
+  }
+
+  @override
+  String get musicDeleteBody =>
+      'Dự án đang dùng bài này vẫn phát và xuất được.';
+
+  @override
+  String get musicAdd => 'Thêm tại playhead';
+
+  @override
+  String musicAddMany(String count) {
+    return 'Thêm $count bài nối tiếp';
+  }
+
+  @override
+  String get musicReplaceNow => 'Thay bằng bài này';
+
+  @override
+  String musicReplaceFor(String name) {
+    return 'Chọn bài thay cho “$name”';
+  }
+
+  @override
+  String musicAdded(String count) {
+    return 'Đã thêm $count bài';
+  }
+
+  @override
+  String musicAddedSkipped(String count, String skipped) {
+    return 'Đã thêm $count bài, bỏ qua $skipped bài vì đã hết video';
+  }
+
+  @override
+  String musicIsBanned(String name) {
+    return '“$name” đang bị cấm dùng. Chưa thêm vào dự án.';
+  }
+
+  @override
+  String musicImportBanned(String name) {
+    return '“$name” đang bị cấm dùng. Chưa nhập.';
+  }
+
+  @override
+  String musicImported(String count) {
+    return 'Đã nhập $count bài';
+  }
+
+  @override
+  String musicExisting(String count) {
+    return '$count bài đã có sẵn';
+  }
+
+  @override
+  String musicFileFailed(String name, String reason) {
+    return '$name: $reason';
+  }
+
+  @override
+  String get musicDrm => 'Tệp được bảo vệ, không dùng được';
+
+  @override
+  String get musicNoSound => 'Tệp không có tiếng';
+
+  @override
+  String get musicVideoFile => 'Đây là video. Trích nhạc từ video sắp có.';
+
+  @override
+  String get musicCopyright =>
+      'Trích xuất nhạc từ video không làm bạn có quyền sử dụng bản nhạc đó. Chỉ dùng nhạc bạn có quyền sử dụng.';
+
+  @override
+  String get musicGroup => 'Nhạc nền';
+
+  @override
+  String get musicLevels => 'Mức nhanh';
+
+  @override
+  String levelMusicOnly(String percent) {
+    return 'Chỉ có nhạc $percent%';
+  }
+
+  @override
+  String levelNoSpeech(String percent) {
+    return 'Cảnh không lời $percent%';
+  }
+
+  @override
+  String levelUnderVoice(String percent) {
+    return 'Dưới lời nói $percent%';
+  }
+
+  @override
+  String levelKeepOriginal(String percent) {
+    return 'Giữ tiếng gốc $percent%';
+  }
+
+  @override
+  String get musicLevelsNote =>
+      'Nhiều mức trong một bài: cắt clip nhạc rồi đặt từng phần.';
+
+  @override
+  String get musicVoiceHint => 'Đoạn có lời nói? Chọn Dưới lời nói 20%.';
+
+  @override
+  String get musicFit => 'Khớp cuối video';
+
+  @override
+  String get musicReplace => 'Thay bài…';
+
+  @override
+  String get musicScenes => 'Âm lượng theo cảnh…';
+
+  @override
+  String get musicScenesSoon => 'Sắp có · M3';
+
+  @override
+  String musicLonger(String seconds) {
+    return 'Nhạc dài hơn video $seconds giây';
+  }
+
+  @override
+  String musicShorter(String seconds) {
+    return 'Nhạc hết trước video $seconds giây';
+  }
+
+  @override
+  String musicFitShort(String seconds) {
+    return 'Đã kéo hết bài, còn thiếu $seconds giây';
+  }
+
+  @override
+  String musicChipLonger(String seconds) {
+    return 'dài hơn $seconds s';
+  }
+
+  @override
+  String get musicChipBanned => 'Bị cấm';
+
+  @override
+  String get musicClipBanned =>
+      'Bài này đang bị cấm dùng. Thay bài khác trước khi xuất.';
+
+  @override
+  String musicExportBanned(String names) {
+    return 'Dự án dùng nhạc bị cấm: $names. Nên thay bài trước khi xuất.';
+  }
+
+  @override
+  String get errNoMusic => 'Chưa có clip nhạc nào để khớp.';
+
+  @override
+  String get errNoMainClip => 'Thêm video vào track chính trước.';
+
+  @override
+  String get errNotAudio => 'Chỉ clip âm thanh mới đặt được vai trò.';
+
+  @override
+  String get errMusicBanned => 'Bài này đang bị cấm dùng.';
+
+  @override
+  String get errMusicTracks => 'Đã đủ 10 track âm thanh tại vị trí này.';
+
+  @override
+  String get errRecordingGone => 'Không tìm thấy bản thu.';
+
+  @override
+  String get voiceTitle => 'Thu âm';
+
+  @override
+  String get voiceMic => 'Micro';
+
+  @override
+  String get voiceSystemMic => 'Theo hệ thống';
+
+  @override
+  String get voiceLevel => 'Mức âm thanh';
+
+  @override
+  String get voiceLevelOk => 'Mức vừa';
+
+  @override
+  String get voiceLevelHigh => 'Quá to';
+
+  @override
+  String get voiceLevelTry => 'Nói thử để xem mức';
+
+  @override
+  String get voiceCountIn => 'Đếm ngược 3 giây';
+
+  @override
+  String get voiceCountShort => 'Đếm 3 giây';
+
+  @override
+  String get voiceHear => 'Nghe tiếng dự án (dùng tai nghe)';
+
+  @override
+  String get voiceHearShort => 'Nghe tiếng dự án';
+
+  @override
+  String get voiceOn => 'Bật';
+
+  @override
+  String get voiceOff => 'Tắt';
+
+  @override
+  String voiceRecordAt(String time) {
+    return 'Thu từ playhead $time';
+  }
+
+  @override
+  String get voiceRecord => 'Thu';
+
+  @override
+  String get voiceRecordAgain => 'Thu lần nữa';
+
+  @override
+  String get voiceStop => 'Dừng';
+
+  @override
+  String voiceRecording(String time) {
+    return 'Đang thu $time';
+  }
+
+  @override
+  String get voiceCounting => 'Chuẩn bị thu. Esc để huỷ.';
+
+  @override
+  String get voiceCancel => 'Huỷ đếm';
+
+  @override
+  String voiceDone(String name, String time) {
+    return 'Đã thu “$name” ($time)';
+  }
+
+  @override
+  String get voiceListen => 'Nghe lại';
+
+  @override
+  String get voiceRedo => 'Bỏ và thu lại';
+
+  @override
+  String get voiceFinish => 'Xong';
+
+  @override
+  String voiceClipName(String number) {
+    return 'Thu âm $number';
+  }
+
+  @override
+  String get voiceBusyEditing => 'Đang thu. Bấm Dừng trước.';
+
+  @override
+  String get voicePastEnd => 'Đã qua cuối video. Phần này sẽ không được xuất.';
+
+  @override
+  String get voiceNoClips => 'Thêm video vào track chính để xuất được';
+
+  @override
+  String get voiceDenied => 'Micro đang bị chặn.';
+
+  @override
+  String get voiceDeniedWindows => 'Cài đặt › Quyền riêng tư › Micro';
+
+  @override
+  String get voiceDeniedMac =>
+      'Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Micrô';
+
+  @override
+  String get voiceDeniedIos => 'Cài đặt › Autocut › Micrô';
+
+  @override
+  String get voiceDeniedOther => 'Cài đặt › Ứng dụng › Autocut › Quyền › Micrô';
+
+  @override
+  String get voiceOpenSettings => 'Mở cài đặt';
+
+  @override
+  String get voiceNoMic => 'Không tìm thấy micro. Cắm micro để bắt đầu.';
+
+  @override
+  String get voiceMicBusy => 'Micro đang được ứng dụng khác sử dụng.';
+
+  @override
+  String get voiceOpenFailed => 'Không mở được micro.';
+
+  @override
+  String get voiceUnsupported => 'Bản engine này chưa hỗ trợ thu âm.';
+
+  @override
+  String voiceLowDisk(String size, String minutes) {
+    return 'Máy còn $size MB, thu được khoảng $minutes phút.';
+  }
+
+  @override
+  String get voiceStopDisk =>
+      'Đã dừng vì máy hết dung lượng. Đã giữ phần đã thu.';
+
+  @override
+  String get voiceStopWrite =>
+      'Đã dừng vì không ghi được tệp. Đã giữ phần đã thu.';
+
+  @override
+  String voiceStopMic(String time) {
+    return 'Micro bị ngắt lúc $time. Đã giữ phần đã thu.';
+  }
+
+  @override
+  String get voiceStopInterrupted =>
+      'Đã dừng thu vì app bị ngắt. Đã giữ phần đã thu.';
+
+  @override
+  String get voiceStopMax => 'Đã dừng ở 60 phút. Bấm Thu để thu tiếp.';
+
+  @override
+  String get voiceBluetooth =>
+      'Tai nghe Bluetooth có thể làm tiếng bị trễ hoặc kém nét. Lệch thì kéo clip cho khớp.';
+
+  @override
+  String get voiceSilent => 'Bản thu gần như không có tiếng. Kiểm tra micro.';
+
+  @override
+  String get voiceTooShort => 'Đoạn thu quá ngắn nên đã bỏ.';
+
+  @override
+  String voiceLost(String time) {
+    return 'Đã khôi phục bản thu chưa lưu ($time).';
+  }
+
+  @override
+  String get voiceLostAdd => 'Thêm vào timeline';
+
+  @override
+  String get voiceLostDrop => 'Bỏ';
+
+  @override
+  String get errNoOutput => 'Không mở được loa để phát.';
+
+  @override
+  String get errRecordingInUse => 'Bản thu này còn trên timeline.';
 }

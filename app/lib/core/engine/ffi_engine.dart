@@ -254,6 +254,8 @@ class FfiEngine implements EngineApi {
     }
     final engine = _engine;
     _lib.ac_engine_set_wakeup_callback(engine, nullptr, nullptr);
+    // The microphone goes off before anything else.
+    await _closeRecorders((_) => true);
     _engine = nullptr;
     _projects.clear();
     // Previews must go before their projects/engine (5: output → preview →
@@ -480,6 +482,194 @@ class FfiEngine implements EngineApi {
         out,
       ),
       (json) => json ?? const {},
+    );
+  }
+
+  // ------------------------------------------------------------ sound
+
+  /// Loads a group of functions; older engines do not have it.
+  T _optional<T>(T Function(DynamicLibrary lib) load) {
+    _lib; // loads FFmpeg + the engine first
+    try {
+      return load(DynamicLibrary.open(_libraryPath));
+    } on ArgumentError {
+      throw const EngineException(AcError.notImplemented, 'not_implemented');
+    }
+  }
+
+  AcAuditionBindings? _auditionBindings;
+  AcAuditionBindings get _au => _auditionBindings ??=
+      _optional<AcAuditionBindings>(AcAuditionBindings.new);
+
+  /// Opening a file takes a moment: off the UI isolate, one after another.
+  /// The engine opens the file on a thread of its own.
+  @override
+  Future<void> playAudition(String locator, {int startFl = 0}) async => using(
+    (a) => _check(
+      _au.ac_audition_play(_e, locator.toNativeUtf8(allocator: a), startFl),
+    ),
+  );
+
+  @override
+  Future<void> stopAudition() async {
+    if (_engine != nullptr) _au.ac_audition_stop(_engine);
+  }
+
+  @override
+  AuditionState auditionState() =>
+      AuditionState.fromJson(_json((out, _) => _au.ac_audition_get(_e, out)));
+
+  AcRecorderBindings? _recorderBindings;
+  AcRecorderBindings get _rc => _recorderBindings ??=
+      _optional<AcRecorderBindings>(AcRecorderBindings.new);
+  final Map<int, _Recorder> _recorders = {};
+  int _nextRecorder = 1;
+
+  _Recorder _r(int id) =>
+      _recorders[id] ??
+      (throw const EngineException(
+        AcError.invalidArgument,
+        'unknown_recorder',
+      ));
+
+  @override
+  Future<AudioInputs> audioInputs() async {
+    _rc;
+    final lib = _libraryPath;
+    final engine = _e.address;
+    final (rc, text) = await Isolate.run(() => _nativeInputs(lib, engine));
+    if (rc != 0) throw _error(rc, text);
+    return AudioInputs.fromJson(_decode(text));
+  }
+
+  @override
+  Future<int> openRecorder(
+    ProjectHandle project, {
+    String deviceId = '',
+  }) async {
+    _rc;
+    final lib = _libraryPath;
+    final address = _p(project).address;
+    final config = jsonEncode({'deviceId': deviceId});
+    final (rc, recorder, msg) = await Isolate.run(
+      () => _nativeOpenRecorder(lib, address, config),
+    );
+    if (rc != 0) throw _error(rc, msg);
+    final id = _nextRecorder++;
+    final r = _Recorder(project.id, Pointer.fromAddress(recorder));
+    if (_projects[project.id]?.address != address) {
+      // The project was closed meanwhile.
+      _rc.ac_recorder_close(r.ptr);
+      throw const EngineException(AcError.invalidState, 'unknown_project');
+    }
+    _recorders[id] = r;
+    return id;
+  }
+
+  @override
+  Future<void> closeRecorder(int recorder) async {
+    final r = _recorders.remove(recorder);
+    if (r == null) return;
+    // Never free it under a start or stop that still runs.
+    await r.busy;
+    _rc.ac_recorder_close(r.ptr);
+  }
+
+  Future<void> _closeRecorders(bool Function(_Recorder r) test) async {
+    final ids = [
+      for (final e in _recorders.entries)
+        if (test(e.value)) e.key,
+    ];
+    for (final id in ids) {
+      await closeRecorder(id);
+    }
+  }
+
+  @override
+  Future<void> startRecorder(
+    int recorder, {
+    int? preview,
+    required int atFl,
+    required int maxFl,
+    bool playProject = false,
+  }) => _onRecorder(recorder, 'start', () {
+    final pv = preview == null ? 0 : _pr(preview).address;
+    return (
+      pv,
+      jsonEncode({'atFl': atFl, 'playProject': playProject, 'maxFl': maxFl}),
+    );
+  });
+
+  @override
+  Future<Recording> stopRecorder(int recorder) async => Recording.fromJson(
+    _decode(await _onRecorder(recorder, 'stop', () => (0, ''))),
+  );
+
+  Future<String> _onRecorder(
+    int recorder,
+    String call,
+    (int, String) Function() args,
+  ) async {
+    final r = _r(recorder);
+    final lib = _libraryPath;
+    final address = r.ptr.address;
+    final (preview, params) = args();
+    final run = r.busy.then(
+      (_) => Isolate.run(
+        () => _nativeRecorderCall(lib, address, call, preview, params),
+      ),
+    );
+    r.busy = run.then((_) {}, onError: (_) {});
+    final (rc, text) = await run;
+    if (rc != 0) throw _error(rc, text);
+    return text;
+  }
+
+  @override
+  RecorderStatus recorderStatus(int recorder) => using((a) {
+    final s = a<AcRecorderStatus>()
+      ..ref.structSize = sizeOf<AcRecorderStatus>();
+    _check(_rc.ac_recorder_get(_r(recorder).ptr, s));
+    return RecorderStatus(
+      state: RecorderState.fromCode(s.ref.state),
+      elapsedFl: s.ref.elapsed,
+      peakDb: s.ref.peakDb,
+      reason: RecordStop.fromCode(s.ref.reason),
+    );
+  });
+
+  @override
+  Future<List<Recording>> listRecordings(ProjectHandle project) async {
+    _rc;
+    final ptr = _p(project);
+    // The only query that answers with a list.
+    final text = using((a) {
+      final out = a<Pointer<Utf8>>()..value = nullptr;
+      _check(
+        _lib.ac_project_get_json(
+          ptr,
+          'recordings'.toNativeUtf8(allocator: a),
+          out,
+        ),
+      );
+      return _take(_lib, out);
+    });
+    return [
+      for (final r in jsonDecode(text ?? '[]') as List)
+        Recording.fromJson(r as Map),
+    ];
+  }
+
+  @override
+  Future<void> discardRecording(
+    ProjectHandle project,
+    String recordingId,
+  ) async {
+    final ptr = _p(project);
+    using(
+      (a) => _check(
+        _rc.ac_recording_discard(ptr, recordingId.toNativeUtf8(allocator: a)),
+      ),
     );
   }
 
@@ -738,6 +928,7 @@ class FfiEngine implements EngineApi {
   @override
   Future<void> closeProject(ProjectHandle project) async {
     final ptr = _p(project);
+    await _closeRecorders((r) => r.project == project.id);
     final lib = _libraryPath;
     final address = ptr.address;
     final (rc, msg) = await Isolate.run(
@@ -898,6 +1089,16 @@ class FfiEngine implements EngineApi {
       (json) => json ?? const {},
     );
   }
+}
+
+class _Recorder {
+  _Recorder(this.project, this.ptr);
+
+  final int project;
+  final Pointer<Void> ptr;
+
+  /// Ends with the call that runs now; never fails.
+  Future<void> busy = Future.value();
 }
 
 // --------------------------------------------------------------------------
@@ -1085,4 +1286,63 @@ void _nativeDestroyPreview(String lib, int preview) {
     b.ac_string_free(s);
     return (rc, text, '');
   });
+}
+
+(int, String) _textCall(
+  AcBindings b,
+  int Function(Arena a, Pointer<Pointer<Utf8>> out) f,
+) => using((a) {
+  final out = a<Pointer<Utf8>>()..value = nullptr;
+  final rc = f(a, out);
+  if (rc != 0) return (rc, _lastError(b));
+  final s = out.value;
+  if (s == nullptr) return (rc, '');
+  final text = s.toDartString();
+  b.ac_string_free(s);
+  return (rc, text);
+});
+
+(int, String) _nativeInputs(String lib, int engine) {
+  final b = _bindingsIn(lib);
+  final r = AcRecorderBindings(DynamicLibrary.open(lib));
+  return _textCall(
+    b,
+    (_, out) => r.ac_audio_inputs(Pointer.fromAddress(engine), out),
+  );
+}
+
+(int, int, String) _nativeOpenRecorder(String lib, int project, String config) {
+  final b = _bindingsIn(lib);
+  final r = AcRecorderBindings(DynamicLibrary.open(lib));
+  return using((a) {
+    final out = a<Pointer<Void>>()..value = nullptr;
+    final rc = r.ac_recorder_open(
+      Pointer.fromAddress(project),
+      config.toNativeUtf8(allocator: a),
+      out,
+    );
+    return (rc, out.value.address, rc == 0 ? '' : _lastError(b));
+  });
+}
+
+(int, String) _nativeRecorderCall(
+  String lib,
+  int recorder,
+  String call,
+  int preview,
+  String params,
+) {
+  final b = _bindingsIn(lib);
+  final r = AcRecorderBindings(DynamicLibrary.open(lib));
+  final ptr = Pointer<Void>.fromAddress(recorder);
+  return _textCall(
+    b,
+    (a, out) => call == 'start'
+        ? r.ac_recorder_start(
+            ptr,
+            Pointer.fromAddress(preview),
+            params.toNativeUtf8(allocator: a),
+          )
+        : r.ac_recorder_stop(ptr, out),
+  );
 }

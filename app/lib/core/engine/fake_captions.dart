@@ -57,6 +57,8 @@ FakeMap fakeRecognize(FakeMap doc, FakeMap scope) {
   for (final t in (doc['tracks']! as List).cast<Map>()) {
     for (final c in _items(t)) {
       final wanted = ids == null ? t['type'] == 'main' : ids.contains(c['id']);
+      // Music is left out unless it is asked for by id.
+      if (ids == null && c['role'] == 'music') continue;
       if (!wanted || (c['type'] != 'video' && c['type'] != 'audio')) continue;
       if ((c['audio'] as Map?)?['muted'] == true) continue;
       final a = max(from, _start(c)), b = min(to, _end(c));

@@ -137,6 +137,11 @@
 - Tuỳ chọn: F-056 ("chỉ lấy phần nhạc"). Mở rộng bởi: F-059 (bài tải online lưu vào Nhạc của tôi).
 - Mục 7 giai đoạn 2: dịch vụ nội bộ (`services/`, giai đoạn sau — dùng chung hạ tầng với F-059); xác thực thành viên team do Dev BE/DevOps quyết (PRD mục 7).
 
+## Tình trạng cài đặt (2026-12-24, Windows)
+**Đã có:** nhập (chép vào dữ liệu app), tìm, Gần đây, Yêu thích, đổi tên, xoá (giữ file khi còn dự án dùng), nghe thử, cấm/gỡ cấm trên máy này.
+
+**Chưa có:** trích từ clip, xuất/nhập danh sách cấm, người thay đổi và lịch sử cấm.
+
 ## Câu hỏi mở
 - Liên quan Q-F002-3 (file nhiều track audio), Q-17 (câu chữ lưu ý bản quyền).
 - *(Đã chốt 2026-12-05)* Q-31: danh sách nhạc bị cấm và nhật ký nguồn nhạc **dùng chung cho cả team**, đồng bộ giữa các máy; trước khi có dịch vụ nội bộ thì xuất/nhập file — mục 7.

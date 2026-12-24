@@ -553,6 +553,93 @@ final List<CommandSpec> controlCommands = [
     },
   ),
   CommandSpec(
+    name: 'clip.set_role',
+    label: 'Đặt vai trò âm thanh',
+    feature: 'F-018',
+    description:
+        'What audio clips are for. The speech recognition and the bad word '
+        'scan leave music out unless the clip is named. Other kinds of clips '
+        'are skipped.',
+    params: object(
+      {
+        'clipIds': _clipIds,
+        'role': str('Role.', oneOf: ['music', 'voice', 'other']),
+      },
+      required: ['clipIds', 'role'],
+    ),
+    returns: 'count, skipped',
+    errors: ['clip_not_found', 'bad_role', 'not_audio'],
+    example: {
+      'clipIds': ['c_4'],
+      'role': 'music',
+    },
+  ),
+  CommandSpec(
+    name: 'music.add',
+    label: 'Thêm nhạc nền',
+    feature: 'F-018',
+    description:
+        'Background music: the songs one after another from atSec on one free '
+        'audio track, cut at the end of the video, at full volume with fades. '
+        'Songs that would start after the end are skipped. Import the files '
+        'first (media_import). Under speech, set the volume to 0.2 with '
+        'clip.set_volume.',
+    params: object(
+      {
+        'mediaIds': listOf(_mediaId, 'Songs in playing order.', min: 1),
+        'atSec': number('Start of the first song.', min: 0),
+      },
+      required: ['mediaIds', 'atSec'],
+    ),
+    returns: 'clipIds, trackId, skipped, trimmed',
+    errors: ['media_not_found', 'no_audio', 'track_limit', 'music_banned'],
+    example: {
+      'mediaIds': ['m_3'],
+      'atSec': 0,
+    },
+  ),
+  CommandSpec(
+    name: 'music.fit_end',
+    label: 'Khớp nhạc cuối video',
+    feature: 'F-018',
+    description:
+        'Trim or extend a music clip to the end of the video, with a fade out '
+        'of 3.5 s. Without clipId: the music clip that ends last. missingSec '
+        '> 0 = the song is not long enough.',
+    params: object({'clipId': _clipId}),
+    returns: 'clipId, durationSec, missingSec',
+    errors: [
+      'clip_not_found',
+      'not_audio',
+      'no_music',
+      'no_main_clip',
+      'clip_too_short',
+    ],
+    example: {},
+  ),
+  CommandSpec(
+    name: 'music.replace',
+    label: 'Thay bài nhạc',
+    feature: 'F-018',
+    description:
+        'Put another song in the place of a music clip: same start, volume '
+        'and fade in, from the beginning of the song, at most as long as the '
+        'old clip.',
+    params: object(
+      {'clipId': _clipId, 'mediaId': _mediaId},
+      required: ['clipId', 'mediaId'],
+    ),
+    returns: 'clipId, durationSec',
+    errors: [
+      'clip_not_found',
+      'not_audio',
+      'media_not_found',
+      'no_audio',
+      'music_banned',
+    ],
+    example: {'clipId': 'c_4', 'mediaId': 'm_3'},
+  ),
+  CommandSpec(
     name: 'background.set',
     label: 'Đổi nền canvas',
     feature: 'F-004',
@@ -1205,6 +1292,12 @@ CommandSpec checkCommandName(Object? command) {
   final name = command['cmd'] as String;
   final spec = controlCommandsByName[name];
   if (spec == null) {
+    if (name.startsWith('voice.') || name.startsWith('record')) {
+      throw const ControlException(
+        ControlError.notAllowed,
+        'only the user can use the microphone, in the app',
+      );
+    }
     if (name == 'media.add') {
       throw const ControlException(
         ControlError.unknownCommand,

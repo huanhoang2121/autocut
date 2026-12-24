@@ -400,6 +400,57 @@ void main() {
       expect('$bad', contains('speed_out_of_range'));
     });
 
+    test('music and roles; the microphone is out of reach', () async {
+      final engine = app.engine as FakeEngine;
+      Future<Object?> add(String path) async => (await engine.execute(
+        app.editor.handle,
+        {'cmd': 'media.add', 'locator': path, 'probe': engine.probeSync(path)},
+      ))['mediaId'];
+      Future<Json> run(Json command) =>
+          c.call('command_execute', {'command': command});
+      for (final (path, s) in [('/v.mp4', 20), ('/a.mp3', 5), ('/b.mp3', 60)]) {
+        engine.registerMedia(path, {
+          'durationFl': Flicks.fromSeconds(s.toDouble()),
+          'fingerprint': 'f$path',
+          if (path.endsWith('mp3')) 'video': null,
+        });
+      }
+      final video = await add('/v.mp4');
+      final a = await add('/a.mp3'), b = await add('/b.mp3');
+      await run({'cmd': 'clip.insert', 'mediaId': video});
+      final added = await run({
+        'cmd': 'music.add',
+        'mediaIds': [a],
+        'atSec': 1,
+      });
+      expect(added['ok'], isTrue, reason: '$added');
+      final id = (added['created']! as List).cast<String>().firstWhere(
+        (x) => x.startsWith('c'),
+      );
+      final fit = await run({'cmd': 'music.fit_end'});
+      expect((fit['result']! as Map)['missingSec'], 14);
+      final other = await run({
+        'cmd': 'music.replace',
+        'clipId': id,
+        'mediaId': b,
+      });
+      expect((other['result']! as Map)['durationSec'], 5);
+      expect(jsonEncode(await state()), contains('"role":"music"'));
+      final role = await run({
+        'cmd': 'clip.set_role',
+        'clipIds': [id],
+        'role': 'voice',
+      });
+      expect(role['ok'], isTrue, reason: '$role');
+      expect(jsonEncode(await state()), contains('"role":"voice"'));
+
+      for (final cmd in ['voice.add', 'voice.record', 'recorder.open']) {
+        final r = await run({'cmd': cmd, 'recordingId': 'x', 'atSec': 0});
+        expect(r['code'], 'not_allowed', reason: '$cmd: $r');
+      }
+      expect(engine.mic.openCount, 0);
+    });
+
     test('the step of the user is not undone', () async {
       await app.editor.addTitle('Của anh');
       expect((await c.call('history_undo'))['code'], 'undo_not_owned');
@@ -758,7 +809,11 @@ void main() {
     });
 
     test('every example of the catalogue runs', () async {
+      final (_, minor) = app.engine.abiVersion;
       for (final spec in controlCommands) {
+        final music =
+            spec.name.startsWith('music.') || spec.name == 'clip.set_role';
+        if (music && minor < 9) continue; // engine from before F-018
         // A fresh start: three clips (c_1 first) and a title.
         final clips = <String>[];
         final setup = await c.call('media_import', {
@@ -814,12 +869,27 @@ void main() {
           }
         }
 
+        Object? song;
+        if (music && spec.name != 'music.add') {
+          final r = await c.call('command_execute', {
+            'command': {
+              'cmd': 'music.add',
+              'mediaIds': [media],
+              'atSec': 0,
+            },
+          });
+          expect(r['ok'], isTrue, reason: '$r');
+          song = ((r['result']! as Map)['clipIds']! as List).first;
+        }
+
         // The ids and times of the example, put on this project.
         Object? fit(Object? v, String key) => switch (v) {
           'm_1' => media,
           'c_1' when captions.isNotEmpty => captions[0],
           'c_2' when captions.isNotEmpty => captions[1],
           'c_1' => clips.first,
+          'm_3' => media,
+          'c_4' when song != null => song,
           'c_text' => text,
           's_1' => subclip,
           'r_1' => region,

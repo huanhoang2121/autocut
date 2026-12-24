@@ -1777,5 +1777,363 @@
   },
   "errNoSpeed": "Clip này không đổi được tốc độ.",
   "errBadBackground": "Nền không hợp lệ.",
-  "errMediaNotFound": "Không tìm thấy tệp trong dự án."
+  "errMediaNotFound": "Không tìm thấy tệp trong dự án.",
+  "roleMusic": "Nhạc",
+  "roleVoice": "Giọng",
+  "roleOther": "Khác",
+  "roleTooltip": "Vai trò âm thanh",
+  "roleNote": "Quét từ tục và phụ đề tự động bỏ qua clip Nhạc.",
+  "musicPanelTitle": "Nhạc",
+  "musicImport": "Nhập nhạc",
+  "musicImporting": "Đang nhập {done}/{total}",
+  "@musicImporting": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "musicSearchHint": "Tìm bài nhạc",
+  "musicEmpty": "Chưa có nhạc. Nhập tệp hoặc trích từ một video.",
+  "musicExtract": "Trích từ video · Sắp có",
+  "musicNoMatch": "Không có bài nào tên “{query}”",
+  "@musicNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "musicNoneHere": "Chưa có bài nào ở mục này.",
+  "musicClearSearch": "Xoá tìm",
+  "musicRecent": "Gần đây",
+  "musicFavorites": "Yêu thích",
+  "musicAll": "Tất cả",
+  "musicBannedList": "Bị cấm ({count})",
+  "@musicBannedList": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "musicPlay": "Nghe thử",
+  "musicStop": "Dừng nghe",
+  "musicPick": "Chọn bài",
+  "musicMore": "Thao tác khác",
+  "musicFavorite": "Thêm vào yêu thích",
+  "musicUnfavorite": "Bỏ khỏi yêu thích",
+  "musicRename": "Đổi tên…",
+  "musicRenameTitle": "Đổi tên bài",
+  "musicBan": "Đánh dấu bị cấm",
+  "musicUnban": "Gỡ cấm",
+  "musicBanned": "Đã cấm “{name}” trên máy này.",
+  "@musicBanned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "musicUnbanTitle": "Gỡ cấm “{name}”?",
+  "@musicUnbanTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "musicUnbanBody": "Bài này đã từng bị đánh dấu cấm dùng. Gỡ cấm chỉ có hiệu lực trên máy này.",
+  "musicDelete": "Xoá khỏi Nhạc của tôi…",
+  "musicDeleteTitle": "Xoá “{name}”?",
+  "@musicDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "musicDeleteBody": "Dự án đang dùng bài này vẫn phát và xuất được.",
+  "musicAdd": "Thêm tại playhead",
+  "musicAddMany": "Thêm {count} bài nối tiếp",
+  "@musicAddMany": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "musicReplaceNow": "Thay bằng bài này",
+  "musicReplaceFor": "Chọn bài thay cho “{name}”",
+  "@musicReplaceFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "musicAdded": "Đã thêm {count} bài",
+  "@musicAdded": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "musicAddedSkipped": "Đã thêm {count} bài, bỏ qua {skipped} bài vì đã hết video",
+  "@musicAddedSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "skipped": {
+        "type": "String"
+      }
+    }
+  },
+  "musicIsBanned": "“{name}” đang bị cấm dùng. Chưa thêm vào dự án.",
+  "@musicIsBanned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "musicImportBanned": "“{name}” đang bị cấm dùng. Chưa nhập.",
+  "@musicImportBanned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "musicImported": "Đã nhập {count} bài",
+  "@musicImported": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "musicExisting": "{count} bài đã có sẵn",
+  "@musicExisting": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "musicFileFailed": "{name}: {reason}",
+  "@musicFileFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "musicDrm": "Tệp được bảo vệ, không dùng được",
+  "musicNoSound": "Tệp không có tiếng",
+  "musicVideoFile": "Đây là video. Trích nhạc từ video sắp có.",
+  "musicCopyright": "Trích xuất nhạc từ video không làm bạn có quyền sử dụng bản nhạc đó. Chỉ dùng nhạc bạn có quyền sử dụng.",
+  "musicGroup": "Nhạc nền",
+  "musicLevels": "Mức nhanh",
+  "levelMusicOnly": "Chỉ có nhạc {percent}%",
+  "@levelMusicOnly": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "levelNoSpeech": "Cảnh không lời {percent}%",
+  "@levelNoSpeech": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "levelUnderVoice": "Dưới lời nói {percent}%",
+  "@levelUnderVoice": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "levelKeepOriginal": "Giữ tiếng gốc {percent}%",
+  "@levelKeepOriginal": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "musicLevelsNote": "Nhiều mức trong một bài: cắt clip nhạc rồi đặt từng phần.",
+  "musicVoiceHint": "Đoạn có lời nói? Chọn Dưới lời nói 20%.",
+  "musicFit": "Khớp cuối video",
+  "musicReplace": "Thay bài…",
+  "musicScenes": "Âm lượng theo cảnh…",
+  "musicScenesSoon": "Sắp có · M3",
+  "musicLonger": "Nhạc dài hơn video {seconds} giây",
+  "@musicLonger": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "musicShorter": "Nhạc hết trước video {seconds} giây",
+  "@musicShorter": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "musicFitShort": "Đã kéo hết bài, còn thiếu {seconds} giây",
+  "@musicFitShort": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "musicChipLonger": "dài hơn {seconds} s",
+  "@musicChipLonger": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "musicChipBanned": "Bị cấm",
+  "musicClipBanned": "Bài này đang bị cấm dùng. Thay bài khác trước khi xuất.",
+  "musicExportBanned": "Dự án dùng nhạc bị cấm: {names}. Nên thay bài trước khi xuất.",
+  "@musicExportBanned": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "errNoMusic": "Chưa có clip nhạc nào để khớp.",
+  "errNoMainClip": "Thêm video vào track chính trước.",
+  "errNotAudio": "Chỉ clip âm thanh mới đặt được vai trò.",
+  "errMusicBanned": "Bài này đang bị cấm dùng.",
+  "errMusicTracks": "Đã đủ 10 track âm thanh tại vị trí này.",
+  "errRecordingGone": "Không tìm thấy bản thu.",
+  "voiceTitle": "Thu âm",
+  "voiceMic": "Micro",
+  "voiceSystemMic": "Theo hệ thống",
+  "voiceLevel": "Mức âm thanh",
+  "voiceLevelOk": "Mức vừa",
+  "voiceLevelHigh": "Quá to",
+  "voiceLevelTry": "Nói thử để xem mức",
+  "voiceCountIn": "Đếm ngược 3 giây",
+  "voiceCountShort": "Đếm 3 giây",
+  "voiceHear": "Nghe tiếng dự án (dùng tai nghe)",
+  "voiceHearShort": "Nghe tiếng dự án",
+  "voiceOn": "Bật",
+  "voiceOff": "Tắt",
+  "voiceRecordAt": "Thu từ playhead {time}",
+  "@voiceRecordAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceRecord": "Thu",
+  "voiceRecordAgain": "Thu lần nữa",
+  "voiceStop": "Dừng",
+  "voiceRecording": "Đang thu {time}",
+  "@voiceRecording": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceCounting": "Chuẩn bị thu. Esc để huỷ.",
+  "voiceCancel": "Huỷ đếm",
+  "voiceDone": "Đã thu “{name}” ({time})",
+  "@voiceDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceListen": "Nghe lại",
+  "voiceRedo": "Bỏ và thu lại",
+  "voiceFinish": "Xong",
+  "voiceClipName": "Thu âm {number}",
+  "@voiceClipName": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceBusyEditing": "Đang thu. Bấm Dừng trước.",
+  "voicePastEnd": "Đã qua cuối video. Phần này sẽ không được xuất.",
+  "voiceNoClips": "Thêm video vào track chính để xuất được",
+  "voiceDenied": "Micro đang bị chặn.",
+  "voiceDeniedWindows": "Cài đặt › Quyền riêng tư › Micro",
+  "voiceDeniedMac": "Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Micrô",
+  "voiceDeniedIos": "Cài đặt › Autocut › Micrô",
+  "voiceDeniedOther": "Cài đặt › Ứng dụng › Autocut › Quyền › Micrô",
+  "voiceOpenSettings": "Mở cài đặt",
+  "voiceNoMic": "Không tìm thấy micro. Cắm micro để bắt đầu.",
+  "voiceMicBusy": "Micro đang được ứng dụng khác sử dụng.",
+  "voiceOpenFailed": "Không mở được micro.",
+  "voiceUnsupported": "Bản engine này chưa hỗ trợ thu âm.",
+  "voiceLowDisk": "Máy còn {size} MB, thu được khoảng {minutes} phút.",
+  "@voiceLowDisk": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceStopDisk": "Đã dừng vì máy hết dung lượng. Đã giữ phần đã thu.",
+  "voiceStopWrite": "Đã dừng vì không ghi được tệp. Đã giữ phần đã thu.",
+  "voiceStopMic": "Micro bị ngắt lúc {time}. Đã giữ phần đã thu.",
+  "@voiceStopMic": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceStopInterrupted": "Đã dừng thu vì app bị ngắt. Đã giữ phần đã thu.",
+  "voiceStopMax": "Đã dừng ở 60 phút. Bấm Thu để thu tiếp.",
+  "voiceBluetooth": "Tai nghe Bluetooth có thể làm tiếng bị trễ hoặc kém nét. Lệch thì kéo clip cho khớp.",
+  "voiceSilent": "Bản thu gần như không có tiếng. Kiểm tra micro.",
+  "voiceTooShort": "Đoạn thu quá ngắn nên đã bỏ.",
+  "voiceLost": "Đã khôi phục bản thu chưa lưu ({time}).",
+  "@voiceLost": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceLostAdd": "Thêm vào timeline",
+  "voiceLostDrop": "Bỏ",
+  "errNoOutput": "Không mở được loa để phát.",
+  "errRecordingInUse": "Bản thu này còn trên timeline."
 }

@@ -16,7 +16,9 @@ import '../../../core/platform/system_shell.dart';
 import '../../../core/router/app_router.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../editor/application/editor_controller.dart';
+import '../../editor/domain/timeline_model.dart';
 import '../../editor/presentation/engine_error_text.dart';
+import '../../music/application/music_library.dart';
 import '../application/export_controller.dart';
 import '../application/subclip_batch_controller.dart';
 import 'export_fields.dart';
@@ -231,6 +233,16 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     final nameValid = exportFileNameValid(s.fileStem);
     final size = s.frameSize;
     final bytes = s.estimatedBytes;
+    final banned = ref.watch(bannedSongsProvider);
+    final timeline = ref
+        .watch(editorControllerProvider(widget.projectId))
+        .value
+        ?.timeline;
+    final bannedNames = {
+      for (final track in timeline?.tracks ?? const <TimelineTrack>[])
+        for (final c in track.clips)
+          if (c.isMusic && banned.contains(c.fingerprint)) c.name,
+    };
 
     final info = s.estimateError != null
         ? exportErrorText(l, s.estimateError!)
@@ -319,6 +331,13 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
                         Text(l.preflightOfflineAccept, style: t.text.bodyS),
                       ],
                     ),
+                  ),
+                if (bannedNames.isNotEmpty)
+                  ExportNotice(
+                    key: const ValueKey('preflight-banned-music'),
+                    color: t.colors.danger,
+                    title: l.musicChipBanned,
+                    body: l.musicExportBanned(bannedNames.join(', ')),
                   ),
               ],
             ),

@@ -188,7 +188,11 @@ class _FadeGroupState extends ConsumerState<FadeGroup> {
         notes.add(Text(l.fadeMeet, style: note));
       }
       final end = s.timeline.trackById('t_main')?.clips.lastOrNull?.endFl ?? 0;
-      if (single.fadeOutFl > 0 && end > 0 && single.endFl > end) {
+      // Music has its own button for that.
+      if (single.fadeOutFl > 0 &&
+          end > 0 &&
+          single.endFl > end &&
+          !single.isMusic) {
         notes
           ..add(Text(l.fadePastEnd, style: note))
           ..add(

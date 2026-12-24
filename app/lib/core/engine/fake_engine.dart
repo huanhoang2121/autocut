@@ -10,6 +10,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'engine_api.dart';
+import 'fake_audio.dart';
 import 'fake_captions.dart';
 import 'fake_clip_props.dart';
 import 'fake_layout.dart';
@@ -89,6 +90,11 @@ class FakeEngine implements EngineApi {
 
   // ---------------------------------------------------------------- test API
 
+  final FakeMic mic = FakeMic();
+
+  /// Locator being listened to, null = none.
+  String? audition;
+
   /// Makes [probe] of [locator] return [probeJson] (merged over defaults).
   void registerMedia(String locator, JsonMap probeJson) =>
       _mediaOverrides[locator] = probeJson;
@@ -133,6 +139,8 @@ class FakeEngine implements EngineApi {
       t.cancel();
     }
     _taskTimers.clear();
+    mic.recorder?.close();
+    mic.recorder = null;
     for (final p in _open.values) {
       p.autosave?.cancel();
     }
@@ -568,6 +576,146 @@ class FakeEngine implements EngineApi {
     tmp.renameSync(main.path);
     File('${d.path}/$_summaryFile')
         .writeAsStringSync(jsonEncode(_summaryOf(doc)), flush: true);
+  }
+
+  // ---------------------------------------------------------------- sound
+
+  @override
+  Future<void> playAudition(String locator, {int startFl = 0}) async {
+    _check();
+    audition = locator;
+  }
+
+  @override
+  Future<void> stopAudition() async => audition = null;
+
+  @override
+  AuditionState auditionState() => audition == null
+      ? const AuditionState()
+      : AuditionState(
+          playing: true,
+          durationFl: probeSync(audition!)['durationFl']! as int,
+        );
+
+  @override
+  Future<AudioInputs> audioInputs() async =>
+      AudioInputs(inputs: mic.inputs, access: mic.access);
+
+  @override
+  Future<int> openRecorder(
+    ProjectHandle project, {
+    String deviceId = '',
+  }) async {
+    _get(project);
+    if (mic.access == MicAccess.denied) {
+      throw const EngineException(AcError.io, 'mic_denied');
+    }
+    if (mic.inputs.isEmpty) {
+      throw const EngineException(AcError.notFound, 'no_mic');
+    }
+    if (mic.openError case final e?) throw EngineException(AcError.busy, e);
+    if (mic.recorder != null) {
+      throw const EngineException(AcError.busy, 'mic_busy');
+    }
+    mic
+      ..openCount += 1
+      ..device = deviceId
+      ..recorder = FakeRecorder(mic.openCount, project);
+    return mic.openCount;
+  }
+
+  FakeRecorder _recorder(int id) {
+    final r = mic.recorder;
+    if (r == null || r.id != id) {
+      throw const EngineException(AcError.invalidArgument, 'unknown_recorder');
+    }
+    return r;
+  }
+
+  @override
+  Future<void> closeRecorder(int recorder) async {
+    if (mic.recorder?.id != recorder) return;
+    mic.recorder!.close();
+    mic.recorder = null;
+  }
+
+  @override
+  Future<void> startRecorder(
+    int recorder, {
+    int? preview,
+    required int atFl,
+    required int maxFl,
+    bool playProject = false,
+  }) async => _recorder(recorder).start(atFl, maxFl, withProject: playProject);
+
+  @override
+  Future<Recording> stopRecorder(int recorder) async {
+    final r = _recorder(recorder);
+    r.end(RecordStop.user);
+    if (!r.pending) {
+      throw const EngineException(AcError.invalidState, 'not_recording');
+    }
+    r.pending = false;
+    if (r.elapsedFl < Flicks.perSecond ~/ 2) {
+      throw const EngineException(AcError.invalidArgument, 'too_short');
+    }
+    final made = Recording(
+      id: _newId('rec'),
+      atFl: r.atFl,
+      durationFl: r.elapsedFl,
+      peakDb: mic.peakDb,
+      reason: r.reason,
+    );
+    (_recordings[r.project.dir] ??= []).add(made);
+    return made;
+  }
+
+  @override
+  RecorderStatus recorderStatus(int recorder) {
+    final r = _recorder(recorder);
+    return RecorderStatus(
+      state: r.state,
+      elapsedFl: r.elapsedFl,
+      peakDb: mic.peakDb,
+      reason: r.reason,
+    );
+  }
+
+  /// Recordings by project folder (files of the real engine).
+  final Map<String, List<Recording>> _recordings = {};
+
+  /// Leaves a recording behind, as after a crash.
+  void addLostRecording(String dir, Recording r) =>
+      (_recordings[dir] ??= []).add(r);
+
+  @override
+  Future<List<Recording>> listRecordings(ProjectHandle project) async {
+    final placed = {
+      for (final m in (_get(project).doc['media'] as List).cast<Map>())
+        m['recordingId'],
+    };
+    return [
+      for (final r in _recordings[project.dir] ?? const <Recording>[])
+        if (!placed.contains(r.id)) r,
+    ];
+  }
+
+  @override
+  Future<void> discardRecording(
+    ProjectHandle project,
+    String recordingId,
+  ) async {
+    if ((_get(project).doc['media'] as List).any(
+      (m) => (m as Map)['recordingId'] == recordingId,
+    )) {
+      throw const EngineException(AcError.invalidState, 'recording_in_use');
+    }
+    final list = _recordings[project.dir] ?? [];
+    final before = list.length;
+    list.removeWhere((r) => r.id == recordingId);
+    if (list.length == before) {
+      throw const EngineException(AcError.notFound, 'recording_not_found');
+    }
   }
 
   // Waveforms: the fake engine has no audio; the UI draws fake peaks
@@ -1636,6 +1784,22 @@ class FakeEngine implements EngineApi {
             }
           },
         );
+      case 'clip.set_role' || 'voice.add':
+      case _ when cmd.startsWith('music.'):
+        ch.created.addAll(
+          fakeAudioCommand(
+            doc,
+            cmd,
+            a,
+            ch.result,
+            newId: _newId,
+            recording: (id) => _recordings.values
+                .expand((l) => l)
+                .where((r) => r.id == id)
+                .firstOrNull,
+          ),
+        );
+        ch.structure = true;
       case 'clip.set_muted':
         final m = _arg<bool>(a, 'muted');
         _forClips(doc, a, ch, (c) => (c['audio'] as Map)['muted'] = m);

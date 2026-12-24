@@ -19,6 +19,7 @@ import '../../editor/application/editor_controller.dart';
 import '../../editor/application/playback_controller.dart';
 import '../../editor/domain/subclip.dart';
 import '../../export/application/export_controller.dart';
+import '../../music/application/music_library.dart';
 import '../../profanity/application/profanity_controller.dart';
 import '../../projects/application/projects_controller.dart';
 import 'ai_queue.dart';
@@ -331,6 +332,9 @@ class AiTools {
       );
     }
     final before = await engine.getJson(h, 'project');
+    final banned = commands.any((x) => '${x['cmd']}'.startsWith('music.'))
+        ? await _bannedMedia(before)
+        : const <String>{};
     try {
       await engine.beginTransaction(h, label);
     } on EngineException catch (e) {
@@ -344,6 +348,16 @@ class AiTools {
           final cmd = _resolveRefs(commands[i], results)! as Json;
           if (spec.name != 'media.relink' && !_ownResults.contains(spec)) {
             checkCommand(cmd);
+          }
+          if (spec.name == 'music.add' || spec.name == 'music.replace') {
+            for (final id in [cmd['mediaId'], ...?cmd['mediaIds'] as List?]) {
+              if (!banned.contains(id)) continue;
+              throw ControlException(
+                'music_banned',
+                'the user marked this song as banned',
+                details: {'mediaId': id},
+              );
+            }
           }
           final r = await engine.execute(h, jsonToEngine(cmd));
           results.add(
@@ -406,6 +420,15 @@ class AiTools {
       }
       unawaited(c.refresh());
     }
+  }
+
+  /// Songs of the media pool marked as banned on this machine.
+  Future<Set<String>> _bannedMedia(JsonMap doc) async {
+    final library = await ref.read(musicLibraryProvider.future);
+    return {
+      for (final m in (doc['media'] as List? ?? const []).cast<Map>())
+        if (library.isBanned(m['fingerprint'] as String?)) m['id'] as String,
+    };
   }
 
   void _claim(int from, int to, String client) {

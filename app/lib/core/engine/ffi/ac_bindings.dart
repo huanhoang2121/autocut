@@ -711,3 +711,93 @@ class AcPreviewBindings {
   final int Function(AcPreviewPtr, Pointer<AcPreviewStats>)
   ac_preview_get_stats;
 }
+
+// ---------------------------------------------------------------- sound
+
+/// `ac_recorder_status` (m2-music-voice.md 4).
+final class AcRecorderStatus extends Struct {
+  @Uint32()
+  external int structSize;
+  @Int32()
+  external int state;
+  @Int64()
+  external int elapsed;
+  @Double()
+  external double peakDb;
+  @Int32()
+  external int reason;
+}
+
+/// Listening to a file (m2-music-voice.md 3); missing in older engines.
+class AcAuditionBindings {
+  AcAuditionBindings(DynamicLibrary lib)
+    : ac_audition_play = lib
+          .lookupFunction<
+            Int32 Function(AcEnginePtr, Pointer<Utf8>, Int64),
+            int Function(AcEnginePtr, Pointer<Utf8>, int)
+          >('ac_audition_play'),
+      ac_audition_stop = lib
+          .lookupFunction<
+            Int32 Function(AcEnginePtr),
+            int Function(AcEnginePtr)
+          >('ac_audition_stop'),
+      ac_audition_get = lib
+          .lookupFunction<
+            Int32 Function(AcEnginePtr, Pointer<Pointer<Utf8>>),
+            int Function(AcEnginePtr, Pointer<Pointer<Utf8>>)
+          >('ac_audition_get');
+
+  final int Function(AcEnginePtr, Pointer<Utf8>, int) ac_audition_play;
+  final int Function(AcEnginePtr) ac_audition_stop;
+  final int Function(AcEnginePtr, Pointer<Pointer<Utf8>>) ac_audition_get;
+}
+
+/// Microphone (m2-music-voice.md 4); missing in older engines.
+class AcRecorderBindings {
+  AcRecorderBindings(DynamicLibrary lib)
+    : ac_audio_inputs = lib
+          .lookupFunction<
+            Int32 Function(AcEnginePtr, Pointer<Pointer<Utf8>>),
+            int Function(AcEnginePtr, Pointer<Pointer<Utf8>>)
+          >('ac_audio_inputs'),
+      ac_recorder_open = lib
+          .lookupFunction<
+            Int32 Function(AcProjectPtr, Pointer<Utf8>, Pointer<Pointer<Void>>),
+            int Function(AcProjectPtr, Pointer<Utf8>, Pointer<Pointer<Void>>)
+          >('ac_recorder_open'),
+      ac_recorder_close = lib
+          .lookupFunction<
+            Void Function(Pointer<Void>),
+            void Function(Pointer<Void>)
+          >('ac_recorder_close'),
+      ac_recorder_start = lib
+          .lookupFunction<
+            Int32 Function(Pointer<Void>, AcPreviewPtr, Pointer<Utf8>),
+            int Function(Pointer<Void>, AcPreviewPtr, Pointer<Utf8>)
+          >('ac_recorder_start'),
+      ac_recorder_stop = lib
+          .lookupFunction<
+            Int32 Function(Pointer<Void>, Pointer<Pointer<Utf8>>),
+            int Function(Pointer<Void>, Pointer<Pointer<Utf8>>)
+          >('ac_recorder_stop'),
+      ac_recorder_get = lib
+          .lookupFunction<
+            Int32 Function(Pointer<Void>, Pointer<AcRecorderStatus>),
+            int Function(Pointer<Void>, Pointer<AcRecorderStatus>)
+          >('ac_recorder_get'),
+      ac_recording_discard = lib
+          .lookupFunction<
+            Int32 Function(AcProjectPtr, Pointer<Utf8>),
+            int Function(AcProjectPtr, Pointer<Utf8>)
+          >('ac_recording_discard');
+
+  final int Function(AcEnginePtr, Pointer<Pointer<Utf8>>) ac_audio_inputs;
+  final int Function(AcProjectPtr, Pointer<Utf8>, Pointer<Pointer<Void>>)
+  ac_recorder_open;
+  final void Function(Pointer<Void>) ac_recorder_close;
+  final int Function(Pointer<Void>, AcPreviewPtr, Pointer<Utf8>)
+  ac_recorder_start;
+  final int Function(Pointer<Void>, Pointer<Pointer<Utf8>>) ac_recorder_stop;
+  final int Function(Pointer<Void>, Pointer<AcRecorderStatus>) ac_recorder_get;
+  final int Function(AcProjectPtr, Pointer<Utf8>) ac_recording_discard;
+}
