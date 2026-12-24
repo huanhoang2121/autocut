@@ -284,7 +284,7 @@ Clip con lưu ở `subclips[]` của tài liệu: `{id, startFl, endFl, title?}`
 | `subclip.set_options` | `startNumber?`, `nameTemplate?`, `liveDate?` (`null` = mặc định) | |
 | `subclip.set_export` (**không** undo) | `subclipId`, `status:"exported"` + `file,number,version,at,contentHash`, hoặc `status:"failed"` + `error` | FE ghi sau mỗi lần xuất |
 | `subclip.renumber` (**không** undo) | — | Bỏ khoá mọi mã HL, đánh số lại theo timeline |
-| `project.import_range` | `document`, `startFl`, `endFl` | Đổ một đoạn của dự án khác vào dự án **trống** (tạo dự án highlight 9:16); giữ `creatorId`, `createdAt` |
+| `project.import_range` | `document`, `startFl`, `endFl` | Đổ một đoạn của dự án khác vào dự án **trống** (tạo dự án highlight 9:16); giữ `creatorId`, `createdAt`. Bản thu âm trong đoạn được chép vào dự án mới nên xoá dự án gốc không mất tiếng; không chép được bản nào thì kết quả có `recordingsMissing` (số lượng) |
 
 - Lệnh khác làm đổi track chính: clip con đi theo nội dung của nó; mất hết nội dung thì bị xoá và kết quả có `removedSubclips:[ids]`.
 - `get_json("project")` trả `subclips` kèm trường **tính ra** (không lưu): `durationFl`, `titleText`, `number`, `code`, `codeLocked`, `contentHash`, `tooShort`, `titleClipId`, `status` (`never`/`exported`/`modified`/`failed`), `modified`, `lastExport{file,version,at}`, `error`. `get_json("subclips")` chỉ trả danh sách này.

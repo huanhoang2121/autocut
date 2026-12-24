@@ -411,8 +411,12 @@ extern "C" AC_API ac_result ac_project_execute(ac_project* project, const char* 
       r = project->session->execute_json(text);
     }
     if (r.code != AC_OK) return set_error(r.code, "%s", r.error.c_str());
-    project->runtime->notify_change();
     Json result = r.result;
+    if (text.find("project.import_range") != std::string::npos) {
+      // Its voice recordings must outlive the project they came from (F-020 item 9).
+      if (const size_t missing = ac::api::adopt_recordings(project)) result["recordingsMissing"] = missing;
+    }
+    project->runtime->notify_change();
     ac::api::add_text_layout(project, &result);
     return ac::api::store_json(result, out_result_json, "ac_project_execute");
   });

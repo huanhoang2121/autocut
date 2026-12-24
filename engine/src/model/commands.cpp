@@ -1149,6 +1149,9 @@ void cmd_project_import_range(Ctx& x) {
     const Json resolved = copy->extra.value("resolvedPath", Json());
     if (resolved.is_string()) copy->locator["absolute"] = resolved;
     copy->locator.erase("relative");
+    // The caller copies the recording to the same place in this project.
+    const Json recording = copy->extra.value("recordingId", Json());
+    if (recording.is_string()) copy->locator["relative"] = "recordings/" + recording.get<std::string>() + ".wav";
     copy->extra.erase("resolvedPath");
     copy->extra.erase("status");
     d.media.push_back(std::move(copy));

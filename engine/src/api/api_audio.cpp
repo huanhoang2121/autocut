@@ -110,6 +110,30 @@ Json recording_for_command(ac_project* project, const std::string& recording_id)
   return audio::recording_media(project_dir(project), recording_id);
 }
 
+size_t adopt_recordings(ac_project* project) {
+  size_t missing = 0;
+  const fs::path dir = project_dir(project);
+  const model::DocumentPtr doc = project->session->snapshot();
+  for (const auto& m : doc->media) {
+    const Json id = m->extra.is_object() ? m->extra.value("recordingId", Json()) : Json();
+    if (!id.is_string() || !audio::valid_recording_id(id.get<std::string>())) continue;
+    const fs::path to = audio::recording_path(dir, id.get<std::string>());
+    std::error_code ec;
+    if (fs::exists(to, ec)) continue;
+    const Json absolute = m->locator.value("absolute", Json());
+    const fs::path from = absolute.is_string() ? persist::u8_path(absolute.get<std::string>()) : fs::path();
+    // Only a recording under its own name, never another file of the machine.
+    if (from.filename() == to.filename() && fs::is_regular_file(from, ec)) {
+      fs::create_directories(to.parent_path(), ec);
+      if (fs::copy_file(from, to, ec)) continue;
+      std::error_code ignored;
+      fs::remove(to, ignored);  // half a copy
+    }
+    ++missing;
+  }
+  return missing;
+}
+
 audio::Recorder* recorder_of(ac_recorder* recorder) {
   std::lock_guard<std::mutex> lock(registry_mutex());
   return registry().count(recorder) != 0 ? recorder->impl.get() : nullptr;

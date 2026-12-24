@@ -492,6 +492,41 @@ TEST_F(RecorderApi, SurvivesReopenAndDuplicate) {
   EXPECT_EQ(get("recordings").size(), 2u);  // b and the one cut off by the close
 }
 
+// A highlight project made from this one keeps the sound when this one is gone.
+TEST_F(RecorderApi, ImportedRangeBringsItsRecording) {
+  const Json video{{"locator", "x.mp4"}, {"durationFl", 10 * S}, {"container", "mp4"}, {"fingerprint", "x"},
+                   {"video", {{"width", 1920}, {"height", 1080}, {"rotation", 0}, {"fps", {{"num", 30}, {"den", 1}}}}},
+                   {"audio", nullptr}, {"image", nullptr}, {"warnings", Json::array()}};
+  const std::string m = exec({{"cmd", "media.add"}, {"locator", "x.mp4"}, {"probe", video}})["mediaId"];
+  exec({{"cmd", "clip.insert"}, {"mediaId", m}});
+  ASSERT_EQ(ac_recorder_open(project_, nullptr, &rec_), AC_OK);
+  const std::string id = record(700ms, {{"atFl", 0}})["recordingId"];
+  exec({{"cmd", "voice.add"}, {"recordingId", id}, {"atFl", 0}, {"name", "A"}});
+  const Json document = get("project");
+  ac_project_close(project_);
+  project_ = nullptr;
+
+  const std::string made = (root_ / "highlight").u8string();
+  ASSERT_EQ(ac_project_create(engine_, made.c_str(), R"({"name":"h","aspect":"9:16"})", &project_), AC_OK);
+  const Json r = exec({{"cmd", "project.import_range"}, {"document", document}, {"startFl", 0}, {"endFl", 5 * S}});
+  EXPECT_FALSE(r.contains("recordingsMissing")) << r.dump();
+  EXPECT_TRUE(fs::exists(recording_path(fs::u8path(made), id)));
+  EXPECT_TRUE(get("recordings").empty());
+  ASSERT_EQ(ac_project_delete(engine_, dir_.c_str(), 0), AC_OK) << ac_last_error_message();
+  ac_project_close(project_);
+  project_ = nullptr;
+  char* warnings = nullptr;
+  ASSERT_EQ(ac_project_open(engine_, made.c_str(), &project_, &warnings), AC_OK);
+  ac_string_free(warnings);
+  std::string status = "none";  // files are looked up in the background
+  for (int i = 0; i < 100 && (status == "none" || status == "probing"); ++i) {
+    std::this_thread::sleep_for(20ms);
+    for (const Json& x : get("media"))
+      if (x.value("recordingId", "") == id) status = x.value("status", "");
+  }
+  EXPECT_EQ(status, "online");
+}
+
 TEST_F(RecorderApi, OpenErrors) {
   const std::pair<const char*, ac_result> cases[] = {
       {"mic_denied", AC_ERR_INVALID_STATE}, {"mic_busy", AC_ERR_BUSY}, {"no_mic", AC_ERR_NOT_FOUND}};
