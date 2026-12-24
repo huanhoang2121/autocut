@@ -60,6 +60,11 @@ Nhạc bật/tắt đột ngột nghe giật. P1 cần nhạc vào và ra êm; P
 - F-005 (sóng âm), F-014 (âm lượng, tách audio), F-008, F-009, F-006, F-007, F-023, F-001.
 - Dùng bởi: F-018 (fade tự đặt), F-055 (nhạc thay thế), F-020, F-071 (M3), F-070 (v2).
 
+## Tình trạng cài đặt (2026-12-24, Windows)
+**Đã có:** fade vào/ra tuyến tính 0–10 giây bằng thanh trượt, ô số, nút nhanh 0,6 s và 3,5 s, hoặc kéo chấm trên clip; đặt nhiều clip một lúc; sóng âm nhỏ dần theo fade. Có trong cả nghe thử và file xuất. Tách clip thì chỗ cắt không có fade. Trợ lý AI dùng `clip.set_fade`.
+
+**Chưa có:** quan hệ với F-071 (Q-F021-2, M3).
+
 ## Câu hỏi mở (không chặn)
 - **Q-F021-1** (Thấp): giá trị nhanh fade ra 3,5 giây (skill ghi 3–4 giây)? *[ĐX: 3,5.]*
 - **Q-F021-2** (TB, cần Dev biết trước M3): khi áp F-071 lên clip đã có fade, giữ fade của clip và F-071 không tạo thêm đoạn đầu/cuối? *[ĐX: có.]*

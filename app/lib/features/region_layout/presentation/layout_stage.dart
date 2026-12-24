@@ -261,7 +261,7 @@ class _SourcePaneState extends ConsumerState<SourcePane> {
       c.startFl,
       math.max<int>(c.startFl, c.endFl - 1),
     );
-    _frame?.show(c.locator, c.kind == 'image' ? 0 : c.srcInFl + at - c.startFl);
+    _frame?.show(c.locator, c.kind == 'image' ? 0 : c.sourceAt(at));
   }
 
   static Rect _px(CropRect r, Size size) => r.toRect(size);

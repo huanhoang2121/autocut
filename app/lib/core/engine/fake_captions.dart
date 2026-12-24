@@ -4,6 +4,7 @@
 import 'dart:math';
 
 import 'engine_api.dart';
+import 'fake_clip_props.dart';
 
 typedef FakeMap = Map<String, Object?>;
 
@@ -14,7 +15,7 @@ const _sample = [
 ];
 
 int _start(FakeMap c) => c['startFl']! as int;
-int _dur(FakeMap c) => (c['srcOutFl']! as int) - (c['srcInFl']! as int);
+int _dur(FakeMap c) => fakeDurOf(c);
 int _end(FakeMap c) => _start(c) + _dur(c);
 
 List<FakeMap> _items(Map<Object?, Object?> track) =>
@@ -65,6 +66,8 @@ FakeMap fakeRecognize(FakeMap doc, FakeMap scope) {
         'startFl': c['startFl'],
         'srcInFl': c['srcInFl'],
         'srcOutFl': c['srcOutFl'],
+        'type': c['type'],
+        'speed': ?c['speed'],
         'durationFl': _dur(c),
         'fromFl': a,
         'toFl': b,

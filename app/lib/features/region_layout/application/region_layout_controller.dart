@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/engine/engine_api.dart';
 import '../../../core/settings/prefs_store.dart';
 import '../../editor/application/editor_controller.dart';
+import '../../editor/domain/canvas_background.dart';
 import '../../editor/domain/clip_transform.dart';
 import '../../editor/domain/timeline_model.dart';
 import '../domain/region_layout.dart';
@@ -379,7 +380,8 @@ class LayoutEditController extends Notifier<LayoutEdit> {
   }
 
   /// Copies the layout of this clip to [clipIds] in one undo step. On a source
-  /// of another shape free layers take the shape their region has there.
+  /// of another shape free layers take the shape their region has there. Its own
+  /// background goes along, to clips of the main track (F-004 8).
   Future<LayoutCopy?> copyTo(List<String> clipIds) async {
     final timeline = _s?.timeline;
     if (timeline == null) return null;
@@ -394,6 +396,8 @@ class LayoutEditController extends Notifier<LayoutEdit> {
       }
     }
     final from = source;
+    final own = clip?.background;
+    final main = _onMain(clipIds);
     final ok =
         bySource.isEmpty ||
         await _editor.batch('Layout', [
@@ -404,6 +408,12 @@ class LayoutEditController extends Notifier<LayoutEdit> {
                     ? r
                     : r.refit(e.key, canvas),
             ], e.value),
+          if (own != null && main.isNotEmpty)
+            {
+              'cmd': 'background.set',
+              'clipIds': main,
+              'background': own.toJson(),
+            },
         ]);
     if (!ok) return null;
     return (
@@ -413,6 +423,43 @@ class LayoutEditController extends Notifier<LayoutEdit> {
     );
   }
 
+  List<String> _onMain(List<String> ids) => [
+    for (final c in _s?.timeline.trackById('t_main')?.clips ?? <TimelineClip>[])
+      if (ids.contains(c.id) && c.hasVideo) c.id,
+  ];
+
+  /// What a preset saved now keeps of the background behind the clip.
+  ({CanvasBackground? background, ({String name, String fingerprint})? picture})
+  get behind {
+    final b = clip?.background ?? _s?.background ?? CanvasBackground.black;
+    if (b.kind != BackgroundKind.image) return (background: b, picture: null);
+    final m = _s?.media.where((m) => m.id == b.mediaId).firstOrNull;
+    return m == null
+        ? (background: CanvasBackground.black, picture: null)
+        : (
+            background: null,
+            picture: (name: m.name, fingerprint: m.fingerprint),
+          );
+  }
+
+  /// Background [p] gives this project: its picture if that is here too,
+  /// else black. Null = the preset has none.
+  CanvasBackground? _backgroundOf(LayoutPreset p) {
+    final picture = p.picture;
+    if (picture == null) return p.background;
+    final id = _s?.media
+        .where((m) => m.fingerprint == picture.fingerprint)
+        .firstOrNull
+        ?.id;
+    return id == null ? CanvasBackground.black : CanvasBackground.image(id);
+  }
+
+  /// Name of the background picture of [p] this project does not have.
+  String? missingPicture(LayoutPreset p) =>
+      p.picture != null && _backgroundOf(p)?.kind != BackgroundKind.image
+      ? p.picture!.name
+      : null;
+
   /// Puts a preset on the clip; [useAspect] also turns the project to the
   /// canvas of the preset. One undo step.
   Future<bool> applyPreset(LayoutPreset p, {String? useAspect}) async {
@@ -421,9 +468,12 @@ class LayoutEditController extends Notifier<LayoutEdit> {
     final list = [
       for (final r in p.regions) r.copyWith(id: _newId()).refit(source, to),
     ];
+    final main = _onMain([state.clipId!]);
     final ok = await _editor.batch('Layout', [
       if (useAspect != null) {'cmd': 'project.set_aspect', 'aspect': useAspect},
       _command(list),
+      if (_backgroundOf(p) case final b? when main.isNotEmpty)
+        {'cmd': 'background.set', 'clipIds': main, 'background': b.toJson()},
     ]);
     if (ok && ref.mounted) select(list.last.id);
     return ok;

@@ -319,7 +319,7 @@ class MuteEditor {
         s.playheadFl;
     final clip = s.timeline.audibleAt(at, s.selection);
     if (clip == null) return MuteOutcome.noClip;
-    final src = clip.srcInFl + at - clip.startFl;
+    final src = clip.sourceAt(at);
     if (clip.mutes.any((m) => m.srcStartFl <= src && src < m.srcEndFl)) {
       return MuteOutcome.already;
     }
@@ -445,8 +445,8 @@ extension MuteTimeline on TimelineModel {
             TimelineMute(
               c,
               m,
-              c.startFl + (m.srcStartFl - c.srcInFl).clamp(0, c.durationFl),
-              c.startFl + (m.srcEndFl - c.srcInFl).clamp(0, c.durationFl),
+              c.lineAt(m.srcStartFl).clamp(c.startFl, c.endFl),
+              c.lineAt(m.srcEndFl).clamp(c.startFl, c.endFl),
             ),
   ]..sort((a, b) => a.startFl.compareTo(b.startFl));
 

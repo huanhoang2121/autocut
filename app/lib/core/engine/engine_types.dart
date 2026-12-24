@@ -131,6 +131,14 @@ abstract final class Flicks {
   static Duration toDuration(int flicks) => Duration(
     microseconds: (flicks * Duration.microsecondsPerSecond / perSecond).round(),
   );
+
+  /// [fl] * [num] / [den] to the nearest flick, in whole numbers (clip speed,
+  /// same rounding as the engine).
+  static int scale(int fl, int num, int den) {
+    if (num == den || den <= 0) return fl;
+    final v = (fl.abs() * num + den ~/ 2) ~/ den;
+    return fl < 0 ? -v : v;
+  }
 }
 
 /// Error thrown by every [EngineApi] call that maps to a non-OK `ac_result`.

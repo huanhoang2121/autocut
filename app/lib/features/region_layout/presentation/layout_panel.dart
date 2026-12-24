@@ -13,6 +13,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../editor/application/editor_controller.dart';
 import '../../editor/domain/clip_transform.dart';
 import '../../editor/domain/timeline_model.dart';
+import '../../editor/presentation/background/background_panel.dart';
 import '../../editor/presentation/inspector/inspector_fields.dart';
 import '../application/region_layout_controller.dart';
 import '../domain/region_layout.dart';
@@ -155,6 +156,12 @@ class LayoutPanel extends ConsumerWidget {
                     ctrl: ctrl,
                   ),
                 ],
+                const SizedBox(height: AcSpace.s4),
+                BackgroundRow(
+                  projectId: projectId,
+                  state: state,
+                  layoutClipId: clip.id,
+                ),
                 title(l.layoutPresets),
                 LayoutPresetsSection(
                   projectId: projectId,

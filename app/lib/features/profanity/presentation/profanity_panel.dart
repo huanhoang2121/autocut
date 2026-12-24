@@ -55,7 +55,7 @@ class ProfanityPanel extends ConsumerWidget {
     final hint = t.text.bodyS.copyWith(color: t.colors.text2);
     int line(BadWord m) {
       final c = timeline.clipById(m.clipId)!;
-      return c.startFl + m.srcStartFl - c.srcInFl;
+      return c.lineAt(m.srcStartFl);
     }
 
     void jump(int fl, String clipId) => editor

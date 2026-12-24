@@ -1,6 +1,7 @@
 // Mute regions and forbidden words of the fake engine (F-051..F-054).
 
 import 'engine_api.dart';
+import 'fake_clip_props.dart';
 
 typedef FakeMap = Map<String, Object?>;
 
@@ -50,7 +51,8 @@ FakeMap fakeScan(FakeMap asr) {
     final w = (p['words'] as List).cast<Map>();
     final c = clips[p['clipId']]!;
     int src(Object? fl) =>
-        (fl! as int) - (c['startFl'] as int) + (c['srcInFl'] as int);
+        fakeToSrc(c, (fl! as int) - (c['startFl'] as int)) +
+        (c['srcInFl'] as int);
     final doubtful = matches.length == 1;
     matches.add({
       'clipId': p['clipId'],
@@ -97,8 +99,10 @@ void fakeRegionCommand(
   const style = ['mode', 'sound', 'levelDb', 'percent', 'count', 'label'];
   int at(FakeMap c, FakeMap r, String edge) =>
       r['src${edge}Fl'] as int? ??
-      (r['${edge.toLowerCase()}Fl']! as int) -
-          (c['startFl']! as int) +
+      fakeToSrc(
+            c,
+            (r['${edge.toLowerCase()}Fl']! as int) - (c['startFl']! as int),
+          ) +
           (c['srcInFl']! as int);
 
   switch (cmd) {

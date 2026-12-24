@@ -337,6 +337,69 @@ void main() {
       expect((await c.call('history_undo'))['code'], 'nothing_to_undo');
     });
 
+    test('speed, fades and background (F-009, F-021, F-004)', () async {
+      (app.engine as FakeEngine).registerMedia('/v.mp4', {
+        'durationFl': Flicks.fromSeconds(4),
+      });
+      final media = await app.engine.execute(app.editor.handle, {
+        'cmd': 'media.add',
+        'locator': '/v.mp4',
+        'probe': (app.engine as FakeEngine).probeSync('/v.mp4'),
+      });
+      final insert = await c.call('command_execute', {
+        'command': {'cmd': 'clip.insert', 'mediaId': media['mediaId']},
+      });
+      final id = (insert['created']! as List).single as String;
+      final depth = await app.depth();
+      const added = [
+        'clip.set_speed',
+        'clip.fit_duration',
+        'clip.set_fade',
+        'background.set',
+      ];
+      final specs = controlCommands.where((x) => added.contains(x.name));
+      expect(specs, hasLength(added.length));
+      for (final spec in specs) {
+        final r = await c.call('command_execute', {
+          'command': {
+            'cmd': spec.name,
+            ...spec.example,
+            if (spec.example.containsKey('clipId')) 'clipId': id,
+            if (spec.example.containsKey('clipIds')) 'clipIds': [id],
+          },
+        });
+        expect(r['ok'], isTrue, reason: '${spec.name}: $r');
+      }
+      expect(await app.depth(), depth + added.length);
+
+      final own = await c.call('command_execute', {
+        'command': {
+          'cmd': 'background.set',
+          'clipIds': [id],
+          'background': {'type': 'color', 'color': '#112233'},
+        },
+      });
+      expect(own['ok'], isTrue, reason: '$own');
+      final all = jsonEncode(await state());
+      // Four seconds made to last one.
+      expect(all, contains('"speed":4'));
+      expect(all, contains('"durationSec":1'));
+      expect(all, contains('"fadeInSec":0.6'));
+      expect(all, contains('"fadeOutSec":0.5'));
+      expect(all, contains('#112233'));
+
+      final bad = await c.call('command_execute', {
+        'command': {
+          'cmd': 'clip.set_speed',
+          'clipIds': [id],
+          'num': 101,
+          'den': 1,
+        },
+      });
+      expect(bad['ok'], isNot(isTrue));
+      expect('$bad', contains('speed_out_of_range'));
+    });
+
     test('the step of the user is not undone', () async {
       await app.editor.addTitle('Của anh');
       expect((await c.call('history_undo'))['code'], 'undo_not_owned');

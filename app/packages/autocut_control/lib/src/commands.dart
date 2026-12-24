@@ -480,6 +480,121 @@ final List<CommandSpec> controlCommands = [
     },
   ),
   CommandSpec(
+    name: 'clip.set_speed',
+    label: 'Đổi tốc độ',
+    feature: 'F-009',
+    description:
+        'Constant speed of video and audio clips as a fraction num/den, 0.1x '
+        'to 100x: {num: 3, den: 2} = 1.5x. The source range stays; the length '
+        'on the timeline changes and later main-track clips move along. '
+        'Pictures and text are skipped. A speed that would leave less than '
+        '0.1 s is lowered; limited counts those clips.',
+    params: object(
+      {
+        'clipIds': _clipIds,
+        'num': integer('Numerator.', min: 1),
+        'den': integer('Denominator.', min: 1),
+        'keepPitch': boolean(
+          'Voices keep their pitch. Default: as the clip has it (new clips: '
+          'true).',
+        ),
+      },
+      required: ['clipIds', 'num', 'den'],
+    ),
+    returns: 'count, skipped, limited?',
+    errors: ['clip_not_found', 'no_speed', 'speed_out_of_range'],
+    example: {
+      'clipIds': ['c_1'],
+      'num': 2,
+      'den': 1,
+    },
+  ),
+  CommandSpec(
+    name: 'clip.fit_duration',
+    label: 'Vừa với thời lượng',
+    feature: 'F-009',
+    description:
+        'Set the speed so that the clip lasts durationSec on the timeline '
+        '(speed rounded to 0.001x).',
+    params: object(
+      {
+        'clipId': _clipId,
+        'durationSec': number('Wanted length on the timeline.', min: 0),
+      },
+      required: ['clipId', 'durationSec'],
+    ),
+    returns: 'num, den, durationSec, limited?',
+    errors: ['clip_not_found', 'no_speed', 'speed_out_of_range'],
+    example: {'clipId': 'c_1', 'durationSec': 1},
+  ),
+  CommandSpec(
+    name: 'clip.set_fade',
+    label: 'Đặt fade âm thanh',
+    feature: 'F-021',
+    description:
+        'Fade the sound of clips in at their start and out at their end, in '
+        'timeline seconds; 0 = none. A side left out stays. Clips without '
+        'sound are skipped. Fades longer than the room in the clip are cut '
+        'down; limited counts those clips.',
+    params: object(
+      {
+        'clipIds': _clipIds,
+        'inSec': number('Fade in.', min: 0, max: 10),
+        'outSec': number('Fade out.', min: 0, max: 10),
+      },
+      required: ['clipIds'],
+    ),
+    returns: 'count, skipped, limited?',
+    errors: ['clip_not_found', 'no_audio'],
+    example: {
+      'clipIds': ['c_1'],
+      'inSec': 0.6,
+      'outSec': 0.5,
+    },
+  ),
+  CommandSpec(
+    name: 'background.set',
+    label: 'Đổi nền canvas',
+    feature: 'F-004',
+    description:
+        'What shows behind the pictures: a colour, the main-track clip '
+        'blurred, or a picture of the media pool covering the canvas. '
+        'Without clipIds it is the background of the project; with clipIds '
+        'the own one of those main-track clips, which wins over it. null = '
+        'back to the default (project: black, clip: that of the project).',
+    params: object(
+      {
+        'clipIds': _clipIds,
+        'background': object(
+          {
+            'type': str('Kind.', oneOf: ['color', 'blur', 'image']),
+            'color': str('With color: "#RRGGBB".'),
+            'blur': number(
+              'With blur: strength in pixels of a 1080p canvas; 40 is usual.',
+              min: 0,
+              max: 100,
+            ),
+            'mediaId': str('With image: a picture of the media pool.'),
+          },
+          required: ['type'],
+          nullable: true,
+          description: 'null = default.',
+        ),
+      },
+      required: ['background'],
+    ),
+    returns: 'changed',
+    errors: [
+      'clip_not_found',
+      'bad_background',
+      'not_main_track',
+      'media_not_found',
+    ],
+    example: {
+      'background': {'type': 'blur', 'blur': 40},
+    },
+  ),
+  CommandSpec(
     name: 'clip.detach_audio',
     label: 'Tách tiếng',
     feature: 'F-014',

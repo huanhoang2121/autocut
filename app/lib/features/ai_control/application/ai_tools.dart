@@ -1127,12 +1127,8 @@ class AiTools {
             if (timeline.clipById(m.clipId) case final clip?)
               {
                 'clipId': m.clipId,
-                'startSec': flicksToSeconds(
-                  clip.startFl + m.srcStartFl - clip.srcInFl,
-                ),
-                'endSec': flicksToSeconds(
-                  clip.startFl + m.srcEndFl - clip.srcInFl,
-                ),
+                'startSec': flicksToSeconds(clip.lineAt(m.srcStartFl)),
+                'endSec': flicksToSeconds(clip.lineAt(m.srcEndFl)),
                 'text': m.text,
                 'count': (m.json['syllables'] as List?)?.length ?? 1,
                 'selected': m.selected,

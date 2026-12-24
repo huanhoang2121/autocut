@@ -2,6 +2,8 @@
 // numeric field with Enter/↑/↓, slider whose drag is one undo step, and a
 // labelled row.
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,7 +54,8 @@ class InspectorRow extends StatelessWidget {
 }
 
 /// Numeric text field: Enter or leaving the field commits (one undo step);
-/// ↑/↓ change by [step] (F-013 5, clip-inspector.html note 5).
+/// ↑/↓ change by [step] (F-013 5, clip-inspector.html note 5), Esc puts the
+/// old number back. Out of [min]..[max] the nearest one is taken.
 class NumberField extends StatefulWidget {
   const NumberField({
     super.key,
@@ -63,7 +66,23 @@ class NumberField extends StatefulWidget {
     this.step = 1,
     this.enabled = true,
     this.width = 72,
+    this.focusNode,
+    this.min,
+    this.max,
+    this.stepBy,
+    this.onClamped,
   });
+
+  final FocusNode? focusNode;
+  final double? min;
+  final double? max;
+
+  /// Value after so many key presses of ↑ (negative: ↓), for uneven steps.
+  /// Shift counts as ten.
+  final double Function(double value, int steps)? stepBy;
+
+  /// The number typed was out of range and [used] was taken.
+  final void Function(double used)? onClamped;
 
   /// Current value; null shows an empty field ("—", mixed selection).
   final double? value;
@@ -82,7 +101,14 @@ class NumberField extends StatefulWidget {
 
 class _NumberFieldState extends State<NumberField> {
   late final TextEditingController _controller;
-  final _focus = FocusNode();
+  final _own = FocusNode();
+  FocusNode get _focus => widget.focusNode ?? _own;
+
+  /// Sent, but the new value has not come back yet: Enter also takes the
+  /// focus away, which must not commit again.
+  double? _sent;
+  bool _warn = false;
+  Timer? _warnTimer;
 
   String get _display =>
       widget.text ??
@@ -92,14 +118,17 @@ class _NumberFieldState extends State<NumberField> {
   void initState() {
     super.initState();
     _controller = TextEditingController(text: _display);
-    _focus.addListener(() {
-      if (!_focus.hasFocus) _commit();
-    });
+    _focus.addListener(_onFocus);
+  }
+
+  void _onFocus() {
+    if (!_focus.hasFocus) _commit();
   }
 
   @override
   void didUpdateWidget(NumberField old) {
     super.didUpdateWidget(old);
+    if (old.value != widget.value) _sent = null;
     if (!_focus.hasFocus && _controller.text != _display) {
       _controller.text = _display;
     }
@@ -107,8 +136,10 @@ class _NumberFieldState extends State<NumberField> {
 
   @override
   void dispose() {
+    _warnTimer?.cancel();
+    _focus.removeListener(_onFocus);
     _controller.dispose();
-    _focus.dispose();
+    _own.dispose();
     super.dispose();
   }
 
@@ -118,22 +149,51 @@ class _NumberFieldState extends State<NumberField> {
       _controller.text = _display;
       return;
     }
-    if (widget.value == null || (v - widget.value!).abs() > 1e-9) {
-      widget.onCommit(v);
+    var used = v;
+    if (widget.min case final low? when used < low) used = low;
+    if (widget.max case final high? when used > high) used = high;
+    if (used != v) {
+      _controller.text = _display;
+      setState(() => _warn = true);
+      _warnTimer?.cancel();
+      _warnTimer = Timer(const Duration(seconds: 1), () {
+        if (mounted) setState(() => _warn = false);
+      });
+      widget.onClamped?.call(used);
     }
+    if (used == _sent) return;
+    if (widget.value == null || (used - widget.value!).abs() > 1e-9) {
+      _sent = used;
+      widget.onCommit(used);
+    }
+  }
+
+  void _step(int dir) {
+    final base = widget.value ?? 0;
+    final by = widget.stepBy;
+    var v = by == null
+        ? base + dir * widget.step
+        : by(base, HardwareKeyboard.instance.isShiftPressed ? dir * 10 : dir);
+    if (widget.min case final low? when v < low) v = low;
+    if (widget.max case final high? when v > high) v = high;
+    if (v != base) widget.onCommit(v);
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
-    final base = widget.value ?? 0;
     if (e.logicalKey == LogicalKeyboardKey.arrowUp) {
-      widget.onCommit(base + widget.step);
+      _step(1);
       return KeyEventResult.handled;
     }
     if (e.logicalKey == LogicalKeyboardKey.arrowDown) {
-      widget.onCommit(base - widget.step);
+      _step(-1);
+      return KeyEventResult.handled;
+    }
+    if (e.logicalKey == LogicalKeyboardKey.escape &&
+        _controller.text != _display) {
+      _controller.text = _display;
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -158,8 +218,14 @@ class _NumberFieldState extends State<NumberField> {
             signed: true,
             decimal: true,
           ),
+          onChanged: (_) => _sent = null,
           onSubmitted: (_) => _commit(),
           decoration: InputDecoration(
+            enabledBorder: _warn
+                ? OutlineInputBorder(
+                    borderSide: BorderSide(color: t.colors.warning, width: 1.5),
+                  )
+                : null,
             isDense: true,
             hintText: widget.value == null ? '—' : null,
             suffixText: widget.suffix,

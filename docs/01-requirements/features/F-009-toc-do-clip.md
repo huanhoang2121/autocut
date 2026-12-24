@@ -43,6 +43,11 @@ P1 tua nhanh đoạn di chuyển trong vlog, làm **timelapse** đoạn tĩnh d�
 ## Phụ thuộc
 - F-005, F-007, F-008, F-014, F-023.
 
+## Tình trạng cài đặt (2026-12-24, Windows)
+**Đã có:** 0,1x–100x bằng mức có sẵn, ô số hoặc thanh trượt; "Vừa với thời lượng"; đổi nhiều clip một lúc; phím Shift+T, menu chuột phải, nhãn tốc độ trên clip. Giữ cao độ trong 0,5x–2x, ngoài khoảng đó cao độ đổi theo tốc độ. Sóng âm, ảnh nhỏ, vùng che từ tục, phụ đề và clip con đi theo tốc độ. Trợ lý AI dùng `clip.set_speed`, `clip.fit_duration`.
+
+**Chưa có / chưa kiểm:** phụ đề tự co giãn khi đổi tốc độ sau khi đã tạo (Q-F009-2); từ 8x hình có thể lệch vài khung nguồn; chưa đo hiệu năng.
+
 ## Câu hỏi mở
 - Q-F009-1: Có cần áp dụng tốc độ cho nhiều clip cùng lúc?
 - Q-F009-2: Khi đổi tốc độ clip đã có phụ đề tự động (F-036), phụ đề có tự co giãn theo không?

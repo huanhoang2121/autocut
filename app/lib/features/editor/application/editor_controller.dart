@@ -14,6 +14,8 @@ import '../../../core/engine/engine_providers.dart';
 import '../../../core/engine/fake_engine.dart';
 import '../../../core/platform/app_paths.dart';
 import '../../media/domain/media_item.dart';
+import '../domain/canvas_background.dart';
+import '../domain/clip_speed.dart';
 import '../domain/clip_transform.dart';
 import '../domain/subclip.dart';
 import '../domain/timeline_model.dart';
@@ -40,7 +42,11 @@ class EditorState {
     this.range,
     this.subclipId,
     this.creatorId,
+    this.background = CanvasBackground.black,
   });
+
+  /// Canvas background of the project (F-004); clips may have their own.
+  final CanvasBackground background;
 
   final ProjectHandle handle;
   final String projectDocId;
@@ -131,6 +137,7 @@ class EditorState {
     (int, int)? Function()? range,
     String? Function()? subclipId,
     String? Function()? creatorId,
+    CanvasBackground? background,
   }) => EditorState(
     handle: handle,
     projectDocId: projectDocId,
@@ -151,6 +158,7 @@ class EditorState {
     range: range == null ? this.range : range(),
     subclipId: subclipId == null ? this.subclipId : subclipId(),
     creatorId: creatorId == null ? this.creatorId : creatorId(),
+    background: background ?? this.background,
   );
 }
 
@@ -278,6 +286,9 @@ class EditorController extends AsyncNotifier<EditorState> {
         (doc['settings'] as Map?)?['aspect'] as String?,
       ),
       timeline: timeline,
+      background:
+          CanvasBackground.fromJson((doc['settings'] as Map?)?['background']) ??
+          CanvasBackground.black,
       media: MediaItem.listFromProjectJson(doc),
       canvasSize: canvas is List && canvas.length == 2
           ? Size((canvas[0] as num).toDouble(), (canvas[1] as num).toDouble())
@@ -376,7 +387,9 @@ class EditorController extends AsyncNotifier<EditorState> {
       // Leaving a text clip ends its edit: typing is kept, a font only
       // being tried is not.
       if (_textBusy) unawaited(settleText());
-      ref.read(inspectorUiProvider(projectFolder).notifier).closeFontPicker();
+      ref.read(inspectorUiProvider(projectFolder).notifier)
+        ..closeFontPicker()
+        ..setFadeDrag(false);
     }
     state = AsyncData(
       _s.copyWith(
@@ -631,16 +644,25 @@ class EditorController extends AsyncNotifier<EditorState> {
   }
 
   /// Runs [commands] as one undo step.
-  Future<bool> batch(String label, List<JsonMap> commands) async {
+  Future<bool> batch(String label, List<JsonMap> commands) async =>
+      await batchResults(label, commands) != null;
+
+  /// The same, returning what each command answered; null = failed.
+  Future<List<JsonMap>?> batchResults(
+    String label,
+    List<JsonMap> commands,
+  ) async {
     if (_textBusy) await settleText();
     final h = _s.handle;
     try {
       await _engine.beginTransaction(h, label);
+      final results = <JsonMap>[];
       for (final c in commands) {
-        _reportGone(await _engine.execute(h, c));
+        results.add(await _engine.execute(h, c));
+        _reportGone(results.last);
       }
       await _engine.commitTransaction(h);
-      return true;
+      return results;
     } on EngineException catch (e) {
       try {
         await _engine.rollbackTransaction(h);
@@ -648,7 +670,7 @@ class EditorController extends AsyncNotifier<EditorState> {
         // No open transaction.
       }
       reportError(e);
-      return false;
+      return null;
     } finally {
       await _reload();
     }
@@ -842,6 +864,160 @@ class EditorController extends AsyncNotifier<EditorState> {
 
   Future<void> setMuted(List<String> clipIds, bool muted) =>
       execute({'cmd': 'clip.set_muted', 'clipIds': clipIds, 'muted': muted});
+
+  // --------------------------------------------------------- speed (F-009)
+
+  /// Fastest speed all of [clipIds] can take without getting too short.
+  double fastestSpeed(List<String> clipIds) => [
+    for (final id in clipIds)
+      if (_s.timeline.clipById(id) case final c? when c.hasSpeed)
+        ClipSpeed.fastest(c.srcLengthFl),
+  ].fold(ClipSpeed.max, math.min);
+
+  /// Sets the speed of the video and audio clips of [clipIds]. Returns the
+  /// clip that had to move to another track, if one did.
+  Future<({bool ok, String? movedId})> setSpeed(
+    List<String> clipIds,
+    double speed,
+  ) {
+    final (num, den) = ClipSpeed.fraction(speed);
+    return _keepingTracks(clipIds, {
+      'cmd': 'clip.set_speed',
+      'clipIds': clipIds,
+      'num': num,
+      'den': den,
+    });
+  }
+
+  /// Speed that makes [clipId] last [durationFl].
+  Future<({bool ok, String? movedId})> fitDuration(
+    String clipId,
+    int durationFl,
+  ) => _keepingTracks(
+    [clipId],
+    {'cmd': 'clip.fit_duration', 'clipId': clipId, 'durationFl': durationFl},
+  );
+
+  Future<({bool ok, String? movedId})> _keepingTracks(
+    List<String> clipIds,
+    JsonMap command,
+  ) async {
+    final tracks = {
+      for (final id in clipIds) id: _s.timeline.clipById(id)?.trackId,
+    };
+    final ok = await execute(command) != null && ref.mounted;
+    return (
+      ok: ok,
+      movedId: ok
+          ? clipIds
+                .where((id) => _s.timeline.clipById(id)?.trackId != tracks[id])
+                .firstOrNull
+          : null,
+    );
+  }
+
+  /// Keeps every speed; clips with different ones are still one undo step.
+  Future<void> setKeepPitch(List<String> clipIds, bool keep) async {
+    final bySpeed = <(int, int), List<String>>{};
+    for (final id in clipIds) {
+      final c = _s.timeline.clipById(id);
+      if (c == null || !c.hasSpeed) continue;
+      (bySpeed[(c.speedNum, c.speedDen)] ??= []).add(id);
+    }
+    await _oneStep('Keep pitch', [
+      for (final MapEntry(key: (n, d), value: ids) in bySpeed.entries)
+        {
+          'cmd': 'clip.set_speed',
+          'clipIds': ids,
+          'num': n,
+          'den': d,
+          'keepPitch': keep,
+        },
+    ]);
+  }
+
+  /// One undo step; inside a gesture the commands join its step.
+  Future<bool> _oneStep(String label, List<JsonMap> commands) async {
+    if (commands.isEmpty) return false;
+    if (commands.length > 1 && !_inGesture) return batch(label, commands);
+    for (final c in commands) {
+      if (await execute(c) == null) return false;
+    }
+    return true;
+  }
+
+  // --------------------------------------------------------- fades (F-021)
+
+  static final int maxFadeFl = Flicks.fromSeconds(10);
+
+  /// Longest fade next to another one of [otherFl].
+  static int maxFadeOf(TimelineClip c, int otherFl) =>
+      (c.durationFl - otherFl).clamp(0, maxFadeFl);
+
+  /// Sets one fade on the clips with sound, held to the room each clip has.
+  /// Returns the shortest value used if it is not the one asked for.
+  Future<({int count, int skipped, int? limitedFl})> setFade(
+    List<String> clipIds, {
+    int? inFl,
+    int? outFl,
+  }) async {
+    final atStart = inFl != null;
+    final want = inFl ?? outFl ?? 0;
+    final byValue = <int, List<String>>{};
+    for (final id in clipIds) {
+      final c = _s.timeline.clipById(id);
+      if (c == null || !c.hasAudio) continue;
+      final room = maxFadeOf(c, atStart ? c.fadeOutFl : c.fadeInFl);
+      (byValue[want.clamp(0, room)] ??= []).add(id);
+    }
+    final ok = await _oneStep('Fade', [
+      for (final MapEntry(key: v, value: ids) in byValue.entries)
+        {'cmd': 'clip.set_fade', 'clipIds': ids, atStart ? 'inFl' : 'outFl': v},
+    ]);
+    final count = byValue.values.fold<int>(0, (n, ids) => n + ids.length);
+    final low = byValue.keys.fold(want, math.min);
+    return (
+      count: ok ? count : 0,
+      skipped: clipIds.length - count,
+      limitedFl: ok && low < want ? low : null,
+    );
+  }
+
+  // ---------------------------------------------------- background (F-004)
+
+  /// [clipIds] null = background of the project. [background] null = back to
+  /// the project's.
+  Future<bool> setBackground(
+    CanvasBackground? background, {
+    List<String>? clipIds,
+  }) async =>
+      await execute({
+        'cmd': 'background.set',
+        'clipIds': ?clipIds,
+        'background': background?.toJson(),
+      }) !=
+      null;
+
+  /// Clips of the main track with a background of their own.
+  List<String> get ownBackgrounds => [
+    for (final c in _s.timeline.trackById('t_main')?.clips ?? <TimelineClip>[])
+      if (c.background != null) c.id,
+  ];
+
+  /// Project background, and no clip has its own any more: one undo step.
+  Future<bool> setBackgroundEverywhere(CanvasBackground background) {
+    // Also clips resting on another track: theirs would come back there.
+    final own = [
+      for (final t in _s.timeline.tracks)
+        for (final c in t.clips)
+          if (c.background != null) c.id,
+    ];
+    return batch('Background', [
+      {'cmd': 'background.set', 'background': background.toJson()},
+      if (own.isNotEmpty)
+        {'cmd': 'background.set', 'clipIds': own, 'background': null},
+    ]);
+  }
 
   /// Returns the new audio clip id (F-014 3).
   Future<String?> detachAudio(String clipId) async {

@@ -34,6 +34,7 @@ import '../application/editor_controller.dart';
 import '../application/playback_controller.dart';
 import '../application/inspector_ui.dart';
 import '../domain/timeline_geometry.dart';
+import 'background/background_panel.dart';
 import 'engine_error_text.dart';
 import 'inspector/clip_inspector.dart';
 import 'preview/preview_canvas.dart';
@@ -75,8 +76,26 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   EditorController get _ctrl =>
       ref.read(editorControllerProvider(widget.projectId).notifier);
 
+  /// Has the focus while no field does, so that shortcuts work.
+  final _keys = FocusNode(debugLabel: 'editor keys');
+
+  /// A field that gives up the focus (Enter) leaves it with the page: take
+  /// it back, else no shortcut would work until the next click.
+  void _onFocusChange() {
+    final scope = _keys.enclosingScope;
+    if (scope != null && scope.hasPrimaryFocus) _keys.requestFocus();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_onFocusChange);
+  }
+
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_onFocusChange);
+    _keys.dispose();
     _errorSub?.cancel();
     _goneSub?.cancel();
     super.dispose();
@@ -147,6 +166,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     const SingleActivator(LogicalKeyboardKey.escape): _ctrl.clearSelection,
     const SingleActivator(LogicalKeyboardKey.keyS): _ctrl.splitAtPlayhead,
 
+    const SingleActivator(LogicalKeyboardKey.keyT, shift: true): () =>
+        _openSpeed(s),
     _mod(LogicalKeyboardKey.keyB): () =>
         openLayout(context, ref, widget.projectId),
     _mod(LogicalKeyboardKey.keyD): _ctrl.duplicateSelection,
@@ -157,6 +178,20 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     const SingleActivator(LogicalKeyboardKey.keyZ, shift: true): () =>
         _timelineKey.currentState?.zoomToFit(),
   };
+
+  /// Shift+T (F-009): the Speed tab with its number field focused.
+  void _openSpeed(EditorState s) {
+    final clips = [for (final id in s.selection) ?s.timeline.clipById(id)];
+    if (!clips.any((c) => c.hasSpeed)) {
+      _messenger.showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).speedNeedClip)),
+      );
+      return;
+    }
+    ref.read(inspectorUiProvider(widget.projectId).notifier)
+      ..closeBackground()
+      ..openSpeed(clips.length == 1 ? clips.first.kind : 'multi');
+  }
 
   /// A text field has the focus: editing keys belong to it.
   static bool get _typing {
@@ -170,6 +205,14 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   /// (design-system 8.5): Backspace, S or Mod+Z must not change the clip.
   KeyEventResult _onShortcutKey(EditorState s, KeyEvent e) {
     final typing = _typing;
+    final ui = ref.read(inspectorUiProvider(widget.projectId).notifier);
+    if (!typing &&
+        e is KeyDownEvent &&
+        e.logicalKey == LogicalKeyboardKey.escape &&
+        ui.backgroundOpen) {
+      ui.closeBackground();
+      return KeyEventResult.handled;
+    }
     final layout = ref.read(layoutEditProvider(widget.projectId).notifier);
     if (!typing && layout.clip != null) {
       final r = onLayoutKey(layout, e);
@@ -315,6 +358,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           skipTraversal: true,
           onKeyEvent: (_, e) => _onShortcutKey(value, e),
           child: Focus(
+            focusNode: _keys,
             autofocus: true,
             onKeyEvent: _onTransportKey,
             child: LayoutBuilder(
@@ -331,6 +375,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                       onExport: _openExport,
                       onUndo: _ctrl.undo,
                       onRedo: _ctrl.redo,
+                      onBackground: () => ref
+                          .read(inspectorUiProvider(widget.projectId).notifier)
+                          .openBackground(project: true),
                     ),
                     MissingFontsNotice(
                       projectId: widget.projectId,
@@ -500,6 +547,9 @@ class _WideLayout extends ConsumerWidget {
     final layoutId = ref.watch(
       layoutEditProvider(projectId).select((s) => s.clipId),
     );
+    final background = ref.watch(
+      inspectorUiProvider(projectId).select((u) => u.background != null),
+    );
     final layoutClip = layoutId == null
         ? null
         : state.timeline.clipById(layoutId);
@@ -560,7 +610,15 @@ class _WideLayout extends ConsumerWidget {
                 ),
               ),
               // Right panel hides when nothing is selected (screens/README).
-              if (layoutClip != null)
+              if (background)
+                SizedBox(
+                  width: rightWidth,
+                  child: AcPanel(
+                    border: const AcBorderSides(left: true),
+                    child: BackgroundPanel(projectId: projectId, state: state),
+                  ),
+                )
+              else if (layoutClip != null)
                 SizedBox(
                   width: rightWidth,
                   child: AcPanel(
@@ -648,7 +706,19 @@ class _CompactLayout extends ConsumerWidget {
               ),
             ),
             Expanded(child: timeline),
-            if (layoutClip != null)
+            if (ui.background != null)
+              SizedBox(
+                height: sheetHeight,
+                child: AcPanel(
+                  border: const AcBorderSides(top: true),
+                  child: BackgroundPanel(
+                    projectId: projectId,
+                    state: state,
+                    compact: true,
+                  ),
+                ),
+              )
+            else if (layoutClip != null)
               SizedBox(
                 height: sheetHeight,
                 child: AcPanel(
@@ -691,8 +761,10 @@ class _TitleBar extends StatelessWidget {
     required this.onExport,
     required this.onUndo,
     required this.onRedo,
+    required this.onBackground,
   });
 
+  final VoidCallback onBackground;
   final EditorState state;
   final bool compact;
   final VoidCallback onBack;
@@ -734,9 +806,23 @@ class _TitleBar extends StatelessWidget {
                 style: t.text.caption.copyWith(color: t.colors.text3),
               ),
               const Spacer(),
-              AcChip(
-                '${aspect.wire} · ${aspect.canvasWidth}×${aspect.canvasHeight}'
-                ' · ${state.timeline.fps.value.round()} fps',
+              PopupMenuButton<void>(
+                key: const ValueKey('canvas-menu'),
+                tooltip: '',
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    onTap: onBackground,
+                    child: Text(
+                      l.menuBackground,
+                      key: const ValueKey('canvas-menu-background'),
+                    ),
+                  ),
+                ],
+                child: AcChip(
+                  '${aspect.wire} · '
+                  '${aspect.canvasWidth}×${aspect.canvasHeight}'
+                  ' · ${state.timeline.fps.value.round()} fps ▾',
+                ),
               ),
               const SizedBox(width: AcSpace.s4),
             ] else
@@ -1042,8 +1128,21 @@ class _MobileToolbar extends ConsumerWidget {
               : null,
           key: const ValueKey('mobile-picture'),
         ),
-        // Speed is F-009 (not in this milestone).
-        tool(Icons.speed, l.toolSpeed, null),
+        tool(
+          Icons.speed,
+          l.toolSpeed,
+          clips.any((c) => c.hasSpeed)
+              ? () => ui.open(kind, InspectorTab.speed)
+              : null,
+          key: const ValueKey('mobile-speed'),
+        ),
+        if (backgroundClips(state).isNotEmpty)
+          tool(
+            Icons.wallpaper_outlined,
+            l.bgShort,
+            () => ui.openBackground(project: false),
+            key: const ValueKey('mobile-background'),
+          ),
         tool(
           Icons.call_split,
           l.toolDetach,
@@ -1107,6 +1206,12 @@ class _MobileToolbar extends ConsumerWidget {
             () => ctrl.addSampleClips(10),
             key: const ValueKey('add-sample-10-mobile'),
           ),
+        tool(
+          Icons.wallpaper_outlined,
+          l.bgShort,
+          () => ui.openBackground(project: true),
+          key: const ValueKey('mobile-background'),
+        ),
         tool(
           Icons.view_agenda_outlined,
           l.subclips,

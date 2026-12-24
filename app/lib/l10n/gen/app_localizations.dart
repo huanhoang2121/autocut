@@ -3885,6 +3885,396 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tiếp tục'**
   String get layoutReplaceOk;
+
+  /// No description provided for @tabSpeed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tốc độ'**
+  String get tabSpeed;
+
+  /// No description provided for @menuSpeed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tốc độ…'**
+  String get menuSpeed;
+
+  /// No description provided for @speedRange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tốc độ từ 0,1x đến 100x'**
+  String get speedRange;
+
+  /// No description provided for @speedLimited.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tối đa {speed}x để clip còn ≥ 0,1 giây'**
+  String speedLimited(String speed);
+
+  /// No description provided for @speedSlower.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chậm hơn'**
+  String get speedSlower;
+
+  /// No description provided for @speedFaster.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhanh hơn'**
+  String get speedFaster;
+
+  /// No description provided for @speedKeepPitch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ cao độ giọng'**
+  String get speedKeepPitch;
+
+  /// No description provided for @speedDistorts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngoài 0,5x–2x âm thanh có thể méo'**
+  String get speedDistorts;
+
+  /// No description provided for @speedRepeats.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn {fps} fps: chạy chậm sẽ lặp khung hình'**
+  String speedRepeats(String fps);
+
+  /// No description provided for @speedFit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa với thời lượng'**
+  String get speedFit;
+
+  /// No description provided for @speedFitRange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip này đặt được từ {from} đến {to}'**
+  String speedFitRange(String from, String to);
+
+  /// No description provided for @speedApply.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp dụng'**
+  String get speedApply;
+
+  /// No description provided for @speedLasts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dài {from} s → {to} s'**
+  String speedLasts(String from, String to);
+
+  /// No description provided for @speedLastsSame.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dài {from} s'**
+  String speedLastsSame(String from);
+
+  /// No description provided for @speedMoved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip dài ra nên đã chuyển sang {track}'**
+  String speedMoved(String track);
+
+  /// No description provided for @speedNeedClip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn một clip video hoặc âm thanh để đổi tốc độ'**
+  String get speedNeedClip;
+
+  /// No description provided for @fadeTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Fade'**
+  String get fadeTitle;
+
+  /// No description provided for @fadeIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Fade vào'**
+  String get fadeIn;
+
+  /// No description provided for @fadeOut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Fade ra'**
+  String get fadeOut;
+
+  /// No description provided for @fadeInChip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vào {s} s'**
+  String fadeInChip(String s);
+
+  /// No description provided for @fadeOutChip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ra {s} s'**
+  String fadeOutChip(String s);
+
+  /// No description provided for @fadeInLimited.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã giới hạn fade vào còn {s} giây'**
+  String fadeInLimited(String s);
+
+  /// No description provided for @fadeOutLimited.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã giới hạn fade ra còn {s} giây'**
+  String fadeOutLimited(String s);
+
+  /// No description provided for @fadeRunning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chạy {s} s vì clip ngắn'**
+  String fadeRunning(String s);
+
+  /// No description provided for @fadeMuted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip đang tắt tiếng'**
+  String get fadeMuted;
+
+  /// No description provided for @fadeMeet.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng về 0 ở chỗ nối hai clip'**
+  String get fadeMeet;
+
+  /// No description provided for @fadePastEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Fade ra nằm sau cuối video nên không nghe thấy'**
+  String get fadePastEnd;
+
+  /// No description provided for @fadeMatchEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khớp cuối video'**
+  String get fadeMatchEnd;
+
+  /// No description provided for @fadeDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đặt fade cho {n} clip'**
+  String fadeDone(String n);
+
+  /// No description provided for @fadeDoneSkipped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đặt fade cho {n} clip · bỏ qua {skipped} clip không có tiếng'**
+  String fadeDoneSkipped(String n, String skipped);
+
+  /// No description provided for @fadeDrag.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo trên clip'**
+  String get fadeDrag;
+
+  /// No description provided for @fadeDragZoom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phóng to timeline để kéo'**
+  String get fadeDragZoom;
+
+  /// No description provided for @bgTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nền canvas'**
+  String get bgTitle;
+
+  /// No description provided for @menuBackground.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nền canvas…'**
+  String get menuBackground;
+
+  /// No description provided for @bgShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nền'**
+  String get bgShort;
+
+  /// No description provided for @bgChange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi…'**
+  String get bgChange;
+
+  /// No description provided for @bgScopeClip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip này'**
+  String get bgScopeClip;
+
+  /// No description provided for @bgScopeClips.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} clip'**
+  String bgScopeClips(String n);
+
+  /// No description provided for @bgScopeProject.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cả dự án'**
+  String get bgScopeProject;
+
+  /// No description provided for @bgApplyTo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp cho'**
+  String get bgApplyTo;
+
+  /// No description provided for @bgColor.
+  ///
+  /// In vi, this message translates to:
+  /// **'Màu'**
+  String get bgColor;
+
+  /// No description provided for @bgBlur.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mờ'**
+  String get bgBlur;
+
+  /// No description provided for @bgImage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh'**
+  String get bgImage;
+
+  /// No description provided for @bgHex.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã màu'**
+  String get bgHex;
+
+  /// No description provided for @bgHexBad.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập mã dạng #RRGGBB'**
+  String get bgHexBad;
+
+  /// No description provided for @bgBlurAmount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ mờ'**
+  String get bgBlurAmount;
+
+  /// No description provided for @bgBlurHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lấy từ toàn khung hình gốc của clip.'**
+  String get bgBlurHint;
+
+  /// No description provided for @bgBlurNoClip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm clip vào track chính để thấy nền mờ'**
+  String get bgBlurNoClip;
+
+  /// No description provided for @bgUsesProject.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dùng nền dự án'**
+  String get bgUsesProject;
+
+  /// No description provided for @bgUseProject.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng nền dự án'**
+  String get bgUseProject;
+
+  /// No description provided for @bgEverywhere.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp cho mọi clip'**
+  String get bgEverywhere;
+
+  /// No description provided for @bgEverywhereDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã áp nền cho mọi clip'**
+  String get bgEverywhereDone;
+
+  /// No description provided for @bgOwnCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang có {n} clip dùng nền riêng'**
+  String bgOwnCount(String n);
+
+  /// No description provided for @bgOwn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Riêng: {what}'**
+  String bgOwn(String what);
+
+  /// No description provided for @bgOfProject.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nền dự án: {what}'**
+  String bgOfProject(String what);
+
+  /// No description provided for @bgBlurOf.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mờ {px} px'**
+  String bgBlurOf(String px);
+
+  /// No description provided for @bgCovered.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip này lấp kín khung nên chưa thấy nền.'**
+  String get bgCovered;
+
+  /// No description provided for @bgPick.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ảnh nền'**
+  String get bgPick;
+
+  /// No description provided for @bgFromPool.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh trong dự án'**
+  String get bgFromPool;
+
+  /// No description provided for @bgImport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập ảnh…'**
+  String get bgImport;
+
+  /// No description provided for @bgMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy ảnh nền'**
+  String get bgMissing;
+
+  /// No description provided for @bgPresetMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Preset thiếu ảnh nền: {name}. Đang dùng nền đen.'**
+  String bgPresetMissing(String name);
+
+  /// No description provided for @errNoSpeed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip này không đổi được tốc độ.'**
+  String get errNoSpeed;
+
+  /// No description provided for @errBadBackground.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nền không hợp lệ.'**
+  String get errBadBackground;
+
+  /// No description provided for @errMediaNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy tệp trong dự án.'**
+  String get errMediaNotFound;
 }
 
 class _AppLocalizationsDelegate

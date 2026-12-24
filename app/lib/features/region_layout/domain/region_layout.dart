@@ -6,6 +6,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import '../../editor/domain/canvas_background.dart';
 import '../../editor/domain/clip_transform.dart';
 
 enum RegionFit { free, fill, fit }
@@ -322,6 +323,8 @@ class LayoutPreset {
     required this.canvas,
     required this.source,
     required this.regions,
+    this.background,
+    this.picture,
   });
 
   factory LayoutPreset.fromJson(Map<Object?, Object?> j) {
@@ -337,6 +340,14 @@ class LayoutPreset {
       canvas: size('canvas'),
       source: size('source'),
       regions: RegionLayer.listFrom(j),
+      background: CanvasBackground.fromJson(j['background']),
+      picture: switch (j['picture']) {
+        {'name': final String name, 'fingerprint': final String print} => (
+          name: name,
+          fingerprint: print,
+        ),
+        _ => null,
+      },
     );
   }
 
@@ -353,12 +364,24 @@ class LayoutPreset {
   final Size source;
   final List<RegionLayer> regions;
 
+  /// Colour or blur behind the regions (F-004 8); null = saved before there
+  /// were backgrounds, or [picture].
+  final CanvasBackground? background;
+
+  /// Background picture: found again by its content in the project at hand.
+  final ({String name, String fingerprint})? picture;
+
   LayoutPreset copyWith({
     String? id,
     String? name,
     Size? canvas,
     Size? source,
     List<RegionLayer>? regions,
+    ({
+      CanvasBackground? background,
+      ({String name, String fingerprint})? picture,
+    })?
+    behind,
   }) => LayoutPreset(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -366,6 +389,8 @@ class LayoutPreset {
     canvas: canvas ?? this.canvas,
     source: source ?? this.source,
     regions: regions ?? this.regions,
+    background: behind == null ? background : behind.background,
+    picture: behind == null ? picture : behind.picture,
   );
 
   Map<String, Object?> toJson() => {
@@ -375,6 +400,9 @@ class LayoutPreset {
     'canvas': [canvas.width, canvas.height],
     'source': [source.width, source.height],
     'regions': [for (final r in regions) r.toJson()],
+    'background': ?background?.toJson(),
+    if (picture case final p?)
+      'picture': {'name': p.name, 'fingerprint': p.fingerprint},
   };
 
   static bool sameShape(Size a, Size b) =>

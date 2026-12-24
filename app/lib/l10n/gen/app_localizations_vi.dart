@@ -2203,4 +2203,237 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get layoutReplaceOk => 'Tiếp tục';
+
+  @override
+  String get tabSpeed => 'Tốc độ';
+
+  @override
+  String get menuSpeed => 'Tốc độ…';
+
+  @override
+  String get speedRange => 'Tốc độ từ 0,1x đến 100x';
+
+  @override
+  String speedLimited(String speed) {
+    return 'Tối đa ${speed}x để clip còn ≥ 0,1 giây';
+  }
+
+  @override
+  String get speedSlower => 'Chậm hơn';
+
+  @override
+  String get speedFaster => 'Nhanh hơn';
+
+  @override
+  String get speedKeepPitch => 'Giữ cao độ giọng';
+
+  @override
+  String get speedDistorts => 'Ngoài 0,5x–2x âm thanh có thể méo';
+
+  @override
+  String speedRepeats(String fps) {
+    return 'Nguồn $fps fps: chạy chậm sẽ lặp khung hình';
+  }
+
+  @override
+  String get speedFit => 'Vừa với thời lượng';
+
+  @override
+  String speedFitRange(String from, String to) {
+    return 'Clip này đặt được từ $from đến $to';
+  }
+
+  @override
+  String get speedApply => 'Áp dụng';
+
+  @override
+  String speedLasts(String from, String to) {
+    return 'Dài $from s → $to s';
+  }
+
+  @override
+  String speedLastsSame(String from) {
+    return 'Dài $from s';
+  }
+
+  @override
+  String speedMoved(String track) {
+    return 'Clip dài ra nên đã chuyển sang $track';
+  }
+
+  @override
+  String get speedNeedClip => 'Chọn một clip video hoặc âm thanh để đổi tốc độ';
+
+  @override
+  String get fadeTitle => 'Fade';
+
+  @override
+  String get fadeIn => 'Fade vào';
+
+  @override
+  String get fadeOut => 'Fade ra';
+
+  @override
+  String fadeInChip(String s) {
+    return 'Vào $s s';
+  }
+
+  @override
+  String fadeOutChip(String s) {
+    return 'Ra $s s';
+  }
+
+  @override
+  String fadeInLimited(String s) {
+    return 'Đã giới hạn fade vào còn $s giây';
+  }
+
+  @override
+  String fadeOutLimited(String s) {
+    return 'Đã giới hạn fade ra còn $s giây';
+  }
+
+  @override
+  String fadeRunning(String s) {
+    return 'Đang chạy $s s vì clip ngắn';
+  }
+
+  @override
+  String get fadeMuted => 'Clip đang tắt tiếng';
+
+  @override
+  String get fadeMeet => 'Tiếng về 0 ở chỗ nối hai clip';
+
+  @override
+  String get fadePastEnd => 'Fade ra nằm sau cuối video nên không nghe thấy';
+
+  @override
+  String get fadeMatchEnd => 'Khớp cuối video';
+
+  @override
+  String fadeDone(String n) {
+    return 'Đã đặt fade cho $n clip';
+  }
+
+  @override
+  String fadeDoneSkipped(String n, String skipped) {
+    return 'Đã đặt fade cho $n clip · bỏ qua $skipped clip không có tiếng';
+  }
+
+  @override
+  String get fadeDrag => 'Kéo trên clip';
+
+  @override
+  String get fadeDragZoom => 'Phóng to timeline để kéo';
+
+  @override
+  String get bgTitle => 'Nền canvas';
+
+  @override
+  String get menuBackground => 'Nền canvas…';
+
+  @override
+  String get bgShort => 'Nền';
+
+  @override
+  String get bgChange => 'Đổi…';
+
+  @override
+  String get bgScopeClip => 'Clip này';
+
+  @override
+  String bgScopeClips(String n) {
+    return '$n clip';
+  }
+
+  @override
+  String get bgScopeProject => 'Cả dự án';
+
+  @override
+  String get bgApplyTo => 'Áp cho';
+
+  @override
+  String get bgColor => 'Màu';
+
+  @override
+  String get bgBlur => 'Mờ';
+
+  @override
+  String get bgImage => 'Ảnh';
+
+  @override
+  String get bgHex => 'Mã màu';
+
+  @override
+  String get bgHexBad => 'Nhập mã dạng #RRGGBB';
+
+  @override
+  String get bgBlurAmount => 'Độ mờ';
+
+  @override
+  String get bgBlurHint => 'Lấy từ toàn khung hình gốc của clip.';
+
+  @override
+  String get bgBlurNoClip => 'Thêm clip vào track chính để thấy nền mờ';
+
+  @override
+  String get bgUsesProject => 'Đang dùng nền dự án';
+
+  @override
+  String get bgUseProject => 'Dùng nền dự án';
+
+  @override
+  String get bgEverywhere => 'Áp cho mọi clip';
+
+  @override
+  String get bgEverywhereDone => 'Đã áp nền cho mọi clip';
+
+  @override
+  String bgOwnCount(String n) {
+    return 'Đang có $n clip dùng nền riêng';
+  }
+
+  @override
+  String bgOwn(String what) {
+    return 'Riêng: $what';
+  }
+
+  @override
+  String bgOfProject(String what) {
+    return 'Nền dự án: $what';
+  }
+
+  @override
+  String bgBlurOf(String px) {
+    return 'Mờ $px px';
+  }
+
+  @override
+  String get bgCovered => 'Clip này lấp kín khung nên chưa thấy nền.';
+
+  @override
+  String get bgPick => 'Chọn ảnh nền';
+
+  @override
+  String get bgFromPool => 'Ảnh trong dự án';
+
+  @override
+  String get bgImport => 'Nhập ảnh…';
+
+  @override
+  String get bgMissing => 'Không tìm thấy ảnh nền';
+
+  @override
+  String bgPresetMissing(String name) {
+    return 'Preset thiếu ảnh nền: $name. Đang dùng nền đen.';
+  }
+
+  @override
+  String get errNoSpeed => 'Clip này không đổi được tốc độ.';
+
+  @override
+  String get errBadBackground => 'Nền không hợp lệ.';
+
+  @override
+  String get errMediaNotFound => 'Không tìm thấy tệp trong dự án.';
 }

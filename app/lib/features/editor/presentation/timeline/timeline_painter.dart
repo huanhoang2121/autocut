@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/design_system/tokens.dart';
 import '../../../../core/engine/engine_api.dart';
 import '../../application/media_visuals.dart';
+import '../../domain/clip_speed.dart';
 import '../../domain/timeline_geometry.dart';
 import '../../domain/timeline_model.dart';
 
@@ -38,6 +39,7 @@ class TimelinePreview {
     this.snapFl,
     this.marquee,
     this.mute,
+    this.fade,
   });
 
   static const none = TimelinePreview();
@@ -54,6 +56,9 @@ class TimelinePreview {
 
   /// Muted region being resized: (region id, source start, source end).
   final (String, int, int)? mute;
+
+  /// Fades being dragged: (clip id, in, out, start edge, floating label).
+  final (String, int, int, bool, String)? fade;
 }
 
 class TimelinePalette {
@@ -116,6 +121,9 @@ class TimelineTracksPainter extends CustomPainter {
     this.preview = TimelinePreview.none,
     this.aiTouched = const {},
     this.mutedLabel = 'Muted',
+    this.hovered,
+    this.touchFades = false,
+    this.decimalComma = false,
   }) : super(repaint: visuals);
 
   /// Thumbnails and waveform peaks (engine or fake).
@@ -136,6 +144,13 @@ class TimelineTracksPainter extends CustomPainter {
 
   /// Localised text of the muted chip ("◖✕ Đã tắt tiếng").
   final String mutedLabel;
+
+  /// Clip under the mouse: shows its fade handles like a selected one.
+  final String? hovered;
+
+  /// Phones: the trim handles of the selected clip are fade handles (F-021).
+  final bool touchFades;
+  final bool decimalComma;
 
   static const double _barStep = 2.6; // 2 px bar + 0.6 px gap (2.2).
 
@@ -291,6 +306,17 @@ class TimelineTracksPainter extends CustomPainter {
     final media = VisualMedia.ofClip(clip);
     final pps = viewport.pxPerSecond;
     final srcInS = Flicks.toSeconds(srcInFl);
+    final speed = clip.speed;
+    final dragged = preview.fade?.$1 == clip.id ? preview.fade : null;
+    final (fadeIn, fadeOut) = dragged == null
+        ? clip.fadesWithin(durationFl)
+        : (dragged.$2, dragged.$3);
+    final fadeInW = viewport.widthOf(fadeIn);
+    final fadeOutW = viewport.widthOf(fadeOut);
+    double fadeAt(double x) => math.min(
+      fadeInW <= 0 ? 1 : ((x - x0) / fadeInW).clamp(0.0, 1.0),
+      fadeOutW <= 0 ? 1 : ((x1 - x) / fadeOutW).clamp(0.0, 1.0),
+    );
 
     var waveTop = top + 2;
     if (clip.hasVideo &&
@@ -302,7 +328,7 @@ class TimelineTracksPainter extends CustomPainter {
       final first = math.max(0, ((rect.left - x0) / tileW).floor());
       final paint = Paint();
       final imagePaint = Paint()..filterQuality = FilterQuality.low;
-      final tileS = tileW / pps;
+      final tileS = tileW / pps * speed; // source seconds
       for (var i = first; ; i++) {
         final tx = x0 + i * tileW;
         if (tx > rect.right) break;
@@ -348,8 +374,8 @@ class TimelineTracksPainter extends CustomPainter {
       final peaks = count > 0
           ? visuals.peaks(
               media,
-              srcInS + (startX - x0) / pps,
-              _barStep / pps,
+              srcInS + (startX - x0) / pps * speed,
+              _barStep / pps * speed,
               count,
             )
           : null;
@@ -362,7 +388,10 @@ class TimelineTracksPainter extends CustomPainter {
           // Not generated yet: thin centre line only.
           final h = gain == 0 || peak < 0
               ? 0.5
-              : math.max(0.5, half * math.min(1.0, peak * gain));
+              : math.max(
+                  0.5,
+                  half * math.min(1.0, peak * gain * fadeAt(x + 1)),
+                );
           if (n + 4 > pts.length) break;
           pts[n++] = x + 1;
           pts[n++] = mid - h;
@@ -379,14 +408,39 @@ class TimelineTracksPainter extends CustomPainter {
       }
     }
 
+    // Fades (F-021): a slope from the corner, the part cut off darkened.
+    if (clip.hasAudio && waveBottom - waveTop > 8) {
+      final shade = Paint()..color = c.bg.withValues(alpha: 0.45);
+      final slope = Paint()
+        ..color = c.text1.withValues(alpha: 0.8)
+        ..strokeWidth = 1;
+      for (final (w, edge, dir) in [(fadeInW, x0, 1), (fadeOutW, x1, -1)]) {
+        if (w <= 0) continue;
+        final low = Offset(edge, waveBottom);
+        final high = Offset(edge + dir * w, waveTop);
+        canvas
+          ..drawPath(
+            Path()..addPolygon([low, Offset(edge, waveTop), high], true),
+            shade,
+          )
+          ..drawLine(low, high, slope);
+      }
+    }
+
     // Muted words (F-051): the sound there is not the one drawn.
     for (final m in clip.mutes) {
       final moved = preview.mute?.$1 == m.id ? preview.mute : null;
       final a = math.max(moved?.$2 ?? m.srcStartFl, srcInFl);
-      final b = math.min(moved?.$3 ?? m.srcEndFl, srcInFl + durationFl);
+      final b = math.min(
+        moved?.$3 ?? m.srcEndFl,
+        srcInFl + clip.toSource(durationFl),
+      );
       if (b <= a) continue;
-      final left = viewport.xOf(startFl + a - srcInFl);
-      final right = math.max(left + 2, viewport.xOf(startFl + b - srcInFl));
+      final left = viewport.xOf(startFl + clip.toLine(a - srcInFl));
+      final right = math.max(
+        left + 2,
+        viewport.xOf(startFl + clip.toLine(b - srcInFl)),
+      );
       if (right < rect.left || left > rect.right) continue;
       final band = Rect.fromLTRB(left, waveTop, right, waveBottom);
       canvas
@@ -444,12 +498,15 @@ class TimelineTracksPainter extends CustomPainter {
             if (text.fontReplaced) '⇄',
             if (text.tooLong) '⇿',
           ],
+          // Always in sight too (F-009 6).
+          if (clip.speedNum != clip.speedDen)
+            speedChip(clip.speed, comma: decimalComma),
         ];
         var wx = rect.right - 6;
         for (final glyph in warnings.reversed) {
           final cp = _LabelCache.get(
             glyph,
-            labelStyle.copyWith(color: c.warning),
+            text == null ? labelStyle : labelStyle.copyWith(color: c.warning),
           );
           wx -= cp.width;
           canvas.drawRRect(
@@ -462,10 +519,11 @@ class TimelineTracksPainter extends CustomPainter {
           cp.paint(canvas, Offset(wx, ly));
           wx -= 8;
         }
+        final chipsEnd = warnings.isEmpty ? rect.right - 2 : wx;
         for (final chip in _chipsOf(clip)) {
           final cp = _LabelCache.get(chip, labelStyle);
           final r = Rect.fromLTWH(cx - 3, ly - 1, cp.width + 6, cp.height + 2);
-          if (r.right > rect.right - 2) break;
+          if (r.right > chipsEnd) break;
           canvas.drawRRect(
             RRect.fromRectAndRadius(r, const Radius.circular(2)),
             Paint()..color = c.surface3.withValues(alpha: 0.85),
@@ -498,14 +556,79 @@ class TimelineTracksPainter extends CustomPainter {
       );
       // Trim handles: 4 px bars on both edges (7.3).
       final hp = Paint()..color = c.accent;
-      if (x0 >= -4) {
+      final fading = touchFades && clip.hasAudio;
+      if (!fading && x0 >= -4) {
         canvas.drawRect(Rect.fromLTWH(x0, top, 4, bottom - top), hp);
       }
-      if (x1 <= size.width + 4) {
+      if (!fading && x1 <= size.width + 4) {
         canvas.drawRect(Rect.fromLTWH(x1 - 4, top, 4, bottom - top), hp);
       }
     }
     if (ghost || dimmed) canvas.restore();
+    if (ghost || preview.placements.containsKey(clip.id)) return;
+    if (dragged != null ||
+        (touchFades
+            ? selection.contains(clip.id)
+            : selection.contains(clip.id) || hovered == clip.id)) {
+      _drawFadeHandles(canvas, size, clip, lane, (fadeIn, fadeOut), dragged);
+    }
+  }
+
+  void _drawFadeHandles(
+    Canvas canvas,
+    Size size,
+    TimelineClip clip,
+    TrackLane lane,
+    (int, int) fades,
+    (String, int, int, bool, String)? dragged,
+  ) {
+    final at = fadeHandles(
+      lane: lane,
+      clip: clip,
+      metrics: metrics,
+      viewport: viewport,
+      minWidth: touchFades ? touchFadeMinWidth : fadeMinWidth,
+      fades: fades,
+    );
+    if (at == null) return;
+    final c = palette.colors;
+    final radius = touchFades ? 7.0 : 4.0;
+    for (final p in [at.$1, at.$2]) {
+      canvas
+        ..drawCircle(p, radius, Paint()..color = c.text1)
+        ..drawCircle(
+          p,
+          radius,
+          Paint()
+            ..color = c.accent
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5,
+        );
+    }
+    if (dragged == null) return;
+    final tp = _LabelCache.get(dragged.$5, labelStyle);
+    final p = dragged.$4 ? at.$1 : at.$2;
+    final box = Rect.fromLTWH(
+      (p.dx - tp.width / 2 - 5).clamp(
+        0.0,
+        math.max(0.0, size.width - tp.width - 10),
+      ),
+      p.dy + radius + 4,
+      tp.width + 10,
+      tp.height + 4,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(box, const Radius.circular(3)),
+      Paint()..color = c.surface4,
+    );
+    tp.paint(canvas, box.topLeft + const Offset(5, 2));
+  }
+
+  /// "2x", "1.5x", "12.3x".
+  static String speedChip(double speed, {bool comma = false}) {
+    // One decimal, unless that would say "1x" or turn 0.25x into 0.3x.
+    final digits = (speed - 1).abs() < 0.05 || speed == 0.25 ? 3 : 1;
+    return '${ClipSpeed.text(speed, digits: digits, comma: comma)}x';
   }
 
   List<String> _chipsOf(TimelineClip clip) {
@@ -534,6 +657,9 @@ class TimelineTracksPainter extends CustomPainter {
       old.viewport.scrollY != viewport.scrollY ||
       old.selection != selection ||
       old.aiTouched != aiTouched ||
+      old.hovered != hovered ||
+      old.touchFades != touchFades ||
+      old.decimalComma != decimalComma ||
       old.playheadFl != playheadFl ||
       old.preview != preview ||
       old.visuals != visuals ||

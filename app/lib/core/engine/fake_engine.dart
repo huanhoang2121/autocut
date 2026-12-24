@@ -11,6 +11,7 @@ import 'dart:typed_data';
 
 import 'engine_api.dart';
 import 'fake_captions.dart';
+import 'fake_clip_props.dart';
 import 'fake_layout.dart';
 import 'fake_regions.dart' hide FakeMap;
 import 'fake_subclips.dart';
@@ -1237,7 +1238,8 @@ class FakeEngine implements EngineApi {
         e += step;
       default:
         final src =
-            (clip['srcInFl']! as int) + timelineFl - (clip['startFl']! as int);
+            (clip['srcInFl']! as int) +
+            fakeToSrc(clip, timelineFl - (clip['startFl']! as int));
         s = src ~/ step * step;
         e = s + step;
     }
@@ -1356,8 +1358,7 @@ class FakeEngine implements EngineApi {
   static List<JsonMap> _tracks(JsonMap doc) =>
       (doc['tracks'] as List).cast<JsonMap>();
 
-  static int _durOf(JsonMap clip) =>
-      (clip['srcOutFl'] as int) - (clip['srcInFl'] as int);
+  static int _durOf(JsonMap clip) => fakeDurOf(clip);
 
   static int _endOf(JsonMap clip) => (clip['startFl'] as int) + _durOf(clip);
 
@@ -1607,6 +1608,34 @@ class FakeEngine implements EngineApi {
           setTitle: (id, content) =>
               _textUpdate(doc, {'clipId': id, 'content': content}, ch),
         );
+      case 'clip.set_speed':
+      case 'clip.fit_duration':
+      case 'clip.set_fade':
+      case 'background.set':
+        ch.noop = !fakeClipPropCommand(
+          doc,
+          cmd,
+          a,
+          ch.result,
+          settle: (track, clip) {
+            ch.changed.add(clip['id'] as String);
+            if (track['type'] == 'main') return _ripple(track);
+            final items = (track['items'] as List).cast<JsonMap>();
+            final start = clip['startFl'] as int;
+            items.remove(clip);
+            // Longer than the room it had: another track.
+            if (_overlaps(items, start, _endOf(clip))) {
+              _placeOnSecondary(doc, track, clip, ch);
+            } else {
+              items
+                ..add(clip)
+                ..sort(
+                  (x, y) =>
+                      (x['startFl'] as int).compareTo(y['startFl'] as int),
+                );
+            }
+          },
+        );
       case 'clip.set_muted':
         final m = _arg<bool>(a, 'muted');
         _forClips(doc, a, ch, (c) => (c['audio'] as Map)['muted'] = m);
@@ -1787,6 +1816,8 @@ class FakeEngine implements EngineApi {
         'volume': audio['volume'],
         'muted': audio['muted'],
         'detached': false,
+        'fadeInFl': ?audio.remove('fadeInFl'),
+        'fadeOutFl': ?audio.remove('fadeOutFl'),
       },
       'muteRegions': _deepCopy({'r': clip['muteRegions']})['r'],
       'detachedFrom': clip['id'],
@@ -2128,14 +2159,18 @@ class FakeEngine implements EngineApi {
     if (atFl - start < _minClipFl || _endOf(clip) - atFl < _minClipFl) {
       throw const EngineException(AcError.invalidArgument, 'clip_too_short');
     }
-    final srcCut = (clip['srcInFl'] as int) + (atFl - start);
+    final srcCut = (clip['srcInFl'] as int) + fakeToSrc(clip, atFl - start);
     final right = _deepCopy(clip)
       ..['id'] = _newId('c')
       ..['startFl'] = atFl
       ..['srcInFl'] = srcCut;
     clip['srcOutFl'] = srcCut;
+    // The cut itself stays seamless (F-021 7).
+    (clip['audio'] as Map?)?.remove('fadeOutFl');
+    (right['audio'] as Map?)?.remove('fadeInFl');
     final items = track['items'] as List;
     items.insert(items.indexOf(clip) + 1, right);
+    _ripple(track); // lengths are rounded each on its own
     ch.created.add(right['id'] as String);
     ch.changed
       ..add(clip['id'] as String)
@@ -2163,13 +2198,20 @@ class FakeEngine implements EngineApi {
     switch (edge) {
       case 'start':
         // Positive delta moves the start later (shorter clip).
-        final v = (srcIn + delta).clamp(0, srcOut - _minClipFl);
+        final v = (srcIn + fakeToSrc(clip, delta)).clamp(
+          0,
+          srcOut - fakeToSrc(clip, _minClipFl),
+        );
         clip['srcInFl'] = v;
         if (track['type'] != 'main') {
-          clip['startFl'] = (clip['startFl'] as int) + (v - srcIn);
+          clip['startFl'] =
+              (clip['startFl'] as int) + fakeToLine(clip, v - srcIn);
         }
       case 'end':
-        clip['srcOutFl'] = (srcOut + delta).clamp(srcIn + _minClipFl, srcDur);
+        clip['srcOutFl'] = (srcOut + fakeToSrc(clip, delta)).clamp(
+          srcIn + fakeToSrc(clip, _minClipFl),
+          srcDur,
+        );
       default:
         throw const EngineException(AcError.invalidArgument, 'bad_arg:edge');
     }

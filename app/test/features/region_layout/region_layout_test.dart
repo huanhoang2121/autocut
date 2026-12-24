@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:autocut/app.dart';
 import 'package:autocut/features/editor/application/editor_controller.dart';
+import 'package:autocut/features/editor/domain/canvas_background.dart';
 import 'package:autocut/features/editor/domain/clip_transform.dart';
 import 'package:autocut/features/editor/domain/timeline_model.dart';
 import 'package:autocut/features/editor/presentation/editor_screen.dart';
@@ -188,6 +189,18 @@ void main() {
     );
     final q = LayoutPreset.fromJson(p.toJson());
     expect(q.toJson(), p.toJson());
+    final r = LayoutPreset.fromJson(
+      p
+          .copyWith(
+            behind: (
+              background: null,
+              picture: (name: 'nen.png', fingerprint: 'f1'),
+            ),
+          )
+          .toJson(),
+    );
+    expect(r.picture, (name: 'nen.png', fingerprint: 'f1'));
+    expect(r.background, isNull);
     expect(RegionLayer.listFrom({'regions': 'x'}), isEmpty);
   });
 
@@ -386,6 +399,13 @@ void main() {
     final (c, f) = await _open(tester);
     final clip = await _openLayout(tester, c, f);
     await _tap(tester, 'layout-template-split12');
+    const blur = CanvasBackground.blur(25);
+    unawaited(
+      c
+          .read(editorControllerProvider(f).notifier)
+          .setBackground(blur, clipIds: [clip.id]),
+    );
+    await tester.pumpAndSettle();
     await _tap(tester, 'layout-preset-save');
     await tester.enterText(
       find.byKey(const ValueKey('layout-preset-name')),
@@ -409,7 +429,11 @@ void main() {
     ).timeline.trackById('t_main')!.clips.firstWhere((x) => x.id != clip.id);
     c.read(layoutEditProvider(f).notifier).open(other);
     await tester.pumpAndSettle();
+    final depth = await _undoDepth(c, f);
     await _tap(tester, 'layout-preset-Live tối');
+    // The background comes with it, in the same step (F-004 8).
+    expect(_clip(c, f, other.id).background, blur);
+    expect(await _undoDepth(c, f), depth + 1);
     final a = _clip(c, f, clip.id).regions, b = _clip(c, f, other.id).regions;
     expect([for (final r in b) r.box], [for (final r in a) r.box]);
     expect(b.first.id, isNot(a.first.id));

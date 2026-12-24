@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'engine_api.dart';
+import 'fake_clip_props.dart';
 
 typedef FakeMap = Map<String, Object?>;
 
@@ -21,8 +22,7 @@ Iterable<FakeMap> _clips(FakeMap doc) sync* {
   }
 }
 
-int _end(FakeMap c) =>
-    (c['startFl']! as int) + (c['srcOutFl']! as int) - (c['srcInFl']! as int);
+int _end(FakeMap c) => fakeEndOf(c);
 
 int fakeDuration(FakeMap doc) =>
     _clips(doc).where((c) => c[r'$type'] == 'main').map(_end).fold(0, max);
@@ -171,13 +171,17 @@ List<String> fakeFollow(FakeMap before, FakeMap after) {
       final a = max(s['startFl']! as int, was['startFl']! as int);
       final b = min(s['endFl']! as int, _end(was));
       if (b <= a) continue;
-      final shift = (was['srcInFl']! as int) - (was['startFl']! as int);
-      final s0 = max(a + shift, c['srcInFl']! as int);
-      final s1 = min(b + shift, c['srcOutFl']! as int);
+      // Through the source: the speed may have changed too.
+      int src(int fl) =>
+          (was['srcInFl']! as int) +
+          fakeToSrc(was, fl - (was['startFl']! as int));
+      int line(int fl) =>
+          (c['startFl']! as int) + fakeToLine(c, fl - (c['srcInFl']! as int));
+      final s0 = max(src(a), c['srcInFl']! as int);
+      final s1 = min(src(b), c['srcOutFl']! as int);
       if (s1 <= s0) continue;
-      final back = (c['startFl']! as int) - (c['srcInFl']! as int);
-      lo = lo == null ? s0 + back : min(lo, s0 + back);
-      hi = hi == null ? s1 + back : max(hi, s1 + back);
+      lo = lo == null ? line(s0) : min(lo, line(s0));
+      hi = hi == null ? line(s1) : max(hi, line(s1));
     }
     if (lo == null || hi == null) {
       fakeSubclips(after).remove(s);
@@ -239,7 +243,7 @@ List<FakeMap> fakeSubclipsView(FakeMap doc, FakeMap records) {
                 ..['end'] = min(_end(c), end) - start
                 ..['srcInFl'] =
                     (c['srcInFl']! as int) +
-                    max(0, start - (c['startFl']! as int))
+                    fakeToSrc(c, max(0, start - (c['startFl']! as int)))
                 ..remove('srcOutFl'),
         ];
         final hash = jsonEncode([doc['settings'], inside]).hashCode.toString();

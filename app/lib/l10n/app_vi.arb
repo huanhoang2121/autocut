@@ -1570,5 +1570,212 @@
   "layoutNeedClip": "Chọn một clip có hình trước.",
   "layoutReplaceTitle": "Thay vị trí và phần đã cắt của clip?",
   "layoutReplaceBody": "Bố cục nhiều vùng dùng thay cho vị trí, cỡ, xoay, lật và cắt khung hiện tại. Phần đã cắt thành vùng đầu tiên. Hoàn tác được.",
-  "layoutReplaceOk": "Tiếp tục"
+  "layoutReplaceOk": "Tiếp tục",
+  "tabSpeed": "Tốc độ",
+  "menuSpeed": "Tốc độ…",
+  "speedRange": "Tốc độ từ 0,1x đến 100x",
+  "speedLimited": "Tối đa {speed}x để clip còn ≥ 0,1 giây",
+  "@speedLimited": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "speedSlower": "Chậm hơn",
+  "speedFaster": "Nhanh hơn",
+  "speedKeepPitch": "Giữ cao độ giọng",
+  "speedDistorts": "Ngoài 0,5x–2x âm thanh có thể méo",
+  "speedRepeats": "Nguồn {fps} fps: chạy chậm sẽ lặp khung hình",
+  "@speedRepeats": {
+    "placeholders": {
+      "fps": {
+        "type": "String"
+      }
+    }
+  },
+  "speedFit": "Vừa với thời lượng",
+  "speedFitRange": "Clip này đặt được từ {from} đến {to}",
+  "@speedFitRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "speedApply": "Áp dụng",
+  "speedLasts": "Dài {from} s → {to} s",
+  "@speedLasts": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "speedLastsSame": "Dài {from} s",
+  "@speedLastsSame": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "speedMoved": "Clip dài ra nên đã chuyển sang {track}",
+  "@speedMoved": {
+    "placeholders": {
+      "track": {
+        "type": "String"
+      }
+    }
+  },
+  "speedNeedClip": "Chọn một clip video hoặc âm thanh để đổi tốc độ",
+  "fadeTitle": "Fade",
+  "fadeIn": "Fade vào",
+  "fadeOut": "Fade ra",
+  "fadeInChip": "Vào {s} s",
+  "@fadeInChip": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "fadeOutChip": "Ra {s} s",
+  "@fadeOutChip": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "fadeInLimited": "Đã giới hạn fade vào còn {s} giây",
+  "@fadeInLimited": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "fadeOutLimited": "Đã giới hạn fade ra còn {s} giây",
+  "@fadeOutLimited": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "fadeRunning": "Đang chạy {s} s vì clip ngắn",
+  "@fadeRunning": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "fadeMuted": "Clip đang tắt tiếng",
+  "fadeMeet": "Tiếng về 0 ở chỗ nối hai clip",
+  "fadePastEnd": "Fade ra nằm sau cuối video nên không nghe thấy",
+  "fadeMatchEnd": "Khớp cuối video",
+  "fadeDone": "Đã đặt fade cho {n} clip",
+  "@fadeDone": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fadeDoneSkipped": "Đã đặt fade cho {n} clip · bỏ qua {skipped} clip không có tiếng",
+  "@fadeDoneSkipped": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "skipped": {
+        "type": "String"
+      }
+    }
+  },
+  "fadeDrag": "Kéo trên clip",
+  "fadeDragZoom": "Phóng to timeline để kéo",
+  "bgTitle": "Nền canvas",
+  "menuBackground": "Nền canvas…",
+  "bgShort": "Nền",
+  "bgChange": "Đổi…",
+  "bgScopeClip": "Clip này",
+  "bgScopeClips": "{n} clip",
+  "@bgScopeClips": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "bgScopeProject": "Cả dự án",
+  "bgApplyTo": "Áp cho",
+  "bgColor": "Màu",
+  "bgBlur": "Mờ",
+  "bgImage": "Ảnh",
+  "bgHex": "Mã màu",
+  "bgHexBad": "Nhập mã dạng #RRGGBB",
+  "bgBlurAmount": "Độ mờ",
+  "bgBlurHint": "Lấy từ toàn khung hình gốc của clip.",
+  "bgBlurNoClip": "Thêm clip vào track chính để thấy nền mờ",
+  "bgUsesProject": "Đang dùng nền dự án",
+  "bgUseProject": "Dùng nền dự án",
+  "bgEverywhere": "Áp cho mọi clip",
+  "bgEverywhereDone": "Đã áp nền cho mọi clip",
+  "bgOwnCount": "Đang có {n} clip dùng nền riêng",
+  "@bgOwnCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "bgOwn": "Riêng: {what}",
+  "@bgOwn": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "bgOfProject": "Nền dự án: {what}",
+  "@bgOfProject": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "bgBlurOf": "Mờ {px} px",
+  "@bgBlurOf": {
+    "placeholders": {
+      "px": {
+        "type": "String"
+      }
+    }
+  },
+  "bgCovered": "Clip này lấp kín khung nên chưa thấy nền.",
+  "bgPick": "Chọn ảnh nền",
+  "bgFromPool": "Ảnh trong dự án",
+  "bgImport": "Nhập ảnh…",
+  "bgMissing": "Không tìm thấy ảnh nền",
+  "bgPresetMissing": "Preset thiếu ảnh nền: {name}. Đang dùng nền đen.",
+  "@bgPresetMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errNoSpeed": "Clip này không đổi được tốc độ.",
+  "errBadBackground": "Nền không hợp lệ.",
+  "errMediaNotFound": "Không tìm thấy tệp trong dự án."
 }

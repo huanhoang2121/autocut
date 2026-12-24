@@ -16,14 +16,25 @@ const _identity = {
   'flipV': false,
 };
 
-int _clipDuration(Map<Object?, Object?> c) {
-  final src = (c['srcOutFl'] as int? ?? 0) - (c['srcInFl'] as int? ?? 0);
-  final speed = c['speed'];
-  if (speed is Map && speed['num'] is int && speed['den'] is int) {
-    return (src * (speed['den'] as int) / (speed['num'] as int)).round();
-  }
-  return src;
+/// Speed as a fraction; pictures and text always run at 1x.
+(int, int) _speed(Map<Object?, Object?> c) {
+  final s = c['speed'];
+  return (c['type'] == 'video' || c['type'] == 'audio') &&
+          s is Map &&
+          s['num'] is int &&
+          s['den'] is int
+      ? (s['num'] as int, s['den'] as int)
+      : (1, 1);
 }
+
+int _toLine(Map<Object?, Object?> c, int srcFl) {
+  final (n, d) = _speed(c);
+  return Flicks.scale(srcFl, d, n);
+}
+
+int _clipDuration(Map<Object?, Object?> c) =>
+    c['durationFl'] as int? ??
+    _toLine(c, (c['srcOutFl'] as int? ?? 0) - (c['srcInFl'] as int? ?? 0));
 
 int clipEndFl(Map<Object?, Object?> c) =>
     (c['startFl'] as int? ?? 0) + _clipDuration(c);
@@ -47,10 +58,8 @@ int timelineDurationFl(JsonMap doc) {
 /// Muted parts in use, in timeline seconds.
 List<Json> _mutes(Map<Object?, Object?> c) {
   final start = c['startFl'] as int? ?? 0, srcIn = c['srcInFl'] as int? ?? 0;
-  final speed = c['speed'] as Map? ?? const {};
-  final rate = (speed['den'] as int? ?? 1) / (speed['num'] as int? ?? 1);
   double line(int src) => flicksToSeconds(
-    (start + ((src - srcIn) * rate).round()).clamp(start, clipEndFl(c)),
+    (start + _toLine(c, src - srcIn)).clamp(start, clipEndFl(c)),
   );
   return [
     for (final r in (c['muteRegions'] as List? ?? const []).cast<Map>())
@@ -84,6 +93,15 @@ Json compactClip(Map<Object?, Object?> c, Map<Object?, Object?> track) {
       'volume': audio['volume'] ?? 1,
       if (audio['muted'] == true) 'muted': true,
       if (audio['detached'] == true) 'audioDetached': true,
+      if (_speed(c) case (final n, final d) when n != d) ...{
+        'speed': (n / d * 1000).roundToDouble() / 1000,
+        if ((c['speed']! as Map)['keepPitch'] == false) 'keepPitch': false,
+      },
+      for (final (k, name) in const [
+        ('fadeInFl', 'fadeInSec'),
+        ('fadeOutFl', 'fadeOutSec'),
+      ])
+        if (audio[k] case final int v when v > 0) name: flicksToSeconds(v),
     },
     if (c['type'] == 'video' || c['type'] == 'image') ...{
       'fit': transform['fit'] ?? 'fit',
@@ -93,6 +111,7 @@ Json compactClip(Map<Object?, Object?> c, Map<Object?, Object?> track) {
       if (transform['crop'] != null) 'crop': transform['crop'],
       if (c['layout'] case final Map<Object?, Object?> layout)
         'regions': layout['regions'],
+      'background': ?c['background'],
     },
     if (text is Map) 'text': jsonFromEngine(text),
     'shownText': ?c['shownText'],

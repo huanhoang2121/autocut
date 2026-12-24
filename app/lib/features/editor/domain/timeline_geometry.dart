@@ -249,8 +249,8 @@ ClipHit? hitTestClip({
   (MuteRegion, ClipZone)? best;
   var nearest = edgeSlop;
   for (final m in c.mutes) {
-    final x0 = viewport.xOf(c.startFl + m.srcStartFl - c.srcInFl);
-    final x1 = viewport.xOf(c.startFl + m.srcEndFl - c.srcInFl);
+    final x0 = viewport.xOf(c.lineAt(m.srcStartFl));
+    final x1 = viewport.xOf(c.lineAt(m.srcEndFl));
     if (x1 - x0 < 6) continue;
     final inside = point.dx > x0 && point.dx < x1;
     for (final (x, zone) in [
@@ -265,6 +265,43 @@ ClipHit? hitTestClip({
     }
   }
   return best;
+}
+
+/// A clip's fade being dragged: at its start or at its end (F-021).
+typedef FadeHandle = ({TimelineClip clip, bool atStart});
+
+/// Clips narrower than this have no fade handles on the desktop, and on
+/// phones [touchFadeMinWidth].
+const fadeMinWidth = 48.0;
+const touchFadeMinWidth = 96.0;
+
+/// Handles never sit on the edge itself: that is for trimming.
+const _fadeInset = 10.0;
+
+/// Centres of the two fade handles of [clip] in the canvas, for fades of
+/// [fades] flicks; null when the clip has none.
+(Offset, Offset)? fadeHandles({
+  required TrackLane lane,
+  required TimelineClip clip,
+  required TrackMetrics metrics,
+  required TimelineViewport viewport,
+  double minWidth = fadeMinWidth,
+  (int, int)? fades,
+}) {
+  final band = waveBand(lane, clip, metrics, viewport.scrollY);
+  final x0 = viewport.xOf(clip.startFl), x1 = viewport.xOf(clip.endFl);
+  if (band == null || x1 - x0 < minWidth) return null;
+  final (a, b) = fades ?? clip.fades;
+  final y = band.$1 + 5;
+  final left = math.min(
+    x0 + math.max(_fadeInset, viewport.widthOf(a)),
+    x1 - _fadeInset,
+  );
+  final right = math.max(
+    x1 - math.max(_fadeInset, viewport.widthOf(b)),
+    x0 + _fadeInset,
+  );
+  return (Offset(left, y), Offset(right, y));
 }
 
 /// Clips intersecting a canvas-space rectangle (marquee selection).

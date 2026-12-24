@@ -20,6 +20,7 @@ import '../../application/editor_controller.dart';
 import '../../application/inspector_ui.dart';
 import '../../../region_layout/application/region_layout_controller.dart';
 import '../../../region_layout/presentation/layout_stage.dart';
+import '../../domain/canvas_background.dart';
 import '../../domain/clip_transform.dart';
 import '../../domain/timeline_model.dart';
 import '../../application/media_visuals.dart';
@@ -323,6 +324,12 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
                             painter: _FramePainter(
                               clips: visible,
                               texts: texts,
+                              background:
+                                  widget.state.timeline
+                                      .trackById('t_main')
+                                      ?.clipAt(widget.state.playheadFl)
+                                      ?.background ??
+                                  widget.state.background,
                               transformOf: _transformOf,
                               selectedId: sel?.id,
                               brightness: t.brightness,
@@ -475,8 +482,10 @@ class _FramePainter extends CustomPainter {
     required this.brightness,
     required this.border,
     required this.labelStyle,
+    required this.background,
   });
 
+  final CanvasBackground background;
   final List<TimelineClip> clips;
   final List<TimelineClip> texts;
   final ClipTransform Function(TimelineClip) transformOf;
@@ -488,7 +497,27 @@ class _FramePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final frame = Offset.zero & size;
-    canvas.drawRect(frame, Paint()..color = Colors.black);
+    canvas.drawRect(
+      frame,
+      Paint()
+        ..color = switch (background.kind) {
+          BackgroundKind.color => background.rgb,
+          // Stand-ins; the engine draws the real ones.
+          BackgroundKind.blur =>
+            clips.isEmpty
+                ? Colors.black
+                : FakeVisuals.thumbColor(
+                    FakeVisuals.seedOf(clips.first.fingerprint),
+                    3,
+                    brightness,
+                  ),
+          BackgroundKind.image => FakeVisuals.thumbColor(
+            FakeVisuals.seedOf(background.mediaId!),
+            0,
+            brightness,
+          ),
+        },
+    );
     for (final c in clips) {
       final tr = transformOf(c);
       if (c.regions.isNotEmpty) {

@@ -16,9 +16,12 @@ import '../../application/inspector_ui.dart';
 import '../../domain/clip_transform.dart';
 import '../../domain/timeline_model.dart';
 import '../../../region_layout/presentation/layout_actions.dart';
+import '../background/background_panel.dart';
 import '../text/font_picker.dart';
 import '../text/text_tab.dart';
+import 'fade_group.dart';
 import 'inspector_fields.dart';
+import 'speed_tab.dart';
 
 class ClipInspector extends ConsumerWidget {
   const ClipInspector({
@@ -74,13 +77,16 @@ class ClipInspector extends ConsumerWidget {
       tabs = [
         InspectorTab.picture,
         if (clips.any((c) => c.hasAudioTab)) InspectorTab.audio,
+        if (clips.any((c) => c.hasSpeed)) InspectorTab.speed,
       ];
     }
     final remembered = ui.tabByKind[kindKey];
     // Default: first tab (Picture) for one clip; Audio for several (C5).
     final tab = tabs.contains(remembered)
         ? remembered!
-        : (single != null ? tabs.first : tabs.last);
+        : (single == null && tabs.contains(InspectorTab.audio)
+              ? InspectorTab.audio
+              : tabs.first);
 
     final Widget content = switch (tab) {
       InspectorTab.text => TextTab(
@@ -90,9 +96,27 @@ class ClipInspector extends ConsumerWidget {
       ),
       InspectorTab.picture =>
         single == null
-            ? _Hint(l.multiPictureHint)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Hint(l.multiPictureHint),
+                  const SizedBox(height: AcSpace.s4),
+                  BackgroundRow(projectId: projectId, state: state),
+                ],
+              )
             : PictureTab(projectId: projectId, state: state, clip: single),
-      InspectorTab.audio => AudioTab(projectId: projectId, clips: clips),
+      InspectorTab.audio => AudioTab(
+        projectId: projectId,
+        clips: clips,
+        compact: compact,
+      ),
+      InspectorTab.speed => SpeedTab(
+        key: ValueKey('speed-tab-${[for (final c in clips) c.id].join(',')}'),
+        projectId: projectId,
+        state: state,
+        clips: clips,
+        compact: compact,
+      ),
     };
 
     return Column(
@@ -141,20 +165,6 @@ class _Header extends StatelessWidget {
   final bool compact;
   final VoidCallback onClose;
 
-  String _trackName(AppLocalizations l, String trackId) {
-    final track = state.timeline.trackById(trackId);
-    if (track == null) return '';
-    final same = state.timeline.tracks.where((x) => x.kind == track.kind);
-    final n = same.toList().indexOf(track) + 1;
-    return switch (track.kind) {
-      TrackKind.main => l.trackMainLong,
-      TrackKind.overlay => l.trackOverlayN(n),
-      TrackKind.audio => l.trackAudioN(n),
-      TrackKind.text => l.trackTextN(n),
-      TrackKind.subtitle => l.trackSubtitle,
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -167,7 +177,7 @@ class _Header extends StatelessWidget {
             'image' => l.clipKindImage,
             'text' => l.clipKindTitle,
             _ => l.clipKindVideo,
-          }} · ${_trackName(l, single.trackId)}';
+          }} · ${trackName(l, state.timeline, single.trackId)}';
     String? info;
     if (single != null) {
       final size = !single.hasVideo
@@ -247,7 +257,8 @@ class _Tabs extends StatelessWidget {
         border: Border(bottom: BorderSide(color: t.colors.border)),
       ),
       padding: EdgeInsets.symmetric(horizontal: t.panelPadding),
-      child: Row(
+      child: ListView(
+        scrollDirection: Axis.horizontal,
         children: [
           for (final tab in tabs)
             InkWell(
@@ -271,6 +282,7 @@ class _Tabs extends StatelessWidget {
                     InspectorTab.text => l.tabText,
                     InspectorTab.picture => l.tabPicture,
                     InspectorTab.audio => l.tabAudio,
+                    InspectorTab.speed => l.tabSpeed,
                   },
                   style: t.text.label.copyWith(
                     color: tab == selected ? t.colors.text1 : t.colors.text2,
@@ -379,6 +391,7 @@ class _PictureTabState extends ConsumerState<PictureTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           layoutRow,
+          BackgroundRow(projectId: widget.projectId, state: widget.state),
           const SizedBox(height: AcSpace.s3),
           Text(
             regions.reversed.map((r) => r.name).join(' · '),
@@ -555,6 +568,7 @@ class _PictureTabState extends ConsumerState<PictureTab> {
           ),
         ),
         layoutRow,
+        BackgroundRow(projectId: widget.projectId, state: widget.state),
         // Opacity waits for Q-F013-1: shown disabled, no feature added.
         Tooltip(
           message: l.comingSoon,
@@ -592,8 +606,14 @@ class _PictureTabState extends ConsumerState<PictureTab> {
 // ------------------------------------------------------------ Audio tab
 
 class AudioTab extends ConsumerWidget {
-  const AudioTab({super.key, required this.projectId, required this.clips});
+  const AudioTab({
+    super.key,
+    required this.projectId,
+    required this.clips,
+    this.compact = false,
+  });
 
+  final bool compact;
   final String projectId;
   final List<TimelineClip> clips;
 
@@ -706,8 +726,10 @@ class AudioTab extends ConsumerWidget {
             ),
           ],
         ),
+        const SizedBox(height: AcSpace.s4),
+        FadeGroup(projectId: projectId, clips: clips, compact: compact),
         if (single != null && single.kind == 'video') ...[
-          const SizedBox(height: AcSpace.s5),
+          const SizedBox(height: AcSpace.s2),
           Tooltip(
             message: single.canDetachAudio
                 ? ''

@@ -70,6 +70,11 @@ Khi hình không phủ kín khung (nguồn 16:9 trong khung 9:16 — F-003 "vừ
 - F-003 (vừa khung/lấp đầy), F-002 (ảnh), F-013, F-007, F-006, F-023, F-001.
 - Dùng bởi: F-064 (mục 5, 7), F-063/F-074 (nền theo hồ sơ creator), F-073 (đóng gói ảnh nền). F-024 (M3): cách chuyển nền giữa hai clip sẽ đặc tả ở F-024.
 
+## Tình trạng cài đặt (2026-12-24, Windows)
+**Đã có:** nền màu, nền mờ (lấy từ chính clip, 5–100 px, mặc định 40) và nền ảnh; nền dự án (mặc định đen) và nền riêng của clip trên track chính; "Áp cho mọi clip". Mở từ thanh tiêu đề, tab Hình, màn bố cục, menu chuột phải hoặc thanh công cụ điện thoại. Preset và lệnh chép bố cục (F-064) mang theo nền. Preview và xuất dùng chung một bộ dựng hình. Trợ lý AI dùng lệnh `background.set`.
+
+**Chưa có:** nối lại ảnh nền bị mất, chép ảnh nền vào preset. Dựng hình mới có trên Windows. Chưa có bài thử tự động cho file xuất dùng nền ảnh.
+
 ## Câu hỏi mở (không chặn)
 - **Q-F004-1** (TB): nền dự án + nền riêng từng clip, preset F-064 chỉ đổi nền của clip được áp? *[ĐX: có.]* F-064 cho preset mang nền và áp từng clip, nên nếu chỉ có một nền chung thì áp preset cho một clip sẽ đổi nền cả video.
 - **Q-F004-2** (Thấp): độ mờ mặc định 40 px; dự án mới vẫn nền đen, hay nền mờ khi khung là 9:16? *[ĐX: 40 px, nền đen.]*

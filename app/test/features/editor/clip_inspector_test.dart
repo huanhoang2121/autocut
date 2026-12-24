@@ -129,6 +129,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(_clip(c, f, first.id).volume, closeTo(0.7, 1e-9));
 
+    // The fades (F-021) push it below the fold.
+    await tester.ensureVisible(find.byKey(const ValueKey('detach-audio')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('detach-audio')));
     await tester.pumpAndSettle();
     final s = _state(c, f);

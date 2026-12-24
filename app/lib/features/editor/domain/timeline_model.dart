@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import '../../../core/engine/engine_api.dart';
 import '../../profanity/domain/mute_region.dart';
 import '../../region_layout/domain/region_layout.dart';
+import 'canvas_background.dart';
 import 'clip_transform.dart';
 
 enum TrackKind {
@@ -100,7 +101,29 @@ class TimelineClip {
     this.mutes = const [],
     this.shownText,
     this.regions = const [],
+    this.speedNum = 1,
+    this.speedDen = 1,
+    this.keepPitch = true,
+    this.fadeInFl = 0,
+    this.fadeOutFl = 0,
+    this.background,
+    this._durationFl,
   });
+
+  /// Speed as a fraction (F-009), 1/1 for pictures and text.
+  final int speedNum;
+  final int speedDen;
+  final bool keepPitch;
+
+  /// Fades of the sound as set (F-021), in timeline time.
+  final int fadeInFl;
+  final int fadeOutFl;
+
+  /// Canvas background of this clip only (F-004); null = the project's.
+  final CanvasBackground? background;
+
+  /// Length told by the engine, if it did.
+  final int? _durationFl;
 
   /// Parts of the picture shown as layers, bottom first (F-064); empty = the
   /// whole picture.
@@ -152,7 +175,35 @@ class TimelineClip {
   /// Source picture size in pixels (after metadata rotation).
   final Size sourceSize;
 
-  int get durationFl => srcOutFl - srcInFl;
+  double get speed => speedNum / speedDen;
+
+  /// Trimmed length in the source.
+  int get srcLengthFl => srcOutFl - srcInFl;
+
+  /// Source time covered by [fl] of the timeline, and the other way round.
+  int toSource(int fl) => Flicks.scale(fl, speedNum, speedDen);
+  int toLine(int fl) => Flicks.scale(fl, speedDen, speedNum);
+
+  /// Source time shown at [timelineFl], and where a source time is shown.
+  /// Neither is held inside the clip.
+  int sourceAt(int timelineFl) => srcInFl + toSource(timelineFl - startFl);
+  int lineAt(int srcFl) => startFl + toLine(srcFl - srcInFl);
+
+  /// Length on the timeline.
+  int get durationFl => _durationFl ?? toLine(srcLengthFl);
+
+  /// Speed can be changed (F-009 8).
+  bool get hasSpeed => kind == 'video' || kind == 'audio';
+
+  /// The fades as heard: both shrink alike when the clip is too short.
+  (int, int) get fades => fadesWithin(durationFl);
+  (int, int) fadesWithin(int length) {
+    final sum = fadeInFl + fadeOutFl;
+    if (sum <= length || sum == 0) return (fadeInFl, fadeOutFl);
+    final a = Flicks.scale(length, fadeInFl, sum);
+    return (a, length - a);
+  }
+
   int get endFl => startFl + durationFl;
   bool get isText => kind == 'text';
 
@@ -299,6 +350,10 @@ class TimelineModel {
         final text = kind == 'text' && rawText is Map
             ? ClipText.fromJson(rawText, layout: layoutOf?.call(rawText))
             : null;
+        final speed = kind == 'video' || kind == 'audio' ? c['speed'] : null;
+        final spNum = speed is Map ? speed['num'] : null;
+        final spDen = speed is Map ? speed['den'] : null;
+        final valid = spNum is int && spDen is int && spNum > 0 && spDen > 0;
         final clip = TimelineClip(
           id: id,
           trackId: trackId,
@@ -330,6 +385,13 @@ class TimelineModel {
           mutes: MuteRegion.listFrom(c['muteRegions']),
           shownText: c['shownText'] as String?,
           regions: RegionLayer.listFrom(c['layout']),
+          speedNum: valid ? spNum : 1,
+          speedDen: valid ? spDen : 1,
+          keepPitch: speed is! Map || speed['keepPitch'] != false,
+          fadeInFl: audio['fadeInFl'] as int? ?? 0,
+          fadeOutFl: audio['fadeOutFl'] as int? ?? 0,
+          background: CanvasBackground.fromJson(c['background']),
+          durationFl: c['durationFl'] as int?,
         );
         clips.add(clip);
         if (clip.endFl > duration) duration = clip.endFl;

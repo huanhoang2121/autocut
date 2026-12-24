@@ -108,4 +108,4 @@
 
 Mẫu: trên–dưới 1:1, trên–dưới 1:2, hai người cạnh nhau (thêm theo clip highlight mẫu), khung nhỏ góc, toàn khung. Bố cục lưu theo creator, áp cho clip đang chọn hoặc mọi clip trên track chính. Trợ lý AI dùng lệnh `layout.set`.
 
-**Chưa có:** nền mờ và nền ảnh (chờ F-004), nền trong preset, xuất/nhập file preset, xoay từng lớp. Mẫu khung nhỏ luôn đặt góc trên trái, góc khác thì kéo tay. Chưa đo hiệu năng mục 9; dựng hình mới có trên Windows.
+**Chưa có:** xuất/nhập file preset, xoay từng lớp. Mẫu khung nhỏ luôn đặt góc trên trái, góc khác thì kéo tay. Chưa đo hiệu năng mục 9; dựng hình mới có trên Windows.

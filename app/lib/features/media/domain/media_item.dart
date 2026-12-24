@@ -49,7 +49,7 @@ class MediaItem {
   /// Engine reports the file as missing (`status: offline`, F-001 6).
   final bool offline;
 
-  /// Clips on the timeline that use this media ("Đang dùng").
+  /// Clips and canvas backgrounds that use this media ("Đang dùng").
   final int useCount;
 
   String get name {
@@ -72,8 +72,15 @@ class MediaItem {
   /// Parses `doc['media']`, counting uses from `doc['tracks']`.
   static List<MediaItem> listFromProjectJson(JsonMap doc) {
     final uses = <String, int>{};
+    void background(Object? b) {
+      final id = b is Map && b['type'] == 'image' ? b['mediaId'] : null;
+      if (id is String) uses[id] = (uses[id] ?? 0) + 1;
+    }
+
+    background((doc['settings'] as Map?)?['background']);
     for (final t in (doc['tracks'] as List? ?? const []).cast<Map>()) {
       for (final c in (t['items'] as List? ?? const []).cast<Map>()) {
+        background(c['background']);
         final id = c['mediaId'] as String?;
         if (id != null) uses[id] = (uses[id] ?? 0) + 1;
       }

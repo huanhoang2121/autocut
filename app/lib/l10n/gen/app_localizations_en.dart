@@ -2233,4 +2233,240 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get layoutReplaceOk => 'Continue';
+
+  @override
+  String get tabSpeed => 'Speed';
+
+  @override
+  String get menuSpeed => 'Speed…';
+
+  @override
+  String get speedRange => 'Speed from 0.1x to 100x';
+
+  @override
+  String speedLimited(String speed) {
+    return 'At most ${speed}x so the clip stays ≥ 0.1 seconds';
+  }
+
+  @override
+  String get speedSlower => 'Slower';
+
+  @override
+  String get speedFaster => 'Faster';
+
+  @override
+  String get speedKeepPitch => 'Keep voice pitch';
+
+  @override
+  String get speedDistorts => 'Outside 0.5x–2x the sound may be distorted';
+
+  @override
+  String speedRepeats(String fps) {
+    return '$fps fps source: slow motion repeats frames';
+  }
+
+  @override
+  String get speedFit => 'Fit to duration';
+
+  @override
+  String speedFitRange(String from, String to) {
+    return 'This clip can last from $from to $to';
+  }
+
+  @override
+  String get speedApply => 'Apply';
+
+  @override
+  String speedLasts(String from, String to) {
+    return '$from s → $to s long';
+  }
+
+  @override
+  String speedLastsSame(String from) {
+    return '$from s long';
+  }
+
+  @override
+  String speedMoved(String track) {
+    return 'The longer clip moved to $track';
+  }
+
+  @override
+  String get speedNeedClip =>
+      'Select a video or audio clip to change its speed';
+
+  @override
+  String get fadeTitle => 'Fade';
+
+  @override
+  String get fadeIn => 'Fade in';
+
+  @override
+  String get fadeOut => 'Fade out';
+
+  @override
+  String fadeInChip(String s) {
+    return 'In $s s';
+  }
+
+  @override
+  String fadeOutChip(String s) {
+    return 'Out $s s';
+  }
+
+  @override
+  String fadeInLimited(String s) {
+    return 'Fade in limited to $s seconds';
+  }
+
+  @override
+  String fadeOutLimited(String s) {
+    return 'Fade out limited to $s seconds';
+  }
+
+  @override
+  String fadeRunning(String s) {
+    return '$s s in use because the clip is short';
+  }
+
+  @override
+  String get fadeMuted => 'The clip is muted';
+
+  @override
+  String get fadeMeet => 'The sound drops to 0 where the two clips meet';
+
+  @override
+  String get fadePastEnd =>
+      'The fade out is after the end of the video and is not heard';
+
+  @override
+  String get fadeMatchEnd => 'Match the end of the video';
+
+  @override
+  String fadeDone(String n) {
+    return 'Fade set on $n clips';
+  }
+
+  @override
+  String fadeDoneSkipped(String n, String skipped) {
+    return 'Fade set on $n clips · skipped $skipped without sound';
+  }
+
+  @override
+  String get fadeDrag => 'Drag on the clip';
+
+  @override
+  String get fadeDragZoom => 'Zoom in on the timeline to drag';
+
+  @override
+  String get bgTitle => 'Canvas background';
+
+  @override
+  String get menuBackground => 'Canvas background…';
+
+  @override
+  String get bgShort => 'Background';
+
+  @override
+  String get bgChange => 'Change…';
+
+  @override
+  String get bgScopeClip => 'This clip';
+
+  @override
+  String bgScopeClips(String n) {
+    return '$n clips';
+  }
+
+  @override
+  String get bgScopeProject => 'Whole project';
+
+  @override
+  String get bgApplyTo => 'Apply to';
+
+  @override
+  String get bgColor => 'Colour';
+
+  @override
+  String get bgBlur => 'Blur';
+
+  @override
+  String get bgImage => 'Picture';
+
+  @override
+  String get bgHex => 'Colour code';
+
+  @override
+  String get bgHexBad => 'Enter a code like #RRGGBB';
+
+  @override
+  String get bgBlurAmount => 'Blur';
+
+  @override
+  String get bgBlurHint => 'Taken from the whole source picture of the clip.';
+
+  @override
+  String get bgBlurNoClip => 'Add a clip to the main track to see the blur';
+
+  @override
+  String get bgUsesProject => 'Using the project background';
+
+  @override
+  String get bgUseProject => 'Use the project background';
+
+  @override
+  String get bgEverywhere => 'Apply to every clip';
+
+  @override
+  String get bgEverywhereDone => 'Background applied to every clip';
+
+  @override
+  String bgOwnCount(String n) {
+    return '$n clips have their own background';
+  }
+
+  @override
+  String bgOwn(String what) {
+    return 'Own: $what';
+  }
+
+  @override
+  String bgOfProject(String what) {
+    return 'Project: $what';
+  }
+
+  @override
+  String bgBlurOf(String px) {
+    return 'Blur $px px';
+  }
+
+  @override
+  String get bgCovered =>
+      'This clip fills the canvas, so its background is not seen.';
+
+  @override
+  String get bgPick => 'Choose a background picture';
+
+  @override
+  String get bgFromPool => 'Pictures in the project';
+
+  @override
+  String get bgImport => 'Import a picture…';
+
+  @override
+  String get bgMissing => 'Background picture not found';
+
+  @override
+  String bgPresetMissing(String name) {
+    return 'The preset’s background picture is missing: $name. Using black.';
+  }
+
+  @override
+  String get errNoSpeed => 'The speed of this clip cannot be changed.';
+
+  @override
+  String get errBadBackground => 'Invalid background.';
+
+  @override
+  String get errMediaNotFound => 'The file is not in the project.';
 }

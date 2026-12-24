@@ -64,6 +64,7 @@ class _LayoutPresetsSectionState extends ConsumerState<LayoutPresetsSection> {
       ),
     );
     if (r == null || !mounted) return;
+    final behind = _edit.behind;
     _store.add(
       LayoutPreset(
         id: _id(),
@@ -72,6 +73,8 @@ class _LayoutPresetsSectionState extends ConsumerState<LayoutPresetsSection> {
         canvas: widget.state.canvasSize,
         source: widget.clip.sourceSize,
         regions: _edit.regions,
+        background: behind.background,
+        picture: behind.picture,
       ),
     );
     if (_creator != null) setState(() => _creator = r.$2);
@@ -118,8 +121,11 @@ class _LayoutPresetsSectionState extends ConsumerState<LayoutPresetsSection> {
       if (choice == null) return;
       if (choice.isNotEmpty) aspect = choice;
     }
+    final missing = _edit.missingPicture(p);
     if (!await _edit.applyPreset(p, useAspect: aspect) || !mounted) return;
-    if (!LayoutPreset.sameShape(p.source, widget.clip.sourceSize)) {
+    if (missing != null) {
+      _say(l.bgPresetMissing(missing));
+    } else if (!LayoutPreset.sameShape(p.source, widget.clip.sourceSize)) {
       _say(l.layoutMayShift);
     }
   }
@@ -267,6 +273,7 @@ class _LayoutPresetsSectionState extends ConsumerState<LayoutPresetsSection> {
                               regions: _edit.regions,
                               canvas: widget.state.canvasSize,
                               source: widget.clip.sourceSize,
+                              behind: _edit.behind,
                             ),
                           );
                           _say(l.layoutPresetSaved(p.name));

@@ -26,9 +26,20 @@ import '../../domain/timeline_geometry.dart';
 import '../../domain/timeline_model.dart';
 import '../subclips/subclip_strip.dart';
 import '../../../region_layout/presentation/layout_actions.dart';
+import '../inspector/inspector_fields.dart';
 import 'timeline_painter.dart';
 
-enum _DragMode { none, pan, pinch, move, trimStart, trimEnd, marquee, mute }
+enum _DragMode {
+  none,
+  pan,
+  pinch,
+  move,
+  trimStart,
+  trimEnd,
+  marquee,
+  mute,
+  fade,
+}
 
 class TimelineView extends ConsumerStatefulWidget {
   const TimelineView({
@@ -183,6 +194,89 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     });
   }
 
+  // --------------------------------------------------------------- fades
+
+  FadeHandle? _fade;
+  (int, int)? _fadeResult;
+  String? _hovered;
+
+  bool get _touchFades =>
+      _mobile &&
+      ref.read(
+        inspectorUiProvider(widget.projectFolder).select((u) => u.fadeDrag),
+      );
+
+  /// A fade handle at [_start]: a 16 px square with the mouse; with touch
+  /// the whole height, on the selected clip, while the mode is on.
+  bool _beginFade(EditorState s, {required bool touch}) {
+    if (touch && !_touchFades) return false;
+    FadeHandle? found;
+    var nearest = touch ? 22.0 : 8.0;
+    for (final lane in TrackLayout(s.timeline, _metrics).lanes) {
+      final y = _start.dy + _vp!.scrollY;
+      if (y < lane.top || y >= lane.bottom) continue;
+      for (final c in lane.track.clips) {
+        if (!(s.selection.contains(c.id) || (!touch && c.id == _hovered))) {
+          continue;
+        }
+        final at = fadeHandles(
+          lane: lane,
+          clip: c,
+          metrics: _metrics,
+          viewport: _vp!,
+          minWidth: touch ? touchFadeMinWidth : fadeMinWidth,
+        );
+        if (at == null) continue;
+        for (final (p, atStart) in [(at.$1, true), (at.$2, false)]) {
+          final d = (_start.dx - p.dx).abs();
+          if (d > nearest || (!touch && (_start.dy - p.dy).abs() > 8)) continue;
+          nearest = d;
+          found = (clip: c, atStart: atStart);
+        }
+      }
+    }
+    if (found == null) return false;
+    _fade = found;
+    _mode = _DragMode.fade;
+    _hold();
+    return true;
+  }
+
+  void _updateFade(Offset pos, EditorState s) {
+    final (clip: c, :atStart) = _fade!;
+    final (a, b) = c.fades;
+    final moved = Flicks.fromSeconds((pos.dx - _start.dx) / _vp!.pxPerSecond);
+    var v = atStart ? a + moved : b - moved;
+    if (snapEnabled && !_altDown) v = _ctrl.snapToFrame(v);
+    v = v.clamp(0, EditorController.maxFadeOf(c, atStart ? b : a));
+    final next = atStart ? (v, b) : (a, v);
+    _fadeResult = next;
+    final l = AppLocalizations.of(context);
+    final text = formatDecimal(context, Flicks.toSeconds(v), 2);
+    setState(
+      () => _preview = TimelinePreview(
+        fade: (
+          c.id,
+          next.$1,
+          next.$2,
+          atStart,
+          atStart ? l.fadeInChip(text) : l.fadeOutChip(text),
+        ),
+      ),
+    );
+  }
+
+  void _onHover(Offset p, EditorState s) {
+    if (_mobile || _mode != _DragMode.none) return;
+    final id = hitTestClip(
+      layout: TrackLayout(s.timeline, _metrics),
+      viewport: _vp!,
+      point: p,
+      edgeSlop: 0,
+    )?.clip.id;
+    if (id != _hovered) setState(() => _hovered = id);
+  }
+
   double _edgeSlop(PointerDeviceKind? kind) =>
       kind == PointerDeviceKind.touch ? 22 : 8;
 
@@ -224,6 +318,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       edgeSlop: _edgeSlop(kind),
     );
     _hit = hit;
+    if (_beginFade(s, touch: kind == PointerDeviceKind.touch)) return;
     if (kind == PointerDeviceKind.touch) {
       // Touch: trim only on the handles of a selected clip; otherwise pan.
       // Moving a clip needs a 300 ms long press (screens/README.md).
@@ -234,6 +329,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       }
       if (hit != null &&
           hit.zone != ClipZone.body &&
+          !(_touchFades && hit.clip.hasAudio) &&
           s.selection.contains(hit.clip.id)) {
         _mode = hit.zone == ClipZone.startEdge
             ? _DragMode.trimStart
@@ -283,7 +379,9 @@ class TimelineViewState extends ConsumerState<TimelineView> {
   void _updateMute(Offset pos) {
     final (m, edge) = _mute!;
     final c = _hit!.clip;
-    final delta = Flicks.fromSeconds((pos.dx - _start.dx) / _vp!.pxPerSecond);
+    final delta = c.toSource(
+      Flicks.fromSeconds((pos.dx - _start.dx) / _vp!.pxPerSecond),
+    );
     final min = Flicks.fromSeconds(0.02); // the engine refuses shorter ones
     final gap = Flicks.fromSeconds(0.001); // touching regions would join
     var a = m.srcStartFl, b = m.srcEndFl;
@@ -367,6 +465,8 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         setState(() => _preview = TimelinePreview(marquee: rect));
       case _DragMode.mute:
         _updateMute(d.localFocalPoint);
+      case _DragMode.fade:
+        _updateFade(d.localFocalPoint, s);
       case _DragMode.none:
         break;
     }
@@ -449,7 +549,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     TrackKind.subtitle => false,
   };
 
-  /// Pending trim delta (source flicks).
+  /// Pending trim delta (timeline flicks).
   int? _trimDelta;
 
   void _updateTrim(Offset pos, EditorState s) {
@@ -465,11 +565,11 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     final points = _snapPoints(s, {c.id});
     int? snapped;
     final isMain = hit.lane.track.kind == TrackKind.main;
-    late int newIn, newOut, newStart;
+    late int newIn, newDuration, newStart;
     // Text has no source: the start may extend to the previous neighbour,
     // the end to the next one (engine-api.md 6.3).
-    var minStartDelta = -c.srcInFl;
-    var maxEndDelta = srcMax - c.srcOutFl;
+    var minStartDelta = -c.toLine(c.srcInFl);
+    var maxEndDelta = c.toLine(srcMax - c.srcOutFl);
     if (c.isText) {
       final clips = hit.lane.track.clips;
       final i = clips.indexWhere((x) => x.id == c.id);
@@ -487,8 +587,8 @@ class TimelineViewState extends ConsumerState<TimelineView> {
           snapped = sn;
         }
       }
-      newIn = c.srcInFl + delta;
-      newOut = c.srcOutFl;
+      newIn = c.srcInFl + c.toSource(delta);
+      newDuration = c.durationFl - delta;
       // Main track ripples: the clip keeps its start, the rest shifts.
       newStart = isMain ? c.startFl : c.startFl + delta;
     } else {
@@ -499,7 +599,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         snapped = sn;
       }
       newIn = c.srcInFl;
-      newOut = c.srcOutFl + delta;
+      newDuration = c.durationFl + delta;
       newStart = c.startFl;
     }
     _trimDelta = delta;
@@ -507,12 +607,12 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       c.id: ClipPlacement(
         trackId: c.trackId,
         startFl: newStart,
-        durationFl: newOut - newIn,
+        durationFl: newDuration,
         srcInFl: newIn,
       ),
     };
     if (isMain) {
-      final shift = (newOut - newIn) - c.durationFl;
+      final shift = newDuration - c.durationFl;
       for (final o in hit.lane.track.clips) {
         if (o.startFl > c.startFl) {
           placements[o.id] = ClipPlacement(
@@ -570,6 +670,16 @@ class TimelineViewState extends ConsumerState<TimelineView> {
             'srcEndFl': r.$2,
           });
         }
+      case _DragMode.fade:
+        final r = _fadeResult;
+        final f = _fade;
+        if (r != null && f != null && r != f.clip.fades) {
+          await _ctrl.setFade(
+            [f.clip.id],
+            inFl: f.atStart ? r.$1 : null,
+            outFl: f.atStart ? null : r.$2,
+          );
+        }
       case _DragMode.pan:
       case _DragMode.pinch:
         _setViewport(_vp!);
@@ -581,6 +691,8 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     _trimDelta = null;
     _mute = null;
     _muteResult = null;
+    _fade = null;
+    _fadeResult = null;
     _hit = null;
     if (mounted) setState(() => _preview = TimelinePreview.none);
   }
@@ -769,6 +881,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                           builder: (context, _, _) => Listener(
                             onPointerSignal: (e) => _onPointerSignal(e, s),
                             onPointerDown: (e) => _downPos = e.localPosition,
+                            onPointerHover: (e) => _onHover(e.localPosition, s),
                             child: RawGestureDetector(
                               behavior: HitTestBehavior.opaque,
                               gestures: _gestures(s),
@@ -800,6 +913,18 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                                         ),
                                         mutedLabel: AppLocalizations.of(context)
                                             .chipMuted,
+                                        hovered: _hovered,
+                                        touchFades:
+                                            _mobile &&
+                                            ref.watch(
+                                              inspectorUiProvider(
+                                                widget.projectFolder,
+                                              ).select((u) => u.fadeDrag),
+                                            ),
+                                        decimalComma:
+                                            Localizations.localeOf(context)
+                                                .languageCode ==
+                                            'vi',
                                       ),
                                     ),
                                   ),
@@ -994,6 +1119,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
           on: sel.length == 1 && clip.canDetachAudio,
         ),
         item('volume', l.menuVolume, on: audible.isNotEmpty),
+        item('speed', l.menuSpeed, on: clips.any((c) => c.hasSpeed)),
         item('captions', l.capAuto, on: audible.isNotEmpty),
         item('profanity', l.badScan, on: audible.isNotEmpty),
         if (clip.isText)
@@ -1001,6 +1127,8 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         else
           item('picture', l.menuPicture, on: sel.length == 1 && clip.hasVideo),
         if (clip.hasVideo) item('layout', l.layoutMenu),
+        if (hit.lane.track.kind == TrackKind.main)
+          item('background', l.menuBackground),
       ],
     );
     if (!mounted || action == null) return;
@@ -1025,6 +1153,10 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         if (id != null) _ctrl.select({id});
       case 'volume':
         ui.open(sel.length == 1 ? clip.kind : 'multi', InspectorTab.audio);
+      case 'speed':
+        ui.openSpeed(sel.length == 1 ? clip.kind : 'multi');
+      case 'background':
+        ui.openBackground(project: false);
       case 'captions':
         await CaptionActions(
           context,
