@@ -36,10 +36,11 @@ class AudioOutput {
   // Frames of real audio handed to the device since the last clear().
   int64_t frames_played() const { return played_.load(std::memory_order_acquire); }
   // Steady-clock time (ns) at which the first frame since clear() leaves the
-  // speaker, on the same terms as frames_played() - latency_frames(); 0 = not known yet.
+  // speaker, by the clock of the device where it has one; 0 = not known yet.
   int64_t start_time_ns() const;
   int64_t underrun_frames() const { return underruns_.load(); }
-  // Device buffering between the callback and the speaker.
+  // From the callback to the speaker. An estimate from the buffer sizes until
+  // the device told better; never changes while running.
   int64_t latency_frames() const { return latency_; }
   const std::string& backend_name() const { return backend_; }
 
@@ -56,6 +57,10 @@ class AudioOutput {
   std::atomic<int64_t> origin_ns_{0};  // smallest "now - time of the frames handed over"
   std::atomic<bool> running_{false};
   int64_t latency_ = 0;
+  void measure_latency(uint32_t frames);
+  int64_t written_ = 0;                // device thread: frames given since start(), silence too
+  std::atomic<int64_t> measured_{0};   // latency by the device clock; 0 = not known
+  std::atomic<bool> has_clock_{false};
   std::string backend_;
 };
 

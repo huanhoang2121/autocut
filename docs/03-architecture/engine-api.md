@@ -405,7 +405,7 @@ Mỗi lệnh là một bước undo; có lỗi thì không đổi gì.
 - Hết chỗ: còn dưới 32 MB thì không cho thu (`AC_ERR_DISK_FULL`) hoặc tự dừng (`reason` 3).
 - Đóng dự án khi recorder còn mở: micro đóng, bản đang thu được giữ; vẫn phải gọi `ac_recorder_close`.
 
-**Khớp hình.** Mẫu đầu của file là âm thanh thu được đúng lúc `atFl` phát ra loa (hoặc hiện lên, nếu không có loa), theo cùng một đồng hồ. Đo với micro giả: lệch dưới 20 ms. Độ trễ riêng của micro và loa ngoài phần hệ điều hành báo thì chưa đo được.
+**Khớp hình.** Mẫu đầu của file là âm thanh thu được đúng lúc `atFl` phát ra loa (hoặc hiện lên, nếu không có loa), theo cùng một đồng hồ. Đo với micro giả: lệch dưới 20 ms. Windows: micro mở thẳng qua WASAPI ở chế độ thô (không có thì chế độ thường, có thể trễ thêm ~90 ms), dùng mốc thời gian của từng gói; vị trí loa lấy theo đồng hồ của thiết bị, preview cũng dùng số này. Đo trên một laptop: lệch 14,5 ms. macOS/iOS: vẫn ước theo cỡ bộ đệm, chưa đo.
 
 **File.** `<dự án>/recordings/<recordingId>.wav`, 48 kHz mono 16-bit. Header cập nhật và ghi xuống đĩa khoảng 1,5 s một lần; app tắt đột ngột thì lần đọc sau tự sửa header theo cỡ file. Truy vấn `"recordings"` trả bản thu ≥ 0,5 s chưa có trong tài liệu và không đang thu. `ac_recording_discard` xoá hẳn file, trả `recording_in_use` nếu tài liệu còn dùng; đồng thời bỏ các bước redo cần file đó. Nhân bản dự án chép các bản thu đang dùng. `project.import_range` chưa chép: dự án mới trỏ về file ở dự án gốc.
 

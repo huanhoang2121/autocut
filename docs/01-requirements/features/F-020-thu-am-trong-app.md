@@ -64,9 +64,9 @@ P1 cần đọc lời dẫn trong lúc xem video đã dựng, không phải thu 
 ## Tình trạng cài đặt (2026-12-24, Windows)
 **Đã có:** trang Thu âm (chọn micro, thanh mức, đếm ngược, thu cùng hình đang phát, bỏ và thu lại), tự dừng và giữ phần đã thu khi mất micro/hết đĩa/đủ 60 phút, khôi phục bản thu sau khi app tắt đột ngột. Bản thu nằm trong thư mục dự án; nhân bản hoặc tạo dự án từ một đoạn thì chép theo. Trợ lý AI không thu được. Thu nhỏ cửa sổ thì dừng thu và giữ phần đã thu.
 
-**Đo bằng micro và loa giả:** lệch với preview tối đa 18,4 ms; mất micro thì dừng trong dưới 1 s. **Micro và loa thật của laptop Windows (thu 10,6 s): thu được, nhưng trễ đều 130 ms so với tiếng dự án — chưa đạt mức 40 ms, cần bù độ trễ thật của thiết bị.**
+**Đo bằng micro và loa giả:** lệch với preview tối đa 18,4 ms; mất micro thì dừng trong dưới 1 s. **Micro và loa thật của laptop Windows (hai lần thu, tiếng tít qua loa): lệch 14,4–14,6 ms**, trước khi bù là 130 ms. Micro được mở ở chế độ thô, bỏ phần xử lý giọng của Windows/máy (phần này giữ tiếng lại ~86 ms mà không báo); nền ồn không cao hơn, tiếng nhỏ hơn vài dB.
 
-**Chưa có / chưa kiểm:** bù độ trễ micro/loa thật; rút micro, bị chặn quyền, Bluetooth, bản thu dài; nút "Mở cài đặt" trên điện thoại; báo sắp hết đĩa ngoài Windows; mang bản thu theo gói F-073 (gói chưa làm); macOS/iOS chưa chạy.
+**Chưa có / chưa kiểm:** rút micro, bị chặn quyền, Bluetooth, máy không có chế độ thô (khi đó vẫn thu được nhưng có thể trễ), bản thu dài; nút "Mở cài đặt" trên điện thoại; báo sắp hết đĩa ngoài Windows; mang bản thu theo gói F-073 (gói chưa làm); macOS/iOS chưa chạy.
 
 ## Câu hỏi mở (không chặn)
 - **Q-F020-1** (TB): khi thu mặc định tắt tiếng dự án? *[ĐX: có.]*

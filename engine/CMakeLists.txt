@@ -124,6 +124,7 @@ set(AC_ENGINE_SOURCES
   src/audio/sounds.cpp
   src/model/music.cpp
   src/audio/audio_input.cpp
+  src/audio/wasapi_input.cpp
   src/audio/audition.cpp
   src/audio/recording_store.cpp
   src/audio/recorder.cpp

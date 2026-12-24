@@ -7,6 +7,16 @@
 #include "audio/mixer.h"
 #include "miniaudio.h"
 
+#if defined(_WIN32)
+// clang-format off
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <audioclient.h>
+// clang-format on
+#endif
+
 namespace ac::audio {
 
 struct AudioOutput::Impl {
@@ -14,6 +24,16 @@ struct AudioOutput::Impl {
   bool context_ok = false;
   ma_device device{};
   bool device_ok = false;
+#if defined(_WIN32)
+  void* clock_client = nullptr;  // the client `clock` belongs to
+  IAudioClock* clock = nullptr;
+  UINT64 clock_rate = 0;
+  void drop_clock() {
+    if (clock != nullptr) clock->Release();
+    clock = nullptr;
+    clock_client = nullptr;
+  }
+#endif
 };
 
 namespace {
@@ -59,6 +79,10 @@ std::unique_ptr<AudioOutput> AudioOutput::open(bool null_backend, std::string* m
 
 AudioOutput::~AudioOutput() {
   if (impl_) {
+#if defined(_WIN32)
+    if (impl_->device_ok) ma_device_stop(&impl_->device);
+    impl_->drop_clock();
+#endif
     if (impl_->device_ok) ma_device_uninit(&impl_->device);
     if (impl_->context_ok) ma_context_uninit(&impl_->context);
   }
@@ -66,6 +90,8 @@ AudioOutput::~AudioOutput() {
 
 bool AudioOutput::start() {
   if (running_.load()) return true;
+  if (const int64_t measured = measured_.exchange(0)) latency_ = measured;
+  written_ = 0;
   if (ma_device_start(&impl_->device) != MA_SUCCESS) return false;
   running_.store(true);
   return true;
@@ -105,8 +131,45 @@ void AudioOutput::clear() {
 int64_t AudioOutput::start_time_ns() const {
   // The first callbacks fill the device buffer in one go; after that a block
   // comes when there is room for it, late at worst.
-  if (frames_played() < latency_ + kRate / 100) return 0;
-  return origin_ns_.load(std::memory_order_acquire) + latency_ * 1'000'000'000 / kRate;
+  const int64_t played = frames_played();
+  if (played < latency_ + kRate / 100) return 0;
+  int64_t latency = latency_;
+  if (has_clock_.load()) {
+    // A few hundred ms of blocks: one that came on time is among them.
+    if (played < kRate * 3 / 10) return 0;
+    if (const int64_t measured = measured_.load()) latency = measured;
+  }
+  return origin_ns_.load(std::memory_order_acquire) + latency * 1'000'000'000 / kRate;
+}
+
+// What was given to the device and has not left the speaker yet. A block that
+// comes late finds less of it, so the largest value counts, like the smallest
+// origin above.
+void AudioOutput::measure_latency(uint32_t frames) {
+  written_ += frames;
+#if defined(_WIN32)
+  if (impl_->context.backend != ma_backend_wasapi) return;
+  void* client = impl_->device.wasapi.pAudioClientPlayback;  // another one after a change of device
+  if (client == nullptr) return;
+  if (client != impl_->clock_client) {
+    impl_->drop_clock();
+    impl_->clock_client = client;
+    const HRESULT hr = static_cast<IAudioClient*>(client)->GetService(__uuidof(IAudioClock),
+                                                                      reinterpret_cast<void**>(&impl_->clock));
+    if (FAILED(hr) || FAILED(impl_->clock->GetFrequency(&impl_->clock_rate)) || impl_->clock_rate == 0) {
+      if (SUCCEEDED(hr)) impl_->clock->Release();
+      impl_->clock = nullptr;
+    }
+    has_clock_.store(impl_->clock != nullptr);
+  }
+  UINT64 position = 0;
+  if (impl_->clock == nullptr || FAILED(impl_->clock->GetPosition(&position, nullptr))) return;
+  const double heard = static_cast<double>(position) / static_cast<double>(impl_->clock_rate) * kRate;
+  if (heard < kRate / 20.0) return;  // the first moments are not steady
+  const int64_t latency = written_ - static_cast<int64_t>(heard);
+  // A change of device while playing starts its clock again: not a latency.
+  if (latency > 0 && latency < kRate / 2 && latency > measured_.load()) measured_.store(latency);
+#endif
 }
 
 void AudioOutput::on_callback(float* out, uint32_t frames) {
@@ -118,6 +181,7 @@ void AudioOutput::on_callback(float* out, uint32_t frames) {
     out[i * kChannels] = ring_[slot * kChannels];
     out[i * kChannels + 1] = ring_[slot * kChannels + 1];
   }
+  measure_latency(frames);
   if (n < frames) {
     std::memset(out + static_cast<size_t>(n) * kChannels, 0, static_cast<size_t>(frames - n) * kChannels * sizeof(float));
     underruns_.fetch_add(frames - n);

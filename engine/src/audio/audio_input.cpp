@@ -7,6 +7,7 @@
 #include <mutex>
 
 #include "audio/mixer.h"
+#include "audio/wasapi_input.h"
 #include "miniaudio.h"
 
 #if defined(_WIN32)
@@ -60,6 +61,21 @@ std::string id_text(const ma_device_id& id) {
 }
 
 #if defined(_WIN32)
+// Back from id_text; false = not one of ours.
+bool endpoint_of(const std::string& id, std::wstring* out) {
+  ma_device_id d{};
+  if (id.size() % 2 != 0 || id.size() / 2 + sizeof(wchar_t) > sizeof(d.wasapi)) return false;
+  auto* p = reinterpret_cast<unsigned char*>(&d);
+  for (size_t i = 0; i < id.size(); ++i) {
+    const char c = id[i];
+    const int v = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
+    if (v < 0) return false;
+    p[i / 2] = static_cast<unsigned char>(p[i / 2] << 4 | v);
+  }
+  *out = reinterpret_cast<const wchar_t*>(d.wasapi);
+  return true;
+}
+
 bool consent_denied(HKEY root, const wchar_t* key, bool* found) {
   wchar_t value[32] = {0};
   DWORD size = sizeof(value);
@@ -161,6 +177,15 @@ std::unique_ptr<AudioInput> open_device(const std::string& id, InputSink* sink, 
     *reason = "mic_denied";
     *detail = "microphone access is off in the system settings";
     return nullptr;
+  }
+  if (!null_microphone()) {
+    std::wstring device;
+    if (!endpoint_of(id, &device)) {
+      *reason = "no_mic";
+      *detail = "unknown microphone id";
+      return nullptr;
+    }
+    return open_wasapi_input(device, sink, reason, detail);
   }
 #endif
   auto input = std::make_unique<MiniaudioInput>(sink);
