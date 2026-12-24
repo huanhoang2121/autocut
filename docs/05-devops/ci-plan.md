@@ -143,7 +143,7 @@ Mật khẩu keychain tạm trên runner macOS được sinh ngẫu nhiên trong
 
 1. **Xong phần viết:** `ci.yml`. Cần push để chạy lần đầu, sửa lỗi lộ ra (nhất là job macOS).
 2. Sửa CMake/engine theo `macos-ios-gap.md` bước 1–2, thêm build iOS vào CI.
-3. `ffmpeg.yml`: `windows-x64`, rồi `macos-arm64`, `ios-arm64`, `ios-sim-arm64` (cần chọn nơi lưu, mục 3.2).
+3. `ffmpeg.yml`: `windows-x64`, rồi `macos-arm64`, `macos-x86_64` (ghép universal bằng `lipo`), `ios-arm64`, `ios-sim-arm64` (cần chọn nơi lưu, mục 3.2).
 4. `build-apps.yml`: Windows, macOS, iOS `--no-codesign`.
 5. Ký + `release.yml` + phân phối nội bộ, khi có tài khoản Apple Developer và kho riêng tư.
 6. Android (sau khi MVP trên 3 nền tảng chính xong).

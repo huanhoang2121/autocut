@@ -20,7 +20,7 @@ Khi thiếu các phần trên, engine trả `AC_ERR_NOT_IMPLEMENTED`, không tre
 
 | Mã | File | Vấn đề | Cần thay bằng | Người làm |
 |---|---|---|---|---|
-| B1 | `engine/CMakePresets.json` (`macos-base`) | Preset đòi `arm64;x86_64` trong một lần build. zlib-ng 2.2.4 chỉ nhận kiến trúc đầu tiên (`cmake/detect-arch.cmake`) rồi thêm mã ARM vào cả phần x86_64, nên build universal sẽ lỗi | Preset `macos-debug` chỉ `arm64`. Bản phát hành: build riêng từng kiến trúc rồi ghép bằng `lipo`. Nếu team không có Mac Intel thì bỏ hẳn x86_64 | dev-be |
+| B1 | `engine/CMakePresets.json` (`macos-base`) | Preset đòi `arm64;x86_64` trong một lần build. zlib-ng 2.2.4 chỉ nhận kiến trúc đầu tiên (`cmake/detect-arch.cmake`) rồi thêm mã ARM vào cả phần x86_64, nên build universal sẽ lỗi | Preset `macos-debug` chỉ `arm64`. Bản phát hành: build riêng từng kiến trúc rồi ghép bằng `lipo`. Đã chốt 2026-12-24: vẫn hỗ trợ Mac Intel | dev-be |
 | B2 | `engine/src/audio/miniaudio_impl.c`, `engine/CMakeLists.txt` | Trên iOS miniaudio dùng `AVFoundation` (Objective-C), không biên dịch được dưới dạng `.c` | Với iOS: `enable_language(OBJC)` và đặt `LANGUAGE OBJC` cho file này (hoặc thêm file `.m` riêng); link `AVFoundation`, `AudioToolbox`, `CoreFoundation` | dev-be |
 | B3 | `engine/CMakeLists.txt` | Framework Apple chỉ khai cho `autocut_engine_obj`; target `autocut_engine` lấy object qua `$<TARGET_OBJECTS>` nên không được link theo. macOS hiện không vướng vì miniaudio tự nạp framework lúc chạy; sẽ lỗi khi thêm Metal/VideoToolbox | Khai lại framework cho `autocut_engine`, như đang làm với `d3d11` cho Windows | dev-be |
 | B4 | `engine/CMakeLists.txt` | `ac_text_dump` luôn được build, kể cả iOS, nơi nó thành một app cần ký | Bọc `if(NOT CMAKE_SYSTEM_NAME MATCHES "iOS\|Android")` | dev-be |
@@ -110,4 +110,4 @@ Không đăng ký máy Mac của team làm self-hosted runner: repo công khai, 
 ## 5. Cần chủ dự án quyết
 
 1. Tắt sandbox cho bản macOS (A4)? Đề xuất: tắt.
-2. Có cần chạy trên Mac chip Intel không (B1)? Đề xuất: không, chỉ Apple Silicon.
+2. ~~Có cần chạy trên Mac chip Intel không (B1)?~~ **Đã chốt 2026-12-24: có.** Mọi phần native (engine, FFmpeg, sherpa-onnx, onnxruntime) phải có đủ `arm64` và `x86_64`; build riêng từng kiến trúc rồi ghép bằng `lipo`. Cần một máy Mac Intel thật để kiểm xem trước, xuất và tốc độ nhận dạng giọng nói.
