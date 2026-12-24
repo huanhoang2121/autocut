@@ -1441,6 +1441,7 @@
       }
     }
   },
+  "layoutFlip": "Lật ngang",
   "layoutMenu": "Bố cục nhiều vùng…",
   "layoutLabel": "Bố cục",
   "layoutOpen": "Nhiều vùng…",
@@ -1568,6 +1569,6 @@
   "layoutClear": "Bỏ bố cục, hiện toàn khung",
   "layoutNeedClip": "Chọn một clip có hình trước.",
   "layoutReplaceTitle": "Thay vị trí và phần đã cắt của clip?",
-  "layoutReplaceBody": "Bố cục nhiều vùng dùng thay cho vị trí, cỡ và cắt khung hiện tại. Phần đã cắt thành vùng đầu tiên. Hoàn tác được.",
+  "layoutReplaceBody": "Bố cục nhiều vùng dùng thay cho vị trí, cỡ, xoay, lật và cắt khung hiện tại. Phần đã cắt thành vùng đầu tiên. Hoàn tác được.",
   "layoutReplaceOk": "Tiếp tục"
 }

@@ -392,7 +392,7 @@ class _SourcePaneState extends ConsumerState<SourcePane> {
       _ctrl.add(
         _ctrl.make(
           CropRect(d.left, d.top, d.width, d.height),
-          l.layoutRegionN(_ctrl.regions.length + 1),
+          _ctrl.freeName(l.layoutRegionN),
         ),
       ),
     );

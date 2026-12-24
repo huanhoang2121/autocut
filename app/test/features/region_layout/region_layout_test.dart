@@ -247,6 +247,75 @@ void main() {
     await _teardown(tester);
   });
 
+  test('typed sides keep the ratio and stay inside the source', () {
+    final a = withSide(const CropRect(.5, .5, .2, .2), 1, _src, w: 1920);
+    expect(a.w * 1920, closeTo(1080, 1e-6));
+    expect(a.h, closeTo(1, 1e-9));
+    final b = withSide(a, 16 / 9, _src, h: 10);
+    expect(b.h, closeTo(CropRect.minSide, 1e-9));
+    expect(b.w * 1920 / (b.h * 1080), closeTo(16 / 9, 1e-6));
+  });
+
+  testWidgets('swap keeps the small picture in its corner; follows the '
+      'playhead; a held arrow is one undo step', (tester) async {
+    final (c, f) = await _open(tester);
+    final clip = await _openLayout(tester, c, f);
+    final ctrl = c.read(layoutEditProvider(f).notifier);
+    List<RegionLayer> regions() => _clip(c, f, clip.id).regions;
+    unawaited(
+      ctrl.commit([
+        _region('r_1', const CropRect(.4, 0, .3, 1)),
+        _region('r_2', const CropRect(0, 0, .3, .3)),
+      ]),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, 'layout-template-pip');
+    expect(regions().last.box.top * 1920, closeTo(40, 1e-6));
+    await _tap(tester, 'layout-swap');
+    expect(regions().last.id, 'r_1');
+    expect(regions().last.box.top * 1920, closeTo(40, 1e-6));
+    expect(regions().last.box.left * 1080, closeTo(40, 1e-6));
+
+    ctrl.select('r_1');
+    await tester.pumpAndSettle();
+    final depth = await _undoDepth(c, f);
+    final top = regions().last.box.top;
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowDown);
+    for (var i = 0; i < 4; i++) {
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowDown);
+    }
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(regions().last.box.top - top, closeTo(5 / 1920, 1e-9));
+    expect(await _undoDepth(c, f), depth + 1);
+
+    // Another clip under the playhead: that one is arranged.
+    final editor = c.read(editorControllerProvider(f).notifier);
+    final other = _state(
+      c,
+      f,
+    ).timeline.trackById('t_main')!.clips.firstWhere((x) => x.id != clip.id);
+    editor.setPlayhead(other.startFl);
+    await tester.pumpAndSettle();
+    expect(c.read(layoutEditProvider(f)).clipId, other.id);
+
+    // Split: the half that is shown is the one being arranged.
+    final now = _clip(c, f, clip.id);
+    editor.setPlayhead(now.startFl);
+    await tester.pumpAndSettle();
+    expect(c.read(layoutEditProvider(f)).clipId, clip.id);
+    editor.setPlayhead(now.startFl + (now.endFl - now.startFl) ~/ 2);
+    unawaited(editor.splitAtPlayhead());
+    await tester.pumpAndSettle();
+    final at = _state(c, f);
+    expect(
+      c.read(layoutEditProvider(f)).clipId,
+      at.timeline.trackById('t_main')!.clipAt(at.playheadFl)!.id,
+    );
+    expect(c.read(layoutEditProvider(f)).clipId, isNot(clip.id));
+    await _teardown(tester);
+  });
+
   testWidgets('five regions at most; ratio lock; copy to other clips', (
     tester,
   ) async {

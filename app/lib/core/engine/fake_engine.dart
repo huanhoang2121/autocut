@@ -1535,7 +1535,10 @@ class FakeEngine implements EngineApi {
         }
         _forClips(doc, a, ch, (c) => (c['audio'] as Map)['volume'] = v);
       case 'clip.set_transform':
-        _forVisualClips(doc, a, ch, (c) => _setTransform(c, a));
+        _forVisualClips(doc, a, ch, (c) {
+          fakeRequireWhole(c);
+          _setTransform(c, a);
+        });
       case 'clip.set_fit':
         final fit = _arg<String>(a, 'fit');
         if (fit != 'fit' && fit != 'fill') {
@@ -1550,6 +1553,7 @@ class FakeEngine implements EngineApi {
       case 'clip.set_crop':
         final rect = a['rect'];
         _forVisualClips(doc, a, ch, (c) {
+          fakeRequireWhole(c);
           (c['transform'] as Map)['crop'] = rect == null
               ? null
               : _checkCrop((rect as Map).cast<String, Object?>());

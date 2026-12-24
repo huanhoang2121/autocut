@@ -2,6 +2,13 @@
 
 import 'engine_api.dart';
 
+/// Position and crop belong to the regions of a clip with a layout.
+void fakeRequireWhole(Map<Object?, Object?> clip) {
+  if (clip['layout'] != null) {
+    throw const EngineException(AcError.invalidState, 'clip_has_layout');
+  }
+}
+
 void fakeLayoutSet(
   JsonMap doc,
   JsonMap a,
@@ -27,6 +34,16 @@ void fakeLayoutSet(
   ];
   for (final r in list) {
     final s = (r['src']! as Map).cast<String, num>();
+    final b = (r['box']! as Map).cast<String, num>();
+    final radius = r['radius']! as num, border = r['border']! as num;
+    if (b['w']! <= 0 ||
+        b['h']! <= 0 ||
+        radius < 0 ||
+        radius > 200 ||
+        border < 0 ||
+        border > 20) {
+      fail(AcError.invalidArgument, 'layer_out_of_range');
+    }
     if (s['w']! < 0.05 - 1e-6 || s['h']! < 0.05 - 1e-6) {
       fail(AcError.invalidArgument, 'region_too_small');
     }

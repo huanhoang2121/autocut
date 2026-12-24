@@ -3544,6 +3544,12 @@ abstract class AppLocalizations {
   /// **'hiện: {text}'**
   String capShown(String text);
 
+  /// No description provided for @layoutFlip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lật ngang'**
+  String get layoutFlip;
+
   /// No description provided for @layoutMenu.
   ///
   /// In vi, this message translates to:
@@ -3871,7 +3877,7 @@ abstract class AppLocalizations {
   /// No description provided for @layoutReplaceBody.
   ///
   /// In vi, this message translates to:
-  /// **'Bố cục nhiều vùng dùng thay cho vị trí, cỡ và cắt khung hiện tại. Phần đã cắt thành vùng đầu tiên. Hoàn tác được.'**
+  /// **'Bố cục nhiều vùng dùng thay cho vị trí, cỡ, xoay, lật và cắt khung hiện tại. Phần đã cắt thành vùng đầu tiên. Hoàn tác được.'**
   String get layoutReplaceBody;
 
   /// No description provided for @layoutReplaceOk.

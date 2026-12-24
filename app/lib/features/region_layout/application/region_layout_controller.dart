@@ -17,12 +17,14 @@ import '../domain/region_layout.dart';
 /// Shape kept while a region is resized: null = free, 0 = that of its box.
 typedef RegionRatio = double?;
 
+typedef LayoutCopy = ({int count, int skipped, bool mayShift});
+
 class LayoutEdit {
   const LayoutEdit({
     this.clipId,
     this.selectedId,
     this.live,
-    this.ratio,
+    this.ratios = const {},
     this.drawing = false,
   });
 
@@ -32,7 +34,11 @@ class LayoutEdit {
 
   /// Shown instead of the stored layout during a drag.
   final List<RegionLayer>? live;
-  final RegionRatio ratio;
+
+  /// Locked shapes by region id.
+  final Map<String, double> ratios;
+
+  RegionRatio get ratio => ratios[selectedId];
 
   /// The next drag on the source draws, also over existing regions.
   final bool drawing;
@@ -40,13 +46,13 @@ class LayoutEdit {
   LayoutEdit copyWith({
     String? Function()? selectedId,
     List<RegionLayer>? Function()? live,
-    RegionRatio Function()? ratio,
+    Map<String, double>? ratios,
     bool? drawing,
   }) => LayoutEdit(
     clipId: clipId,
     selectedId: selectedId == null ? this.selectedId : selectedId(),
     live: live == null ? this.live : live(),
-    ratio: ratio == null ? this.ratio : ratio(),
+    ratios: ratios ?? this.ratios,
     drawing: drawing ?? this.drawing,
   );
 }
@@ -58,7 +64,40 @@ class LayoutEditController extends Notifier<LayoutEdit> {
   static int _seq = 0;
 
   @override
-  LayoutEdit build() => const LayoutEdit();
+  LayoutEdit build() {
+    ref.listen(editorControllerProvider(projectFolder), (_, _) => _follow());
+    return const LayoutEdit();
+  }
+
+  String? _trackId;
+
+  /// The canvas shows what is under the playhead, so the mode moves on to that
+  /// clip of the same track (seeking, splitting, playing over a cut).
+  void _follow() {
+    final s = _s;
+    if (s == null || state.clipId == null || state.live != null) return;
+    final now = clip;
+    if (now != null &&
+        s.playheadFl >= now.startFl &&
+        s.playheadFl < now.endFl) {
+      return;
+    }
+    TimelineClip? next;
+    for (final t in s.timeline.tracks) {
+      if (t.id == _trackId) next = t.clipAt(s.playheadFl);
+    }
+    if (next != null && next.hasVideo) {
+      final list = next.regions;
+      final keep = list.any((r) => r.id == state.selectedId);
+      state = LayoutEdit(
+        clipId: next.id,
+        selectedId: keep ? state.selectedId : list.lastOrNull?.id,
+        ratios: state.ratios,
+      );
+    } else if (now == null) {
+      state = const LayoutEdit();
+    }
+  }
 
   EditorController get _editor =>
       ref.read(editorControllerProvider(projectFolder).notifier);
@@ -86,6 +125,15 @@ class LayoutEditController extends Notifier<LayoutEdit> {
   static String _newId() =>
       'r_${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${_seq++}';
 
+  /// "Vùng N" with the first number not in use.
+  String freeName(String Function(int) nameOf) {
+    var n = 1;
+    while (regions.any((r) => r.name == nameOf(n))) {
+      n++;
+    }
+    return nameOf(n);
+  }
+
   RegionLayer make(CropRect src, String name) => RegionLayer(
     id: _newId(),
     name: name,
@@ -96,6 +144,9 @@ class LayoutEditController extends Notifier<LayoutEdit> {
   // ----------------------------------------------------------------- mode
 
   void open(TimelineClip c) {
+    for (final t in _s?.timeline.tracks ?? const <TimelineTrack>[]) {
+      if (t.clips.any((x) => x.id == c.id)) _trackId = t.id;
+    }
     state = LayoutEdit(
       clipId: c.id,
       selectedId: c.regions.isEmpty ? null : c.regions.last.id,
@@ -139,7 +190,16 @@ class LayoutEditController extends Notifier<LayoutEdit> {
   List<RegionLayer>? _unsent;
   Future<void>? _sending;
 
+  bool _ending = false;
+
+  /// A drag started while the last one was still being stored.
+  bool _again = false;
+
   void beginDrag() {
+    if (_ending) {
+      _again = true;
+      return;
+    }
     if (state.live != null) return;
     state = state.copyWith(live: () => regions);
     _editor.beginGesture('Layout');
@@ -147,7 +207,7 @@ class LayoutEditController extends Notifier<LayoutEdit> {
 
   /// Live value of a drag or slider.
   void drag(String id, RegionLayer Function(RegionLayer) f) {
-    if (state.live == null) return;
+    if (state.live == null || _ending) return;
     final next = changed(id, f);
     state = state.copyWith(live: () => next);
     _unsent = next;
@@ -164,11 +224,43 @@ class LayoutEditController extends Notifier<LayoutEdit> {
   }
 
   Future<void> endDrag() async {
+    if (_ending) {
+      _again = false;
+      return;
+    }
     if (state.live == null) return;
-    await _sending;
-    if (!ref.mounted) return;
-    await _editor.endGesture();
-    if (ref.mounted) state = state.copyWith(live: () => null);
+    _ending = true;
+    try {
+      await _sending;
+      if (!ref.mounted) return;
+      await _editor.endGesture();
+      if (ref.mounted) state = state.copyWith(live: () => null);
+    } finally {
+      _ending = false;
+    }
+    if (_again) {
+      _again = false;
+      if (ref.mounted) beginDrag();
+    }
+  }
+
+  bool _nudging = false;
+
+  /// Arrow keys: holding one down is one undo step, ended by [endNudge].
+  void nudge(String id, Offset by) {
+    if (!_nudging) {
+      if (state.live != null) return;
+      _nudging = true;
+      beginDrag();
+    }
+    drag(id, (r) => r.copyWith(box: r.box.shift(by)));
+  }
+
+  bool endNudge() {
+    if (!_nudging) return false;
+    _nudging = false;
+    unawaited(endDrag());
+    return true;
   }
 
   RegionLayer withSource(RegionLayer r, CropRect src) =>
@@ -224,14 +316,27 @@ class LayoutEditController extends Notifier<LayoutEdit> {
     final list = [...regions];
     if (list.length < 2) return;
     final a = list.last, b = list[list.length - 2];
-    RegionLayer put(RegionLayer slot, RegionLayer from) => slot
-        .copyWith(
-          id: from.id,
-          name: from.name,
-          src: from.src,
-          flipH: from.flipH,
-        )
-        .refit(source, canvas);
+    RegionLayer put(RegionLayer slot, RegionLayer from) {
+      final r = slot
+          .copyWith(
+            id: from.id,
+            name: from.name,
+            src: from.src,
+            flipH: from.flipH,
+          )
+          .refit(source, canvas);
+      // The height may be another one now: stay at the edge it was near.
+      final b = r.box, old = slot.box;
+      return r.copyWith(
+        box: b.shift(
+          Offset(
+            0,
+            old.center.dy <= 0.5 ? old.top - b.top : old.bottom - b.bottom,
+          ),
+        ),
+      );
+    }
+
     list[list.length - 1] = put(a, b);
     list[list.length - 2] = put(b, a);
     await commit(list);
@@ -251,26 +356,61 @@ class LayoutEditController extends Notifier<LayoutEdit> {
   }
 
   Future<void> setRatio(RegionRatio ratio) async {
-    state = state.copyWith(ratio: () => ratio);
     final r = selected;
+    if (r == null) return;
+    state = state.copyWith(
+      ratios: {
+        for (final e in state.ratios.entries)
+          if (e.key != r.id) e.key: e.value,
+        r.id: ?ratio,
+      },
+    );
     final a = ratioOf(r);
-    if (r == null || a == null) return;
+    if (a == null) return;
     await change(r.id, (x) => withSource(x, withRatio(x.src, a, source)));
   }
 
   /// Width : height a region is held to, or null.
   double? ratioOf(RegionLayer? r) {
-    final v = state.ratio;
-    if (v != 0 || r == null) return v == 0 ? null : v;
+    final v = state.ratios[r?.id];
+    if (v != 0 || r == null) return v;
     if (r.fit == RegionFit.free) return r.aspect(source);
     return (r.box.width * canvas.width) / (r.box.height * canvas.height);
   }
 
-  /// Copies the layout of this clip to [clipIds]. Returns (done, skipped).
-  Future<(int, int)?> copyTo(List<String> clipIds) async {
-    final r = await _editor.execute(_command(regions, clipIds));
-    if (r == null) return null;
-    return (r['count'] as int? ?? 0, r['skipped'] as int? ?? 0);
+  /// Copies the layout of this clip to [clipIds] in one undo step. On a source
+  /// of another shape free layers take the shape their region has there.
+  Future<LayoutCopy?> copyTo(List<String> clipIds) async {
+    final timeline = _s?.timeline;
+    if (timeline == null) return null;
+    final bySource = <Size, List<String>>{};
+    var skipped = 0;
+    for (final id in clipIds) {
+      final c = timeline.clipById(id);
+      if (c == null || !c.hasVideo) {
+        skipped++;
+      } else {
+        (bySource[c.sourceSize] ??= []).add(c.id);
+      }
+    }
+    final from = source;
+    final ok =
+        bySource.isEmpty ||
+        await _editor.batch('Layout', [
+          for (final e in bySource.entries)
+            _command([
+              for (final r in regions)
+                LayoutPreset.sameShape(e.key, from)
+                    ? r
+                    : r.refit(e.key, canvas),
+            ], e.value),
+        ]);
+    if (!ok) return null;
+    return (
+      count: clipIds.length - skipped,
+      skipped: skipped,
+      mayShift: bySource.keys.any((x) => !LayoutPreset.sameShape(x, from)),
+    );
   }
 
   /// Puts a preset on the clip; [useAspect] also turns the project to the

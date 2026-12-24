@@ -166,6 +166,25 @@ CropRect withRatio(CropRect r, double ratio, Size source) {
   );
 }
 
+/// [r] with the side [w] or [h] (source pixels) typed in and the other one from
+/// [ratio]; the largest that fits when the source is too small for it.
+CropRect withSide(
+  CropRect r,
+  double ratio,
+  Size source, {
+  double? w,
+  double? h,
+}) {
+  final f = ratio * source.height / source.width;
+  var fw = w != null ? w / source.width : h! / source.height * f;
+  fw = fw.clamp(
+    math.max(CropRect.minSide, CropRect.minSide * f),
+    math.min(1.0, f),
+  );
+  final fh = fw / f;
+  return CropRect(r.x.clamp(0.0, 1 - fw), r.y.clamp(0.0, 1 - fh), fw, fh);
+}
+
 /// Place of a newly drawn region: whole width in the middle, or the larger
 /// free strip above / below what is already there.
 Rect freePlace(

@@ -2009,6 +2009,9 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get layoutFlip => 'Lật ngang';
+
+  @override
   String get layoutMenu => 'Bố cục nhiều vùng…';
 
   @override
@@ -2196,7 +2199,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get layoutReplaceBody =>
-      'Bố cục nhiều vùng dùng thay cho vị trí, cỡ và cắt khung hiện tại. Phần đã cắt thành vùng đầu tiên. Hoàn tác được.';
+      'Bố cục nhiều vùng dùng thay cho vị trí, cỡ, xoay, lật và cắt khung hiện tại. Phần đã cắt thành vùng đầu tiên. Hoàn tác được.';
 
   @override
   String get layoutReplaceOk => 'Tiếp tục';

@@ -574,6 +574,7 @@
   "badEntryTwice": "Already in the list.",
   "badListEmpty": "Every word in the list is off. Switch one on and scan again.",
   "capShown": "shown: {text}",
+  "layoutFlip": "Mirror",
   "layoutMenu": "Layout…",
   "layoutLabel": "Layout",
   "layoutOpen": "Regions…",
@@ -628,6 +629,6 @@
   "layoutClear": "Remove the layout",
   "layoutNeedClip": "Select a clip with a picture first.",
   "layoutReplaceTitle": "Replace position and crop?",
-  "layoutReplaceBody": "The layout takes the place of position, size and crop. The cropped part becomes the first region. Can be undone.",
+  "layoutReplaceBody": "The layout takes the place of position, size, rotation, mirroring and crop. The cropped part becomes the first region. Can be undone.",
   "layoutReplaceOk": "Continue"
 }

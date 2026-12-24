@@ -80,7 +80,9 @@ Future<void> openLayout(
 /// Keys of the layout mode; they come before those of the editor, so Delete
 /// removes a region and not the clip.
 KeyEventResult onLayoutKey(LayoutEditController c, KeyEvent e) {
-  if (e is KeyUpEvent) return KeyEventResult.ignored;
+  if (e is KeyUpEvent) {
+    return c.endNudge() ? KeyEventResult.handled : KeyEventResult.ignored;
+  }
   final k = e.logicalKey;
   final keys = HardwareKeyboard.instance;
   final mod = keys.isControlPressed || keys.isMetaPressed;
@@ -108,13 +110,9 @@ KeyEventResult onLayoutKey(LayoutEditController c, KeyEvent e) {
   if (arrow != null) {
     if (r == null) return KeyEventResult.ignored; // steps frames
     final n = keys.isShiftPressed ? 10 : 1;
-    c.change(
+    c.nudge(
       r.id,
-      (x) => x.copyWith(
-        box: x.box.shift(
-          Offset(arrow.dx * n / c.canvas.width, arrow.dy * n / c.canvas.height),
-        ),
-      ),
+      Offset(arrow.dx * n / c.canvas.width, arrow.dy * n / c.canvas.height),
     );
     return KeyEventResult.handled;
   }

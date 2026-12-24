@@ -2039,6 +2039,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get layoutFlip => 'Mirror';
+
+  @override
   String get layoutMenu => 'Layout…';
 
   @override
@@ -2226,7 +2229,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get layoutReplaceBody =>
-      'The layout takes the place of position, size and crop. The cropped part becomes the first region. Can be undone.';
+      'The layout takes the place of position, size, rotation, mirroring and crop. The cropped part becomes the first region. Can be undone.';
 
   @override
   String get layoutReplaceOk => 'Continue';

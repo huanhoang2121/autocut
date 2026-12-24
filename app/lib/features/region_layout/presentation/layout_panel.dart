@@ -494,20 +494,20 @@ class _RegionSettings extends StatelessWidget {
   /// Source rectangle typed in source pixels.
   void _src({double? x, double? y, double? w, double? h}) {
     final s = region.src;
-    var nw = ((w ?? s.w * source.width) / source.width).clamp(
-      CropRect.minSide,
-      1.0,
-    );
-    var nh = ((h ?? s.h * source.height) / source.height).clamp(
-      CropRect.minSide,
-      1.0,
-    );
     final a = ctrl.ratioOf(region);
-    if (a != null && w != null) {
-      nh = (nw * source.width / a / source.height).clamp(CropRect.minSide, 1);
-    } else if (a != null && h != null) {
-      nw = (nh * source.height * a / source.width).clamp(CropRect.minSide, 1);
+    if (a != null && (w != null || h != null)) {
+      final next = withSide(s, a, source, w: w, h: h);
+      _set((r) => ctrl.withSource(r, next));
+      return;
     }
+    final nw = ((w ?? s.w * source.width) / source.width).clamp(
+      CropRect.minSide,
+      1.0,
+    );
+    final nh = ((h ?? s.h * source.height) / source.height).clamp(
+      CropRect.minSide,
+      1.0,
+    );
     final next = CropRect(
       ((x ?? s.x * source.width) / source.width).clamp(0.0, 1 - nw),
       ((y ?? s.y * source.height) / source.height).clamp(0.0, 1 - nh),
@@ -714,7 +714,7 @@ class _RegionSettings extends StatelessWidget {
             selected: region.flipH,
             showCheckmark: false,
             avatar: const Icon(Icons.flip, size: 16),
-            label: Text(l.flipHorizontal),
+            label: Text(l.layoutFlip),
             onSelected: (v) => _set((r) => r.copyWith(flipH: v)),
           ),
         ),
@@ -743,9 +743,12 @@ class _CopyButtons extends StatelessWidget {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          r.$2 == 0
-              ? l.appliedToClips(r.$1)
-              : l.layoutCopied('${r.$1}', '${r.$2}'),
+          [
+            r.skipped == 0
+                ? l.appliedToClips(r.count)
+                : l.layoutCopied('${r.count}', '${r.skipped}'),
+            if (r.mayShift) l.layoutMayShift,
+          ].join('. '),
         ),
       ),
     );
