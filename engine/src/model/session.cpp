@@ -320,6 +320,11 @@ DocumentPtr Session::snapshot() const {
   return current_;
 }
 
+void Session::drop_redo_if(const std::function<bool(const Document&)>& needs) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (std::any_of(redo_.begin(), redo_.end(), [&](const Step& s) { return needs(*s.after); })) redo_.clear();
+}
+
 UiState Session::ui() const {
   std::lock_guard<std::mutex> lock(mutex_);
   return ui_;

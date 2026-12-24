@@ -12,6 +12,7 @@
 #include "model/captions.h"
 #include "model/clip_timing.h"
 #include "model/json_io.h"
+#include "model/music.h"
 #include "model/mutes.h"
 #include "model/region_layout.h"
 #include "model/subclips.h"
@@ -1199,6 +1200,11 @@ const std::unordered_map<std::string, Handler>& handlers() {
       {"clip.set_speed", [](Ctx& x) { cmd_set_speed(x.ed, x.cmd, x.result); }},
       {"clip.fit_duration", [](Ctx& x) { cmd_fit_duration(x.ed, x.cmd, x.result); }},
       {"clip.set_fade", [](Ctx& x) { cmd_set_fade(x.ed, x.cmd, x.result); }},
+      {"clip.set_role", [](Ctx& x) { cmd_set_role(x.ed, x.cmd, x.result); }},
+      {"music.add", [](Ctx& x) { cmd_music_add(x.ed, x.cmd, x.result); }},
+      {"music.fit_end", [](Ctx& x) { cmd_music_fit_end(x.ed, x.cmd, x.result); }},
+      {"music.replace", [](Ctx& x) { cmd_music_replace(x.ed, x.cmd, x.result); }},
+      {"voice.add", [](Ctx& x) { cmd_voice_add(x.ed, x.cmd, x.result); }},
       {"background.set", [](Ctx& x) { cmd_set_background(x.ed, x.cmd, x.result); }},
       {"text.add", cmd_text_add},
       {"text.update", cmd_text_update},

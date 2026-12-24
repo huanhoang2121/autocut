@@ -15,6 +15,9 @@ class AudioOutput {
   // null_backend: miniaudio's null device (real-time pacing, no sound) — tests
   // and machines without an audio device.
   static std::unique_ptr<AudioOutput> open(bool null_backend, std::string* message);
+  // Tests/CI: every device opened by the engine from now on is the null one.
+  static void use_null_device(bool use_null);
+  static bool null_device();
   ~AudioOutput();
   AudioOutput(const AudioOutput&) = delete;
   AudioOutput& operator=(const AudioOutput&) = delete;
@@ -32,6 +35,9 @@ class AudioOutput {
 
   // Frames of real audio handed to the device since the last clear().
   int64_t frames_played() const { return played_.load(std::memory_order_acquire); }
+  // Steady-clock time (ns) at which the first frame since clear() leaves the
+  // speaker, on the same terms as frames_played() - latency_frames(); 0 = not known yet.
+  int64_t start_time_ns() const;
   int64_t underrun_frames() const { return underruns_.load(); }
   // Device buffering between the callback and the speaker.
   int64_t latency_frames() const { return latency_; }
@@ -47,6 +53,7 @@ class AudioOutput {
   int capacity_ = 0;  // frames
   std::atomic<uint64_t> read_{0}, write_{0};
   std::atomic<int64_t> played_{0}, underruns_{0};
+  std::atomic<int64_t> origin_ns_{0};  // smallest "now - time of the frames handed over"
   std::atomic<bool> running_{false};
   int64_t latency_ = 0;
   std::string backend_;

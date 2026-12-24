@@ -6,6 +6,7 @@
 #include <system_error>
 
 #include "ac_version.h"
+#include "audio/recording_store.h"
 #include "model/json_io.h"
 
 namespace ac::persist {
@@ -232,6 +233,27 @@ ac_result duplicate_project(const fs::path& src, const fs::path& dst, const std:
   if (ec) {
     *message = "io_error: cannot create " + to_u8(dst) + ": " + error_text(ec.value());
     return AC_ERR_IO;
+  }
+  // Voice recordings live in the project folder: the copy gets its own (F-020).
+  for (auto& m : doc.media) {
+    const Json id = m->extra.is_object() ? m->extra.value("recordingId", Json()) : Json();
+    if (!id.is_string() || !audio::valid_recording_id(id.get<std::string>())) continue;
+    const fs::path from = audio::recording_path(src, id.get<std::string>());
+    const fs::path to = audio::recording_path(dst, id.get<std::string>());
+    if (!fs::is_regular_file(from, ec)) continue;  // offline before, offline after
+    fs::create_directories(to.parent_path(), ec);
+    if (!fs::exists(to, ec)) fs::copy_file(from, to, ec);
+    if (ec) {
+      const std::string why = error_text(ec.value());
+      const bool full = ec == std::errc::no_space_on_device;
+      fs::remove_all(dst, ec);
+      *message = (full ? "disk_full" : "io_error") + std::string(": cannot copy a recording: ") + why;
+      return full ? AC_ERR_DISK_FULL : AC_ERR_IO;
+    }
+    model::MediaRef copy = *m;
+    copy.locator["relative"] = generic_u8(to.lexically_relative(dst));
+    copy.locator["absolute"] = to_u8(to);
+    m = std::make_shared<const model::MediaRef>(std::move(copy));
   }
   const SaveResult sr = save_project(dst, doc, lr.ui);
   if (!sr.status.ok()) {

@@ -48,6 +48,8 @@ add_executable(ac_engine_unit_tests
   unit/test_audio_mixer.cpp
   unit/test_export.cpp
   unit/test_text.cpp
+  unit/test_music.cpp
+  unit/test_recorder.cpp
   $<TARGET_OBJECTS:autocut_engine_obj>)
 target_link_libraries(ac_engine_unit_tests PRIVATE autocut_engine_obj GTest::gtest_main)
 ac_set_warnings(ac_engine_unit_tests)
@@ -61,18 +63,24 @@ endif()
 # them past their timing tolerance. They are excluded from discovery and
 # registered by hand so RUN_SERIAL can be set (discovered names are not known
 # at configure time in PRE_TEST mode).
-set(AC_SERIAL_UNIT_TESTS PreviewTest.AudioClockOnNullDevice)
+set(AC_SERIAL_UNIT_TESTS
+  RecorderTest.StartsAtTheMomentThePositionIsHeard
+  RecorderTest.MicrophoneLostKeepsWhatWasSaid)
+set(AC_SERIAL_UNIT_TESTS_WINDOWS_FFMPEG  # exist only in the Windows FFmpeg build
+  PreviewTest.AudioClockOnNullDevice
+  RecorderApi.LinedUpWithThePreview)
+if(AC_WITH_FFMPEG AND WIN32)
+  list(APPEND AC_SERIAL_UNIT_TESTS ${AC_SERIAL_UNIT_TESTS_WINDOWS_FFMPEG})
+endif()
 list(JOIN AC_SERIAL_UNIT_TESTS ":" _ac_serial_filter)
 gtest_discover_tests(ac_engine_unit_tests
   DISCOVERY_MODE PRE_TEST
   TEST_FILTER "-${_ac_serial_filter}"
   PROPERTIES TIMEOUT 60)
-if(AC_WITH_FFMPEG AND WIN32)  # these tests exist only in the Windows FFmpeg build
-  foreach(_t IN LISTS AC_SERIAL_UNIT_TESTS)
-    add_test(NAME ${_t} COMMAND ac_engine_unit_tests --gtest_filter=${_t})
-    set_tests_properties(${_t} PROPERTIES RUN_SERIAL TRUE TIMEOUT 60)
-  endforeach()
-endif()
+foreach(_t IN LISTS AC_SERIAL_UNIT_TESTS)
+  add_test(NAME ${_t} COMMAND ac_engine_unit_tests --gtest_filter=${_t})
+  set_tests_properties(${_t} PROPERTIES RUN_SERIAL TRUE TIMEOUT 60)
+endforeach()
 
 # ---------------------------------------------------------------------------
 # ABI tests: run against the real shared library the app loads.

@@ -1,7 +1,7 @@
 # Đặc tả API engine (hợp đồng Dev BE ↔ Dev FE)
 
-> Phiên bản: **0.8 — BẢN NHÁP** · Ngày: 2026-12-24 · Người viết: Dev BE
-> Header: `engine/include/autocut_engine.h` (ABI 0.8 — thêm che từ tục F-051…F-054, §6.10). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu; BE-3: sửa tài liệu, giao dịch, undo/redo; BE-4: tạo/mở/lưu/autosave/đóng, tóm tắt, nhân bản, xoá dự án (§6.6). Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
+> Phiên bản: **0.9 — BẢN NHÁP** · Ngày: 2026-12-24 · Người viết: Dev BE
+> Header: `engine/include/autocut_engine.h` (ABI 0.9 — thêm nghe thử file và thu âm F-018, F-020, §6.13). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu; BE-3: sửa tài liệu, giao dịch, undo/redo; BE-4: tạo/mở/lưu/autosave/đóng, tóm tắt, nhân bản, xoá dự án (§6.6). Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
 > Mọi thay đổi API phải cập nhật tài liệu này (mục 12 "Nhật ký thay đổi") và báo trong báo cáo cho PM/Dev FE.
 
 ## 1. Mức ổn định
@@ -324,7 +324,7 @@ Clip con lưu ở `subclips[]` của tài liệu: `{id, startFl, endFl, title?}`
 **Migrate:** chuỗi bước thuần `vN → vN+1` (JSON → JSON); bản gốc giữ ở `project.acproj.v<N>.bak` (lần đầu). Hiện chỉ có v1 nên bảng migrate rỗng; khung đã có test với bước giả lập và file mẫu `engine/tests/fixtures/projects/v1/basic/`.
 
 ### 6.9 Phụ đề và nhận dạng — F-036 (ABI 0.7, 2026-12-23)
-**`ac_asr_start(project, scope_json, out_task)`** không sửa dự án. Scope: `{"clipIds":[..] | "rangeFl":{"startFl","endFl"}, "maxWords":1..5, "names":[{"right","heard":[..]}], "falsePhrases":[..], "look":{"preset","font"}}`, mọi trường đều tuỳ chọn; không có `clipIds` → mọi clip có tiếng trên track chính và clip tiếng đã tách.
+**`ac_asr_start(project, scope_json, out_task)`** không sửa dự án. Scope: `{"clipIds":[..] | "rangeFl":{"startFl","endFl"}, "maxWords":1..5, "names":[{"right","heard":[..]}], "falsePhrases":[..], "look":{"preset","font"}}`, mọi trường đều tuỳ chọn; không có `clipIds` → mọi clip có tiếng trên track chính và track âm thanh, trừ clip vai trò `music` (§6.12).
 - Tiến độ: `{"stage":"loading"|"recognizing"}`. Kết quả: `{captions:[{clipId,words}], clips:[..], skipped, wordCount, falseWordsRemoved, recognizedFl, audioFl, question, modelVersion}`, đưa nguyên vào `captions.apply`.
 - Lỗi: `MODEL_MISSING` (message = `bundle_missing` / `file_missing: x` / `file_damaged: x` / `unsupported_platform`), `BUSY`, `INVALID_STATE` `no_audio`, `NOT_FOUND` `clip_not_found`.
 
@@ -372,6 +372,44 @@ Mã lỗi: `no_speed`, `speed_out_of_range` (ngoài 0,1–100), `no_audio`, `bad
 - Chỗ trống của track chính dùng nền dự án; nền mờ ở đó là màu đen.
 - "Áp cho mọi clip" = `background.set` cho dự án và `background.set` với `null` cho các clip, trong một giao dịch.
 - `project.import_range` mang theo nền riêng của clip (kèm ảnh), không mang nền dự án.
+
+### 6.12 Vai trò clip âm thanh, nhạc nền, đặt bản thu — F-018, F-020 (2026-12-24)
+Mỗi lệnh là một bước undo; có lỗi thì không đổi gì.
+
+**Vai trò.** `clip.role`: `"music"` | `"voice"`, chỉ có ở clip `audio`; thiếu = `other`. Split, nhân bản, `project.import_range`, lưu/mở giữ nguyên. Tách tiếng tạo `other`. `ac_asr_start` không có `clipIds` (kể cả `profanity`) bỏ clip `music`; có `clipIds` thì chạy đúng các clip đó.
+
+| Lệnh | Tham số | Kết quả / ghi chú |
+|---|---|---|
+| `clip.set_role` | `clipIds[]`, `role` (`music` \| `voice` \| `other`) | `count`, `skipped` (không phải clip audio) |
+| `music.add` | `mediaIds[]`, `atFl` | `clipIds[]`, `trackId`, `skipped` (số bài bị bỏ), `trimmed` (số bài bị cắt). Nối liền trên một track audio trống; fade vào 0,6 s; fade ra 3,5 s nếu hết ở cuối video, còn lại 1,0 s |
+| `music.fit_end` | `clipId?` (thiếu = clip nhạc kết thúc muộn nhất) | `clipId`, `durationFl`, `missingFl` (> 0: bài không đủ dài, hoặc vướng clip sau) |
+| `music.replace` | `clipId`, `mediaId` | `clipId`, `durationFl`. Giữ điểm đầu, âm lượng, fade vào; về 1x, phát từ đầu bài, bỏ vùng tắt tiếng của bài cũ |
+| `voice.add` | `recordingId`, `atFl`, `name?` | `clipId`, `mediaId`, `trackId`. Bản thu đã có media thì dùng lại media đó |
+
+- `atFl` ≥ cuối track chính, track chính rỗng, hoặc còn dưới 0,1 s tới cuối: `music.add` giữ nguyên độ dài mọi bài.
+- `fit_end`: fade ra 3,5 s khi tới được cuối video, không tới thì 1,0 s.
+- Mã lỗi: `bad_role`, `not_audio`, `media_not_found` và `recording_not_found` (`AC_ERR_NOT_FOUND`), `no_audio`, `no_music`, `no_main_clip`, `clip_too_short` (nhạc bắt đầu từ cuối video trở đi, hoặc file dưới 0,1 s), `track_limit`.
+
+### 6.13 Nghe thử file, thu âm — F-018, F-020 (ABI 0.9, 2026-12-24)
+**Nghe thử.** `ac_audition_play(engine, locator, start)` trả về ngay, thay file đang nghe; app tự tạm dừng preview trước. `ac_audition_get` → `{"playing","positionFl","durationFl"}`; file không phát được thì có thêm `"error"`: `no_audio` | `no_output`. `durationFl` = 0 tới khi mở xong file. Cần FFmpeg.
+
+**Micro.** `ac_audio_inputs` chỉ liệt kê, không mở micro. `ac_recorder_open` **mở micro thật**: chỉ gọi khi người dùng đang ở màn thu âm, và `ac_recorder_close` ngay khi rời màn. Cả app chỉ mở được một recorder.
+- `access`: Windows đọc cài đặt quyền riêng tư; hệ khác hiện trả `unknown`. `bluetooth`: chỉ Windows nhận ra, hệ khác luôn `false`.
+- Lỗi mở: `mic_denied` (`AC_ERR_INVALID_STATE`), `mic_busy` (`AC_ERR_BUSY`), `no_mic` (`AC_ERR_NOT_FOUND`, cả khi `deviceId` không còn). Engine không tự chuyển sang micro khác.
+
+**Vòng đời.** `open` → đo mức (0) → `start` → đang thu (1) → đã dừng (2) → `stop` lấy kết quả → `start` lại được.
+- `ac_recorder_get` không chờ đĩa, gọi 20–30 lần/s được. `peak_db` là đỉnh kể từ lần gọi trước (ít nhất 100 ms gần nhất), −120…0. `elapsed` = 0 cho tới khi vị trí bắt đầu thực sự phát.
+- Tự dừng vì `reason` 1–4: preview đã dừng; vẫn phải gọi `stop`. Mất micro khi chỉ đo mức cũng thành trạng thái 2, `reason` 2: khi đó `stop` trả `not_recording`, đóng rồi mở lại recorder. Không có dữ liệu từ micro trong khoảng 0,9 s cũng tính là mất.
+- Sau khi mất micro, `start` trả `no_mic`. `atFl` được làm tròn về lưới khung; lấy giá trị trong kết quả `stop` để gọi `voice.add`.
+- Trong lúc thu, preview chạy 1x và trả lại tốc độ cũ khi xong. Không gọi seek/pause/play trên preview đó khi đang thu. `preview` = NULL: chỉ thu.
+- Hết chỗ: còn dưới 32 MB thì không cho thu (`AC_ERR_DISK_FULL`) hoặc tự dừng (`reason` 3).
+- Đóng dự án khi recorder còn mở: micro đóng, bản đang thu được giữ; vẫn phải gọi `ac_recorder_close`.
+
+**Khớp hình.** Mẫu đầu của file là âm thanh thu được đúng lúc `atFl` phát ra loa (hoặc hiện lên, nếu không có loa), theo cùng một đồng hồ. Đo với micro giả: lệch dưới 20 ms. Độ trễ riêng của micro và loa ngoài phần hệ điều hành báo thì chưa đo được.
+
+**File.** `<dự án>/recordings/<recordingId>.wav`, 48 kHz mono 16-bit. Header cập nhật và ghi xuống đĩa khoảng 1,5 s một lần; app tắt đột ngột thì lần đọc sau tự sửa header theo cỡ file. Truy vấn `"recordings"` trả bản thu ≥ 0,5 s chưa có trong tài liệu và không đang thu. `ac_recording_discard` xoá hẳn file, trả `recording_in_use` nếu tài liệu còn dùng; đồng thời bỏ các bước redo cần file đó. Nhân bản dự án chép các bản thu đang dùng. `project.import_range` chưa chép: dự án mới trỏ về file ở dự án gốc.
+
+**Kiểm thử.** Đặt biến môi trường `AUTOCUT_MIC=null` thì engine dùng thiết bị thu giả của miniaudio (im lặng) và không chạm tới micro nào của máy. Test của FE và CI phải đặt biến này.
 
 ### 6.7 Lớp chữ (text layer) và font — BE-TEXT (ABI 0.6, 2026-12-17)
 
@@ -628,6 +666,7 @@ app/lib/core/engine/
 | 0.5 (cài đặt BE-8) | 2026-12-10 | Không đổi ABI/chữ ký. **Đã cài đặt** `ac_export_estimate`, `ac_export_start` (Windows), `capabilities.encode`, sự kiện `EXPORT_ENCODER_FALLBACK` (§7.2 "Đã cài đặt"). **Hành vi cần FE biết:** encoder phần mềm của bản LGPL trên Windows là MFT phần mềm của Windows (`used:"h264_mf_software"`), HEVC không có phần mềm dự phòng; kết quả có thêm `frames/width/height`; estimate có thêm `frames/durationFl/videoBitrate`; lý do lỗi cài đặt nằm trong `ac_last_error_message` (dạng `"<mã>: <lý do>"`); lần đầu gọi `ac_engine_get_capabilities` chậm ~100–300 ms (thử mở encoder) — gọi ngoài luồng UI; xuất ghi đè file trùng tên |
 | 0.5 (sửa BUG-001) | 2026-12-16 | Không đổi ABI/chữ ký, chỉ đổi hành vi. Nguồn audio **mono** (kể cả layout không khai báo) được đưa ra **cả hai kênh L/R ở đúng mức gốc (0 dB)** thay cho mặc định −3 dB của swresample; áp chung cho phát preview và export (cùng bộ đọc audio). Nguồn ≥ 2 kênh không đổi |
 | 0.7 (F-036) | 2026-12-23 | ABI 0.7 (chỉ thêm). `ac_asr_start` có cài đặt thật (Windows, cần FFmpeg và bộ mô hình), thêm `ac_asr_info`; lệnh `captions.*`, truy vấn `captions`, `captions.srt` (§6.9). |
+| 0.9 (F-018, F-020) | 2026-12-24 | ABI 0.9 (chỉ thêm). **Thêm** `ac_audition_*`, `ac_audio_inputs`, `ac_recorder_*`, `ac_recording_discard`, struct `ac_recorder_status` (§6.13); lệnh `clip.set_role`, `music.*`, `voice.add`, trường `clip.role` (§6.12); truy vấn `recordings`. **Đổi hành vi:** `ac_asr_start` không có `clipIds` nay nhận mọi clip âm thanh trừ `music` (trước đây chỉ clip tiếng đã tách). |
 | 0.8 (F-051…F-054) | 2026-12-24 | ABI 0.8 (chỉ thêm). `ac_profanity_match`, `ac_audio_find_word_bounds_start` có cài đặt thật; `ac_asr_start` nhận `profanity`; lệnh `regions.*`, truy vấn `regions`; `shownText` cho phụ đề bị che (§6.10). |
 | 0.8 (F-004, F-009, F-021) | 2026-12-24 | Không đổi ABI/chữ ký. **Thêm** lệnh `clip.set_speed`, `clip.fit_duration`, `clip.set_fade`, `background.set`; trường `clip.audio.fadeInFl/fadeOutFl`, `clip.background`, `clip.speedSrc`, `settings.background.color` (§6.11). **Đổi hành vi:** clip khác 1x có `keepPitch` (mặc định bật) nay giữ cao độ trong 0,5x–2x. |
 | 0.6 (F-074) | 2026-12-23 | Không đổi ABI/chữ ký. **Thêm** lệnh `subclip.*`, `project.import_range`, truy vấn `subclips` (§6.8); `rangeFl`, `document` trong thiết lập xuất (§7.2); `createdAt` trong dự án mới. |

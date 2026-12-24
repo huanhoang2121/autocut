@@ -24,6 +24,7 @@ class FfmpegAudioReader final : public SourceReader {
   static ac_result open(const std::string& path_utf8, std::unique_ptr<FfmpegAudioReader>* out, std::string* message);
   bool read(int64_t pos, int frames, float* out) override;
   int64_t seeks() const { return seeks_; }
+  int64_t duration_fl() const;  // 0 when the file does not say
 
  private:
   FfmpegAudioReader() = default;

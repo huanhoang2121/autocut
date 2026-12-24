@@ -1,6 +1,7 @@
 #include "audio/audio_output.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 
 #include "audio/mixer.h"
@@ -16,10 +17,15 @@ struct AudioOutput::Impl {
 };
 
 namespace {
+std::atomic<bool> g_null_device{false};
+
 void data_callback(ma_device* dev, void* out, const void* /*in*/, ma_uint32 frames) {
   static_cast<AudioOutput*>(dev->pUserData)->on_callback(static_cast<float*>(out), frames);
 }
 }  // namespace
+
+void AudioOutput::use_null_device(bool use_null) { g_null_device.store(use_null); }
+bool AudioOutput::null_device() { return g_null_device.load(); }
 
 std::unique_ptr<AudioOutput> AudioOutput::open(bool null_backend, std::string* message) {
   std::unique_ptr<AudioOutput> o(new AudioOutput());
@@ -93,6 +99,14 @@ void AudioOutput::clear() {
   write_.store(0);
   played_.store(0);
   underruns_.store(0);
+  origin_ns_.store(0);
+}
+
+int64_t AudioOutput::start_time_ns() const {
+  // The first callbacks fill the device buffer in one go; after that a block
+  // comes when there is room for it, late at worst.
+  if (frames_played() < latency_ + kRate / 100) return 0;
+  return origin_ns_.load(std::memory_order_acquire) + latency_ * 1'000'000'000 / kRate;
 }
 
 void AudioOutput::on_callback(float* out, uint32_t frames) {
@@ -109,7 +123,14 @@ void AudioOutput::on_callback(float* out, uint32_t frames) {
     underruns_.fetch_add(frames - n);
   }
   read_.store(r + n, std::memory_order_release);
-  played_.fetch_add(n, std::memory_order_release);
+  const int64_t played = played_.fetch_add(n, std::memory_order_release) + n;
+  if (n > 0) {
+    const int64_t now = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                            std::chrono::steady_clock::now().time_since_epoch()).count();
+    const int64_t origin = now - played * 1'000'000'000 / kRate;
+    const int64_t best = origin_ns_.load(std::memory_order_relaxed);  // only this thread writes while running
+    if (best == 0 || origin < best) origin_ns_.store(origin, std::memory_order_release);
+  }
 }
 
 }  // namespace ac::audio

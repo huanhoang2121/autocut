@@ -12,6 +12,7 @@
 #include "api/engine_impl.h"
 #include "api/preview_internal.h"
 #include "api/project_impl.h"
+#include "api/recorder_api.h"
 #include "api/text_api.h"
 #include "autocut_engine.h"
 #include "model/json_io.h"
@@ -153,6 +154,7 @@ void close_projects_of(ac_engine* engine) {
   }
   for (ac_project* p : victims) {
     p->runtime->save_now();  // best effort: failures are reported as PROJECT_SAVE_FAILED
+    detach_recorders_of(p);
     detach_previews_of(p);
     delete p;
   }
@@ -307,6 +309,7 @@ extern "C" AC_API ac_result ac_project_close(ac_project* project) {
       if (ac::api::registry().erase(project) == 0)
         return set_error(AC_ERR_INVALID_ARGUMENT, "ac_project_close: invalid project handle");
     }
+    ac::api::detach_recorders_of(project);  // closes the microphone; previews may still be playing for it
     ac::api::detach_previews_of(project);
     delete project;  // stops the worker, releases .lock
     return AC_OK;
@@ -396,7 +399,17 @@ extern "C" AC_API ac_result ac_project_execute(ac_project* project, const char* 
     if (out_result_json != nullptr) *out_result_json = nullptr;
     AC_CHECK_PROJECT("ac_project_execute", project);
     if (command_json == nullptr) return set_error(AC_ERR_INVALID_ARGUMENT, "bad_json: command_json is NULL");
-    const ac::model::ExecResult r = project->session->execute_json(command_json);
+    ac::model::ExecResult r;
+    const std::string text = command_json;
+    Json voice = text.find("voice.add") != std::string::npos ? Json::parse(text, nullptr, false) : Json();
+    if (voice.is_object() && voice.value("cmd", Json()) == "voice.add") {
+      // The file of the recording is looked up here, never taken from the caller.
+      const Json id = voice.value("recordingId", Json());
+      voice["recording"] = id.is_string() ? ac::api::recording_for_command(project, id.get<std::string>()) : Json();
+      r = project->session->execute(voice);
+    } else {
+      r = project->session->execute_json(text);
+    }
     if (r.code != AC_OK) return set_error(r.code, "%s", r.error.c_str());
     project->runtime->notify_change();
     Json result = r.result;
@@ -486,6 +499,8 @@ extern "C" AC_API ac_result ac_project_get_json(ac_project* project, const char*
     Json j;
     ac_result code = AC_OK;
     std::string err;
+    if (std::string(query) == "recordings")
+      return ac::api::store_json(ac::api::pending_recordings(project), out_json, "ac_project_get_json");
     if (!project->session->query(query, &j, &code, &err)) return set_error(code, "%s", err.c_str());
     if (std::string(query) == "media") {
       for (auto& m : j) ac::api::add_media_status(project, &m);

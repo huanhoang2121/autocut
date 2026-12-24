@@ -54,7 +54,7 @@ extern "C" {
 /* ------------------------------------------------------------------------- */
 /* ABI major changes break binary compatibility; minor changes only add. */
 #define AC_ABI_VERSION_MAJOR 0
-#define AC_ABI_VERSION_MINOR 8
+#define AC_ABI_VERSION_MINOR 9
 
 #define AC_FLICKS_PER_SECOND 705600000LL
 
@@ -124,6 +124,7 @@ typedef struct ac_engine ac_engine;     /* one per process */
 typedef struct ac_project ac_project;   /* an open project document */
 typedef struct ac_preview ac_preview;   /* a preview player bound to a project */
 typedef struct ac_waveform ac_waveform; /* read access to a media waveform cache */
+typedef struct ac_recorder ac_recorder; /* [0.9] an open microphone bound to a project */
 
 typedef uint64_t ac_task_id;            /* 0 is never a valid task id */
 
@@ -425,7 +426,8 @@ AC_API ac_result ac_project_get_history(ac_project* project, char** out_json);
 /* Current document revision (increments on every change, including undo). */
 AC_API int64_t ac_project_get_revision(ac_project* project);
 /* Read model as JSON. query: "project" (whole document), "summary",
- * "object:<id>", "track:<id>", "media". engine-api.md sec. 6.1. */
+ * "object:<id>", "track:<id>", "media",
+ * [0.9] "recordings". engine-api.md sec. 6.1. */
 AC_API ac_result ac_project_get_json(ac_project* project, const char* query, char** out_json);
 
 /* ------------------------------------------------------------------------- */
@@ -514,6 +516,70 @@ typedef struct ac_preview_stats {
 
 AC_API ac_result ac_preview_get_stats(ac_preview* preview, ac_preview_stats* out_stats);
 AC_API ac_result ac_preview_reset_stats(ac_preview* preview);
+
+/* ------------------------------------------------------------------------- */
+/* Listening to a file, voice recorder (F-018, F-020) [0.9]                  */
+/* (engine-api.md sec. 6.12, 6.13)                                           */
+/* ------------------------------------------------------------------------- */
+/* Plays the sound of one file from `start` (flicks) on the default output,
+ * replacing the file being played. The app pauses the project preview first.
+ * Returns at once; the file is opened on another thread.
+ * AC_ERR_NOT_FOUND "media_not_found". */
+AC_API ac_result ac_audition_play(ac_engine* engine, const char* locator, int64_t start);
+AC_API ac_result ac_audition_stop(ac_engine* engine);
+/* {"playing":true,"positionFl":..,"durationFl":..} and, when the file cannot be
+ * played, "error":"no_audio"|"no_output". durationFl is 0 until it is open. */
+AC_API ac_result ac_audition_get(ac_engine* engine, char** out_json);
+
+/* {"inputs":[{"id","name","isDefault","bluetooth"}],"access":"granted|denied|unknown"}.
+ * Never opens a microphone. BLOCKING (short: asks the system). */
+AC_API ac_result ac_audio_inputs(ac_engine* engine, char** out_json);
+
+enum { AC_RECORDER_METERING = 0, AC_RECORDER_RECORDING = 1, AC_RECORDER_STOPPED = 2 };
+/* Why a recording ended. */
+enum {
+  AC_RECORD_END_USER = 0,
+  AC_RECORD_END_LENGTH = 1,
+  AC_RECORD_END_MIC_LOST = 2,
+  AC_RECORD_END_DISK_FULL = 3,
+  AC_RECORD_END_WRITE_ERROR = 4
+};
+
+/* OPENS THE MICROPHONE and starts measuring its level. Only call it while the
+ * user is on the recording screen. config_json: {"deviceId":""}, "" = the
+ * system's choice. BLOCKING (device start; the OS may ask for permission).
+ * Errors: "mic_denied" (AC_ERR_INVALID_STATE), "mic_busy" (AC_ERR_BUSY, also
+ * when another recorder is open), "no_mic" (AC_ERR_NOT_FOUND). */
+AC_API ac_result ac_recorder_open(ac_project* project, const char* config_json, ac_recorder** out_recorder);
+/* Closes the microphone at once. A running recording is completed and shows up
+ * in ac_project_get_json "recordings". Closing the project does the same; the
+ * handle must still be closed. NULL is a no-op. */
+AC_API void ac_recorder_close(ac_recorder* recorder);
+/* params_json: {"atFl":..,"playProject":false,"maxFl":..}. Plays `preview` from
+ * atFl (moved to the frame grid) at normal speed and records what is said from
+ * the moment that position is heard/shown. playProject false: silent. Past the
+ * end of the video the last frame stays and recording goes on. preview may be
+ * NULL (record only). maxFl: 60 minutes at most, the default. BLOCKING (creates
+ * the file). May be called again after ac_recorder_stop. */
+AC_API ac_result ac_recorder_start(ac_recorder* recorder, ac_preview* preview, const char* params_json);
+/* Ends the recording and pauses the preview, or takes the result of a recording
+ * that ended by itself: {"recordingId","atFl","durationFl","peakDb","reason"}.
+ * "too_short" (under 0.5 s, the file is deleted), "not_recording". BLOCKING
+ * (completes the file). */
+AC_API ac_result ac_recorder_stop(ac_recorder* recorder, char** out_json);
+
+typedef struct ac_recorder_status {
+  uint32_t struct_size;
+  int32_t state;   /* AC_RECORDER_* */
+  int64_t elapsed; /* flicks recorded; 0 until the start position is reached */
+  double peak_db;  /* highest level since the last call (at least the last 100 ms), -120..0 dBFS */
+  int32_t reason;  /* AC_RECORD_END_*, valid when state is AC_RECORDER_STOPPED */
+} ac_recorder_status;
+/* Never waits for the disk: poll it for the level meter. */
+AC_API ac_result ac_recorder_get(ac_recorder* recorder, ac_recorder_status* out_status);
+/* Deletes a recording that is not on the timeline. "recording_not_found",
+ * "recording_in_use" (undo voice.add first). */
+AC_API ac_result ac_recording_discard(ac_project* project, const char* recording_id);
 
 /* ------------------------------------------------------------------------- */
 /* Export (F-023) [DRAFT]                                                    */

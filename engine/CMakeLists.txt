@@ -122,6 +122,12 @@ set(AC_ENGINE_SOURCES
   src/model/background.cpp
   src/audio/stretcher.cpp
   src/audio/sounds.cpp
+  src/model/music.cpp
+  src/audio/audio_input.cpp
+  src/audio/audition.cpp
+  src/audio/recording_store.cpp
+  src/audio/recorder.cpp
+  src/api/api_audio.cpp
 )
 
 add_library(autocut_engine_obj OBJECT ${AC_ENGINE_SOURCES})

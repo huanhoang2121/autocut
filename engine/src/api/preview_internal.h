@@ -35,4 +35,14 @@ const char* preview_audio_backend(ac_preview* preview);
 // clock anchor, device latency, and frames that found the queue empty.
 void preview_audio_counters(ac_preview* preview, int64_t* played, int64_t* latency, int64_t* underrun);
 
+// Voice recording (F-020): plays from `at` at normal speed, silent unless
+// play_project, and never starts over at the end of the timeline. AC_OK, or an
+// error with the thread's last error set.
+ac_result preview_begin_recording(ac_preview* preview, ac_project* project, int64_t at, bool play_project);
+// Steady-clock time (ns) at which `at` is heard and shown. False = playback has
+// not started yet. A preview that was destroyed or stopped early reports now.
+bool preview_recording_origin(ac_preview* preview, int64_t* origin_ns);
+// Pauses, and gives back the sound and the playback rate.
+void preview_end_recording(ac_preview* preview);
+
 }  // namespace ac::api

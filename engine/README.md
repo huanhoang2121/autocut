@@ -32,7 +32,7 @@ cũ cho test migrate: `tests/fixtures/projects/v<N>/`.
 
 ```
 engine/
-  include/autocut_engine.h   API C công khai (ABI 0.8)
+  include/autocut_engine.h   API C công khai (ABI 0.9)
   src/api/                   Lớp vỏ C: guard exception, lỗi thread-local, handle, hàng đợi sự kiện, stub
   src/core/                  flicks, task_queue + cancel, logger, json_util
   src/model/                 Tài liệu dự án, lệnh, giao dịch, undo/redo (BE-3)
@@ -45,7 +45,7 @@ engine/
   src/cache/                 Cache manager: khoá theo vân tay, LRU, hạn mức (BE-5)
   src/render/                Toán bố cục compositor, chọn lớp theo thời gian (BE-6, mọi nền tảng)
   src/gfx/                   Backend GPU: D3D11 (Windows) — compositor, upload khung, render target chia sẻ (BE-6)
-  src/audio/                 Audio graph M1 (trộn, âm lượng, limiter), đọc audio FFmpeg, thiết bị ra miniaudio + đồng hồ phát (BE-7)
+  src/audio/                 Audio graph M1 (trộn, âm lượng, limiter), đọc audio FFmpeg, thiết bị ra miniaudio + đồng hồ phát (BE-7), nghe thử file, micro và thu âm (F-018, F-020; `AUTOCUT_MIC=null` = micro giả, test luôn dùng)
   src/export/                Export (BE-8): cài đặt + ước tính (thuần), encoder/mux FFmpeg, vòng xuất Windows
   tests/unit/                GoogleTest: dùng thẳng object của engine (truy cập API C++ nội bộ)
   tests/abi/                 Test trên DLL thật: mọi hàm AC_API đều được export; header biên dịch được bằng C

@@ -133,6 +133,7 @@ void ac_engine::shutdown() {
   // Stop wakeups first so the host is not called back during teardown, then
   // cancel + join workers (they may still push events, which are dropped).
   events.set_wakeup(nullptr, nullptr);
+  audition.stop();
   if (tasks) tasks->shutdown();
   events.close();
 }

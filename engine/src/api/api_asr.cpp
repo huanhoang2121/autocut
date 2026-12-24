@@ -20,6 +20,7 @@
 #include "autocut_engine.h"
 #include "model/captions.h"
 #include "model/editor.h"
+#include "model/music.h"
 #include "text/text_layer.h"
 #include "text/unicode.h"
 
@@ -398,13 +399,11 @@ AC_API ac_result ac_asr_start(ac_project* project, const char* scope_json, ac_ta
     for (const auto& id : wanted)
       if (doc->clip(id) == nullptr) return set_error(AC_ERR_NOT_FOUND, "clip_not_found: %s", id.c_str());
     for (const auto& t : doc->tracks) {
-      if (t->type == ac::model::TrackType::Overlay && wanted.empty()) continue;
       for (const auto& c : t->items) {
         const ac::model::MediaRef* m = doc->find_media(c->media_id);
         if (m == nullptr || !ac::api::audible(*t, *c, m)) continue;
-        // Music is skipped unless asked for: only voices detached from a video.
-        const bool voice = t->type != ac::model::TrackType::Audio || !c->detached_from.empty();
-        if (wanted.empty() ? !voice : !wanted.count(c->id)) continue;
+        // Music is skipped unless asked for (F-018 item 2).
+        if (wanted.empty() ? !ac::model::scanned_by_default(*t, *c) : !wanted.count(c->id)) continue;
         ac::api::Piece p;
         p.clip = *c;
         p.from_fl = std::max(from, c->start_fl);

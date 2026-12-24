@@ -27,11 +27,12 @@
 #include "api/preview_internal.h"
 #include "api/project_impl.h"
 #include "api/project_runtime.h"
+#include "audio/audio_input.h"
+#include "audio/audio_output.h"
 #include "autocut_engine.h"
 
 #if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
 #define AC_HAVE_PREVIEW 1
-#include "audio/audio_output.h"
 #include "audio/audio_reader.h"
 #include "audio/mixer.h"
 #include "gfx/d3d11_compositor.h"
@@ -61,10 +62,13 @@ constexpr int kRingSize = 3;
 constexpr auto kPlayTick = std::chrono::milliseconds(4);  // clock publish period while playing
 constexpr int kAudioChunk = 480;                          // 10 ms
 constexpr int kAudioTarget = ac::audio::kRate * 3 / 20;   // keep 150 ms queued
-std::atomic<bool> g_null_audio{false};
 
 double ms_since(Clock::time_point t0) {
   return std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
+}
+
+int64_t steady_ns(Clock::time_point t) {
+  return std::chrono::duration_cast<std::chrono::nanoseconds>(t.time_since_epoch()).count();
 }
 
 double p95(std::vector<double> v) {
@@ -124,6 +128,12 @@ struct ac_preview {
   Clock::time_point wall_t0;    // wall-clock origin (no audio device)
   bool clock_running = false;   // audio: device started for play_gen
   bool scrub_pending = false;   // next render may show the nearest keyframe first
+  // Voice recording (F-020), guarded by m.
+  bool recording = false;
+  bool silent = false;        // project sound off while recording
+  int64_t record_origin = 0;  // steady clock, ns; 0 = not known yet
+  uint64_t record_gen = 0;
+  double rate_before = 1.0;
   std::vector<double> av_offsets;
   std::string audio_backend;
   std::unique_ptr<ac::audio::AudioOutput> audio;  // null: wall clock
@@ -168,6 +178,18 @@ struct ac_preview {
     clock_running = false;
     if (audio) state = AC_PLAYBACK_BUFFERING;
   }
+  // Recording: keeps the time of the start position before the clock changes.
+  // `ending` = last chance.
+  void note_origin_locked(bool ending) {
+    if (!recording || record_origin != 0) return;
+    if (playing && play_gen == record_gen) {
+      if (!audio) record_origin = steady_ns(wall_t0);
+      else if (clock_running) record_origin = audio->start_time_ns();
+    } else {
+      ending = true;
+    }
+    if (record_origin == 0 && ending) record_origin = steady_ns(Clock::now());
+  }
   void emit_state_locked() {
     if (project == nullptr) return;
     OwnedEvent ev;
@@ -180,6 +202,7 @@ struct ac_preview {
   // m held. Returns true if it was playing.
   bool pause_locked() {
     if (!playing) return false;
+    note_origin_locked(true);
     position.store(clock_locked());
     playing = false;
     clock_running = false;
@@ -383,6 +406,7 @@ void ac_preview::run() {
         t = clock_locked();
         if (t >= end) {  // end of timeline: stop on the end position
           t = end;
+          note_origin_locked(true);
           position.store(end);
           playing = false;
           clock_running = false;
@@ -459,6 +483,7 @@ void ac_preview::audio_run() {
   };
   for (;;) {
     bool restart = false;
+    bool no_sound = false;
     {
       std::unique_lock<std::mutex> lock(m);
       if (playing) {
@@ -476,6 +501,7 @@ void ac_preview::audio_run() {
       // Publish the clock here too: the render thread may be busy (first
       // frame: device + decoder creation) and get_position must keep moving.
       if (active && play_gen == gen && clock_running) position.store(clock_locked());
+      no_sound = silent;
       if (!active || play_gen != gen) {
         gen = play_gen;
         feed = static_cast<double>(anchor_fl) / ac::audio::kFlicksPerSample;
@@ -492,6 +518,12 @@ void ac_preview::audio_run() {
     if (project == nullptr) continue;
     // Top up the device queue.
     while (audio->buffered_frames() < kAudioTarget && audio->free_frames() >= kAudioChunk) {
+      if (no_sound) {
+        std::fill(outbuf.begin(), outbuf.end(), 0.0f);
+        audio->write(outbuf.data(), kAudioChunk);
+        feed += kAudioChunk * r;
+        continue;
+      }
       const ac::model::DocumentPtr doc = project->session->snapshot();
       if (r == 1.0) {
         mixer.mix(*doc, std::llround(feed), kAudioChunk, outbuf.data(), provider);
@@ -573,7 +605,55 @@ void previews_on_project_changed(ac_project* project) {
   }
 }
 
-void preview_use_null_audio_device(bool use_null) { g_null_audio.store(use_null); }
+void preview_use_null_audio_device(bool use_null) { ac::audio::AudioOutput::use_null_device(use_null); }
+
+ac_result preview_begin_recording(ac_preview* p, ac_project* project, int64_t at, bool play_project) {
+  if (!is_live(p) || p->project != project)
+    return set_error(AC_ERR_INVALID_ARGUMENT, "invalid preview: not a preview of this project");
+  const int64_t end = project->session->snapshot()->duration_fl();
+  std::lock_guard<std::mutex> lock(p->m);
+  p->pause_locked();
+  p->recording = true;
+  p->silent = !play_project;
+  p->record_origin = 0;
+  p->rate_before = p->rate;
+  p->rate = 1.0;
+  p->position.store(std::min(at, end));
+  if (at < end) {
+    p->playing = true;
+    p->reanchor_locked(at);
+    p->state = p->audio ? AC_PLAYBACK_BUFFERING : AC_PLAYBACK_PLAYING;
+    p->record_gen = p->play_gen;
+    p->emit_state_locked();
+  } else {
+    p->record_origin = steady_ns(Clock::now());  // past the video: the last frame stays
+  }
+  p->request_render();
+  return AC_OK;
+}
+
+bool preview_recording_origin(ac_preview* p, int64_t* origin_ns) {
+  // The registry lock keeps the preview alive: called from the recorder thread.
+  std::lock_guard<std::mutex> reg(preview_registry_mutex());
+  *origin_ns = steady_ns(Clock::now());
+  if (preview_registry().count(p) == 0) return true;
+  std::lock_guard<std::mutex> lock(p->m);
+  if (!p->recording) return true;
+  p->note_origin_locked(false);
+  if (p->record_origin == 0) return false;
+  *origin_ns = p->record_origin;
+  return true;
+}
+
+void preview_end_recording(ac_preview* p) {
+  std::lock_guard<std::mutex> reg(preview_registry_mutex());
+  if (preview_registry().count(p) == 0) return;
+  std::lock_guard<std::mutex> lock(p->m);
+  if (!p->recording) return;
+  p->pause_locked();
+  p->recording = p->silent = false;
+  p->rate = p->rate_before;
+}
 
 const char* preview_audio_backend(ac_preview* p) {
   if (!is_live(p)) return "";
@@ -619,7 +699,7 @@ AC_API ac_result ac_preview_create(ac_project* project, const ac_preview_config*
     p->project_id = project->session->snapshot()->id;
     if (config->enable_audio != 0) {
       std::string msg;
-      p->audio = ac::audio::AudioOutput::open(g_null_audio.load(), &msg);
+      p->audio = ac::audio::AudioOutput::open(ac::audio::AudioOutput::null_device(), &msg);
       if (p->audio) {
         p->audio_backend = p->audio->backend_name();
       } else {
@@ -909,7 +989,15 @@ void detach_previews_of(ac_project*) {}
 void preview_force_software_decode(ac_preview*, bool) {}
 const char* preview_adapter_name(ac_preview*) { return ""; }
 void previews_on_project_changed(ac_project*) {}
-void preview_use_null_audio_device(bool) {}
+void preview_use_null_audio_device(bool use_null) { ac::audio::AudioOutput::use_null_device(use_null); }
+ac_result preview_begin_recording(ac_preview*, ac_project*, int64_t, bool) {
+  return set_error(AC_ERR_INVALID_ARGUMENT, "invalid preview: %s", kNotHere);
+}
+bool preview_recording_origin(ac_preview*, int64_t* origin_ns) {
+  *origin_ns = ac::audio::steady_now_ns();
+  return true;
+}
+void preview_end_recording(ac_preview*) {}
 const char* preview_audio_backend(ac_preview*) { return ""; }
 void preview_audio_counters(ac_preview*, int64_t* a, int64_t* b, int64_t* c) { *a = *b = *c = 0; }
 }  // namespace ac::api

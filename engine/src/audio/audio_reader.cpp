@@ -56,6 +56,13 @@ ac_result FfmpegAudioReader::open(const std::string& path, std::unique_ptr<Ffmpe
   return AC_OK;
 }
 
+int64_t FfmpegAudioReader::duration_fl() const {
+  const AVRational fl{1, static_cast<int>(core::kFlicksPerSecond)};
+  const AVStream* st = fmt_->streams[stream_];
+  if (st->duration != AV_NOPTS_VALUE && st->duration > 0) return av_rescale_q(st->duration, st->time_base, fl);
+  return fmt_->duration != AV_NOPTS_VALUE && fmt_->duration > 0 ? av_rescale_q(fmt_->duration, AVRational{1, AV_TIME_BASE}, fl) : 0;
+}
+
 bool FfmpegAudioReader::reset_resampler() {
   if (swr_ != nullptr) swr_free(&swr_);
   AVChannelLayout stereo = AV_CHANNEL_LAYOUT_STEREO;
