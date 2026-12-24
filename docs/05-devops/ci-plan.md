@@ -17,7 +17,7 @@ Repo **công khai** (chốt 2026-12-24) nên runner chuẩn của GitHub miễn 
 | Runner | Dùng cho |
 |---|---|
 | `windows-2025` (có Visual Studio 2026) | Engine Windows, app Windows, FFmpeg Windows |
-| `macos-15` (Apple Silicon) | Engine và app macOS; sau này FFmpeg Apple, build iOS |
+| `macos-15-intel` (chip Intel; máy chip Apple của GitHub đang thiếu, 2026-12-24) | Engine và app macOS; sau này FFmpeg Apple, build iOS |
 | `ubuntu-24.04` | Android (làm sau) |
 
 Ghim tên phiên bản runner, không dùng `*-latest`, để GitHub đổi máy ảo không làm CI hỏng bất ngờ.
@@ -34,9 +34,9 @@ Hệ quả của repo công khai:
 | Job | Runner | Làm gì | Giới hạn |
 |---|---|---|---|
 | `engine-windows` | windows-2025 | Preset `windows-msvc-debug`, toàn bộ `ctest` | Không FFmpeg: không có test đọc media, xem trước, xuất |
-| `engine-macos` | macos-15 | Preset `macos-debug`, chỉ arm64, `ctest` | Như trên; không GPU, không x86_64, không iOS. `TextRender.GoldenHashes` chạy ở bước riêng, chỉ để tham khảo |
+| `engine-macos` | macos-15-intel | Preset `macos-debug`, chỉ chip của máy chạy, `ctest` | Như trên; không GPU, không chip Apple, không iOS. `TextRender.GoldenHashes` chạy ở bước riêng, chỉ để tham khảo |
 | `app-windows` | windows-2025 | `pub get --enforce-lockfile`, `dart format`, `flutter analyze`, `flutter test` | Engine giả; test cần engine thật tự bỏ qua |
-| `app-macos` | macos-15 | `pub get --enforce-lockfile`, `flutter analyze` | Chưa chạy test, chưa build app |
+| `app-macos` | macos-15-intel | `pub get --enforce-lockfile`, `flutter analyze` | Chưa chạy test, chưa build app |
 
 - Trang Summary của mỗi job test ghi số test đạt/lỗi/bỏ qua, tên test bị bỏ qua và phần **không** được kiểm. CI xanh **không** có nghĩa là xem trước, xuất hay nhận dạng giọng nói chạy đúng; các phần đó vẫn phải chạy test trên máy dev có FFmpeg và mô hình.
 - Chạy khi push nhánh bất kỳ, khi có pull request từ fork, hoặc bấm tay. Bỏ qua khi chỉ đổi `docs/`, `CLAUDE.md`, `.claude/`. Push mới huỷ lượt cũ cùng nhánh.

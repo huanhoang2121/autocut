@@ -103,9 +103,9 @@ jobs:
           retention-days: 7
 
   engine-macos:
-    name: Engine (macOS arm64, no FFmpeg, no GPU)
+    name: Engine (macOS, no FFmpeg, no GPU)
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    runs-on: macos-15  # macos-26 had no free machines (2026-12-24)
+    runs-on: macos-15-intel  # GitHub had no free arm64 Macs (2026-12-24)
     timeout-minutes: 40
     defaults:
       run:
@@ -124,10 +124,10 @@ jobs:
           key: engine-deps-mac-v1-${{ hashFiles('engine/cmake/AutocutDependencies.cmake', 'engine/tests/CMakeLists.txt') }}
           restore-keys: engine-deps-mac-v1-
 
-      # arm64 only: the preset asks for a universal build, which zlib-ng cannot
+      # The chip of the machine only: the preset asks for a universal build, which zlib-ng cannot
       # do in one pass (macos-ios-gap.md, item B1).
       - name: Configure
-        run: cmake --preset macos-debug -DCMAKE_OSX_ARCHITECTURES=arm64
+        run: cmake --preset macos-debug -DCMAKE_OSX_ARCHITECTURES="$(uname -m)"
       - name: Build
         run: cmake --build --preset macos-debug
 
@@ -135,7 +135,7 @@ jobs:
         run: ctest --preset macos-debug -j 3 -E '^TextRender\.GoldenHashes$' --output-junit engine-tests.xml
 
       # The expected hashes were recorded with MSVC x64. Floating point rounding
-      # may differ on arm64, so the result is shown but does not decide the job
+      # may differ on a Mac, so the result is shown but does not decide the job
       # (macos-ios-gap.md, item B5).
       - name: Text golden hashes (informative)
         continue-on-error: true
@@ -145,7 +145,7 @@ jobs:
         if: always()
         run: |
           {
-            echo '### Engine, macOS arm64, without FFmpeg'
+            echo "### Engine, macOS $(uname -m), without FFmpeg"
             f=build/macos-debug/engine-tests.xml
             if [ -f "$f" ]; then
               python3 - "$f" <<'PY'
@@ -161,7 +161,7 @@ jobs:
             fi
             echo
             echo '**Left out of the result:** `TextRender.GoldenHashes` (own step, hashes recorded on Windows x64).'
-            echo '**Not covered:** anything with FFmpeg, preview and export (no Metal backend yet), speech recognition, x86_64, iOS.'
+            echo '**Not covered:** anything with FFmpeg, preview and export (no Metal backend yet), speech recognition, the other Mac chip, iOS.'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep test logs
@@ -230,7 +230,7 @@ jobs:
   app-macos:
     name: App (macOS, analyze only)
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    runs-on: macos-15  # macos-26 had no free machines (2026-12-24)
+    runs-on: macos-15-intel  # GitHub had no free arm64 Macs (2026-12-24)
     timeout-minutes: 25
     defaults:
       run:

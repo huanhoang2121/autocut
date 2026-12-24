@@ -28,7 +28,7 @@ Nguyên tắc: **ghim phiên bản** trong repo để mọi máy và CI giống 
 | JDK cho Gradle | 17 hoặc 21 | `org.gradle.java.home` (nếu cần) |
 | Android SDK | compileSdk/targetSdk 35 (hoặc 36), minSdk **28** (Android 9) | `app/android/app/build.gradle(.kts)` |
 | Android NDK | **r27 LTS (27.2.12479018)** — hỗ trợ trang nhớ 16 KB | `ndkVersion` trong Gradle + script build FFmpeg |
-| Xcode | bản mới nhất chạy được trên macOS của máy Mac. CI dùng Xcode mặc định của runner `macos-15` | runner trong `ci.yml` |
+| Xcode | bản mới nhất chạy được trên macOS của máy Mac. CI dùng Xcode mặc định của runner `macos-15-intel` | runner trong `ci.yml` |
 | Deployment target | iOS **15.0**, macOS **12.0** | Xcode project |
 | CocoaPods | Hiện không cần: dự án Xcode dùng Swift Package, không có Podfile. Chỉ cài nếu một plugin đòi | — |
 | Python | 3.11–3.12 (script build, chuyển đổi model AI) | — |
