@@ -145,8 +145,6 @@ class ProfanityPanel extends ConsumerWidget {
                   Text(l.badIntro, style: hint)
                 else if (found.isEmpty && mutes.isEmpty)
                   Text(l.badNone, style: hint),
-                const SizedBox(height: AcSpace.s3),
-                const _StyleEditor(),
                 for (final (a, b) in scan.heavy)
                   Padding(
                     padding: const EdgeInsets.only(top: AcSpace.s3),
@@ -189,6 +187,7 @@ class ProfanityPanel extends ConsumerWidget {
                       note: switch (m.reason) {
                         'risky' => l.badRisky,
                         'literal' => l.badLiteral,
+                        _ when m.skipped => l.badSkipped,
                         _ when m.estimated => l.badEstimated,
                         _ => m.hinted ? l.badHinted : null,
                       },
@@ -212,6 +211,9 @@ class ProfanityPanel extends ConsumerWidget {
                       ),
                     ),
                 ],
+                // Below what a scan found, which must be seen first.
+                const SizedBox(height: AcSpace.s3),
+                const _StyleEditor(),
                 _Header(l.mutesTitle('${mutes.length}')),
                 if (mutes.isEmpty)
                   Text(l.badEmptyHint, style: hint)

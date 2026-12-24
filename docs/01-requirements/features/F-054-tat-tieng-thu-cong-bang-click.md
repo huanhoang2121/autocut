@@ -89,4 +89,6 @@ Nhận dạng tự động (F-053) sẽ bỏ sót: từ nói lóng, nói lắp, 
 ## Tình trạng cài đặt (2026-12-24, Windows)
 **Đã có:** phím M hoặc nút "Tắt tiếng tại đây" che âm tiết tại vị trí phát (clip mẫu: dưới 0,2 giây); nới thêm một tiếng bên trái/phải; bỏ che.
 
-**Chưa có:** công cụ bấm thẳng lên sóng âm, kéo mép vùng.
+Kéo mép vùng ngay trên sóng âm: một bước hoàn tác, ngắn nhất 20 ms, dừng trước vùng kế bên; vùng quá hẹp trên màn hình thì phóng to trước. Trên màn hình cảm ứng phải chọn clip trước.
+
+**Chưa có:** công cụ bấm thẳng lên sóng âm.

@@ -525,6 +525,7 @@
   "badPending": "Found ({n})",
   "badRisky": "check: often a normal word",
   "badHinted": "only heard when listening again",
+  "badSkipped": "left out last time",
   "badLiteral": "check: maybe literal",
   "badEstimated": "estimated edges",
   "badApply": "Mute {n}",

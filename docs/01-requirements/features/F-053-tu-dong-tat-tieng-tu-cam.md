@@ -156,4 +156,6 @@ P2 cắt nhiều clip highlight mỗi ngày từ livestream có nhiều từ t�
 
 Quét cả hai lượt mất 28 giây trên máy phát triển.
 
-**Chưa có:** nhớ các chỗ đã bỏ qua, ngưỡng độ tin cậy, số đo chính thức trên bộ clip có người đánh dấu (Q-14).
+**Nhớ chỗ đã bỏ qua:** chỗ app tự chọn mà người dùng bỏ chọn rồi áp dụng, hoặc xoá vùng do quét tạo ra, thì lần quét sau hiện lại nhưng không tự chọn, ghi "lần trước đã bỏ qua". Nhớ theo file media, trên máy này; che lại chỗ đó thì hết nhớ.
+
+**Chưa có:** ngưỡng độ tin cậy, số đo chính thức trên bộ clip có người đánh dấu (Q-14).

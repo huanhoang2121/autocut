@@ -37,6 +37,7 @@ class TimelinePreview {
     this.ghosts = const {},
     this.snapFl,
     this.marquee,
+    this.mute,
   });
 
   static const none = TimelinePreview();
@@ -50,6 +51,9 @@ class TimelinePreview {
 
   /// Marquee rectangle in canvas coordinates.
   final Rect? marquee;
+
+  /// Muted region being resized: (region id, source start, source end).
+  final (String, int, int)? mute;
 }
 
 class TimelinePalette {
@@ -377,8 +381,9 @@ class TimelineTracksPainter extends CustomPainter {
 
     // Muted words (F-051): the sound there is not the one drawn.
     for (final m in clip.mutes) {
-      final a = math.max(m.srcStartFl, srcInFl);
-      final b = math.min(m.srcEndFl, srcInFl + durationFl);
+      final moved = preview.mute?.$1 == m.id ? preview.mute : null;
+      final a = math.max(moved?.$2 ?? m.srcStartFl, srcInFl);
+      final b = math.min(moved?.$3 ?? m.srcEndFl, srcInFl + durationFl);
       if (b <= a) continue;
       final left = viewport.xOf(startFl + a - srcInFl);
       final right = math.max(left + 2, viewport.xOf(startFl + b - srcInFl));

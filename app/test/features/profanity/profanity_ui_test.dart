@@ -1,12 +1,17 @@
 // Swear words in the editor (F-051..F-054), on the fake engine.
 
+import 'dart:async';
+
 import 'package:autocut/app.dart';
 import 'package:autocut/core/engine/engine_api.dart';
 import 'package:autocut/core/engine/engine_providers.dart';
 import 'package:autocut/core/engine/fake_engine.dart';
 import 'package:autocut/features/editor/application/editor_controller.dart';
 import 'package:autocut/features/editor/presentation/editor_screen.dart';
+import 'package:autocut/features/editor/presentation/timeline/timeline_view.dart';
 import 'package:autocut/features/profanity/application/profanity_controller.dart';
+import 'package:autocut/features/profanity/domain/mute_region.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -196,6 +201,110 @@ void main() {
     await tester.pumpAndSettle();
     expect(a.mutes, isEmpty);
     expect(find.text('Không nghe thấy tiếng nói ở đây.'), findsOneWidget);
+    await _close(tester);
+  });
+
+  testWidgets('a word left out or unmuted is not proposed again', (
+    tester,
+  ) async {
+    final a = await _open(tester);
+    await a.scan();
+    List<BadWord> found() => a.c.read(scanProvider(a.folder)).found!;
+    Set<BadWord> checked() => a.c.read(scanProvider(a.folder)).checked;
+    final n = checked().length;
+    await a.tap('found-check-0'); // off
+    await a.tap('profanity-apply');
+    expect(a.mutes.length, n - 1);
+
+    await a.scan();
+    expect(found().first.skipped, isTrue);
+    expect(checked().contains(found().first), isFalse);
+    expect(find.textContaining('lần trước đã bỏ qua'), findsOneWidget);
+
+    // Muted after all: proposed as before from then on.
+    await a.tap('found-check-0');
+    await a.tap('profanity-apply');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    await a.scan();
+    expect(found().first.skipped, isFalse);
+
+    // Taking off a mask the scan made counts as leaving the word out.
+    final m = a.mutes.first;
+    unawaited(a.c.read(muteEditorProvider(a.folder)).remove(m.clip, m.region));
+    await tester.pumpAndSettle();
+    await a.scan();
+    expect(
+      found().where((w) => w.skipped).single.srcStartFl,
+      m.region.srcStartFl,
+    );
+    await _close(tester);
+  });
+
+  testWidgets('dragging the edge of a muted place resizes it in one step', (
+    tester,
+  ) async {
+    final a = await _open(tester);
+    final clip = a.s.timeline.tracks
+        .expand((t) => t.clips)
+        .firstWhere((c) => c.hasVideo && c.durationFl > 5 * Flicks.perSecond);
+    int src(double s) => clip.srcInFl + Flicks.fromSeconds(s);
+    for (final (from, to) in [(1.0, 2.0), (3.0, 3.5)]) {
+      unawaited(
+        a.ctrl.execute({
+          'cmd': 'regions.add',
+          'clipId': clip.id,
+          'srcStartFl': src(from),
+          'srcEndFl': src(to),
+        }),
+      );
+      await tester.pumpAndSettle();
+    }
+    final origin = tester.getTopLeft(
+      find.byKey(const ValueKey('timeline-canvas')),
+    );
+    final vp = tester
+        .state<TimelineViewState>(find.byType(TimelineView))
+        .viewport!;
+    Future<void> drag(double fromS, double toS, {double y = 55}) async {
+      Offset at(double s) =>
+          origin + Offset(vp.xOf(clip.startFl + Flicks.fromSeconds(s)), y);
+      final g = await tester.startGesture(
+        at(fromS),
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 1; i <= 8; i++) {
+        await g.moveTo(at(fromS + (toS - fromS) * i / 8));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await tester.pumpAndSettle();
+    }
+
+    double start(int i) =>
+        Flicks.toSeconds(a.mutes[i].region.srcStartFl - clip.srcInFl);
+    double end(int i) =>
+        Flicks.toSeconds(a.mutes[i].region.srcEndFl - clip.srcInFl);
+
+    await drag(2, 2.4);
+    expect(end(0), closeTo(2.4, 0.03));
+    expect(start(0), closeTo(1, 0.001));
+    await tester.tap(find.byKey(const ValueKey('editor-undo')));
+    await tester.pumpAndSettle();
+    expect(end(0), closeTo(2, 0.001));
+
+    // Stops before the next one instead of joining it.
+    await drag(2, 4);
+    expect(a.mutes.length, 2);
+    expect(end(0), lessThan(3));
+    expect(end(0), greaterThan(2.99));
+    // The start cannot pass the end.
+    await drag(3, 4.5);
+    expect(end(1) - start(1), closeTo(0.02, 0.001));
+    // The clip itself never moved.
+    expect(a.s.timeline.clipById(clip.id)!.startFl, clip.startFl);
     await _close(tester);
   });
 

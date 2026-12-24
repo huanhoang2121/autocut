@@ -85,11 +85,8 @@ class ProfanityActions {
         .extend(m.clip, m.region, right: right),
   );
 
-  Future<void> remove(TimelineMute m) => _c.execute({
-    'cmd': 'regions.remove',
-    'clipId': m.clip.id,
-    'regionId': m.region.id,
-  });
+  Future<void> remove(TimelineMute m) =>
+      ref.read(muteEditorProvider(projectId)).remove(m.clip, m.region);
 
   Future<void> restyleAll() async {
     final r = await _c.execute({

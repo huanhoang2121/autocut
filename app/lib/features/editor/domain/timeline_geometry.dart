@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Offset, Rect;
 
 import '../../../core/engine/engine_api.dart';
+import '../../profanity/domain/mute_region.dart';
 import 'timeline_model.dart';
 
 /// Horizontal view: [pxPerSecond] zoom and [scrollSeconds] left edge.
@@ -208,6 +209,62 @@ ClipHit? hitTestClip({
     }
   }
   return best == null ? null : ClipHit(best, lane, zone);
+}
+
+/// y range of a clip's waveform in the canvas, as painted; null when too low.
+(double, double)? waveBand(
+  TrackLane lane,
+  TimelineClip clip,
+  TrackMetrics metrics,
+  double scrollY,
+) {
+  if (!clip.hasAudio) return null;
+  final top = lane.top - scrollY + 1;
+  final bottom = lane.top - scrollY + lane.height - 3;
+  final video =
+      clip.hasVideo &&
+      (lane.track.kind == TrackKind.main ||
+          lane.track.kind == TrackKind.overlay);
+  final waveTop = !video
+      ? top + 2
+      : lane.track.kind == TrackKind.main
+      ? top + metrics.mainThumb
+      : bottom;
+  return bottom - waveTop > 8 ? (waveTop, bottom) : null;
+}
+
+/// Muted region of [hit]'s clip whose edge is at [point], on the waveform.
+/// A region narrower than 6 px has no handles: zoom in first.
+(MuteRegion, ClipZone)? hitTestMuteEdge({
+  required ClipHit hit,
+  required TrackMetrics metrics,
+  required TimelineViewport viewport,
+  required Offset point,
+  required double edgeSlop,
+}) {
+  final c = hit.clip;
+  if (hit.zone != ClipZone.body || c.mutes.isEmpty) return null;
+  final band = waveBand(hit.lane, c, metrics, viewport.scrollY);
+  if (band == null || point.dy < band.$1 || point.dy > band.$2) return null;
+  (MuteRegion, ClipZone)? best;
+  var nearest = edgeSlop;
+  for (final m in c.mutes) {
+    final x0 = viewport.xOf(c.startFl + m.srcStartFl - c.srcInFl);
+    final x1 = viewport.xOf(c.startFl + m.srcEndFl - c.srcInFl);
+    if (x1 - x0 < 6) continue;
+    final inside = point.dx > x0 && point.dx < x1;
+    for (final (x, zone) in [
+      (x0, ClipZone.startEdge),
+      (x1, ClipZone.endEdge),
+    ]) {
+      final d = (point.dx - x).abs();
+      // The middle third still moves the clip.
+      if (d > nearest || (inside && d > (x1 - x0) / 3)) continue;
+      nearest = d;
+      best = (m, zone);
+    }
+  }
+  return best;
 }
 
 /// Clips intersecting a canvas-space rectangle (marquee selection).

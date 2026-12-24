@@ -85,6 +85,51 @@ final wordListProvider = AsyncNotifierProvider<WordListController, JsonMap>(
   WordListController.new,
 );
 
+/// Places the user left out after a scan proposed them (F-053 item 6): the
+/// next scan shows them unchecked. Kept by media file, on this machine.
+class SkippedWords {
+  const SkippedWords(this._prefs);
+
+  static const _key = 'profanitySkipped';
+  static const _limit = 2000; // the oldest go first
+
+  final PrefsStore? _prefs;
+
+  List<List<Object?>> get _all => [
+    for (final r in _prefs?.get<List<Object?>>(_key) ?? const [])
+      if (r case [String _, int _, int _]) r,
+  ];
+
+  static bool _covers(List<Object?> r, String file, int a, int b) {
+    final mid = (a + b) ~/ 2;
+    return r[0] == file && (r[1]! as int) <= mid && mid < (r[2]! as int);
+  }
+
+  bool contains(String file, int startFl, int endFl) =>
+      _all.any((r) => _covers(r, file, startFl, endFl));
+
+  void update({
+    Iterable<(String, int, int)> skip = const [],
+    Iterable<(String, int, int)> use = const [],
+  }) {
+    final changed = [...skip, ...use];
+    if (changed.isEmpty) return;
+    final kept = [
+      for (final r in _all)
+        if (!changed.any((x) => _covers(r, x.$1, x.$2, x.$3))) r,
+      for (final (file, a, b) in skip) [file, a, b],
+    ];
+    _prefs?.set(
+      _key,
+      kept.length > _limit ? kept.sublist(kept.length - _limit) : kept,
+    );
+  }
+}
+
+final skippedWordsProvider = Provider<SkippedWords>(
+  (ref) => SkippedWords(ref.watch(prefsStoreProvider).value),
+);
+
 class ScanState {
   const ScanState({
     this.job = const CaptionJob(),
@@ -164,7 +209,7 @@ class ScanController extends Notifier<ScanState> {
       if (!ref.mounted || _stop) return false;
       final found = [
         for (final m in r['matches'] as List? ?? const [])
-          BadWord((m as Map).cast()),
+          _known(BadWord((m as Map).cast())),
       ];
       state = ScanState(
         found: found,
@@ -184,6 +229,21 @@ class ScanController extends Notifier<ScanState> {
         state = state.copyWith(job: const CaptionJob());
       }
     }
+  }
+
+  (String, int, int)? _place(BadWord m) {
+    final file = _timeline.clipById(m.clipId)?.fingerprint;
+    return file == null ? null : (file, m.srcStartFl, m.srcEndFl);
+  }
+
+  /// Not proposed again when the user left it out before.
+  BadWord _known(BadWord m) {
+    final p = _place(m);
+    return m.selected &&
+            p != null &&
+            ref.read(skippedWordsProvider).contains(p.$1, p.$2, p.$3)
+        ? BadWord({...m.json, 'selected': false, 'skipped': true})
+        : m;
   }
 
   void cancel() {
@@ -218,7 +278,16 @@ class ScanController extends Notifier<ScanState> {
   Future<int> apply() async {
     final command = applyCommand();
     if (command == null) return 0;
+    final left = _timeline.pending(state.found ?? const []);
+    final use = left.where(state.checked.contains).map(_place).nonNulls;
+    final skip = left
+        .where((m) => m.selected && !state.checked.contains(m))
+        .map(_place)
+        .nonNulls;
+    final skipped = ref.read(skippedWordsProvider);
+    final (used, unused) = (use.toList(), skip.toList());
     final r = await _editor.execute(command);
+    if (r != null) skipped.update(skip: unused, use: used);
     return r?['count'] as int? ?? 0;
   }
 }
@@ -305,6 +374,18 @@ class MuteEditor {
       _c.reportError(e);
       return null;
     }
+  }
+
+  /// Takes the mask off. One made by a scan is not proposed again.
+  Future<void> remove(TimelineClip clip, MuteRegion m) async {
+    final skipped = ref.read(skippedWordsProvider);
+    final r = await _c.execute({
+      'cmd': 'regions.remove',
+      'clipId': clip.id,
+      'regionId': m.id,
+    });
+    if (r == null || !m.auto) return;
+    skipped.update(skip: [(clip.fingerprint, m.srcStartFl, m.srcEndFl)]);
   }
 
   Timer? _listen;

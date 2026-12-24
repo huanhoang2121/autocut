@@ -1835,6 +1835,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get badHinted => 'chỉ nghe thấy ở lượt nghe kỹ';
 
   @override
+  String get badSkipped => 'lần trước đã bỏ qua';
+
+  @override
   String get badLiteral => 'cần xem: có thể nghĩa đen';
 
   @override

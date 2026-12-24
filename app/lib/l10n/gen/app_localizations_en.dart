@@ -1865,6 +1865,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get badHinted => 'only heard when listening again';
 
   @override
+  String get badSkipped => 'left out last time';
+
+  @override
   String get badLiteral => 'check: maybe literal';
 
   @override

@@ -3250,6 +3250,12 @@ abstract class AppLocalizations {
   /// **'chỉ nghe thấy ở lượt nghe kỹ'**
   String get badHinted;
 
+  /// No description provided for @badSkipped.
+  ///
+  /// In vi, this message translates to:
+  /// **'lần trước đã bỏ qua'**
+  String get badSkipped;
+
   /// No description provided for @badLiteral.
   ///
   /// In vi, this message translates to:

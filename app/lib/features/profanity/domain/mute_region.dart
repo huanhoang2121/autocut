@@ -115,6 +115,9 @@ class BadWord {
 
   /// Only heard by the second pass, which listens for forbidden words.
   bool get hinted => json['hinted'] == true;
+
+  /// The user left it out after an earlier scan.
+  bool get skipped => json['skipped'] == true;
   String get before => json['before'] as String? ?? '';
   String get after => json['after'] as String? ?? '';
 

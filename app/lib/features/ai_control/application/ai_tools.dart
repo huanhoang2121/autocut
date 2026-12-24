@@ -1139,6 +1139,7 @@ class AiTools {
                 if (m.reason.isNotEmpty) 'reason': m.reason,
                 if (m.estimated) 'estimated': true,
                 if (m.hinted) 'hinted': true,
+                if (m.skipped) 'skipped': true,
                 'before': m.before,
                 'after': m.after,
               },

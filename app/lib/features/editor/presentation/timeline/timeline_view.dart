@@ -16,6 +16,7 @@ import '../../../../core/design_system/widgets.dart';
 import '../../../../core/engine/engine_api.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../captions/presentation/caption_actions.dart';
+import '../../../profanity/domain/mute_region.dart';
 import '../../../profanity/presentation/profanity_actions.dart';
 import '../../../media/domain/media_item.dart';
 import '../../application/editor_controller.dart';
@@ -26,7 +27,7 @@ import '../../domain/timeline_model.dart';
 import '../subclips/subclip_strip.dart';
 import 'timeline_painter.dart';
 
-enum _DragMode { none, pan, pinch, move, trimStart, trimEnd, marquee }
+enum _DragMode { none, pan, pinch, move, trimStart, trimEnd, marquee, mute }
 
 class TimelineView extends ConsumerStatefulWidget {
   const TimelineView({
@@ -226,6 +227,11 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       // Touch: trim only on the handles of a selected clip; otherwise pan.
       // Moving a clip needs a 300 ms long press (screens/README.md).
       if (hit != null &&
+          s.selection.contains(hit.clip.id) &&
+          _beginMute(hit, 16)) {
+        return;
+      }
+      if (hit != null &&
           hit.zone != ClipZone.body &&
           s.selection.contains(hit.clip.id)) {
         _mode = hit.zone == ClipZone.startEdge
@@ -242,6 +248,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       _baseSelection = _ctrlDown || _shiftDown ? s.selection : const {};
       return;
     }
+    if (_beginMute(hit, 5)) return;
     switch (hit.zone) {
       case ClipZone.startEdge:
         _mode = _DragMode.trimStart;
@@ -252,6 +259,48 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       case ClipZone.body:
         _beginMove(hit, s);
     }
+  }
+
+  /// Region being resized, its edge and the pending bounds.
+  (MuteRegion, ClipZone)? _mute;
+  (int, int)? _muteResult;
+
+  bool _beginMute(ClipHit hit, double slop) {
+    _mute = hitTestMuteEdge(
+      hit: hit,
+      metrics: _metrics,
+      viewport: _vp!,
+      point: _start,
+      edgeSlop: slop,
+    );
+    if (_mute == null) return false;
+    _mode = _DragMode.mute;
+    _hold();
+    return true;
+  }
+
+  void _updateMute(Offset pos) {
+    final (m, edge) = _mute!;
+    final c = _hit!.clip;
+    final delta = Flicks.fromSeconds((pos.dx - _start.dx) / _vp!.pxPerSecond);
+    final min = Flicks.fromSeconds(0.02); // the engine refuses shorter ones
+    final gap = Flicks.fromSeconds(0.001); // touching regions would join
+    var a = m.srcStartFl, b = m.srcEndFl;
+    if (edge == ClipZone.startEdge) {
+      var low = c.srcInFl;
+      for (final o in c.mutes) {
+        if (o.srcEndFl <= a) low = math.max(low, o.srcEndFl + gap);
+      }
+      a = math.max(low, math.min(a + delta, b - min));
+    } else {
+      var high = c.srcOutFl;
+      for (final o in c.mutes) {
+        if (o.srcStartFl >= b) high = math.min(high, o.srcStartFl - gap);
+      }
+      b = math.min(high, math.max(b + delta, a + min));
+    }
+    _muteResult = (a, b);
+    setState(() => _preview = TimelinePreview(mute: (m.id, a, b)));
   }
 
   void _beginMove(ClipHit hit, EditorState s) {
@@ -315,6 +364,8 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         );
         _ctrl.select({..._baseSelection, ...hits});
         setState(() => _preview = TimelinePreview(marquee: rect));
+      case _DragMode.mute:
+        _updateMute(d.localFocalPoint);
       case _DragMode.none:
         break;
     }
@@ -503,6 +554,21 @@ class TimelineViewState extends ConsumerState<TimelineView> {
             delta,
           );
         }
+      case _DragMode.mute:
+        final r = _muteResult;
+        final m = _mute?.$1;
+        if (r != null &&
+            m != null &&
+            hit != null &&
+            r != (m.srcStartFl, m.srcEndFl)) {
+          await _ctrl.execute({
+            'cmd': 'regions.update',
+            'clipId': hit.clip.id,
+            'regionId': m.id,
+            'srcStartFl': r.$1,
+            'srcEndFl': r.$2,
+          });
+        }
       case _DragMode.pan:
       case _DragMode.pinch:
         _setViewport(_vp!);
@@ -512,6 +578,8 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     _release();
     _moveResult = null;
     _trimDelta = null;
+    _mute = null;
+    _muteResult = null;
     _hit = null;
     if (mounted) setState(() => _preview = TimelinePreview.none);
   }
