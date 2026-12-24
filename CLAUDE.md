@@ -103,5 +103,8 @@ Mỗi tính năng có mã `F-xxx` (ví dụ `F-001 Cắt clip`) dùng xuyên su�
 ## Quyết định đã chốt (2026-12-23) — font tiêu đề highlight
 - Tiêu đề highlight `hl_yellow_v1` dùng **Texturina 700, cỡ 68 px** (thay đề xuất Baloo 2 cỡ 78, vì câu mẫu bị tràn); cùng font với phụ đề. Vẫn cỡ cố định, tối đa 2 dòng, người dùng đổi được font.
 
+## Quyết định đã chốt (2026-12-24) — GitHub
+- Code để ở repo **công khai** github.com/huanhoang2121/autocut; commit bằng tài khoản `huanhoang2121` với email ẩn danh của GitHub. Không đưa email, đường dẫn máy cá nhân hay clip của team vào repo.
+
 ## Phạm vi
 Nguồn sự thật về tính năng là `docs/01-requirements/backlog.md`.

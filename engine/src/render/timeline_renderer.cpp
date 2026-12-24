@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "model/mutes.h"
 #include "render/layout.h"
 #include "text/text_layer.h"
 
@@ -40,9 +41,11 @@ void TimelineRenderer::draw_texts(const model::Document& doc, int64_t t, int32_t
     for (const auto& c : track->items) {
       if (c->type != model::ClipType::Text || !c->text.is_object()) continue;
       if (t < c->start_fl || t >= c->end_fl()) continue;
+      const model::Json hidden = track->type == model::TrackType::Subtitle ? model::censored_text(doc, *c) : model::Json();
+      const model::Json& shown = hidden.is_null() ? c->text : hidden;
       text::TextSpec spec;
       try {
-        spec = text::TextSpec::from_json(c->text);
+        spec = text::TextSpec::from_json(shown);
       } catch (const std::exception&) {
         continue;
       }
@@ -51,7 +54,7 @@ void TimelineRenderer::draw_texts(const model::Document& doc, int64_t t, int32_t
       char anchor_key[160];
       std::snprintf(anchor_key, sizeof(anchor_key), "|%d|%d|%.3f|%.3f|%.3f|%d", rw, rh, an.frame_top,
                     an.frame_bottom, an.center_x, active);
-      const std::string key = c->text.dump() + anchor_key;
+      const std::string key = shown.dump() + anchor_key;
       seen.insert(c->id);
       auto& slot = texts_[c->id];
       if (!slot) slot = std::make_unique<TextEntry>();

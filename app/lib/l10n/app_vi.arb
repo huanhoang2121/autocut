@@ -1290,5 +1290,153 @@
   },
   "capCacheHint": "Giữ lại để tạo lại phụ đề không phải nhận dạng từ đầu.",
   "capCacheClear": "Xoá hết",
-  "capCacheClearBody": "Xoá kết quả nhận dạng của mọi dự án. Phụ đề trên timeline không đổi; lần tạo sau phải nhận dạng lại từ đầu. Không hoàn tác được."
+  "capCacheClearBody": "Xoá kết quả nhận dạng của mọi dự án. Phụ đề trên timeline không đổi; lần tạo sau phải nhận dạng lại từ đầu. Không hoàn tác được.",
+  "badScan": "Quét từ tục",
+  "badMuteHere": "Tắt tiếng tại đây",
+  "badIntro": "Nghe lại lời nói ngay trên máy để tìm từ tục. Chưa sửa gì cho tới khi bấm che.",
+  "badLoading": "Đang nạp mô hình nhận dạng…",
+  "badRunning": "Đang quét {percent}",
+  "@badRunning": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "badNone": "Không tìm thấy từ tục nào.",
+  "badFound": "Tìm thấy {n} chỗ. Nghe thử các chỗ “cần xem” rồi bấm che.",
+  "@badFound": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "badPending": "Tìm thấy ({n})",
+  "@badPending": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "badRisky": "cần xem: dễ bắt nhầm",
+  "badLiteral": "cần xem: có thể nghĩa đen",
+  "badEstimated": "mép ước lượng",
+  "badApply": "Che {n} chỗ",
+  "@badApply": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "badApplied": "Đã che {n} chỗ.",
+  "@badApplied": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "badAll": "Chọn hết",
+  "badNoneChecked": "Bỏ chọn hết",
+  "badHeavy": "Đoạn {range} chửi nhiều, máy dễ bỏ sót. Nên nghe lại cả đoạn.",
+  "@badHeavy": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "badListen": "Nghe thử",
+  "badEmpty": "Chưa che chỗ nào",
+  "badEmptyHint": "Quét để tìm từ tục, hoặc đặt vị trí phát vào từ cần che rồi bấm M.",
+  "mutesTitle": "Đang che ({n})",
+  "@mutesTitle": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "muteStyle": "Cách che",
+  "muteSound": "Tiếng “piu”",
+  "muteSilence": "Tắt hẳn",
+  "muteReduce": "Giảm nhỏ",
+  "muteWhich": "Âm thay thế",
+  "muteLevel": "Độ to {db} dB",
+  "@muteLevel": {
+    "placeholders": {
+      "db": {
+        "type": "String"
+      }
+    }
+  },
+  "mutePercent": "Còn {percent}%",
+  "@mutePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "soundPiu": "Piu",
+  "soundHorn": "Còi",
+  "soundDuck": "Vịt",
+  "soundBoing": "Lò xo",
+  "soundBeep": "Bíp",
+  "muteRestyle": "Áp cách che này cho tất cả",
+  "muteRestyled": "Đã đổi {n} chỗ.",
+  "@muteRestyled": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "muteRemoveAll": "Bỏ che tất cả",
+  "muteRemoveAllBody": "Bỏ che {n} chỗ trên timeline. Hoàn tác được.",
+  "@muteRemoveAllBody": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "muteRemove": "Bỏ che",
+  "muteLeft": "Nới thêm một tiếng bên trái",
+  "muteRight": "Nới thêm một tiếng bên phải",
+  "muteByHand": "che tay",
+  "muteNoSpeech": "Không nghe thấy tiếng nói ở đây.",
+  "muteAlready": "Chỗ này đã che rồi.",
+  "muteTooShort": "Đoạn che quá ngắn (tối thiểu 20 ms).",
+  "muteNoClip": "Không có clip có tiếng tại vị trí phát.",
+  "muteWholeSound": "Hiện che cả tiếng của clip (gồm nhạc/game trong đoạn đó). Tách riêng giọng sẽ có sau.",
+  "badList": "Danh sách từ cấm",
+  "badListHint": "Dùng cho mọi dự án trên máy này. So khớp không phân biệt hoa thường.",
+  "badListAdd": "Thêm từ hoặc cụm từ (tối đa 5 tiếng)",
+  "badListRisky": "Dễ bắt nhầm",
+  "badListRiskyHint": "Từ này chỉ được đánh dấu “cần xem”, không tự chọn",
+  "badListReset": "Về mặc định",
+  "badListResetBody": "Bỏ mọi thay đổi trong danh sách từ cấm trên máy này. Không hoàn tác được.",
+  "badListSpellings": "cả: {list}",
+  "@badListSpellings": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "badEntryBad": "Từ không hợp lệ: chỉ dùng chữ và số, tối đa 5 tiếng.",
+  "badEntryTwice": "Từ này đã có trong danh sách.",
+  "badListEmpty": "Danh sách từ cấm đang tắt hết. Bật ít nhất một từ rồi quét lại.",
+  "capShown": "hiện: {text}",
+  "@capShown": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -146,3 +146,8 @@ Editor highlight cần app tự tìm và tắt các từ tục. Mỗi creator/n�
 - Q-F052-2: Cần **nhiều bộ danh sách** (theo creator hoặc theo nền tảng đăng) và chọn bộ khi quét không? Đề xuất: Should v2; MVP một danh sách.
 - Q-21 (chung): App dùng nội bộ team — có cần **chia sẻ danh sách từ cấm kèm dữ liệu đã học (mẫu phát âm)** giữa các thành viên/máy không? (MVP: chỉ xuất/nhập văn bản.)
 - *(Đã trả lời một phần qua skill)* Q-F052-3: từ tiếng Anh ("fuck", "shit", "what the fuck") và viết tắt ("vl", "vcl", "đm", "đcm") **có** trong bộ mặc định. Còn mở: cách đọc thành tiếng của viết tắt ("vê lờ", "đê mờ") có cần thêm làm biến thể không — skill không có.
+
+## Tình trạng cài đặt (2026-12-24, Windows)
+**Đã có:** danh sách mặc định 27 mục cùng quy tắc "mẹ/má" theo ngữ cảnh; thêm, xoá, tắt/bật, cờ "dễ bắt nhầm", về mặc định; lưu trên máy, dùng cho mọi dự án.
+
+**Chưa có:** sửa biến thể trong app, nhập/xuất danh sách, tự học (F-065).

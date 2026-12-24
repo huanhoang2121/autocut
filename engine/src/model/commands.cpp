@@ -10,6 +10,7 @@
 
 #include "model/captions.h"
 #include "model/json_io.h"
+#include "model/mutes.h"
 #include "model/subclips.h"
 #include "text/text_layer.h"
 #include "text/unicode.h"
@@ -1190,7 +1191,7 @@ bool is_ui_command(const Json& command) {
 std::string coalesce_key(const Json& command) {
   if (!command.is_object()) return {};
   std::string key = command.value("cmd", std::string());
-  for (const char* k : {"clipId", "clipIds", "trackId", "fromClipId", "mediaId", "edge", "subclipId"}) {
+  for (const char* k : {"clipId", "clipIds", "trackId", "fromClipId", "mediaId", "edge", "subclipId", "regionId"}) {
     if (command.contains(k)) {
       key += '|';
       key += k;
@@ -1207,18 +1208,21 @@ CommandOutcome apply_command(const DocumentPtr& base, const Json& command, IdGen
   const auto& table = handlers();
   const auto it = table.find(name);
   const bool on_captions = is_caption_command(name);
-  if (it == table.end() && !on_captions) throw CommandError(AC_ERR_NOT_IMPLEMENTED, "unknown_command", name);
+  const bool on_mutes = is_mute_command(name);
+  if (it == table.end() && !on_captions && !on_mutes) throw CommandError(AC_ERR_NOT_IMPLEMENTED, "unknown_command", name);
 
   Editor ed(*base, ids);
   CommandOutcome out;
   Ctx ctx{ed, command, out.result};
   if (on_captions) {
     apply_caption_command(ed, name, command, out.result);
+  } else if (on_mutes) {
+    apply_mute_command(ed, name, command, out.result);
   } else {
     it->second(ctx);
   }
   Document next = ed.release();
-  if (!on_captions && name != "project.import_range") {
+  if (!on_captions && !on_mutes && name != "project.import_range") {
     refit_words(*base, next, name, command, out.result);
     captions_follow(*base, next, name);
   }

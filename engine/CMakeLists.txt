@@ -114,6 +114,10 @@ set(AC_ENGINE_SOURCES
   src/asr/sherpa_recognizer.cpp
   src/model/captions.cpp
   src/api/api_asr.cpp
+  src/asr/profanity.cpp
+  src/asr/syllables.cpp
+  src/model/mutes.cpp
+  src/audio/sounds.cpp
 )
 
 add_library(autocut_engine_obj OBJECT ${AC_ENGINE_SOURCES})

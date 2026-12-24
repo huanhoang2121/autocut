@@ -15,6 +15,7 @@ import 'package:autocut/features/ai_control/application/ai_control.dart';
 import 'package:autocut/features/ai_control/application/ai_state.dart';
 import 'package:autocut/features/captions/application/captions_controller.dart';
 import 'package:autocut/features/editor/application/editor_controller.dart';
+import 'package:autocut/features/profanity/application/profanity_controller.dart';
 import 'package:autocut_control/autocut_control.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -545,11 +546,13 @@ void main() {
       app.c.listen(captionJobProvider('P'), (_, _) {}); // as the screen does
       unawaited(app.editor.addSampleClips(3));
       await _until(
-        () => app.c
-            .read(editorControllerProvider('P'))
-            .requireValue
-            .timeline
-            .clipCount >= 3,
+        () =>
+            app.c
+                .read(editorControllerProvider('P'))
+                .requireValue
+                .timeline
+                .clipCount >=
+            3,
       );
       final depth = await app.depth();
       final range = {'startSec': 0, 'endSec': 3, 'maxWords': 2};
@@ -575,6 +578,56 @@ void main() {
         }))['code'],
         'clip_not_found',
       );
+    });
+
+    test('swear words: scan, status, mute, one undo step', () async {
+      app.c.listen(scanProvider('P'), (_, _) {}); // as the screen does
+      unawaited(app.editor.addSampleClips(3));
+      await _until(
+        () =>
+            app.c
+                .read(editorControllerProvider('P'))
+                .requireValue
+                .timeline
+                .clipCount >=
+            3,
+      );
+      Future<Json> settled() async {
+        while (true) {
+          final s = await c.call('profanity_status', const {});
+          if (s['state'] != 'running') return s;
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+        }
+      }
+
+      final depth = await app.depth();
+      expect((await c.call('profanity_scan', const {}))['state'], 'running');
+      var s = await settled();
+      expect(s['state'], 'done', reason: '$s');
+      expect(s['muted'], 0);
+      expect(await app.depth(), depth);
+      final matches = (s['matches']! as List).cast<Map>();
+      final sure = matches.where((m) => m['selected'] == true).length;
+      expect(sure, inExclusiveRange(0, matches.length));
+      final doubtful = matches.firstWhere((m) => m['selected'] == false);
+      final r = await c.call('command_execute', {
+        'command': {
+          'cmd': 'regions.add',
+          'regions': [
+            {
+              for (final k in ['clipId', 'startSec', 'endSec', 'count'])
+                k: doubtful[k],
+            },
+          ],
+        },
+      });
+      expect(r['ok'], isTrue, reason: '$r');
+      await c.call('profanity_scan', {'apply': true, 'mode': 'mute'});
+      s = await settled();
+      expect(s['muted'], sure);
+      expect(s['mutedRegions'], matches.length);
+      expect(s['matches'], isEmpty);
+      expect(await app.depth(), depth + 2);
     });
 
     test('changes are pushed with their author', () async {
@@ -668,6 +721,21 @@ void main() {
           subclip = (r['result']! as Map)['subclipId'];
         }
 
+        Object? region;
+        if (spec.name.startsWith('regions.') && spec.name != 'regions.add') {
+          final r = await c.call('command_execute', {
+            'command': {
+              'cmd': 'regions.add',
+              'regions': [
+                {'clipId': clips.first, 'startSec': 0.2, 'endSec': 0.6},
+              ],
+            },
+          });
+          region =
+              (((r['result']! as Map)['regions']! as List).single
+                  as Map)['regionId'];
+        }
+
         final captions = <Object?>[];
         if (spec.name.startsWith('captions.') && spec.name != 'captions.add') {
           for (final (i, text) in ['Xin chào cả', 'nhà mình'].indexed) {
@@ -691,6 +759,7 @@ void main() {
           'c_1' => clips.first,
           'c_text' => text,
           's_1' => subclip,
+          'r_1' => region,
           final Map<String, Object?> m => {
             for (final e in m.entries) e.key: fit(e.value, e.key),
           },

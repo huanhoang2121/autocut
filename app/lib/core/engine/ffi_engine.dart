@@ -439,6 +439,50 @@ class FfiEngine implements EngineApi {
   Future<JsonMap> asrInfo({bool clearCache = false}) async =>
       _json((out, _) => _asr.ac_asr_info(_e, clearCache ? 1 : 0, out));
 
+  AcProfanityBindings? _profanityBindings;
+
+  AcProfanityBindings get _pf {
+    _lib; // loads FFmpeg + the engine first
+    return _profanityBindings ??= AcProfanityBindings(
+      DynamicLibrary.open(_libraryPath),
+    );
+  }
+
+  @override
+  Future<JsonMap> matchProfanity({List<JsonMap>? words, JsonMap? list}) async =>
+      _json(
+        (out, a) => _pf.ac_profanity_match(
+          _e,
+          words == null
+              ? nullptr
+              : jsonEncode(words).toNativeUtf8(allocator: a),
+          list == null ? nullptr : jsonEncode(list).toNativeUtf8(allocator: a),
+          out,
+        ),
+      );
+
+  @override
+  EngineTask<JsonMap> findWordBounds(
+    ProjectHandle project,
+    String clipId,
+    int timelineFl, {
+    JsonMap? params,
+  }) {
+    final ptr = _p(project);
+    return _startTask(
+      (out, a) => _pf.ac_audio_find_word_bounds_start(
+        ptr,
+        clipId.toNativeUtf8(allocator: a),
+        timelineFl,
+        params == null
+            ? nullptr
+            : jsonEncode(params).toNativeUtf8(allocator: a),
+        out,
+      ),
+      (json) => json ?? const {},
+    );
+  }
+
   // ------------------------------------------------------------ waveform
 
   final Map<int, AcWaveformPtr> _waveforms = {};

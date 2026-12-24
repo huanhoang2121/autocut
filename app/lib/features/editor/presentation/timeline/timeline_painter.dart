@@ -375,6 +375,23 @@ class TimelineTracksPainter extends CustomPainter {
       }
     }
 
+    // Muted words (F-051): the sound there is not the one drawn.
+    for (final m in clip.mutes) {
+      final a = math.max(m.srcStartFl, srcInFl);
+      final b = math.min(m.srcEndFl, srcInFl + durationFl);
+      if (b <= a) continue;
+      final left = viewport.xOf(startFl + a - srcInFl);
+      final right = math.max(left + 2, viewport.xOf(startFl + b - srcInFl));
+      if (right < rect.left || left > rect.right) continue;
+      final band = Rect.fromLTRB(left, waveTop, right, waveBottom);
+      canvas
+        ..drawRect(band, Paint()..color = c.danger.withValues(alpha: 0.45))
+        ..drawRect(
+          Rect.fromLTRB(left, waveBottom - 3, right, waveBottom),
+          Paint()..color = m.estimated ? c.warning : c.danger,
+        );
+    }
+
     // Top bar 2 px in track colour.
     canvas.drawRect(
       Rect.fromLTWH(rect.left, top, rect.width, 2),

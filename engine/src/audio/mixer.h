@@ -34,6 +34,10 @@ using ReaderProvider = std::function<SourceReader*(const model::MediaRef& media)
 // without an audio stream).
 float clip_gain(const model::Document& doc, const model::Track& track, const model::Clip& clip);
 
+// F-051: applies the mute regions of `clip` to its sound (before the clip
+// volume). `x` holds timeline samples [start, start + frames), stereo.
+void apply_mutes(const model::Clip& clip, int64_t start, int frames, float* x);
+
 // Brick-wall peak limiter (instant attack, ~80 ms release), stereo-linked.
 class Limiter {
  public:
@@ -55,7 +59,7 @@ class Mixer {
   Limiter& limiter() { return limiter_; }
 
  private:
-  std::vector<float> src_;
+  std::vector<float> src_, clip_;
   Limiter limiter_;
 };
 

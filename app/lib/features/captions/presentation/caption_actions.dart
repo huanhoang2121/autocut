@@ -371,10 +371,7 @@ class _GenerateDialogState extends ConsumerState<_GenerateDialog> {
                     key: const ValueKey('captions-keep-edited'),
                     value: _keep,
                     onChanged: (v) => setState(() => _keep = v ?? true),
-                    title: Text(
-                      l.capKeepEdited('$edited'),
-                      style: t.text.body,
-                    ),
+                    title: Text(l.capKeepEdited('$edited'), style: t.text.body),
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
@@ -506,8 +503,7 @@ class _ReplaceDialogState extends State<_ReplaceDialog> {
 String captionTime(int fl) {
   final ms = (Flicks.toSeconds(fl) * 1000).round();
   final h = ms ~/ 3600000, m = ms ~/ 60000 % 60, s = ms ~/ 1000 % 60;
-  final tail =
-      '${'$s'.padLeft(2, '0')}.${'${ms % 1000}'.padLeft(3, '0')}';
+  final tail = '${'$s'.padLeft(2, '0')}.${'${ms % 1000}'.padLeft(3, '0')}';
   return h > 0 ? '$h:${'$m'.padLeft(2, '0')}:$tail' : '$m:$tail';
 }
 
@@ -557,18 +553,17 @@ class _TimesDialogState extends State<_TimesDialog> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final v = _value;
-    Widget field(String key, String label, TextEditingController c) =>
-        Expanded(
-          child: TextField(
-            key: ValueKey(key),
-            controller: c,
-            decoration: InputDecoration(labelText: label),
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) {
-              if (_value case final v?) Navigator.pop(context, v);
-            },
-          ),
-        );
+    Widget field(String key, String label, TextEditingController c) => Expanded(
+      child: TextField(
+        key: ValueKey(key),
+        controller: c,
+        decoration: InputDecoration(labelText: label),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) {
+          if (_value case final v?) Navigator.pop(context, v);
+        },
+      ),
+    );
     return AlertDialog(
       title: Text(l.capEditTimes),
       content: SizedBox(

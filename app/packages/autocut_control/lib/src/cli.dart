@@ -31,6 +31,9 @@ Kết quả là JSON trên stdout. Thời gian tính bằng giây.
   autocut captions [--start 10] [--end 40] [--clip c_1] [--words 3] [--wait]
                                          nhận dạng tiếng Việt và tạo phụ đề
   autocut captions-status [--srt] | captions-cancel
+  autocut profanity [--start 10] [--end 40] [--clip c_1] [--apply] [--mode mute] [--wait]
+                                         quét từ tục; --apply che luôn các từ chắc chắn
+  autocut profanity-status | profanity-cancel
   autocut export <file.mp4> [--short-side 1080] [--fps 30] [--quality high]
                  [--encoder quality] [--subclip s_1] [--wait]
   autocut export-status [<id>] | export-cancel <id>
@@ -237,6 +240,22 @@ Object? _parseJson(String text, String what) {
       return ('captions_status', {if (a.flag('srt')) 'srt': true});
     case 'captions-cancel':
       return ('captions_cancel', {});
+    case 'profanity':
+      return (
+        'profanity_scan',
+        {
+          if (a.all('clip') case final ids when ids.isNotEmpty) 'clipIds': ids,
+          'startSec': ?a.number('start'),
+          'endSec': ?a.number('end'),
+          if (a.flag('apply')) 'apply': true,
+          'mode': ?a.one('mode'),
+          'sound': ?a.one('sound'),
+        },
+      );
+    case 'profanity-status':
+      return ('profanity_status', {});
+    case 'profanity-cancel':
+      return ('profanity_cancel', {});
     case 'export':
       return (
         'export_start',
@@ -285,7 +304,10 @@ Future<int> runCli(
 
   ControlClient? client;
   try {
-    final a = CliArgs(args, flags: {'full', 'to-timeline', 'wait', 'srt', 'help'});
+    final a = CliArgs(
+      args,
+      flags: {'full', 'to-timeline', 'wait', 'srt', 'apply', 'help'},
+    );
     if (a.flag('help') || a.rest.isEmpty || a.rest.first == 'help') {
       out(_usage);
       return a.rest.isEmpty && !a.flag('help') ? 2 : 0;
@@ -376,10 +398,15 @@ Future<int> runCli(
       } while (r['state'] == 'running');
       if (r['state'] != 'done') r = {...r, 'ok': false};
     }
-    if (wait && call.$1 == 'captions_generate' && r['ok'] == true) {
+    final status = switch (call.$1) {
+      'captions_generate' => 'captions_status',
+      'profanity_scan' => 'profanity_status',
+      _ => null,
+    };
+    if (wait && status != null && r['ok'] == true) {
       do {
         await Future<void>.delayed(const Duration(milliseconds: 500));
-        r = await client!.call('captions_status', {});
+        r = await client!.call(status, {});
         if (r['ok'] != true) return finish(r);
       } while (r['state'] == 'running');
       if (r['state'] != 'done') r = {...r, 'ok': false};

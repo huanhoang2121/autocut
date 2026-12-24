@@ -111,6 +111,48 @@ final Json _words = listOf(
   min: 1,
 );
 
+/// How a muted part sounds, without its count and label.
+final Map<String, Json> muteStyleFields = {
+  'mode': str(
+    'sound = replace by a sound (default), mute = silence, reduce = lower.',
+    oneOf: ['sound', 'mute', 'reduce'],
+  ),
+  'sound': str(
+    'Replacement sound. Default "piu".',
+    oneOf: ['piu', 'horn', 'duck', 'boing', 'beep'],
+  ),
+  'levelDb': number(
+    'Peak of the replacement sound, -40 to -6 dBFS. Default -18.',
+    min: -40,
+    max: -6,
+  ),
+  'percent': number('Volume left with reduce. Default 10.', min: 0, max: 50),
+};
+
+final Map<String, Json> _muteStyle = {
+  ...muteStyleFields,
+  'count': integer(
+    'Syllables = sounds played, evenly spread.',
+    min: 1,
+    max: 10,
+  ),
+  'label': str('What was said, for the list.'),
+};
+
+final _regionTimes = {
+  'startSec': number('Start on the timeline.', min: 0),
+  'endSec': number('End on the timeline.', min: 0),
+};
+
+final _regionRefs = listOf(
+  object(
+    {'clipId': _clipId, 'regionId': str('Region id from muteRegions.')},
+    required: ['clipId', 'regionId'],
+  ),
+  'Regions to change.',
+  min: 1,
+);
+
 final _preset = str(
   'hl_yellow_v1 = highlight title (max 2 lines, yellow strip), '
   'hl_sub_karaoke_v1 = karaoke caption (needs words).',
@@ -522,10 +564,7 @@ final List<CommandSpec> controlCommands = [
       {
         'text': str('Words of the caption.'),
         'startSec': number('Start on the timeline.', min: 0),
-        'endSec': number(
-          'Default: 1 s later, or the next caption.',
-          min: 0,
-        ),
+        'endSec': number('Default: 1 s later, or the next caption.', min: 0),
       },
       required: ['text', 'startSec'],
     ),
@@ -638,9 +677,7 @@ final List<CommandSpec> controlCommands = [
     ),
     returns: 'count, errorLines',
     errors: ['bad_srt'],
-    example: {
-      'srt': '1\n00:00:00,000 --> 00:00:01,000\nXin chào\n',
-    },
+    example: {'srt': '1\n00:00:00,000 --> 00:00:01,000\nXin chào\n'},
   ),
   CommandSpec(
     name: 'captions.clear',
@@ -651,6 +688,73 @@ final List<CommandSpec> controlCommands = [
     returns: 'removed',
     errors: [],
     example: {},
+  ),
+  CommandSpec(
+    name: 'regions.add',
+    label: 'Che từ tục',
+    feature: 'F-051',
+    description:
+        'Mute short parts of clips: the sound there (all of it, music too) '
+        'is replaced by "piu", silenced or lowered, and captions show "piu". '
+        'Regions follow their clip; touching ones become one. Style fields '
+        'next to "regions" apply to all of them. To find swear words use the '
+        'tool profanity_scan.',
+    params: object(
+      {
+        'regions': listOf(
+          object(
+            {'clipId': _clipId, ..._regionTimes, ..._muteStyle},
+            required: ['clipId', 'startSec', 'endSec'],
+          ),
+          'At least 20 ms each, inside the clip.',
+          min: 1,
+        ),
+        ..._muteStyle,
+      },
+      required: ['regions'],
+    ),
+    returns: 'count, regions',
+    errors: ['clip_not_found', 'no_audio', 'region_too_short'],
+    example: {
+      'regions': [
+        {'clipId': 'c_1', 'startSec': 0.2, 'endSec': 0.6, 'count': 2},
+      ],
+      'mode': 'sound',
+    },
+  ),
+  CommandSpec(
+    name: 'regions.update',
+    label: 'Sửa vùng che tiếng',
+    feature: 'F-051',
+    description:
+        'Change how muted regions sound, or (with clipId and regionId) the '
+        'times of one region.',
+    params: object({
+      'all': boolean('Every region of the project.'),
+      'regions': _regionRefs,
+      'clipId': _clipId,
+      'regionId': str('One region.'),
+      ..._regionTimes,
+      ..._muteStyle,
+    }),
+    returns: 'count',
+    errors: ['region_not_found', 'region_too_short', 'clip_not_found'],
+    example: {'all': true, 'mode': 'mute'},
+  ),
+  CommandSpec(
+    name: 'regions.remove',
+    label: 'Bỏ che tiếng',
+    feature: 'F-051',
+    description: 'Give muted parts their sound back.',
+    params: object({
+      'all': boolean('Every region of the project.'),
+      'regions': _regionRefs,
+      'clipId': _clipId,
+      'regionId': str('One region.'),
+    }),
+    returns: 'count',
+    errors: ['region_not_found', 'clip_not_found'],
+    example: {'clipId': 'c_1', 'regionId': 'r_1'},
   ),
   CommandSpec(
     name: 'subclip.add',

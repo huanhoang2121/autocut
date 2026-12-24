@@ -363,6 +363,22 @@ abstract interface class EngineApi {
   /// first deletes the stored transcripts of every project.
   Future<JsonMap> asrInfo({bool clearCache = false});
 
+  /// `ac_profanity_match` (F-052): checks [list] (null = the default word
+  /// list) and matches [words] against it: `{wordlist, matches, heavy}`.
+  /// Throws INVALID_ARGUMENT `bad_entry` / `duplicate_entry`.
+  Future<JsonMap> matchProfanity({List<JsonMap>? words, JsonMap? list});
+
+  /// `ac_audio_find_word_bounds_start` (F-054): the syllable said at
+  /// [timelineFl] in a clip, or a region grown by one syllable with [params]
+  /// `{extend: left|right, srcStartFl, srcEndFl}`. Result `{clipId,
+  /// srcStartFl, srcEndFl, estimated, noSpeech}`.
+  EngineTask<JsonMap> findWordBounds(
+    ProjectHandle project,
+    String clipId,
+    int timelineFl, {
+    JsonMap? params,
+  });
+
   // --- Waveform (engine-api.md 8) -------------------------------------------
 
   /// `ac_waveform_open` (short blocking: opens the media header). Returns a

@@ -23,6 +23,9 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../media/application/media_import_controller.dart';
 import '../../media/presentation/media_actions.dart';
 import '../../media/presentation/media_panel.dart';
+import '../../profanity/application/profanity_controller.dart';
+import '../../profanity/presentation/profanity_actions.dart';
+import '../../profanity/presentation/profanity_panel.dart';
 import '../../projects/application/projects_controller.dart';
 import '../application/editor_controller.dart';
 import '../application/playback_controller.dart';
@@ -89,6 +92,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   SubclipActions get _subclips =>
       SubclipActions(context, ref, widget.projectId);
 
+  ProfanityActions get _profanity =>
+      ProfanityActions(context, ref, widget.projectId);
+
   CaptionActions get _captions =>
       CaptionActions(context, ref, widget.projectId);
 
@@ -121,6 +127,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     _mod(LogicalKeyboardKey.keyH, shift: true): _subclips.autocut,
     _mod(LogicalKeyboardKey.keyN, shift: true): _subclips.create,
     _mod(LogicalKeyboardKey.keyT, shift: true): _captions.generate,
+    _mod(LogicalKeyboardKey.keyB, shift: true): _profanity.scan,
+    const SingleActivator(LogicalKeyboardKey.keyM): _profanity.muteHere,
     _mod(LogicalKeyboardKey.keyE, shift: true): _subclips.export,
     const SingleActivator(LogicalKeyboardKey.keyI): _ctrl.markIn,
     const SingleActivator(LogicalKeyboardKey.keyO): _ctrl.markOut,
@@ -163,7 +171,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           activator is SingleActivator &&
           (activator.control || activator.meta) &&
           (activator.shift
-              ? e.logicalKey == LogicalKeyboardKey.keyT
+              ? e.logicalKey == LogicalKeyboardKey.keyT ||
+                    e.logicalKey == LogicalKeyboardKey.keyB
               : e.logicalKey == LogicalKeyboardKey.keyE ||
                     e.logicalKey == LogicalKeyboardKey.keyI);
       if (typing && !appWide) {
@@ -248,10 +257,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     final async = ref.watch(editorControllerProvider(widget.projectId));
     // Keep the import controller alive for the whole editor session.
     ref.watch(mediaImportProvider(widget.projectId).select((s) => s.running));
+    // Used by keys and rows: must outlive the call that started it.
+    ref.watch(muteEditorProvider(widget.projectId));
     // A recognition goes on while its panel is closed.
-    ref.watch(
-      captionJobProvider(widget.projectId).select((s) => s.running),
-    );
+    ref.watch(captionJobProvider(widget.projectId).select((s) => s.running));
+    ref.watch(scanProvider(widget.projectId).select((s) => s.job.running));
     ref.listen(editorControllerProvider(widget.projectId), (prev, next) {
       if (prev?.hasValue != true && next.hasValue) {
         _errorSub?.cancel();
@@ -508,6 +518,7 @@ class _WideLayout extends ConsumerWidget {
                   child: switch (left) {
                     LeftPanel.subclips => SubclipPanel(projectId: projectId),
                     LeftPanel.captions => CaptionPanel(projectId: projectId),
+                    LeftPanel.profanity => ProfanityPanel(projectId: projectId),
                     LeftPanel.media => MediaPanel(
                       projectId: projectId,
                       footer: _SampleClipButtons(projectId: projectId),
@@ -761,8 +772,13 @@ class _Rail extends StatelessWidget {
             selected: left == LeftPanel.captions,
             onPressed: () => onLeft(LeftPanel.captions),
           ),
-          AcIconButton(icon: Icons.graphic_eq, tooltip: l.railRegions),
-          AcIconButton(icon: Icons.flag_outlined, tooltip: l.railBannedWords),
+          AcIconButton(
+            key: const ValueKey('rail-profanity'),
+            icon: Icons.voice_over_off_outlined,
+            tooltip: l.railBannedWords,
+            selected: left == LeftPanel.profanity,
+            onPressed: () => onLeft(LeftPanel.profanity),
+          ),
         ],
       ),
     );
@@ -1067,6 +1083,19 @@ class _MobileToolbar extends ConsumerWidget {
             ),
           ),
           key: const ValueKey('mobile-captions'),
+        ),
+        tool(
+          Icons.voice_over_off_outlined,
+          l.railBannedWords,
+          () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            builder: (context) => SizedBox(
+              height: MediaQuery.sizeOf(context).height * 0.6,
+              child: ProfanityPanel(projectId: projectId),
+            ),
+          ),
+          key: const ValueKey('mobile-profanity'),
         ),
       ];
     }

@@ -181,3 +181,10 @@
 - *(Đã trả lời 2026-12-04)* Q-15a: chủ dự án đồng ý F-056 có điều kiện theo hướng spike → vòng tối ưu → vẫn không đạt mới lùi v2; khi đó phạm vi Chỉ giọng cũng lùi sang v2 (MVP chỉ có Toàn bộ âm clip).
 - *(Đã chốt 2026-12-05)* Q-27: kiểu xử lý từ tục đặt được riêng cho từng creator (preset theo creator); mặc định chung vẫn "piu" — mục 4c.
 - *(Đã chốt 2026-12-05)* DQ-20 (câu hỏi thiết kế): preset xử lý từ tục theo creator **mang kèm tham số** (âm thay thế, mức %) — đề xuất BA ở mục 4c chuyển thành yêu cầu.
+
+## Tình trạng cài đặt (2026-12-24, Windows)
+**Đã có:** vùng che nằm trong clip theo thời gian nguồn nên đi theo khi dời, cắt, trim, nhân bản, tách tiếng; ba kiểu piu / tắt hẳn / giảm nhỏ (0–50 %), độ to âm thay thế −40…−6 dBFS; 5 âm có sẵn do engine tự tạo (piu, còi, vịt, lò xo, bíp); mỗi âm tiết một âm; fade 10 ms ngoài hai mép; vùng chạm nhau tự gộp; đổi kiểu cho mọi vùng; nghe thấy khi xem trước và trong video xuất; vẽ trên timeline.
+
+**Chưa có:**
+- Phạm vi "Chỉ giọng": chờ tách nhạc khỏi giọng (F-056). Hiện che **toàn bộ âm của clip** trong vùng, gồm nhạc nền và tiếng game; app có ghi chú.
+- Nhập âm thay thế riêng, preset theo creator (mục 4c), kéo mép vùng trên timeline, nghe tạm không che.

@@ -506,6 +506,59 @@ class AcAsrBindings {
   final int Function(AcEnginePtr, int, Pointer<Pointer<Utf8>>) ac_asr_info;
 }
 
+/// Forbidden words (ABI 0.8, engine-api.md 9).
+class AcProfanityBindings {
+  AcProfanityBindings(DynamicLibrary lib)
+    : ac_profanity_match = lib
+          .lookupFunction<
+            Int32 Function(
+              AcEnginePtr,
+              Pointer<Utf8>,
+              Pointer<Utf8>,
+              Pointer<Pointer<Utf8>>,
+            ),
+            int Function(
+              AcEnginePtr,
+              Pointer<Utf8>,
+              Pointer<Utf8>,
+              Pointer<Pointer<Utf8>>,
+            )
+          >('ac_profanity_match'),
+      ac_audio_find_word_bounds_start = lib
+          .lookupFunction<
+            Int32 Function(
+              Pointer<Void>,
+              Pointer<Utf8>,
+              Int64,
+              Pointer<Utf8>,
+              Pointer<Uint64>,
+            ),
+            int Function(
+              Pointer<Void>,
+              Pointer<Utf8>,
+              int,
+              Pointer<Utf8>,
+              Pointer<Uint64>,
+            )
+          >('ac_audio_find_word_bounds_start');
+
+  final int Function(
+    AcEnginePtr,
+    Pointer<Utf8>,
+    Pointer<Utf8>,
+    Pointer<Pointer<Utf8>>,
+  )
+  ac_profanity_match;
+  final int Function(
+    Pointer<Void>,
+    Pointer<Utf8>,
+    int,
+    Pointer<Utf8>,
+    Pointer<Uint64>,
+  )
+  ac_audio_find_word_bounds_start;
+}
+
 // ---------------------------------------------------------------- preview
 
 /// Opaque `ac_preview*`.

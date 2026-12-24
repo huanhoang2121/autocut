@@ -1796,4 +1796,209 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get capCacheClearBody =>
       'Xoá kết quả nhận dạng của mọi dự án. Phụ đề trên timeline không đổi; lần tạo sau phải nhận dạng lại từ đầu. Không hoàn tác được.';
+
+  @override
+  String get badScan => 'Quét từ tục';
+
+  @override
+  String get badMuteHere => 'Tắt tiếng tại đây';
+
+  @override
+  String get badIntro =>
+      'Nghe lại lời nói ngay trên máy để tìm từ tục. Chưa sửa gì cho tới khi bấm che.';
+
+  @override
+  String get badLoading => 'Đang nạp mô hình nhận dạng…';
+
+  @override
+  String badRunning(String percent) {
+    return 'Đang quét $percent';
+  }
+
+  @override
+  String get badNone => 'Không tìm thấy từ tục nào.';
+
+  @override
+  String badFound(String n) {
+    return 'Tìm thấy $n chỗ. Nghe thử các chỗ “cần xem” rồi bấm che.';
+  }
+
+  @override
+  String badPending(String n) {
+    return 'Tìm thấy ($n)';
+  }
+
+  @override
+  String get badRisky => 'cần xem: dễ bắt nhầm';
+
+  @override
+  String get badLiteral => 'cần xem: có thể nghĩa đen';
+
+  @override
+  String get badEstimated => 'mép ước lượng';
+
+  @override
+  String badApply(String n) {
+    return 'Che $n chỗ';
+  }
+
+  @override
+  String badApplied(String n) {
+    return 'Đã che $n chỗ.';
+  }
+
+  @override
+  String get badAll => 'Chọn hết';
+
+  @override
+  String get badNoneChecked => 'Bỏ chọn hết';
+
+  @override
+  String badHeavy(String range) {
+    return 'Đoạn $range chửi nhiều, máy dễ bỏ sót. Nên nghe lại cả đoạn.';
+  }
+
+  @override
+  String get badListen => 'Nghe thử';
+
+  @override
+  String get badEmpty => 'Chưa che chỗ nào';
+
+  @override
+  String get badEmptyHint =>
+      'Quét để tìm từ tục, hoặc đặt vị trí phát vào từ cần che rồi bấm M.';
+
+  @override
+  String mutesTitle(String n) {
+    return 'Đang che ($n)';
+  }
+
+  @override
+  String get muteStyle => 'Cách che';
+
+  @override
+  String get muteSound => 'Tiếng “piu”';
+
+  @override
+  String get muteSilence => 'Tắt hẳn';
+
+  @override
+  String get muteReduce => 'Giảm nhỏ';
+
+  @override
+  String get muteWhich => 'Âm thay thế';
+
+  @override
+  String muteLevel(String db) {
+    return 'Độ to $db dB';
+  }
+
+  @override
+  String mutePercent(String percent) {
+    return 'Còn $percent%';
+  }
+
+  @override
+  String get soundPiu => 'Piu';
+
+  @override
+  String get soundHorn => 'Còi';
+
+  @override
+  String get soundDuck => 'Vịt';
+
+  @override
+  String get soundBoing => 'Lò xo';
+
+  @override
+  String get soundBeep => 'Bíp';
+
+  @override
+  String get muteRestyle => 'Áp cách che này cho tất cả';
+
+  @override
+  String muteRestyled(String n) {
+    return 'Đã đổi $n chỗ.';
+  }
+
+  @override
+  String get muteRemoveAll => 'Bỏ che tất cả';
+
+  @override
+  String muteRemoveAllBody(String n) {
+    return 'Bỏ che $n chỗ trên timeline. Hoàn tác được.';
+  }
+
+  @override
+  String get muteRemove => 'Bỏ che';
+
+  @override
+  String get muteLeft => 'Nới thêm một tiếng bên trái';
+
+  @override
+  String get muteRight => 'Nới thêm một tiếng bên phải';
+
+  @override
+  String get muteByHand => 'che tay';
+
+  @override
+  String get muteNoSpeech => 'Không nghe thấy tiếng nói ở đây.';
+
+  @override
+  String get muteAlready => 'Chỗ này đã che rồi.';
+
+  @override
+  String get muteTooShort => 'Đoạn che quá ngắn (tối thiểu 20 ms).';
+
+  @override
+  String get muteNoClip => 'Không có clip có tiếng tại vị trí phát.';
+
+  @override
+  String get muteWholeSound =>
+      'Hiện che cả tiếng của clip (gồm nhạc/game trong đoạn đó). Tách riêng giọng sẽ có sau.';
+
+  @override
+  String get badList => 'Danh sách từ cấm';
+
+  @override
+  String get badListHint =>
+      'Dùng cho mọi dự án trên máy này. So khớp không phân biệt hoa thường.';
+
+  @override
+  String get badListAdd => 'Thêm từ hoặc cụm từ (tối đa 5 tiếng)';
+
+  @override
+  String get badListRisky => 'Dễ bắt nhầm';
+
+  @override
+  String get badListRiskyHint =>
+      'Từ này chỉ được đánh dấu “cần xem”, không tự chọn';
+
+  @override
+  String get badListReset => 'Về mặc định';
+
+  @override
+  String get badListResetBody =>
+      'Bỏ mọi thay đổi trong danh sách từ cấm trên máy này. Không hoàn tác được.';
+
+  @override
+  String badListSpellings(String list) {
+    return 'cả: $list';
+  }
+
+  @override
+  String get badEntryBad =>
+      'Từ không hợp lệ: chỉ dùng chữ và số, tối đa 5 tiếng.';
+
+  @override
+  String get badEntryTwice => 'Từ này đã có trong danh sách.';
+
+  @override
+  String get badListEmpty =>
+      'Danh sách từ cấm đang tắt hết. Bật ít nhất một từ rồi quét lại.';
+
+  @override
+  String capShown(String text) {
+    return 'hiện: $text';
+  }
 }

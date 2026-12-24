@@ -79,7 +79,10 @@ FakeMap fakeRecognize(FakeMap doc, FakeMap scope) {
         });
         words++;
         if (row.length == perPhrase || at + 2 * step > b) {
-          captions.add({'clipId': c['id'], 'words': [...row]});
+          captions.add({
+            'clipId': c['id'],
+            'words': [...row],
+          });
           row.clear();
         }
       }
@@ -109,15 +112,14 @@ void fakeCaptionCommand(
       _fail(AcError.notFound, 'clip_not_found: $id');
   List<FakeMap> wordsOf(FakeMap c) =>
       ((c['text']! as Map)['words']! as List).cast<FakeMap>();
-  void setWords(FakeMap c, List<FakeMap> w) =>
-      (c['text']! as Map)['words'] = w;
+  void setWords(FakeMap c, List<FakeMap> w) => (c['text']! as Map)['words'] = w;
   void edited(FakeMap c) => (c['caption']! as Map)['edited'] = true;
   void setDur(FakeMap c, int d) => c
     ..['srcInFl'] = 0
     ..['srcOutFl'] = d;
-  bool taken(int s, int e, [Object? except]) => _captions(
-    doc,
-  ).any((c) => c['id'] != except && _start(c) < e && _end(c) > s);
+  bool taken(int s, int e, [Object? except]) =>
+      _captions(doc)
+          .any((c) => c['id'] != except && _start(c) < e && _end(c) > s);
   FakeMap add(int s, int e, List<FakeMap> words, String source) {
     var t = _track(doc);
     if (t == null) {

@@ -11,6 +11,7 @@ import 'dart:typed_data';
 
 import 'engine_api.dart';
 import 'fake_captions.dart';
+import 'fake_regions.dart' hide FakeMap;
 import 'fake_subclips.dart';
 import 'fake_text.dart';
 
@@ -1163,7 +1164,8 @@ class FakeEngine implements EngineApi {
     if (_runningAsr != null) return fail(AcError.busy, 'asr_running');
     final JsonMap result;
     try {
-      result = fakeRecognize(_deepCopy(_get(project).doc), scope);
+      final heard = fakeRecognize(_deepCopy(_get(project).doc), scope);
+      result = scope['profanity'] == null ? heard : fakeScan(heard);
     } on EngineException catch (e) {
       return fail(e.error, e.message ?? '');
     }
@@ -1205,6 +1207,50 @@ class FakeEngine implements EngineApi {
       'version': 'fake',
       'cacheBytes': _transcriptBytes,
     };
+  }
+
+  @override
+  Future<JsonMap> matchProfanity({List<JsonMap>? words, JsonMap? list}) async =>
+      {
+        'wordlist': _deepCopy(fakeCheckWords(list)),
+        'matches': <Object?>[],
+        'heavy': <Object?>[],
+      };
+
+  /// Syllables of 0.25 s on a fixed grid; silence in every fourth second.
+  @override
+  EngineTask<JsonMap> findWordBounds(
+    ProjectHandle project,
+    String clipId,
+    int timelineFl, {
+    JsonMap? params,
+  }) {
+    final clip = _findClip(_get(project).doc, clipId)!.$2;
+    const step = Flicks.perSecond ~/ 4;
+    var s = params?['srcStartFl'] as int? ?? 0;
+    var e = params?['srcEndFl'] as int? ?? 0;
+    switch (params?['extend']) {
+      case 'left':
+        s -= step;
+      case 'right':
+        e += step;
+      default:
+        final src =
+            (clip['srcInFl']! as int) + timelineFl - (clip['startFl']! as int);
+        s = src ~/ step * step;
+        e = s + step;
+    }
+    return EngineTask(
+      id: 0,
+      progress: const Stream.empty(),
+      result: Future.value({
+        'clipId': clipId,
+        'srcStartFl': s,
+        'srcEndFl': e,
+        'estimated': false,
+        'noSpeech': s < 0 || s ~/ Flicks.perSecond % 4 == 3,
+      }),
+    );
   }
 
   @override
@@ -1529,6 +1575,9 @@ class FakeEngine implements EngineApi {
         _textUpdate(doc, a, ch);
       case _ when cmd.startsWith('captions.'):
         fakeCaptionCommand(doc, cmd, a, ch.result, newId: _newId);
+        ch.structure = true;
+      case _ when cmd.startsWith('regions.'):
+        fakeRegionCommand(doc, cmd, a, ch.result, newId: _newId);
         ch.structure = true;
       case _ when cmd.startsWith('subclip.'):
         fakeSubclipCommand(

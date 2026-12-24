@@ -54,7 +54,7 @@ extern "C" {
 /* ------------------------------------------------------------------------- */
 /* ABI major changes break binary compatibility; minor changes only add. */
 #define AC_ABI_VERSION_MAJOR 0
-#define AC_ABI_VERSION_MINOR 7
+#define AC_ABI_VERSION_MINOR 8
 
 #define AC_FLICKS_PER_SECOND 705600000LL
 
@@ -645,8 +645,11 @@ AC_API ac_result ac_export_job_set_observer(ac_engine* engine, ac_job_observer_f
 /* ------------------------------------------------------------------------- */
 /* M2/M3 sketches [SKETCH] - signatures will change                          */
 /* ------------------------------------------------------------------------- */
-/* F-054: find word bounds around a click on a clip (source-time analysis).
- * Result: {"start":..,"end":..,"flags":["estimated"],"noSpeech":false} */
+/* F-054: the syllable said at timeline_time in a clip [0.8]. params_json NULL, or
+ * {"extend":"left"|"right","srcStartFl","srcEndFl"}: grow that region by the
+ * next syllable. Result: {"clipId","srcStartFl","srcEndFl","estimated",
+ * "noSpeech"} for the command regions.add / regions.update.
+ * Errors: AC_ERR_INVALID_STATE "no_audio", AC_ERR_MEDIA_OFFLINE. */
 AC_API ac_result ac_audio_find_word_bounds_start(ac_project* project, const char* clip_id,
                                                  int64_t timeline_time, const char* params_json,
                                                  ac_task_id* out_task);
@@ -674,7 +677,9 @@ AC_API ac_result ac_separation_start(ac_project* project, const char* scope_json
 /* F-036: offline Vietnamese speech recognition of timeline clips [0.7].
  * scope_json (all optional): {"clipIds":[..] | "rangeFl":{"startFl","endFl"},
  * "maxWords":1..5, "names":[{"right","heard":[..]}], "falsePhrases":[..],
- * "look":{"preset","font"}}. Without clipIds: every audible main-track clip and
+ * "look":{"preset","font"}, "profanity": true | word list}. With "profanity"
+ * [0.8] the result has no captions but "matches" (forbidden words with bounds,
+ * ready for regions.add) and "heavy" (ranges full of swearing). Without clipIds: every audible main-track clip and
  * detached voice clip (music clips are skipped). The project is not changed:
  * pass the TASK_COMPLETED json to the command captions.apply {"asr": json}.
  * Recognised audio is kept in app data and reused by every project; a
@@ -685,7 +690,11 @@ AC_API ac_result ac_asr_start(ac_project* project, const char* scope_json, ac_ta
 /* Speech model and stored transcripts: {"available","reason","version",
  * "cacheBytes"}. clear_cache != 0 deletes the stored transcripts first [0.7]. */
 AC_API ac_result ac_asr_info(ac_engine* engine, int32_t clear_cache, char** out_json);
-/* F-052/F-053 matching of a transcript against the forbidden word list (pure, fast). */
+/* F-052/F-053 matching of words ([{"text","startFl","endFl"}] or NULL) against a
+ * forbidden word list (NULL = the default list) [0.8]. Result: {"matches":
+ * [{"first","count","entry","reason","selected"}], "heavy":[..], "wordlist":
+ * the checked list}: with NULL words it returns the defaults or validates a
+ * list. Errors: AC_ERR_INVALID_ARGUMENT "bad_entry: ..", "duplicate_entry: ..". */
 AC_API ac_result ac_profanity_match(ac_engine* engine, const char* transcript_json, const char* wordlist_json,
                                     char** out_matches_json);
 

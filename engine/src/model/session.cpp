@@ -7,6 +7,7 @@
 
 #include "model/editor.h"
 #include "model/json_io.h"
+#include "model/mutes.h"
 #include "model/subclips.h"
 
 namespace ac::model {
@@ -368,6 +369,15 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
   };
   if (q == "project") {
     Json j = to_json(*doc);
+    // Captions as shown, where the sound under them is muted (F-036 item 7).
+    for (size_t ti = 0; ti < doc->tracks.size(); ++ti) {
+      if (doc->tracks[ti]->type != TrackType::Subtitle) continue;
+      const auto& items = doc->tracks[ti]->items;
+      for (size_t i = 0; i < items.size(); ++i) {
+        const Json shown = censored_text(*doc, *items[i]);
+        if (!shown.is_null()) j["tracks"][ti]["items"][i]["shownText"] = caption_text(shown);
+      }
+    }
     j["ui"] = Json{{"playheadFl", ui.playhead_fl}, {"timelineZoom", ui.zoom}};
     j["subclips"] = subclips_view(*doc, ui.subclip_exports);
     j["revision"] = rev;
@@ -389,6 +399,10 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
   }
   if (q == "subclips") {
     *out = subclips_view(*doc, ui.subclip_exports);
+    return true;
+  }
+  if (q == "regions") {
+    *out = mutes_view(*doc);
     return true;
   }
   if (q == "captions") {

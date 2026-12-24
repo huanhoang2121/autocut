@@ -16,6 +16,7 @@ import '../../../../core/design_system/widgets.dart';
 import '../../../../core/engine/engine_api.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../captions/presentation/caption_actions.dart';
+import '../../../profanity/presentation/profanity_actions.dart';
 import '../../../media/domain/media_item.dart';
 import '../../application/editor_controller.dart';
 import '../../application/inspector_ui.dart';
@@ -925,6 +926,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         ),
         item('volume', l.menuVolume, on: audible.isNotEmpty),
         item('captions', l.capAuto, on: audible.isNotEmpty),
+        item('profanity', l.badScan, on: audible.isNotEmpty),
         if (clip.isText)
           item('font', l.menuFont, on: sel.length == 1)
         else
@@ -957,6 +959,12 @@ class TimelineViewState extends ConsumerState<TimelineView> {
           ref,
           widget.projectFolder,
         ).generate(clipIds: [for (final c in audible) c.id]);
+      case 'profanity':
+        await ProfanityActions(
+          context,
+          ref,
+          widget.projectFolder,
+        ).scan(clipIds: [for (final c in audible) c.id]);
       case 'font':
         ui.openFontPicker(clip.id);
       case 'picture':

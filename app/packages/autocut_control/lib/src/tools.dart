@@ -252,6 +252,35 @@ final List<ToolSpec> controlTools = [
     object({}),
   ),
   ToolSpec(
+    'profanity_scan',
+    Permission.edit,
+    'Listen on this computer for Vietnamese swear words of the word list, in '
+        'the background. By itself it changes nothing: read what was found '
+        'with profanity_status, then mute with the command regions.add. With '
+        'apply it mutes the sure ones at the end (one undo step).',
+    object({
+      'clipIds': listOf(
+        str('Clip id.'),
+        'Only the sound of these clips. Default: startSec-endSec.',
+        min: 1,
+      ),
+      'startSec': number('Timeline range. Default: everything.', min: 0),
+      'endSec': number('End of the range.', min: 0),
+      'apply': boolean('Default false. Doubtful words are left out.'),
+      ...muteStyleFields,
+    }),
+  ),
+  ToolSpec(
+    'profanity_status',
+    Permission.read,
+    'State of the last profanity_scan. When done: "matches" with times, the '
+        'words around them, "reason" (risky = often a normal word, literal = '
+        'maybe meant literally) and "selected" (sure); "heavy" = ranges with '
+        'so much swearing that some may be missed.',
+    object({}),
+  ),
+  ToolSpec('profanity_cancel', Permission.edit, 'Stop the scan.', object({})),
+  ToolSpec(
     'export_start',
     Permission.edit,
     'Export the open project to an MP4 file, in the background. Never '

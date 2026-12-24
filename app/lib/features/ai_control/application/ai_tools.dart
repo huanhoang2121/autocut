@@ -19,6 +19,7 @@ import '../../editor/application/editor_controller.dart';
 import '../../editor/application/playback_controller.dart';
 import '../../editor/domain/subclip.dart';
 import '../../export/application/export_controller.dart';
+import '../../profanity/application/profanity_controller.dart';
 import '../../projects/application/projects_controller.dart';
 import 'ai_queue.dart';
 import 'ai_state.dart';
@@ -117,6 +118,9 @@ class AiTools {
         'captions_generate' => _captions(who, args),
         'captions_status' => _captionsStatus(args),
         'captions_cancel' => _captionsCancel(),
+        'profanity_scan' => _scan(who, args),
+        'profanity_status' => _scanStatus(),
+        'profanity_cancel' => _scanCancel(),
         'export_start' => _export(who, args),
         'export_status' => _exportStatus(args),
         'export_cancel' => _exportCancel(args),
@@ -338,7 +342,7 @@ class AiTools {
       for (final (i, spec) in specs.indexed) {
         try {
           final cmd = _resolveRefs(commands[i], results)! as Json;
-          if (spec.name != 'media.relink' && spec != _applyCaptions) {
+          if (spec.name != 'media.relink' && !_ownResults.contains(spec)) {
             checkCommand(cmd);
           }
           final r = await engine.execute(h, jsonToEngine(cmd));
@@ -889,6 +893,20 @@ class AiTools {
   /// Outcome of the last run started over the channel.
   Json _captionRun = const {'state': 'none'};
 
+  /// Edits made from engine results: exact times, not in the catalogue form.
+  static const _ownResults = [_applyCaptions, _applyScan];
+
+  static const _applyScan = CommandSpec(
+    name: 'regions.add',
+    label: 'Che từ tục',
+    feature: 'F-053',
+    description: '',
+    params: {},
+    returns: '',
+    errors: [],
+    example: {},
+  );
+
   static const _applyCaptions = CommandSpec(
     name: 'captions.apply',
     label: 'Phụ đề tự động',
@@ -907,6 +925,14 @@ class AiTools {
       throw const ControlException('asr_running', 'a recognition is running');
     }
     final s = _stateOf(c);
+    final (clipIds, range) = _scope(s, args);
+    _captionRun = {'state': 'running', 'projectId': c.projectFolder};
+    unawaited(_runCaptions(who, c, clipIds, range, args));
+    return {'ok': true, 'state': 'running'};
+  }
+
+  /// `clipIds`, or the range `startSec`-`endSec`; both null = everything.
+  static (List<String>?, (int, int)?) _scope(EditorState s, Json args) {
     final clipIds = (args['clipIds'] as List?)?.cast<String>();
     for (final id in clipIds ?? const <String>[]) {
       if (s.timeline.clipById(id) == null) {
@@ -928,9 +954,7 @@ class AiTools {
       }
       range = (from, to);
     }
-    _captionRun = {'state': 'running', 'projectId': c.projectFolder};
-    unawaited(_runCaptions(who, c, clipIds, range, args));
-    return {'ok': true, 'state': 'running'};
+    return (clipIds, range);
   }
 
   Future<void> _runCaptions(
@@ -949,7 +973,7 @@ class AiTools {
             range: range,
             maxWords: args['maxWords'] as int?,
             keepEdited: args['keepEdited'] as bool? ?? true,
-            apply: (command) => _putCaptions(who, command),
+            apply: (command) => _putResult(who, _applyCaptions, command),
           );
       _captionRun = {
         'projectId': id,
@@ -977,7 +1001,7 @@ class AiTools {
 
   /// The edit at the end of a run: same queue, undo label and question
   /// before a large deletion as any other AI edit.
-  Future<Json?> _putCaptions(AiCaller who, Json command) async {
+  Future<Json?> _putResult(AiCaller who, CommandSpec spec, Json command) async {
     final note = AiCallNote();
     var mayDelete = allowed.contains(AiConfirmKind.deleteClips);
     while (true) {
@@ -986,9 +1010,9 @@ class AiTools {
         1,
         () => _apply(
           who,
-          const [_applyCaptions],
+          [spec],
           [command],
-          '${who.undoPrefix}${_applyCaptions.label}',
+          '${who.undoPrefix}${spec.label}',
           null,
           note,
           batch: false,
@@ -1032,6 +1056,102 @@ class AiTools {
 
   Future<Json> _captionsCancel() async {
     ref.read(captionJobProvider(_editor.projectFolder).notifier).cancel();
+    return {'ok': true};
+  }
+
+  // ----------------------------------------------------------- profanity
+
+  /// Outcome of the last scan started over the channel.
+  Json _scanRun = const {'state': 'none'};
+
+  Future<Json> _scan(AiCaller who, Json args) async {
+    final c = _editor;
+    if (ref.read(scanProvider(c.projectFolder)).job.running) {
+      throw const ControlException('asr_running', 'a recognition is running');
+    }
+    final (clipIds, range) = _scope(_stateOf(c), args);
+    _scanRun = {'state': 'running', 'projectId': c.projectFolder};
+    unawaited(_runScan(who, c, clipIds, range, args));
+    return {'ok': true, 'state': 'running'};
+  }
+
+  Future<void> _runScan(
+    AiCaller who,
+    EditorController c,
+    List<String>? clipIds,
+    (int, int)? range,
+    Json args,
+  ) async {
+    final id = c.projectFolder;
+    try {
+      final scan = ref.read(scanProvider(id).notifier);
+      if (!await scan.scan(clipIds: clipIds, range: range)) {
+        _scanRun = {'projectId': id, 'state': 'cancelled'};
+        return;
+      }
+      final command = args['apply'] == true ? scan.applyCommand() : null;
+      final r = command == null
+          ? null
+          : await _putResult(who, _applyScan, {
+              ...command,
+              for (final k in muteStyleFields.keys) k: ?args[k],
+            });
+      _scanRun = {'projectId': id, 'state': 'done', 'muted': r?['count'] ?? 0};
+    } on ControlException catch (e) {
+      _scanRun = {'projectId': id, 'state': 'failed', 'error': e.code};
+    } on EngineException catch (e) {
+      _scanRun = {
+        'projectId': id,
+        'state': 'failed',
+        'error': e.message ?? e.error.wireName,
+      };
+    }
+  }
+
+  Future<Json> _scanStatus() async {
+    final c = _editor;
+    final scan = ref.read(scanProvider(c.projectFolder));
+    final timeline = _stateOf(c).timeline;
+    return {
+      'ok': true,
+      ..._scanRun,
+      if (scan.job.running) ...{
+        'state': 'running',
+        'progress': (scan.job.progress * 1000).round() / 1000,
+      } else ...{
+        // Not muted yet, at their place now.
+        'matches': [
+          for (final m in timeline.pending(scan.found ?? const []))
+            if (timeline.clipById(m.clipId) case final clip?)
+              {
+                'clipId': m.clipId,
+                'startSec': flicksToSeconds(
+                  clip.startFl + m.srcStartFl - clip.srcInFl,
+                ),
+                'endSec': flicksToSeconds(
+                  clip.startFl + m.srcEndFl - clip.srcInFl,
+                ),
+                'text': m.text,
+                'count': (m.json['syllables'] as List?)?.length ?? 1,
+                'selected': m.selected,
+                if (m.reason.isNotEmpty) 'reason': m.reason,
+                if (m.estimated) 'estimated': true,
+                'before': m.before,
+                'after': m.after,
+              },
+        ],
+        if (scan.heavy.isNotEmpty)
+          'heavy': [
+            for (final (a, b) in scan.heavy)
+              {'startSec': flicksToSeconds(a), 'endSec': flicksToSeconds(b)},
+          ],
+        'mutedRegions': timeline.mutes.length,
+      },
+    };
+  }
+
+  Future<Json> _scanCancel() async {
+    ref.read(scanProvider(_editor.projectFolder).notifier).cancel();
     return {'ok': true};
   }
 

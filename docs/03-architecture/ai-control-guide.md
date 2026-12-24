@@ -44,3 +44,11 @@ autocut export D:\Video\HL01.mp4 --subclip s_1 --quality low --wait
 autocut captions --start 10 --end 45 --words 3 --wait
 autocut captions-status --srt
 ```
+
+**Che từ tục.** `profanity_scan` chạy nền, `profanity_status` trả các chỗ tìm thấy (`selected` = chắc chắn; `reason` = cần người xem), rồi che bằng lệnh `regions.add`. Thêm `apply: true` để che luôn các chỗ chắc chắn. Trong vùng che, cả nhạc và tiếng game cũng bị che.
+
+```powershell
+autocut profanity --wait
+autocut profanity --apply --mode mute --wait
+autocut exec '{\"cmd\":\"regions.add\",\"regions\":[{\"clipId\":\"c_1\",\"startSec\":12.4,\"endSec\":12.8,\"count\":2}]}'
+```

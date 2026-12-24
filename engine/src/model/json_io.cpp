@@ -131,7 +131,7 @@ Clip clip_from_json(const Json& j) {
   if (j.contains("text") && j["text"].is_object()) c.text = j["text"];
   if (c.src_out_fl < c.src_in_fl) throw SchemaError("srcOutFl < srcInFl in " + c.id);
   c.extra = strip(j, {"id", "type", "mediaId", "startFl", "srcInFl", "srcOutFl", "durationFl", "speed",
-                      "transform", "audio", "detachedFrom", "text"});
+                      "transform", "audio", "detachedFrom", "text", "shownText"});
   return c;
 }
 

@@ -5,6 +5,7 @@
 #include <map>
 #include <set>
 
+#include "model/mutes.h"
 #include "text/unicode.h"
 
 namespace ac::model {
@@ -872,6 +873,8 @@ void refit_words(const Document& before, Document& next, const std::string& cmd,
   }
 }
 
+std::string caption_text(const Json& text) { return join(asr::words_from_json(text.at("words"))); }
+
 Json captions_view(const Document& doc) {
   Json out = Json::array();
   const int ti = subtitle_track(doc);
@@ -887,6 +890,8 @@ Json captions_view(const Document& doc) {
                        {"source", info.value("source", std::string("manual"))},
                        {"edited", info.value("edited", false)},
                        {"estimated", info.value("estimated", false)}});
+    const Json shown = censored_text(doc, *c);
+    if (!shown.is_null()) out.back()["shownText"] = caption_text(shown);
   }
   return out;
 }
@@ -897,8 +902,9 @@ std::string captions_srt(const Document& doc) {
   const int ti = subtitle_track(doc);
   if (ti < 0) return out;
   for (const auto& c : doc.tracks[static_cast<size_t>(ti)]->items) {
+    const Json shown = censored_text(doc, *c);
     out += std::to_string(++n) + "\r\n" + srt_stamp(c->start_fl) + " --> " + srt_stamp(c->end_fl()) + "\r\n" +
-           join(words_of(*c)) + "\r\n\r\n";
+           (shown.is_null() ? join(words_of(*c)) : caption_text(shown)) + "\r\n\r\n";
   }
   return out;
 }

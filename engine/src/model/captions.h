@@ -42,6 +42,7 @@ void refit_words(const Document& before, Document& next, const std::string& cmd,
                  const Json& result);
 
 Json captions_view(const Document& doc);    // [{id,startFl,endFl,text,words,source,edited,estimated}]
-std::string captions_srt(const Document& doc);
+std::string captions_srt(const Document& doc);  // as shown: "piu" for muted words
+std::string caption_text(const Json& text);      // the words of a text object joined
 
 }  // namespace ac::model

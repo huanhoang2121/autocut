@@ -99,12 +99,6 @@ AC_API ac_result ac_export_job_set_observer(ac_engine* engine, ac_job_observer_f
 }
 
 // --- M2/M3 sketches -----------------------------------------------------------
-AC_API ac_result ac_audio_find_word_bounds_start(ac_project* /*project*/, const char* /*clip_id*/,
-                                                 int64_t /*timeline_time*/, const char* /*params_json*/,
-                                                 ac_task_id* out_task) {
-  AC_STUB("ac_audio_find_word_bounds_start", kSketch, clear_out(out_task));
-}
-
 AC_API ac_result ac_preview_play_range(ac_preview* /*preview*/, int64_t /*start*/, int64_t /*end*/,
                                        int32_t /*bypass*/) {
   AC_STUB("ac_preview_play_range", kSketch, (void)0);
@@ -122,11 +116,6 @@ AC_API ac_result ac_model_verify(ac_engine* engine, const char* /*model_locator*
 
 AC_API ac_result ac_separation_start(ac_project* /*project*/, const char* /*scope_json*/, ac_task_id* out_task) {
   AC_STUB("ac_separation_start", kSketch, clear_out(out_task));
-}
-
-AC_API ac_result ac_profanity_match(ac_engine* engine, const char* /*transcript_json*/,
-                                    const char* /*wordlist_json*/, char** out_matches_json) {
-  AC_ENGINE_STUB("ac_profanity_match", kSketch, clear_out(out_matches_json));
 }
 
 AC_API ac_result ac_media_remux_start(ac_engine* engine, const char* /*inputs_json*/,

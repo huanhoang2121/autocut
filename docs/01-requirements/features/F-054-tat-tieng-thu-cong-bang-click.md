@@ -85,3 +85,8 @@ Nhận dạng tự động (F-053) sẽ bỏ sót: từ nói lóng, nói lắp, 
 ## Câu hỏi mở
 - *(Đã trả lời 2026-12-04)* Q-F054-1: ưu tiên chỉ bỏ giọng, giữ tiếng game/nhạc (F-051 mục 4b). Chỉ tiêu độ chính xác tìm biên khi nền ồn mạnh vẫn chưa đặt ở MVP.
 - Q-F054-2: Sau khi click tạo vùng, anh muốn app **tự phát nghe thử** hay giữ im để click liên tục nhiều chỗ? (Đề xuất: tự phát, tắt được.)
+
+## Tình trạng cài đặt (2026-12-24, Windows)
+**Đã có:** phím M hoặc nút "Tắt tiếng tại đây" che âm tiết tại vị trí phát (clip mẫu: dưới 0,2 giây); nới thêm một tiếng bên trái/phải; bỏ che.
+
+**Chưa có:** công cụ bấm thẳng lên sóng âm, kéo mép vùng.

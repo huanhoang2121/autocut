@@ -227,12 +227,7 @@ class _Progress extends ConsumerWidget {
     final percent = '${(job.progress * 100).floor()}%';
     return Padding(
       key: const ValueKey('captions-progress'),
-      padding: const EdgeInsets.fromLTRB(
-        AcSpace.s4,
-        AcSpace.s4,
-        AcSpace.s2,
-        0,
-      ),
+      padding: const EdgeInsets.fromLTRB(AcSpace.s4, AcSpace.s4, AcSpace.s2, 0),
       child: Row(
         children: [
           Expanded(
@@ -259,9 +254,7 @@ class _Progress extends ConsumerWidget {
           ),
           TextButton(
             key: const ValueKey('captions-cancel'),
-            onPressed: ref
-                .read(captionJobProvider(projectId).notifier)
-                .cancel,
+            onPressed: ref.read(captionJobProvider(projectId).notifier).cancel,
             child: Text(l.cancel),
           ),
         ],
@@ -416,7 +409,8 @@ class _RowState extends State<_Row> {
                     onTap: widget.onTimes,
                     child: Text(
                       '${captionTime(c.startFl)} → ${captionTime(c.endFl)}'
-                      '${tooWide ? '  ⇿ ${l.capTooWide}' : ''}',
+                      '${tooWide ? '  ⇿ ${l.capTooWide}' : ''}'
+                      '${c.shownText == null ? '' : '  · ${l.capShown(c.shownText!)}'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: t.text.monoS.copyWith(

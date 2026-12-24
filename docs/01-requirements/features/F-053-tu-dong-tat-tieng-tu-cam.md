@@ -141,3 +141,8 @@ P2 cắt nhiều clip highlight mỗi ngày từ livestream có nhiều từ t�
 - Q-F053-2: Có cần tuỳ chọn "áp dụng ngay không cần duyệt" cho người dùng tin tưởng danh sách của mình không? Đề xuất: Could v2.
 - *(Đã chốt 2026-12-05)* Q-27: kiểu xử lý (piu / tắt hẳn / giảm) đặt được riêng cho từng creator; mặc định chung vẫn "piu" — F-051 mục 4c, mục 6 ở trên.
 - *(Đã chốt 2026-12-05)* Q-32: "đái", "ỉa" giữ trong bộ mặc định với cờ "dễ bắt nhầm" (luôn "cần xem").
+
+## Tình trạng cài đặt (2026-12-24, Windows)
+**Đã có:** quét clip đang chọn, đoạn đánh dấu hoặc toàn dự án (Ctrl/⌘+Shift+B), chạy nền, dùng lại kết quả nhận dạng đã lưu; mép vùng bám âm tiết; danh sách duyệt có ngữ cảnh, lý do "cần xem", nghe thử; che nhiều chỗ trong một bước hoàn tác; nhắc đoạn chửi nhiều; chỗ đã che không hiện lại khi quét lần nữa; lệnh cho trợ lý AI và CLI.
+
+**Chưa có:** quét kỹ với gợi ý từ, nhớ các chỗ đã bỏ qua, ngưỡng độ tin cậy. **Tỉ lệ bắt được từ tục chưa đo** vì thiếu clip mẫu (Q-14): hai clip mẫu hiện có chỉ có một cụm nghi ngờ ("bố mẹ mình", đúng là không tự chọn).

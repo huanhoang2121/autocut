@@ -1,7 +1,7 @@
 # Đặc tả API engine (hợp đồng Dev BE ↔ Dev FE)
 
-> Phiên bản: **0.7 — BẢN NHÁP** · Ngày: 2026-12-23 · Người viết: Dev BE
-> Header: `engine/include/autocut_engine.h` (ABI 0.7 — thêm nhận dạng giọng nói F-036, §6.9). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu; BE-3: sửa tài liệu, giao dịch, undo/redo; BE-4: tạo/mở/lưu/autosave/đóng, tóm tắt, nhân bản, xoá dự án (§6.6). Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
+> Phiên bản: **0.8 — BẢN NHÁP** · Ngày: 2026-12-24 · Người viết: Dev BE
+> Header: `engine/include/autocut_engine.h` (ABI 0.8 — thêm che từ tục F-051…F-054, §6.10). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu; BE-3: sửa tài liệu, giao dịch, undo/redo; BE-4: tạo/mở/lưu/autosave/đóng, tóm tắt, nhân bản, xoá dự án (§6.6). Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
 > Mọi thay đổi API phải cập nhật tài liệu này (mục 12 "Nhật ký thay đổi") và báo trong báo cáo cho PM/Dev FE.
 
 ## 1. Mức ổn định
@@ -333,6 +333,17 @@ Lệnh (mỗi lệnh một bước undo): `captions.apply {asr, keepEdited}` →
 
 Truy vấn `captions` (danh sách có mốc từ) và `captions.srt` (`{"srt": ..}`). Clip phụ đề có thêm `caption:{source:"auto"|"manual"|"srt", trackId, edited, estimated}`; phụ đề `auto` đi theo clip gốc khi clip dời/cắt, còn `manual`/`srt` đứng yên trên timeline.
 
+### 6.10 Che từ tục — F-051…F-054 (ABI 0.8, 2026-12-24)
+
+Vùng che lưu trong clip: `muteRegions:[{id, srcStartFl, srcEndFl, mode:"sound"|"mute"|"reduce", sound, levelDb, percent, count, syllables?, scope, source:"auto"|"manual", label?, estimated?}]`, thời gian nguồn, đã sắp xếp, không chồng nhau. `scope:"voice"` là ý muốn; chưa tách giọng nên engine xử lý toàn bộ âm của clip.
+
+Lệnh (mỗi lệnh một bước undo): `regions.add {regions:[{clipId, srcStartFl/srcEndFl hoặc startFl/endFl, ..kiểu}], ..kiểu}` → `count, regions:[{clipId, regionId}]` (vùng chạm nhau gộp lại, kiểu của vùng mới thắng); `regions.update {all | regions | clipId+regionId, ..kiểu, thời gian (một vùng)}`; `regions.remove {all | regions | clipId+regionId}`. Lỗi: `no_audio`, `region_too_short` (< 20 ms), `region_not_found`, `unknown_sound`.
+
+- Quét: `ac_asr_start` với `"profanity": true` hoặc danh sách từ → `matches:[{clipId, srcStartFl, srcEndFl, startFl, endFl, syllables, text, entry, reason:""|"risky"|"literal", selected, before, after, estimated}]` và `heavy` thay cho `captions`.
+- `ac_profanity_match(engine, words|NULL, wordlist|NULL, out)`: khớp từ, kiểm danh sách, hoặc trả danh sách mặc định.
+- `ac_audio_find_word_bounds_start(project, clipId, t, params|NULL, out)`: âm tiết tại `t`, hoặc nới vùng `{"extend":"left"|"right", srcStartFl, srcEndFl}`.
+- Truy vấn `regions`: vùng đang dùng, thêm `clipId, trackId, startFl, endFl`. Phụ đề có chữ bị che có thêm `shownText` (tính lúc đọc, không lưu).
+
 ### 6.7 Lớp chữ (text layer) và font — BE-TEXT (ABI 0.6, 2026-12-17)
 
 **Lưu trong tài liệu (formatVersion 2):** clip `type:"text"` có trường `text`:
@@ -541,7 +552,7 @@ Mỗi ảnh một `AC_EVENT_THUMBNAIL_READY` (buffer RGBA/BGRA, `json` có `widt
 | Âm thay thế | `ac_sound_import`, (sau) `ac_sound_list/delete` | F-051 4a | Sao chép vào app data, 0,05–2,0 s |
 | Mô hình AI | `ac_model_verify(locator, manifest)` | F-036, F-056 | **Mô hình đóng gói sẵn trong app** (không tải). Dart/plugin định vị file trong gói và gọi lúc khởi động/khi cần: locator là đường dẫn tuyệt đối (Windows/macOS/iOS) hoặc `fd:<fd>?offset=<o>&length=<n>` (Android asset không nén; engine `dup` fd và mmap đoạn đó). `manifest_json` = mục tương ứng trong `models/manifest.json` + `"verify":"quick"\|"full"` (`quick`: kích thước + header; `full`: SHA-256, **BLOCKING** — FE gọi từ isolate nền; dùng lần đầu sau cài/cập nhật trên Windows và ở bản QA) |
 | Tách nguồn | `ac_separation_start(scope)` | F-056, F-051 4b | Engine cũng tự tách vùng "Chỉ giọng" ở nền, báo `AC_EVENT_STEM_READY` |
-| ASR | `ac_asr_start`, `ac_asr_info` | F-036, F-053, F-065 | **Đã cài đặt (0.7)** — §6.9 |
+| ASR | `ac_asr_start`, `ac_asr_info` | F-036, F-053, F-065 | **Đã cài đặt (0.7)** — §6.9; `profanity` (0.8) — §6.10 |
 | Khớp từ cấm | `ac_profanity_match(transcript, wordlist)` | F-052, F-053 | Thuần, nhanh (≤ 3 s cho 10 phút — F-053) |
 | Downloader hậu kỳ | `ac_media_remux_start`, `ac_media_transcode_start` | F-062 | Downloader ở Dart (ADR-007) |
 | Phụ đề | lệnh `subtitle.*`, `ac_subtitle_export_srt` (dự kiến) | F-036 | |
@@ -588,6 +599,7 @@ app/lib/core/engine/
 | 0.5 (cài đặt BE-8) | 2026-12-10 | Không đổi ABI/chữ ký. **Đã cài đặt** `ac_export_estimate`, `ac_export_start` (Windows), `capabilities.encode`, sự kiện `EXPORT_ENCODER_FALLBACK` (§7.2 "Đã cài đặt"). **Hành vi cần FE biết:** encoder phần mềm của bản LGPL trên Windows là MFT phần mềm của Windows (`used:"h264_mf_software"`), HEVC không có phần mềm dự phòng; kết quả có thêm `frames/width/height`; estimate có thêm `frames/durationFl/videoBitrate`; lý do lỗi cài đặt nằm trong `ac_last_error_message` (dạng `"<mã>: <lý do>"`); lần đầu gọi `ac_engine_get_capabilities` chậm ~100–300 ms (thử mở encoder) — gọi ngoài luồng UI; xuất ghi đè file trùng tên |
 | 0.5 (sửa BUG-001) | 2026-12-16 | Không đổi ABI/chữ ký, chỉ đổi hành vi. Nguồn audio **mono** (kể cả layout không khai báo) được đưa ra **cả hai kênh L/R ở đúng mức gốc (0 dB)** thay cho mặc định −3 dB của swresample; áp chung cho phát preview và export (cùng bộ đọc audio). Nguồn ≥ 2 kênh không đổi |
 | 0.7 (F-036) | 2026-12-23 | ABI 0.7 (chỉ thêm). `ac_asr_start` có cài đặt thật (Windows, cần FFmpeg và bộ mô hình), thêm `ac_asr_info`; lệnh `captions.*`, truy vấn `captions`, `captions.srt` (§6.9). |
+| 0.8 (F-051…F-054) | 2026-12-24 | ABI 0.8 (chỉ thêm). `ac_profanity_match`, `ac_audio_find_word_bounds_start` có cài đặt thật; `ac_asr_start` nhận `profanity`; lệnh `regions.*`, truy vấn `regions`; `shownText` cho phụ đề bị che (§6.10). |
 | 0.6 (F-074) | 2026-12-23 | Không đổi ABI/chữ ký. **Thêm** lệnh `subclip.*`, `project.import_range`, truy vấn `subclips` (§6.8); `rangeFl`, `document` trong thiết lập xuất (§7.2); `createdAt` trong dự án mới. |
 | 0.6 (BE-TEXT) | 2026-12-17 | ABI 0.6 (chỉ thêm, không phá vỡ; FE chỉ kiểm major). **Thêm:** `ac_engine_config.resources_dir` (cuối struct, `struct_size` cũ vẫn hợp lệ → mặc định `<thư mục DLL>/resources`), `ac_font_list_start` + `AC_FONT_LIST_SYSTEM`, `ac_text_measure`, sự kiện `AC_EVENT_FONT_MISSING = 14`. **Lệnh mới** `text.add`, `text.update`; clip text có trường `text`; `ac_project_get_json("object:<id>")` của clip text thêm `textLayout`; `ac_project_open` có thể trả cảnh báo `font_missing`. **Tài liệu dự án formatVersion 2** (migrate v1→v2 không đổi nội dung, `minReaderVersion` 1). Preview/export vẽ track text (trước đây bỏ qua). Mã lỗi nghiệp vụ mới: `empty_text`, `text_too_long`, `unknown_preset`, `bad_words`, `bad_text`, `not_text`. Chi tiết §6.7 Kiểu `hl_sub_karaoke_v1` theo số chốt §13.11 (đường cơ sở +248 px, bóng đen 40 %/14 px/(0,+2), từ sáng tới khi từ sau bắt đầu). Tiêu đề `hl_yellow_v1` đổi mặc định sang Texturina 700 opsz 12, 68 px, dự phòng Baloo 2 700 (2026-12-23); `font_missing` báo cả khi font của preset thiếu, `fallback` = font thực sự được dùng. |
 | 0.5 (cài đặt BE-5) | 2026-12-10 | Không đổi ABI/chữ ký. **Đã cài đặt** `ac_thumbnails_start` (§7.3) và `ac_waveform_open/close/get_info/prioritize/read` (§8) + cache manager — chi tiết hành vi ở hai mục đó. Bổ sung: `THUMBNAIL_READY.json.fromCache`, kết quả task `{"produced","cacheHits"}`; `WAVEFORM_UPDATED.json` thêm `locator`, `readyFraction`; `ac_waveform_read` ngoài phạm vi → `INVALID_ARGUMENT`; `ac_waveform_open` chặn ngắn (mở header). Không kèm FFmpeg → các hàm mở/tạo trả `NOT_IMPLEMENTED`. Ghi rõ `video.rotation` (§7.1) = số độ **theo chiều kim đồng hồ** cần xoay để hiển thị đúng |

@@ -3,7 +3,9 @@
 #include <chrono>
 #include <cmath>
 #include <map>
+#include <optional>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
@@ -13,10 +15,13 @@
 #include "api/engine_impl.h"
 #include "api/project_impl.h"
 #include "api/project_runtime.h"
+#include "asr/profanity.h"
+#include "asr/syllables.h"
 #include "autocut_engine.h"
 #include "model/captions.h"
 #include "model/editor.h"
 #include "text/text_layer.h"
+#include "text/unicode.h"
 
 #if defined(AC_HAVE_FFMPEG)
 #include "audio/audio_reader.h"
@@ -43,6 +48,7 @@ struct Job {
   std::vector<asr::NameEntry> names;
   std::vector<std::string> false_phrases;
   Json look;
+  std::optional<asr::WordList> bad_words;  // set: look for these instead of making captions
 };
 
 #if defined(AC_HAVE_FFMPEG)
@@ -97,6 +103,62 @@ class MonoSource {
   std::unique_ptr<audio::FfmpegAudioReader> reader_;
 };
 
+constexpr int64_t kFlPer16k = core::kFlicksPerSecond / asr::kSampleRate;
+
+// Forbidden words among `words` (source time) with bounds that hug the
+// syllables (F-053 item 7). Appends to `matches` and `heavy`.
+void scan_bad_words(const model::Clip& c, const std::vector<asr::Word>& words, const asr::WordList& list,
+                    MonoSource& source, const core::CancelToken& cancel, Json* matches, Json* heavy) {
+  std::vector<asr::Word> ranges;
+  const std::vector<asr::BadMatch> found = asr::find_bad_words(words, list, &ranges);
+  const auto line = [&](int64_t src) { return c.start_fl + model::to_timeline(c, src - c.src_in_fl); };
+  const auto text = [&](size_t a, size_t b) {
+    std::string s;
+    for (size_t i = a; i < std::min(b, words.size()); ++i) s += (s.empty() ? "" : " ") + words[i].text;
+    return s;
+  };
+  for (size_t i = 0; i < found.size() && !cancel.cancelled();) {
+    // Matches side by side are one region.
+    size_t j = i + 1, count = found[i].count;
+    std::string label = found[i].entry;
+    while (j < found.size() && found[j].first == found[j - 1].first + found[j - 1].count &&
+           found[j].selected == found[i].selected && count + found[j].count <= 10 &&
+           words[found[j].first].start_fl - words[found[j].first - 1].end_fl < 300 * core::kFlicksPerMillisecond) {
+      if (found[j].entry != found[j - 1].entry) label += " " + found[j].entry;
+      count += found[j].count;
+      ++j;
+    }
+    const size_t first = found[i].first, last = first + count - 1;
+    const int64_t a = words[first].start_fl / kFlPer16k, b = words[last].end_fl / kFlPer16k;
+    constexpr int64_t kAround = asr::kSampleRate * 7 / 10;
+    const int64_t from = std::max<int64_t>(0, a - kAround), n = b + kAround - from;
+    std::vector<float> pcm(static_cast<size_t>(n));
+    const int64_t limit = last + 1 < words.size() ? words[last + 1].start_fl / kFlPer16k - from : n;
+    const auto lead = text::utf8_decode(asr::word_key(words[first].text));
+    const bool late = !lead.empty() && (lead[0] == 0x111 || lead[0] == 'd');
+    asr::Bounds r;
+    if (source.read(from, n, pcm.data(), cancel))
+      r = asr::tighten(pcm.data(), n, {a - from, b - from}, static_cast<int>(count), limit, late);
+    else
+      r = {{a - from, b - from}, true, false};
+    const int64_t lo = std::clamp((from + r.span.a) * kFlPer16k, c.src_in_fl, c.src_out_fl);
+    const int64_t hi = std::clamp((from + r.span.b) * kFlPer16k, c.src_in_fl, c.src_out_fl);
+    std::vector<int64_t> syllables;
+    for (size_t k = first; k <= last; ++k) {
+      const int64_t t = k == first ? lo : words[k].start_fl;
+      if (t < hi && (syllables.empty() || t > syllables.back())) syllables.push_back(std::max(t, lo));
+    }
+    matches->push_back(Json{{"clipId", c.id}, {"srcStartFl", lo}, {"srcEndFl", hi}, {"startFl", line(lo)},
+                            {"endFl", line(hi)}, {"syllables", syllables}, {"text", text(first, last + 1)},
+                            {"entry", label}, {"reason", found[i].reason}, {"selected", found[i].selected},
+                            {"before", text(first < 3 ? 0 : first - 3, first)}, {"after", text(last + 1, last + 4)},
+                            {"estimated", r.estimated}});
+    i = j;
+  }
+  for (const auto& r : ranges)
+    heavy->push_back(Json{{"clipId", c.id}, {"startFl", line(r.start_fl)}, {"endFl", line(r.end_fl)}});
+}
+
 TaskOutcome run_job(ac_engine* engine, const Job& job, core::TaskContext& ctx, ProgressReporter& progress) {
   std::string message;
   progress.report(0.0, -1, Json{{"stage", "loading"}}.dump());
@@ -109,6 +171,7 @@ TaskOutcome run_job(ac_engine* engine, const Job& job, core::TaskContext& ctx, P
   int64_t before = 0;
   int64_t recognized = 0;
   const auto t0 = std::chrono::steady_clock::now();
+  Json matches = Json::array(), heavy = Json::array();
   Json captions = Json::array(), clips = Json::array(), skipped = Json::array();
   std::string question;
   size_t word_count = 0, removed = 0;
@@ -173,6 +236,8 @@ TaskOutcome run_job(ac_engine* engine, const Job& job, core::TaskContext& ctx, P
     recognized += r.recognized_fl;
     removed += asr::drop_false_phrases(&r.words, job.false_phrases);
     asr::apply_names(&r.words, job.names);
+    if (job.bad_words) scan_bad_words(c, r.words, *job.bad_words, source, ctx.token(), &matches, &heavy);
+    if (ctx.cancelled()) return {AC_ERR_CANCELLED, std::string(), "cancelled"};
     for (auto& w : r.words) {  // source -> timeline
       w.start_fl = c.start_fl + model::to_timeline(c, std::max(w.start_fl, src_a) - c.src_in_fl);
       w.end_fl = c.start_fl + model::to_timeline(c, std::min(w.end_fl, src_b) - c.src_in_fl);
@@ -191,7 +256,7 @@ TaskOutcome run_job(ac_engine* engine, const Job& job, core::TaskContext& ctx, P
         s.clear();
       }
     }
-    for (const auto& phrase : model::split_phrases(r.words, job.max_words, fits))
+    if (!job.bad_words) for (const auto& phrase : model::split_phrases(r.words, job.max_words, fits))
       captions.push_back(Json{{"clipId", c.id}, {"words", asr::words_to_json(phrase)}});
     clips.push_back(Json{{"clipId", c.id}, {"startFl", c.start_fl}, {"durationFl", c.duration_fl()},
                          {"srcInFl", c.src_in_fl}, {"srcOutFl", c.src_out_fl}, {"fromFl", p.from_fl},
@@ -202,6 +267,11 @@ TaskOutcome run_job(ac_engine* engine, const Job& job, core::TaskContext& ctx, P
            {"wordCount", word_count},         {"falseWordsRemoved", removed}, {"recognizedFl", recognized},
            {"audioFl", total},                {"question", question},         {"modelVersion", rec->version()}};
   if (job.look.is_object()) out["look"] = job.look;
+  if (job.bad_words) {
+    out.erase("captions");
+    out["matches"] = std::move(matches);
+    out["heavy"] = std::move(heavy);
+  }
   return {AC_OK, out.dump(), std::string()};
 }
 #endif  // AC_HAVE_FFMPEG
@@ -273,6 +343,15 @@ AC_API ac_result ac_asr_start(ac_project* project, const char* scope_json, ac_ta
       job.false_phrases = in.contains("falsePhrases") ? in["falsePhrases"].get<std::vector<std::string>>()
                                                       : ac::asr::default_false_phrases();
       if (in.contains("look") && in["look"].is_object()) job.look = in["look"];
+      if (in.contains("profanity") && in["profanity"] != false && !in["profanity"].is_null()) {
+        job.bad_words = in["profanity"].is_object() ? ac::asr::word_list_from_json(in["profanity"])
+                                                    : ac::asr::default_word_list();
+        const auto& e = job.bad_words->entries;
+        if (std::none_of(e.begin(), e.end(), [](const auto& x) { return x.enabled; }))
+          return set_error(AC_ERR_INVALID_STATE, "empty_wordlist: no entry is switched on");
+      }
+    } catch (const std::invalid_argument& e) {
+      return set_error(AC_ERR_INVALID_ARGUMENT, "%s", e.what());
     } catch (const nlohmann::json::exception& e) {
       return set_error(AC_ERR_INVALID_ARGUMENT, "bad_scope: %s", e.what());
     }
@@ -321,6 +400,115 @@ AC_API ac_result ac_asr_start(ac_project* project, const char* scope_json, ac_ta
     return AC_OK;
 #else
     return set_error(AC_ERR_NOT_IMPLEMENTED, "ac_asr_start: engine built without FFmpeg");
+#endif
+  });
+}
+
+AC_API ac_result ac_profanity_match(ac_engine* engine, const char* transcript_json, const char* wordlist_json,
+                                    char** out_matches_json) {
+  return guard(__func__, [&]() -> ac_result {
+    if (out_matches_json != nullptr) *out_matches_json = nullptr;
+    if (!ac::api::is_live_engine(engine) || out_matches_json == nullptr)
+      return set_error(AC_ERR_INVALID_ARGUMENT, "ac_profanity_match: invalid engine or out_matches_json");
+    ac::asr::WordList list = ac::asr::default_word_list();
+    std::vector<ac::asr::Word> words;
+    try {
+      if (wordlist_json != nullptr && *wordlist_json != '\0')
+        list = ac::asr::word_list_from_json(Json::parse(wordlist_json));
+      if (transcript_json != nullptr && *transcript_json != '\0')
+        words = ac::asr::words_from_json(Json::parse(transcript_json));
+    } catch (const nlohmann::json::exception& e) {
+      return set_error(AC_ERR_INVALID_ARGUMENT, "bad_entry: %s", e.what());
+    } catch (const std::invalid_argument& e) {
+      return set_error(AC_ERR_INVALID_ARGUMENT, "%s", e.what());
+    }
+    std::vector<ac::asr::Word> heavy;
+    Json matches = Json::array();
+    for (const auto& m : ac::asr::find_bad_words(words, list, &heavy))
+      matches.push_back(Json{{"first", m.first}, {"count", m.count}, {"entry", m.entry}, {"reason", m.reason},
+                             {"selected", m.selected}});
+    char* s = ac::api::dup_cstring(
+        Json{{"matches", std::move(matches)}, {"heavy", ac::asr::words_to_json(heavy)}, {"wordlist", ac::asr::to_json(list)}}
+            .dump());
+    if (s == nullptr) return set_error(AC_ERR_NO_MEMORY, "ac_profanity_match: out of memory");
+    *out_matches_json = s;
+    return AC_OK;
+  });
+}
+
+AC_API ac_result ac_audio_find_word_bounds_start(ac_project* project, const char* clip_id, int64_t timeline_time,
+                                                 const char* params_json, ac_task_id* out_task) {
+  return guard(__func__, [&]() -> ac_result {
+    if (out_task != nullptr) *out_task = 0;
+    if (!ac::api::is_live_project(project) || clip_id == nullptr || out_task == nullptr)
+      return set_error(AC_ERR_INVALID_ARGUMENT, "ac_audio_find_word_bounds_start: invalid argument");
+    const Json in = params_json == nullptr || *params_json == '\0' ? Json::object() : Json::parse(params_json, nullptr, false);
+    if (!in.is_object()) return set_error(AC_ERR_INVALID_ARGUMENT, "bad_params: not a JSON object");
+    std::string extend;
+    int64_t from_fl = 0, to_fl = 0;
+    try {
+      extend = in.value("extend", std::string());
+      if (!extend.empty()) {
+        from_fl = in.at("srcStartFl").get<int64_t>();
+        to_fl = in.at("srcEndFl").get<int64_t>();
+      }
+    } catch (const nlohmann::json::exception& e) {
+      return set_error(AC_ERR_INVALID_ARGUMENT, "bad_params: %s", e.what());
+    }
+    if (!extend.empty() && extend != "left" && extend != "right")
+      return set_error(AC_ERR_INVALID_ARGUMENT, "bad_params: extend must be left or right");
+#if defined(AC_HAVE_FFMPEG)
+    const ac::model::DocumentPtr doc = project->session->snapshot();
+    const ac::model::Clip* found = doc->clip(clip_id);
+    if (found == nullptr) return set_error(AC_ERR_NOT_FOUND, "clip_not_found: %s", clip_id);
+    const ac::model::MediaRef* m = found->has_source_time() ? doc->find_media(found->media_id) : nullptr;
+    if (m == nullptr || !m->has_audio || found->audio.detached)
+      return set_error(AC_ERR_INVALID_STATE, "no_audio: %s has no sound", clip_id);
+    const auto st = project->runtime->resolve(m->locator);
+    if (st.status != "online") return set_error(AC_ERR_MEDIA_OFFLINE, "media_offline: %s", clip_id);
+    const ac::model::Clip c = *found;
+    if (extend.empty()) {
+      if (timeline_time < c.start_fl || timeline_time >= c.end_fl())
+        return set_error(AC_ERR_INVALID_ARGUMENT, "outside_clip: the time is not inside the clip");
+      from_fl = to_fl = c.src_in_fl + ac::model::to_source(c, timeline_time - c.start_fl);
+    }
+    const ac_task_id id = project->engine->start_task(
+        "word_bounds", ac::core::TaskPriority::Interactive,
+        [c, extend, from_fl, to_fl, path = st.resolved_path](ac::core::TaskContext& ctx,
+                                                             ac::api::ProgressReporter&) -> ac::api::TaskOutcome {
+          std::unique_ptr<ac::audio::FfmpegAudioReader> reader;
+          std::string message;
+          const ac_result rc = ac::audio::FfmpegAudioReader::open(path, &reader, &message);
+          if (rc != AC_OK) return {rc, std::string(), message};
+          // One second around, inside the part of the source the clip uses.
+          constexpr int64_t k = ac::api::kFlPer16k;
+          const int64_t a = std::max(c.src_in_fl / k, from_fl / k - ac::asr::kSampleRate);
+          const int64_t b = std::min(c.src_out_fl / k, to_fl / k + ac::asr::kSampleRate);
+          const int64_t n = std::max<int64_t>(1, b - a);
+          std::vector<float> pcm(static_cast<size_t>(n));
+          ac::api::MonoSource source(std::move(reader));
+          if (!source.read(a, n, pcm.data(), ctx.token())) return {AC_ERR_DECODER, std::string(), "cannot read the sound"};
+          if (ctx.cancelled()) return {AC_ERR_CANCELLED, std::string(), "cancelled"};
+          const ac::asr::Bounds r =
+              extend.empty() ? ac::asr::syllable_at(pcm.data(), n, from_fl / k - a)
+                             : ac::asr::syllable_beside(pcm.data(), n, {from_fl / k - a, to_fl / k - a}, extend == "right");
+          int64_t lo = std::clamp((a + r.span.a) * k, c.src_in_fl, c.src_out_fl);
+          int64_t hi = std::clamp((a + r.span.b) * k, c.src_in_fl, c.src_out_fl);
+          if (!extend.empty() && !r.silent) {
+            lo = std::min(lo, from_fl);
+            hi = std::max(hi, to_fl);
+          }
+          return {AC_OK,
+                  Json{{"clipId", c.id}, {"srcStartFl", lo}, {"srcEndFl", hi}, {"noSpeech", r.silent}, {"estimated", r.estimated}}
+                      .dump(),
+                  std::string()};
+        });
+    if (id == 0) return set_error(AC_ERR_INVALID_STATE, "ac_audio_find_word_bounds_start: engine is shutting down");
+    *out_task = id;
+    return AC_OK;
+#else
+    (void)timeline_time;
+    return set_error(AC_ERR_NOT_IMPLEMENTED, "ac_audio_find_word_bounds_start: engine built without FFmpeg");
 #endif
   });
 }

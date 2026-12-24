@@ -1826,4 +1826,209 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get capCacheClearBody =>
       'Delete the recognition results of all projects. Captions on the timeline stay; the next run starts from scratch. This cannot be undone.';
+
+  @override
+  String get badScan => 'Scan for swear words';
+
+  @override
+  String get badMuteHere => 'Mute here';
+
+  @override
+  String get badIntro =>
+      'Listens on this computer for swear words. Nothing changes until you mute them.';
+
+  @override
+  String get badLoading => 'Loading the speech model…';
+
+  @override
+  String badRunning(String percent) {
+    return 'Scanning $percent';
+  }
+
+  @override
+  String get badNone => 'No swear words found.';
+
+  @override
+  String badFound(String n) {
+    return '$n found. Listen to the ones to check, then mute.';
+  }
+
+  @override
+  String badPending(String n) {
+    return 'Found ($n)';
+  }
+
+  @override
+  String get badRisky => 'check: often a normal word';
+
+  @override
+  String get badLiteral => 'check: maybe literal';
+
+  @override
+  String get badEstimated => 'estimated edges';
+
+  @override
+  String badApply(String n) {
+    return 'Mute $n';
+  }
+
+  @override
+  String badApplied(String n) {
+    return '$n muted.';
+  }
+
+  @override
+  String get badAll => 'Select all';
+
+  @override
+  String get badNoneChecked => 'Select none';
+
+  @override
+  String badHeavy(String range) {
+    return 'A lot of swearing in $range; some may be missed. Listen to all of it.';
+  }
+
+  @override
+  String get badListen => 'Listen';
+
+  @override
+  String get badEmpty => 'Nothing muted yet';
+
+  @override
+  String get badEmptyHint =>
+      'Scan for swear words, or put the playhead on a word and press M.';
+
+  @override
+  String mutesTitle(String n) {
+    return 'Muted ($n)';
+  }
+
+  @override
+  String get muteStyle => 'Style';
+
+  @override
+  String get muteSound => '\"Piu\" sound';
+
+  @override
+  String get muteSilence => 'Silence';
+
+  @override
+  String get muteReduce => 'Lower';
+
+  @override
+  String get muteWhich => 'Sound';
+
+  @override
+  String muteLevel(String db) {
+    return 'Level $db dB';
+  }
+
+  @override
+  String mutePercent(String percent) {
+    return '$percent% left';
+  }
+
+  @override
+  String get soundPiu => 'Piu';
+
+  @override
+  String get soundHorn => 'Horn';
+
+  @override
+  String get soundDuck => 'Duck';
+
+  @override
+  String get soundBoing => 'Boing';
+
+  @override
+  String get soundBeep => 'Beep';
+
+  @override
+  String get muteRestyle => 'Use this style everywhere';
+
+  @override
+  String muteRestyled(String n) {
+    return '$n changed.';
+  }
+
+  @override
+  String get muteRemoveAll => 'Unmute all';
+
+  @override
+  String muteRemoveAllBody(String n) {
+    return 'Unmute $n places on the timeline. Can be undone.';
+  }
+
+  @override
+  String get muteRemove => 'Unmute';
+
+  @override
+  String get muteLeft => 'Add the syllable before';
+
+  @override
+  String get muteRight => 'Add the syllable after';
+
+  @override
+  String get muteByHand => 'by hand';
+
+  @override
+  String get muteNoSpeech => 'No speech heard here.';
+
+  @override
+  String get muteAlready => 'Already muted here.';
+
+  @override
+  String get muteTooShort => 'Too short to mute (at least 20 ms).';
+
+  @override
+  String get muteNoClip => 'No clip with sound at the playhead.';
+
+  @override
+  String get muteWholeSound =>
+      'All sound of the clip is treated, music and game included. Voice only comes later.';
+
+  @override
+  String get badList => 'Swear word list';
+
+  @override
+  String get badListHint =>
+      'Used for every project on this computer. Upper and lower case match.';
+
+  @override
+  String get badListAdd => 'Add a word or phrase (up to 5 syllables)';
+
+  @override
+  String get badListRisky => 'Often normal';
+
+  @override
+  String get badListRiskyHint =>
+      'Only marked to check, never selected by itself';
+
+  @override
+  String get badListReset => 'Reset';
+
+  @override
+  String get badListResetBody =>
+      'Drops every change to the word list on this computer. Cannot be undone.';
+
+  @override
+  String badListSpellings(String list) {
+    return 'also: $list';
+  }
+
+  @override
+  String get badEntryBad =>
+      'Not valid: letters and digits only, up to 5 syllables.';
+
+  @override
+  String get badEntryTwice => 'Already in the list.';
+
+  @override
+  String get badListEmpty =>
+      'Every word in the list is off. Switch one on and scan again.';
+
+  @override
+  String capShown(String text) {
+    return 'shown: $text';
+  }
 }

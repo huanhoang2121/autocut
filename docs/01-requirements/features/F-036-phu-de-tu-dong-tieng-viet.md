@@ -189,8 +189,10 @@
 ## Tình trạng cài đặt (2026-12-23, Windows)
 **Đã có:** nhận dạng tiếng Việt trên máy, có mốc từng từ; chạy theo khối ~5 phút, huỷ rồi chạy lại thì tiếp từ khối dở; kết quả lưu dùng lại cho mọi dự án, xem dung lượng và xoá được; chọn phạm vi (clip đang chọn / đoạn đánh dấu hoặc clip con / toàn dự án) và 1–5 từ mỗi câu; hỏi trước khi thay phụ đề cũ, giữ được câu sửa tay; phụ đề karaoke; panel danh sách câu: sửa chữ, tách (Ctrl/⌘+K), gộp (Ctrl/⌘+J), thêm, xoá, sửa thời gian, tìm và thay, xoá hết; nhập/xuất SRT; phụ đề tự động đi theo clip; bỏ câu ảo giác, sửa tên riêng theo danh sách mặc định; bật sẵn khi Autocut highlight, gợi ý câu hỏi nghe được làm tiêu đề (F-074); lệnh cho trợ lý AI và CLI (F-075).
 
+**Thêm 2026-12-24:** từ nằm trong vùng che tiếng hiện "piu" (mỗi âm tiết một "piu") trong khung xem, video xuất và SRT; chữ gốc vẫn giữ, bỏ che thì hiện lại.
+
 **Chưa có:**
-- Che từ tục bằng "piu" và danh sách "từ cần xem" — chờ F-051/F-053.
+- Từ thay thế khác "piu", che hoặc bỏ che riêng một từ trong phụ đề (mục 7).
 - Chế độ "Theo dòng" (ký tự/dòng, 2 dòng) — cần mẫu chữ riêng; hiện chỉ có câu ngắn 1 dòng.
 - Kéo mốc của từng từ; sửa danh sách tên riêng và câu ảo giác trong app; tick từng clip trong hộp thoại tạo; tự phát câu kế khi bấm Enter.
 - macOS, iPhone: chưa đóng gói thư viện nhận dạng nên app báo chưa hỗ trợ. Android: ngoài phạm vi bản đầu.

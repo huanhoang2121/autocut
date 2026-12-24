@@ -132,8 +132,7 @@ class CaptionJobController extends Notifier<CaptionJob> {
       final engine = _engine = editor.engine;
       final task = engine.startAsr(editor.handle, {
         'clipIds': ?clipIds,
-        if (range != null)
-          'rangeFl': {'startFl': range.$1, 'endFl': range.$2},
+        if (range != null) 'rangeFl': {'startFl': range.$1, 'endFl': range.$2},
         'maxWords': maxWords ?? ref.read(phraseWordsProvider),
       });
       _taskId = task.id;
@@ -188,9 +187,7 @@ class CaptionJobController extends Notifier<CaptionJob> {
 }
 
 final captionJobProvider = NotifierProvider.autoDispose
-    .family<CaptionJobController, CaptionJob, String>(
-      CaptionJobController.new,
-    );
+    .family<CaptionJobController, CaptionJob, String>(CaptionJobController.new);
 
 extension CaptionTimeline on TimelineModel {
   List<TimelineClip> get captions =>

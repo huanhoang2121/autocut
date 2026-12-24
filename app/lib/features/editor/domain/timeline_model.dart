@@ -7,6 +7,7 @@ import 'dart:ui' show Size;
 import 'package:path/path.dart' as p;
 
 import '../../../core/engine/engine_api.dart';
+import '../../profanity/domain/mute_region.dart';
 import 'clip_transform.dart';
 
 enum TrackKind {
@@ -95,7 +96,15 @@ class TimelineClip {
     this.locator = '',
     this.text,
     this.captionEdited = false,
+    this.mutes = const [],
+    this.shownText,
   });
+
+  /// Muted parts of the sound (F-051), in source time.
+  final List<MuteRegion> mutes;
+
+  /// Caption as drawn when words under it are muted ("piu"); else null.
+  final String? shownText;
 
   /// Caption written or changed by hand, or imported (F-036): a new
   /// recognition may keep it.
@@ -312,6 +321,8 @@ class TimelineModel {
               i['edited'] == true || i['source'] != 'auto',
             _ => false,
           },
+          mutes: MuteRegion.listFrom(c['muteRegions']),
+          shownText: c['shownText'] as String?,
         );
         clips.add(clip);
         if (clip.endFl > duration) duration = clip.endFl;

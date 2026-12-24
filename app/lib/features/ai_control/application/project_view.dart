@@ -44,6 +44,27 @@ int timelineDurationFl(JsonMap doc) {
   return end;
 }
 
+/// Muted parts in use, in timeline seconds.
+List<Json> _mutes(Map<Object?, Object?> c) {
+  final start = c['startFl'] as int? ?? 0, srcIn = c['srcInFl'] as int? ?? 0;
+  final speed = c['speed'] as Map? ?? const {};
+  final rate = (speed['den'] as int? ?? 1) / (speed['num'] as int? ?? 1);
+  double line(int src) => flicksToSeconds(
+    (start + ((src - srcIn) * rate).round()).clamp(start, clipEndFl(c)),
+  );
+  return [
+    for (final r in (c['muteRegions'] as List? ?? const []).cast<Map>())
+      if (line(r['srcEndFl'] as int) > line(r['srcStartFl'] as int))
+        {
+          'regionId': r['id'],
+          'startSec': line(r['srcStartFl'] as int),
+          'endSec': line(r['srcEndFl'] as int),
+          for (final k in ['mode', 'sound', 'count', 'label', 'source'])
+            k: ?r[k],
+        },
+  ];
+}
+
 Json compactClip(Map<Object?, Object?> c, Map<Object?, Object?> track) {
   final audio = (c['audio'] as Map?) ?? const {};
   final transform = (c['transform'] as Map?) ?? const {};
@@ -72,6 +93,8 @@ Json compactClip(Map<Object?, Object?> c, Map<Object?, Object?> track) {
       if (transform['crop'] != null) 'crop': transform['crop'],
     },
     if (text is Map) 'text': jsonFromEngine(text),
+    'shownText': ?c['shownText'],
+    if (_mutes(c) case final list when list.isNotEmpty) 'muteRegions': list,
     if (c['needsReview'] == true) 'needsReview': true,
   };
 }

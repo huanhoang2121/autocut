@@ -3189,6 +3189,348 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Xoá kết quả nhận dạng của mọi dự án. Phụ đề trên timeline không đổi; lần tạo sau phải nhận dạng lại từ đầu. Không hoàn tác được.'**
   String get capCacheClearBody;
+
+  /// No description provided for @badScan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét từ tục'**
+  String get badScan;
+
+  /// No description provided for @badMuteHere.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt tiếng tại đây'**
+  String get badMuteHere;
+
+  /// No description provided for @badIntro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe lại lời nói ngay trên máy để tìm từ tục. Chưa sửa gì cho tới khi bấm che.'**
+  String get badIntro;
+
+  /// No description provided for @badLoading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang nạp mô hình nhận dạng…'**
+  String get badLoading;
+
+  /// No description provided for @badRunning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang quét {percent}'**
+  String badRunning(String percent);
+
+  /// No description provided for @badNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy từ tục nào.'**
+  String get badNone;
+
+  /// No description provided for @badFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm thấy {n} chỗ. Nghe thử các chỗ “cần xem” rồi bấm che.'**
+  String badFound(String n);
+
+  /// No description provided for @badPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm thấy ({n})'**
+  String badPending(String n);
+
+  /// No description provided for @badRisky.
+  ///
+  /// In vi, this message translates to:
+  /// **'cần xem: dễ bắt nhầm'**
+  String get badRisky;
+
+  /// No description provided for @badLiteral.
+  ///
+  /// In vi, this message translates to:
+  /// **'cần xem: có thể nghĩa đen'**
+  String get badLiteral;
+
+  /// No description provided for @badEstimated.
+  ///
+  /// In vi, this message translates to:
+  /// **'mép ước lượng'**
+  String get badEstimated;
+
+  /// No description provided for @badApply.
+  ///
+  /// In vi, this message translates to:
+  /// **'Che {n} chỗ'**
+  String badApply(String n);
+
+  /// No description provided for @badApplied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã che {n} chỗ.'**
+  String badApplied(String n);
+
+  /// No description provided for @badAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn hết'**
+  String get badAll;
+
+  /// No description provided for @badNoneChecked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ chọn hết'**
+  String get badNoneChecked;
+
+  /// No description provided for @badHeavy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn {range} chửi nhiều, máy dễ bỏ sót. Nên nghe lại cả đoạn.'**
+  String badHeavy(String range);
+
+  /// No description provided for @badListen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe thử'**
+  String get badListen;
+
+  /// No description provided for @badEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa che chỗ nào'**
+  String get badEmpty;
+
+  /// No description provided for @badEmptyHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét để tìm từ tục, hoặc đặt vị trí phát vào từ cần che rồi bấm M.'**
+  String get badEmptyHint;
+
+  /// No description provided for @mutesTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang che ({n})'**
+  String mutesTitle(String n);
+
+  /// No description provided for @muteStyle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cách che'**
+  String get muteStyle;
+
+  /// No description provided for @muteSound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng “piu”'**
+  String get muteSound;
+
+  /// No description provided for @muteSilence.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt hẳn'**
+  String get muteSilence;
+
+  /// No description provided for @muteReduce.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giảm nhỏ'**
+  String get muteReduce;
+
+  /// No description provided for @muteWhich.
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm thay thế'**
+  String get muteWhich;
+
+  /// No description provided for @muteLevel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ to {db} dB'**
+  String muteLevel(String db);
+
+  /// No description provided for @mutePercent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn {percent}%'**
+  String mutePercent(String percent);
+
+  /// No description provided for @soundPiu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Piu'**
+  String get soundPiu;
+
+  /// No description provided for @soundHorn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còi'**
+  String get soundHorn;
+
+  /// No description provided for @soundDuck.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vịt'**
+  String get soundDuck;
+
+  /// No description provided for @soundBoing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lò xo'**
+  String get soundBoing;
+
+  /// No description provided for @soundBeep.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bíp'**
+  String get soundBeep;
+
+  /// No description provided for @muteRestyle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp cách che này cho tất cả'**
+  String get muteRestyle;
+
+  /// No description provided for @muteRestyled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đổi {n} chỗ.'**
+  String muteRestyled(String n);
+
+  /// No description provided for @muteRemoveAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ che tất cả'**
+  String get muteRemoveAll;
+
+  /// No description provided for @muteRemoveAllBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ che {n} chỗ trên timeline. Hoàn tác được.'**
+  String muteRemoveAllBody(String n);
+
+  /// No description provided for @muteRemove.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ che'**
+  String get muteRemove;
+
+  /// No description provided for @muteLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nới thêm một tiếng bên trái'**
+  String get muteLeft;
+
+  /// No description provided for @muteRight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nới thêm một tiếng bên phải'**
+  String get muteRight;
+
+  /// No description provided for @muteByHand.
+  ///
+  /// In vi, this message translates to:
+  /// **'che tay'**
+  String get muteByHand;
+
+  /// No description provided for @muteNoSpeech.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không nghe thấy tiếng nói ở đây.'**
+  String get muteNoSpeech;
+
+  /// No description provided for @muteAlready.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỗ này đã che rồi.'**
+  String get muteAlready;
+
+  /// No description provided for @muteTooShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn che quá ngắn (tối thiểu 20 ms).'**
+  String get muteTooShort;
+
+  /// No description provided for @muteNoClip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có clip có tiếng tại vị trí phát.'**
+  String get muteNoClip;
+
+  /// No description provided for @muteWholeSound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện che cả tiếng của clip (gồm nhạc/game trong đoạn đó). Tách riêng giọng sẽ có sau.'**
+  String get muteWholeSound;
+
+  /// No description provided for @badList.
+  ///
+  /// In vi, this message translates to:
+  /// **'Danh sách từ cấm'**
+  String get badList;
+
+  /// No description provided for @badListHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng cho mọi dự án trên máy này. So khớp không phân biệt hoa thường.'**
+  String get badListHint;
+
+  /// No description provided for @badListAdd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm từ hoặc cụm từ (tối đa 5 tiếng)'**
+  String get badListAdd;
+
+  /// No description provided for @badListRisky.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dễ bắt nhầm'**
+  String get badListRisky;
+
+  /// No description provided for @badListRiskyHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ này chỉ được đánh dấu “cần xem”, không tự chọn'**
+  String get badListRiskyHint;
+
+  /// No description provided for @badListReset.
+  ///
+  /// In vi, this message translates to:
+  /// **'Về mặc định'**
+  String get badListReset;
+
+  /// No description provided for @badListResetBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ mọi thay đổi trong danh sách từ cấm trên máy này. Không hoàn tác được.'**
+  String get badListResetBody;
+
+  /// No description provided for @badListSpellings.
+  ///
+  /// In vi, this message translates to:
+  /// **'cả: {list}'**
+  String badListSpellings(String list);
+
+  /// No description provided for @badEntryBad.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ không hợp lệ: chỉ dùng chữ và số, tối đa 5 tiếng.'**
+  String get badEntryBad;
+
+  /// No description provided for @badEntryTwice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ này đã có trong danh sách.'**
+  String get badEntryTwice;
+
+  /// No description provided for @badListEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Danh sách từ cấm đang tắt hết. Bật ít nhất một từ rồi quét lại.'**
+  String get badListEmpty;
+
+  /// No description provided for @capShown.
+  ///
+  /// In vi, this message translates to:
+  /// **'hiện: {text}'**
+  String capShown(String text);
 }
 
 class _AppLocalizationsDelegate
