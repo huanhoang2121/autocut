@@ -524,6 +524,7 @@
   "badFound": "{n} found. Listen to the ones to check, then mute.",
   "badPending": "Found ({n})",
   "badRisky": "check: often a normal word",
+  "badHinted": "only heard when listening again",
   "badLiteral": "check: maybe literal",
   "badEstimated": "estimated edges",
   "badApply": "Mute {n}",

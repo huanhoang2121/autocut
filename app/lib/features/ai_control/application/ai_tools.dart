@@ -1096,6 +1096,8 @@ class AiTools {
               ...command,
               for (final k in muteStyleFields.keys) k: ?args[k],
             });
+      // The status lists what is not muted yet: from the new timeline.
+      if (r != null) await c.refresh();
       _scanRun = {'projectId': id, 'state': 'done', 'muted': r?['count'] ?? 0};
     } on ControlException catch (e) {
       _scanRun = {'projectId': id, 'state': 'failed', 'error': e.code};
@@ -1136,6 +1138,7 @@ class AiTools {
                 'selected': m.selected,
                 if (m.reason.isNotEmpty) 'reason': m.reason,
                 if (m.estimated) 'estimated': true,
+                if (m.hinted) 'hinted': true,
                 'before': m.before,
                 'after': m.after,
               },

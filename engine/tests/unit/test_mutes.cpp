@@ -55,6 +55,47 @@ TEST(BadWords, DefaultListFollowsTheTeamsRules) {
   EXPECT_EQ(found("piu piu piu vãi quan tâm"), "");
 }
 
+TEST(BadWords, MisheardOnlyRightAfterTheWordThatGivesItAway) {
+  for (const char* t : {"như cất ấy", "như cắt", "như cứ thế"}) EXPECT_EQ(found(t), "cứt/risky;") << t;
+  EXPECT_EQ(found("nó chả như cứt ấy"), "*cứt;");
+  EXPECT_EQ(found("cất đi, cắt clip, cứ làm"), "");
+  // Survives saving and loading the list; "như" itself is not part of the match.
+  const auto list = asr::word_list_from_json(asr::to_json(asr::default_word_list()));
+  const auto m = asr::find_bad_words(said("mạng như cất"), list, nullptr);
+  ASSERT_EQ(m.size(), 1u);
+  EXPECT_EQ(m[0].first, 2u);
+  EXPECT_EQ(m[0].count, 1u);
+}
+
+TEST(BadWords, HintsAreTheSureEntriesInUse) {
+  auto list = asr::default_word_list();
+  const auto has = [&](const char* t) {
+    const auto h = asr::hint_phrases(list);
+    return std::find(h.begin(), h.end(), t) != h.end();
+  };
+  for (const char* t : {"đéo", "cái đéo", "như cứt", "mẹ mày", "mẹ nó"}) EXPECT_TRUE(has(t)) << t;
+  for (const char* t : {"mẹ", "má", "chó", "đái"}) EXPECT_FALSE(has(t)) << t;  // everyday words
+  for (auto& e : list.entries)
+    if (e.text == "đéo") e.enabled = false;
+  EXPECT_FALSE(has("đéo"));
+  EXPECT_FALSE(has("cái đéo"));
+}
+
+TEST(BadWords, SecondPassAddsWhatTheFirstMissed) {
+  const auto row = [](double at, const char* entry, bool selected) {
+    const auto a = static_cast<int64_t>(at * S);
+    return Json{{"srcStartFl", a}, {"srcEndFl", a + S / 4}, {"entry", entry}, {"selected", selected}};
+  };
+  Json rows = Json::array({row(5, "đéo", true), row(9, "mẹ", false), row(12, "chó", false)});
+  asr::merge_hinted(&rows, Json::array({row(5.3, "đéo", true),     // the same word, slightly later
+                                        row(9.1, "mẹ mày", true),  // surer than the doubtful one there
+                                        row(12.1, "chó", false),   // nothing new
+                                        row(2, "cứt", true)}));    // only heard now
+  std::string s;
+  for (const auto& r : rows) s += r["entry"].get<std::string>() + (r.contains("hinted") ? "+" : "") + ";";
+  EXPECT_EQ(s, "cứt+;đéo;mẹ mày+;chó;");
+}
+
 TEST(BadWords, SwearingRangesSelectTheMisheardOne) {
   EXPECT_EQ(found("mẹ mình"), "mẹ mày/risky;");
   std::vector<asr::Word> heavy;

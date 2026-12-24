@@ -48,6 +48,7 @@ struct Job {
   std::vector<asr::NameEntry> names;
   std::vector<std::string> false_phrases;
   Json look;
+  bool thorough = false;  // listen again with the forbidden words as hints
   std::optional<asr::WordList> bad_words;  // set: look for these instead of making captions
 };
 
@@ -106,11 +107,10 @@ class MonoSource {
 constexpr int64_t kFlPer16k = core::kFlicksPerSecond / asr::kSampleRate;
 
 // Forbidden words among `words` (source time) with bounds that hug the
-// syllables (F-053 item 7). Appends to `matches` and `heavy`.
+// syllables (F-053 item 7). Appends to `matches`.
 void scan_bad_words(const model::Clip& c, const std::vector<asr::Word>& words, const asr::WordList& list,
-                    MonoSource& source, const core::CancelToken& cancel, Json* matches, Json* heavy) {
-  std::vector<asr::Word> ranges;
-  const std::vector<asr::BadMatch> found = asr::find_bad_words(words, list, &ranges);
+                    MonoSource& source, const core::CancelToken& cancel, Json* matches) {
+  const std::vector<asr::BadMatch> found = asr::find_bad_words(words, list, nullptr);
   const auto line = [&](int64_t src) { return c.start_fl + model::to_timeline(c, src - c.src_in_fl); };
   const auto text = [&](size_t a, size_t b) {
     std::string s;
@@ -155,8 +155,6 @@ void scan_bad_words(const model::Clip& c, const std::vector<asr::Word>& words, c
                             {"estimated", r.estimated}});
     i = j;
   }
-  for (const auto& r : ranges)
-    heavy->push_back(Json{{"clipId", c.id}, {"startFl", line(r.start_fl)}, {"endFl", line(r.end_fl)}});
 }
 
 TaskOutcome run_job(ac_engine* engine, const Job& job, core::TaskContext& ctx, ProgressReporter& progress) {
@@ -166,11 +164,24 @@ TaskOutcome run_job(ac_engine* engine, const Job& job, core::TaskContext& ctx, P
   if (!rec) return {AC_ERR_MODEL_MISSING, std::string(), message};
   if (ctx.cancelled()) return {AC_ERR_CANCELLED, std::string(), "cancelled"};
 
+  // Second pass of a profanity scan: without it the scan still works.
+  constexpr int64_t kHintedWork = 3;  // beam search takes about 3 times as long
+  std::shared_ptr<asr::Recognizer> hinted;
+  if (job.bad_words && job.thorough) hinted = engine->asr->hinted(*rec, asr::hint_phrases(*job.bad_words));
+  bool thorough = hinted != nullptr;
+  const int64_t work = hinted ? 1 + kHintedWork : 1;
+
   int64_t total = 0;
   for (const auto& p : job.pieces) total += model::to_source(p.clip, p.to_fl - p.from_fl);
   int64_t before = 0;
   int64_t recognized = 0;
   const auto t0 = std::chrono::steady_clock::now();
+  const auto report = [&](int64_t done) {
+    const double f = total > 0 ? static_cast<double>(done) / static_cast<double>(total * work) : 1.0;
+    const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    const int64_t eta = f > 0.02 ? static_cast<int64_t>(s * 1000 * (1 - f) / f) : -1;
+    progress.report(f, eta, Json{{"stage", "recognizing"}}.dump());
+  };
   Json matches = Json::array(), heavy = Json::array();
   Json captions = Json::array(), clips = Json::array(), skipped = Json::array();
   std::string question;
@@ -225,18 +236,37 @@ TaskOutcome run_job(ac_engine* engine, const Job& job, core::TaskContext& ctx, P
     tj.media_fl = p.media_fl;
     asr::TranscribeResult r = asr::transcribe(
         tj, [&](int64_t pos, int64_t n, float* out) { return source.read(pos, n, out, ctx.token()); }, *rec,
-        &engine->asr->store(), ctx.token(), [&](int64_t done) {
-          const double f = total > 0 ? static_cast<double>(before + done) / static_cast<double>(total) : 1.0;
-          const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-          const int64_t eta = f > 0.02 ? static_cast<int64_t>(s * 1000 * (1 - f) / f) : -1;
-          progress.report(f, eta, Json{{"stage", "recognizing"}}.dump());
-        });
+        &engine->asr->store(), ctx.token(), [&](int64_t done) { report(before + done); });
     if (r.code != AC_OK) return {r.code, std::string(), r.message};
     before += src_b - src_a;
     recognized += r.recognized_fl;
     removed += asr::drop_false_phrases(&r.words, job.false_phrases);
     asr::apply_names(&r.words, job.names);
-    if (job.bad_words) scan_bad_words(c, r.words, *job.bad_words, source, ctx.token(), &matches, &heavy);
+    if (job.bad_words) {
+      Json rows = Json::array();
+      scan_bad_words(c, r.words, *job.bad_words, source, ctx.token(), &rows);
+      if (hinted != nullptr) {
+        // Not stopped by a failure here: the first pass is still useful.
+        asr::TranscribeResult again = asr::transcribe(
+            tj, [&](int64_t pos, int64_t n, float* out) { return source.read(pos, n, out, ctx.token()); }, *hinted,
+            &engine->asr->store(), ctx.token(), [&](int64_t done) { report(before + done * kHintedWork); });
+        before += (src_b - src_a) * kHintedWork;
+        if (again.code == AC_OK) {
+          Json more = Json::array();
+          scan_bad_words(c, again.words, *job.bad_words, source, ctx.token(), &more);
+          asr::merge_hinted(&rows, more);
+        } else {
+          thorough = false;
+        }
+      }
+      std::vector<asr::Word> spans;
+      for (Json& m : rows) {
+        spans.push_back({"", m["startFl"].get<int64_t>(), m["endFl"].get<int64_t>()});
+        matches.push_back(std::move(m));
+      }
+      for (const auto& h : asr::heavy_ranges(spans))
+        heavy.push_back(Json{{"clipId", c.id}, {"startFl", h.start_fl}, {"endFl", h.end_fl}});
+    }
     if (ctx.cancelled()) return {AC_ERR_CANCELLED, std::string(), "cancelled"};
     for (auto& w : r.words) {  // source -> timeline
       w.start_fl = c.start_fl + model::to_timeline(c, std::max(w.start_fl, src_a) - c.src_in_fl);
@@ -271,6 +301,7 @@ TaskOutcome run_job(ac_engine* engine, const Job& job, core::TaskContext& ctx, P
     out.erase("captions");
     out["matches"] = std::move(matches);
     out["heavy"] = std::move(heavy);
+    out["thorough"] = thorough;
   }
   return {AC_OK, out.dump(), std::string()};
 }
@@ -346,6 +377,7 @@ AC_API ac_result ac_asr_start(ac_project* project, const char* scope_json, ac_ta
       if (in.contains("profanity") && in["profanity"] != false && !in["profanity"].is_null()) {
         job.bad_words = in["profanity"].is_object() ? ac::asr::word_list_from_json(in["profanity"])
                                                     : ac::asr::default_word_list();
+        job.thorough = in.value("thorough", true);
         const auto& e = job.bad_words->entries;
         if (std::none_of(e.begin(), e.end(), [](const auto& x) { return x.enabled; }))
           return set_error(AC_ERR_INVALID_STATE, "empty_wordlist: no entry is switched on");

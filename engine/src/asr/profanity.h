@@ -15,6 +15,7 @@ struct BadVariant {  // another spelling, often what recognisers hear
   std::string text;
   bool risky = false;
   bool conditional = false;  // only right before a word of WordList::next
+  std::string prev;          // only right after this word ("như cất")
 };
 
 struct BadEntry {
@@ -50,5 +51,17 @@ struct BadMatch {
 // Longest entry first, left to right, whole syllables, never overlapping.
 // `heavy` gets the time ranges with a lot of swearing (5 in 60 s or 3 in 30 s).
 std::vector<BadMatch> find_bad_words(const std::vector<Word>& words, const WordList& list, std::vector<Word>* heavy);
+
+// Ranges with 5 of the (sorted) spans in 60 s or 3 in 30 s, joined.
+std::vector<Word> heavy_ranges(const std::vector<Word>& spans);
+
+// Phrases the recogniser is told to listen for in the second pass (F-053 item
+// 12): the sure entries in use, and how they are often said.
+std::vector<std::string> hint_phrases(const WordList& list);
+
+// Adds the matches of the second pass (marked "hinted") to the scan `rows` of
+// the same clip: {srcStartFl, srcEndFl, entry, selected, ..}. The same place
+// counts once; a sure word wins over a doubtful one.
+void merge_hinted(Json* rows, const Json& hinted);
 
 }  // namespace ac::asr

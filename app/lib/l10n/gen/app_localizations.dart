@@ -3244,6 +3244,12 @@ abstract class AppLocalizations {
   /// **'cần xem: dễ bắt nhầm'**
   String get badRisky;
 
+  /// No description provided for @badHinted.
+  ///
+  /// In vi, this message translates to:
+  /// **'chỉ nghe thấy ở lượt nghe kỹ'**
+  String get badHinted;
+
   /// No description provided for @badLiteral.
   ///
   /// In vi, this message translates to:

@@ -112,6 +112,9 @@ class BadWord {
   String get reason => json['reason'] as String? ?? '';
   bool get selected => json['selected'] == true;
   bool get estimated => json['estimated'] == true;
+
+  /// Only heard by the second pass, which listens for forbidden words.
+  bool get hinted => json['hinted'] == true;
   String get before => json['before'] as String? ?? '';
   String get after => json['after'] as String? ?? '';
 

@@ -189,7 +189,8 @@ class ProfanityPanel extends ConsumerWidget {
                       note: switch (m.reason) {
                         'risky' => l.badRisky,
                         'literal' => l.badLiteral,
-                        _ => m.estimated ? l.badEstimated : null,
+                        _ when m.estimated => l.badEstimated,
+                        _ => m.hinted ? l.badHinted : null,
                       },
                       text: TextSpan(
                         children: [

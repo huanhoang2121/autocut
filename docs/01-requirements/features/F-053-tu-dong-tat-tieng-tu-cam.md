@@ -145,4 +145,15 @@ P2 cắt nhiều clip highlight mỗi ngày từ livestream có nhiều từ t�
 ## Tình trạng cài đặt (2026-12-24, Windows)
 **Đã có:** quét clip đang chọn, đoạn đánh dấu hoặc toàn dự án (Ctrl/⌘+Shift+B), chạy nền, dùng lại kết quả nhận dạng đã lưu; mép vùng bám âm tiết; danh sách duyệt có ngữ cảnh, lý do "cần xem", nghe thử; che nhiều chỗ trong một bước hoàn tác; nhắc đoạn chửi nhiều; chỗ đã che không hiện lại khi quét lần nữa; lệnh cho trợ lý AI và CLI.
 
-**Chưa có:** quét kỹ với gợi ý từ, nhớ các chỗ đã bỏ qua, ngưỡng độ tin cậy. **Tỉ lệ bắt được từ tục chưa đo** vì thiếu clip mẫu (Q-14): hai clip mẫu hiện có chỉ có một cụm nghi ngờ ("bố mẹ mình", đúng là không tự chọn).
+**Quét kỹ** (mục 12) chạy luôn trong mỗi lần quét, không phải bấm riêng; chỗ chỉ lượt này nghe thấy có ghi chú. Chưa làm nhãn "chỉ lượt thường" và chưa cho sửa cụm gợi ý (cụm lấy từ danh sách từ cấm).
+
+**Đo sơ bộ** trên một clip trò chuyện 2 phút 22 giây, mạng lag, 2026-12-24. Đối chiếu với bản nhận dạng của một mô hình khác, **chưa có người nghe xác nhận**, nên số chỉ để tham khảo:
+
+| | Tự chọn đúng | Cần xem | Sót | Có thể nhầm |
+|---|---|---|---|---|
+| Chỉ lượt thường | 3/11 | 1 | 7 | 0 |
+| Cả hai lượt | 6/11 | 2 | 3 | 1 |
+
+Quét cả hai lượt mất 28 giây trên máy phát triển.
+
+**Chưa có:** nhớ các chỗ đã bỏ qua, ngưỡng độ tin cậy, số đo chính thức trên bộ clip có người đánh dấu (Q-14).

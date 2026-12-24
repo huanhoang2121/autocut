@@ -1,5 +1,8 @@
 #include "asr/sherpa_recognizer.h"
 
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <system_error>
 
@@ -113,7 +116,9 @@ class SherpaRecognizer final : public Recognizer {
     if (rec_ != nullptr) api_.DestroyOfflineRecognizer(rec_);
   }
 
-  bool create(const std::string& dir, int threads) {
+  bool create(const std::string& dir, int threads, const std::string& vocab = {}, const std::string& hotwords = {}) {
+    dir_ = dir;
+    threads_ = threads;
     const std::string enc = dir + "/encoder.int8.onnx", dec = dir + "/decoder.int8.onnx",
                       join = dir + "/joiner.int8.onnx", tokens = dir + "/tokens.txt", vad = dir + "/silero_vad.onnx";
     SherpaOnnxOfflineRecognizerConfig c;
@@ -127,12 +132,49 @@ class SherpaRecognizer final : public Recognizer {
     c.model_config.num_threads = threads;
     c.model_config.provider = "cpu";
     c.decoding_method = "greedy_search";
+    if (!hotwords.empty()) {
+      c.decoding_method = "modified_beam_search";
+      c.max_active_paths = 4;
+      c.hotwords_file = hotwords.c_str();
+      c.hotwords_score = 1.5f;  // 3 heard nothing more on the sample clip
+      c.model_config.modeling_unit = "bpe";
+      c.model_config.bpe_vocab = vocab.c_str();
+    }
     rec_ = api_.CreateOfflineRecognizer(&c);
     vad_model_ = vad;
     return rec_ != nullptr;
   }
 
   std::string version() const override { return version_; }
+
+  std::unique_ptr<Recognizer> with_hints(const std::vector<std::string>& phrases, const fs::path& work_dir) override {
+    std::string words, tokens, vocab;
+    for (const auto& p : phrases) words += p + "\n";
+    if (words.empty() || !persist::read_file(persist::u8_path(dir_) / "tokens.txt", &tokens).ok()) return nullptr;
+    // "<token> <id>" -> "<token>\t<score>": frequent tokens have small ids.
+    for (size_t a = 0; a < tokens.size();) {
+      const size_t b = std::min(tokens.find('\n', a), tokens.size());
+      const std::string line = tokens.substr(a, b - a);
+      const size_t cut = line.rfind(' ');
+      if (cut != std::string::npos && cut > 0)
+        vocab += line.substr(0, cut) + "\t-" + std::to_string(std::max(0, std::atoi(line.c_str() + cut + 1) - 3)) + "\n";
+      a = b + 1;
+    }
+    uint32_t hash = 2166136261u;
+    for (const char c : words) hash = (hash ^ static_cast<unsigned char>(c)) * 16777619u;
+    char tag[24];
+    std::snprintf(tag, sizeof(tag), "-hint1-%08x", hash);
+    std::error_code ec;
+    fs::create_directories(work_dir, ec);
+    const fs::path v = work_dir / (std::string("vocab") + tag), h = work_dir / (std::string("words") + tag);
+    auto r = std::make_unique<SherpaRecognizer>(api_, version_ + tag);
+    const bool ok = persist::write_file_durable(v, vocab).ok() && persist::write_file_durable(h, words).ok() &&
+                    r->create(dir_, threads_, persist::to_u8(v), persist::to_u8(h));
+    fs::remove(v, ec);
+    fs::remove(h, ec);
+    if (!ok) return nullptr;
+    return r;
+  }
 
   std::vector<Span> detect_speech(const float* samples, int64_t count) override {
     // A new detector per call: segment positions count from its creation.
@@ -191,6 +233,8 @@ class SherpaRecognizer final : public Recognizer {
   std::string version_;
   const SherpaOnnxOfflineRecognizer* rec_ = nullptr;
   std::string vad_model_;
+  std::string dir_;
+  int threads_ = 1;
 };
 
 }  // namespace

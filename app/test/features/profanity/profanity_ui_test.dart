@@ -108,6 +108,7 @@ void main() {
     expect(found.length, greaterThan(3));
     expect(a.mutes, isEmpty, reason: 'a scan changes nothing');
     expect(find.textContaining('cần xem: dễ bắt nhầm'), findsOneWidget);
+    expect(find.textContaining('lượt nghe kỹ'), findsOneWidget);
     // The doubtful one is not selected.
     expect(
       tester

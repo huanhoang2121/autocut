@@ -1862,6 +1862,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get badRisky => 'check: often a normal word';
 
   @override
+  String get badHinted => 'only heard when listening again';
+
+  @override
   String get badLiteral => 'check: maybe literal';
 
   @override

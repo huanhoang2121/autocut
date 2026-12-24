@@ -19,10 +19,20 @@ class AsrService {
       : bundle_dir_(std::move(bundle_dir)), store_(std::move(store_dir)) {}
   // Null + *message when the bundle is missing or damaged.
   std::shared_ptr<asr::Recognizer> recognizer(std::string* message);
+  // Listens for these phrases too (F-053 item 12). Null when not supported.
+  std::shared_ptr<asr::Recognizer> hinted(asr::Recognizer& base, const std::vector<std::string>& phrases) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!hinted_ || hinted_for_ != phrases) {
+      hinted_ = base.with_hints(phrases, store_.root() / "tmp");
+      hinted_for_ = phrases;
+    }
+    return hinted_;
+  }
   // Low memory: a running recognition keeps its own reference.
   void unload() {
     std::lock_guard<std::mutex> lock(mutex_);
     recognizer_.reset();
+    hinted_.reset();
   }
   const asr::TranscriptStore& store() const { return store_; }
   const std::string& bundle_dir() const { return bundle_dir_; }
@@ -32,7 +42,8 @@ class AsrService {
   std::string bundle_dir_;
   asr::TranscriptStore store_;
   std::mutex mutex_;
-  std::shared_ptr<asr::Recognizer> recognizer_;
+  std::shared_ptr<asr::Recognizer> recognizer_, hinted_;
+  std::vector<std::string> hinted_for_;
 };
 
 }  // namespace ac::api

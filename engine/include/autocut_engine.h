@@ -679,7 +679,9 @@ AC_API ac_result ac_separation_start(ac_project* project, const char* scope_json
  * "maxWords":1..5, "names":[{"right","heard":[..]}], "falsePhrases":[..],
  * "look":{"preset","font"}, "profanity": true | word list}. With "profanity"
  * [0.8] the result has no captions but "matches" (forbidden words with bounds,
- * ready for regions.add) and "heavy" (ranges full of swearing). Without clipIds: every audible main-track clip and
+ * ready for regions.add) and "heavy" (ranges full of swearing); the sound is
+ * heard twice, the second time with the forbidden words as hints, unless
+ * "thorough":false. Without clipIds: every audible main-track clip and
  * detached voice clip (music clips are skipped). The project is not changed:
  * pass the TASK_COMPLETED json to the command captions.apply {"asr": json}.
  * Recognised audio is kept in app data and reused by every project; a

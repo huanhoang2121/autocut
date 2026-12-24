@@ -66,6 +66,7 @@ FakeMap fakeScan(FakeMap asr) {
       'before': 'anh nói',
       'after': w.skip(1).map((x) => x['text']).join(' '),
       'estimated': false,
+      if (matches.length == 2) 'hinted': true,
     });
   }
   return {...asr, 'matches': matches, 'heavy': <Object?>[]}..remove('captions');

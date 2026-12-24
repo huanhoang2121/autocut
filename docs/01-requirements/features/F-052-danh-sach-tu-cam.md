@@ -150,4 +150,6 @@ Editor highlight cần app tự tìm và tắt các từ tục. Mỗi creator/n�
 ## Tình trạng cài đặt (2026-12-24, Windows)
 **Đã có:** danh sách mặc định 27 mục cùng quy tắc "mẹ/má" theo ngữ cảnh; thêm, xoá, tắt/bật, cờ "dễ bắt nhầm", về mặc định; lưu trên máy, dùng cho mọi dự án.
 
+Thêm biến thể nghe nhầm của "cứt" ngay sau "như" ("như cất/cắt/cứ"), không tự chọn.
+
 **Chưa có:** sửa biến thể trong app, nhập/xuất danh sách, tự học (F-065).

@@ -76,6 +76,7 @@ struct Pattern {
   std::vector<std::string> keys;
   const BadEntry* entry;
   bool risky, conditional;
+  std::string prev;
 };
 
 }  // namespace
@@ -97,7 +98,9 @@ const WordList& default_word_list() {
     add("địt", {{"đit"}});
     add("đụ");
     add("đéo", {{"đeo", true, true}, {"điếu", true, true}, {"đéu", true, true}, {"déo", true, true}});
-    for (const char* t : {"đếch", "cứt", "lồn", "buồi", "cặc", "đm", "đcm", "vcl", "vl"}) add(t);
+    add("đếch");
+    add("cứt", {{"cất", true, false, "như"}, {"cắt", true, false, "như"}, {"cứ", true, false, "như"}});
+    for (const char* t : {"lồn", "buồi", "cặc", "đm", "đcm", "vcl", "vl"}) add(t);
     add("fuck", {{"fucking"}, {"fucked"}});
     add("shit");
     add("phắc", {{"phắk"}, {"fắc"}, {"phấc"}});
@@ -119,8 +122,10 @@ Json to_json(const WordList& l) {
   Json entries = Json::array();
   for (const auto& e : l.entries) {
     Json v = Json::array();
-    for (const auto& x : e.variants)
+    for (const auto& x : e.variants) {
       v.push_back(Json{{"text", x.text}, {"risky", x.risky}, {"conditional", x.conditional}});
+      if (!x.prev.empty()) v.back()["prev"] = x.prev;
+    }
     entries.push_back(Json{{"text", e.text}, {"variants", std::move(v)}, {"risky", e.risky}, {"enabled", e.enabled},
                            {"fold", e.fold}, {"before", e.before}, {"after", e.after}, {"source", e.source}});
   }
@@ -149,7 +154,8 @@ WordList word_list_from_json(const Json& j) {
           x.text = checked(v.at("text").get<std::string>());
           x.risky = v.value("risky", false);
           x.conditional = v.value("conditional", false);
-          once(x.text, x.conditional);
+          if (v.contains("prev")) x.prev = joined(keys_of(checked(v["prev"].get<std::string>())));
+          once((x.prev.empty() ? "" : x.prev + " ") + x.text, x.conditional);
           b.variants.push_back(std::move(x));
         }
       }
@@ -174,8 +180,9 @@ WordList word_list_from_json(const Json& j) {
 
 std::vector<BadMatch> find_bad_words(const std::vector<Word>& words, const WordList& list, std::vector<Word>* heavy) {
   std::map<std::string, std::vector<Pattern>> plain, fold;  // by first syllable
-  const auto put = [&](const BadEntry& e, const std::string& t, bool risky, bool conditional) {
-    Pattern p{keys_of(t), &e, risky, conditional};
+  const auto put = [&](const BadEntry& e, const std::string& t, bool risky, bool conditional,
+                       const std::string& prev) {
+    Pattern p{keys_of(t), &e, risky, conditional, prev};
     if (p.keys.empty()) return;
     if (e.fold)
       for (auto& k : p.keys) k = folded(k);
@@ -184,8 +191,8 @@ std::vector<BadMatch> find_bad_words(const std::vector<Word>& words, const WordL
   };
   for (const auto& e : list.entries) {
     if (!e.enabled) continue;
-    put(e, e.text, e.risky, false);
-    for (const auto& v : e.variants) put(e, v.text, e.risky || v.risky, v.conditional);
+    put(e, e.text, e.risky, false, "");
+    for (const auto& v : e.variants) put(e, v.text, e.risky || v.risky, v.conditional, v.prev);
   }
   const std::set<std::string> next(list.next.begin(), list.next.end()), before(list.before.begin(), list.before.end()),
       after(list.after.begin(), list.after.end());
@@ -204,6 +211,7 @@ std::vector<BadMatch> find_bad_words(const std::vector<Word>& words, const WordL
         const size_t n = p.keys.size();
         if (i + n > k.size() || (best != nullptr && best->keys.size() >= n)) continue;
         if (!std::equal(p.keys.begin(), p.keys.end(), k.begin() + static_cast<std::ptrdiff_t>(i))) continue;
+        if (!p.prev.empty() && (i == 0 || keys[i - 1] != p.prev)) continue;
         if (p.conditional && (i + n >= keys.size() || !next.count(keys[i + n]))) continue;
         best = &p;
       }
@@ -228,22 +236,9 @@ std::vector<BadMatch> find_bad_words(const std::vector<Word>& words, const WordL
   }
 
   // Ranges full of swearing: recognisers miss a third to a half there.
-  std::vector<Word> ranges;
-  const auto start = [&](size_t k) { return words[out[k].first].start_fl; };
-  const auto stop = [&](size_t k) { return words[out[k].first + out[k].count - 1].end_fl; };
-  for (const auto& [n, seconds] : {std::pair<size_t, int64_t>{3, 30}, {5, 60}}) {
-    for (size_t k = 0; k + n <= out.size(); ++k)
-      if (start(k + n - 1) - start(k) <= seconds * core::kFlicksPerSecond)
-        ranges.push_back({"", start(k), stop(k + n - 1)});
-  }
-  std::sort(ranges.begin(), ranges.end(), [](const Word& a, const Word& b) { return a.start_fl < b.start_fl; });
-  std::vector<Word> joined_ranges;
-  for (const auto& r : ranges) {
-    if (!joined_ranges.empty() && r.start_fl <= joined_ranges.back().end_fl)
-      joined_ranges.back().end_fl = std::max(joined_ranges.back().end_fl, r.end_fl);
-    else
-      joined_ranges.push_back(r);
-  }
+  std::vector<Word> spans;
+  for (const auto& m : out) spans.push_back({"", words[m.first].start_fl, words[m.first + m.count - 1].end_fl});
+  std::vector<Word> joined_ranges = heavy_ranges(spans);
   // There, "mẹ mình" is nearly always a misheard "mẹ mày".
   const std::string misheard = joined(keys_of("mẹ mình"));
   for (auto& m : out) {
@@ -257,6 +252,69 @@ std::vector<BadMatch> find_bad_words(const std::vector<Word>& words, const WordL
   }
   if (heavy != nullptr) *heavy = std::move(joined_ranges);
   return out;
+}
+
+std::vector<Word> heavy_ranges(const std::vector<Word>& spans) {
+  std::vector<Word> ranges;
+  for (const auto& [n, seconds] : {std::pair<size_t, int64_t>{3, 30}, {5, 60}}) {
+    for (size_t k = 0; k + n <= spans.size(); ++k)
+      if (spans[k + n - 1].start_fl - spans[k].start_fl <= seconds * core::kFlicksPerSecond)
+        ranges.push_back({"", spans[k].start_fl, spans[k + n - 1].end_fl});
+  }
+  std::sort(ranges.begin(), ranges.end(), [](const Word& a, const Word& b) { return a.start_fl < b.start_fl; });
+  std::vector<Word> out;
+  for (const auto& r : ranges) {
+    if (!out.empty() && r.start_fl <= out.back().end_fl)
+      out.back().end_fl = std::max(out.back().end_fl, r.end_fl);
+    else
+      out.push_back(r);
+  }
+  return out;
+}
+
+std::vector<std::string> hint_phrases(const WordList& list) {
+  static const std::map<std::string, std::vector<std::string>> said = {
+      {"đéo", {"cái đéo", "đéo gì"}}, {"cặc", {"như cặc", "con cặc"}}, {"cứt", {"như cứt"}},
+      {"lồn", {"vãi lồn", "cái lồn"}}, {"mẹ", {"mẹ nó", "bỏ mẹ", "kệ mẹ"}}, {"buồi", {"cái buồi"}},
+  };
+  std::vector<std::string> out;
+  for (const auto& e : list.entries) {
+    if (!e.enabled || e.risky) continue;
+    const std::string key = joined(keys_of(e.text));
+    if (!(e.before && e.after)) out.push_back(key);  // plain "mẹ", "má" are everyday words
+    const auto it = said.find(key);
+    if (it != said.end()) out.insert(out.end(), it->second.begin(), it->second.end());
+  }
+  return out;
+}
+
+void merge_hinted(Json* rows, const Json& hinted) {
+  constexpr int64_t kNear = 200 * core::kFlicksPerMillisecond;
+  for (const Json& h : hinted) {
+    const int64_t a = h["srcStartFl"].get<int64_t>(), b = h["srcEndFl"].get<int64_t>();
+    bool known = false, better = false;
+    Json kept = Json::array();
+    for (const Json& r : *rows) {
+      const int64_t near = r["entry"] == h["entry"] ? kNear : 0;
+      const bool same = r["srcStartFl"].get<int64_t>() < b + near && r["srcEndFl"].get<int64_t>() > a - near;
+      if (same && h["selected"].get<bool>() && !r["selected"].get<bool>()) {
+        better = true;  // replaced below
+        continue;
+      }
+      known = known || same;
+      kept.push_back(r);
+    }
+    if (known && !better) continue;
+    *rows = std::move(kept);
+    if (known) continue;
+    rows->push_back(h);
+    rows->back()["hinted"] = true;
+  }
+  std::vector<Json> sorted(rows->begin(), rows->end());
+  std::stable_sort(sorted.begin(), sorted.end(), [](const Json& x, const Json& y) {
+    return x["srcStartFl"].get<int64_t>() < y["srcStartFl"].get<int64_t>();
+  });
+  *rows = Json(sorted);
 }
 
 }  // namespace ac::asr

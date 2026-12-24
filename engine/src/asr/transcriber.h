@@ -25,6 +25,15 @@ class Recognizer {
   virtual std::vector<Span> detect_speech(const float* samples, int64_t count) = 0;
   // Tokens with times relative to samples[0]. False on failure.
   virtual bool recognize(const float* samples, int64_t count, std::vector<Token>* out) = 0;
+  // A slower recogniser that listens for `phrases`; its version differs, so
+  // its transcripts are stored apart. Null when not supported. `work_dir`
+  // takes temporary files.
+  virtual std::unique_ptr<Recognizer> with_hints(const std::vector<std::string>& phrases,
+                                                 const std::filesystem::path& work_dir) {
+    (void)phrases;
+    (void)work_dir;
+    return nullptr;
+  }
 };
 
 // Fills `out` with `count` mono samples from position `pos` (16 kHz source
@@ -46,6 +55,7 @@ class TranscriptStore {
   std::vector<Covered> load(const std::string& version, const std::string& fingerprint) const;
   void save(const std::string& version, const std::string& fingerprint, const std::vector<Covered>& ranges) const;
   int64_t usage_bytes() const;
+  const std::filesystem::path& root() const { return root_; }
   void clear() const;
 
  private:
