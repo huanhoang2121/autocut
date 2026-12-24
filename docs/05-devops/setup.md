@@ -1,7 +1,7 @@
 # Thiết lập môi trường dev — Autocut
 
 > Phạm vi: máy dev để build **Windows + Android** (máy Windows) và **macOS + iOS + Android** (MacBook Apple Silicon).
-> Cập nhật: 2026-12-04 · Phụ trách: DevOps
+> Cập nhật: 2026-12-24 · Phụ trách: DevOps
 > Kiểm tra nhanh máy hiện tại: `scripts/check-env.ps1` (Windows) hoặc `scripts/check-env.sh` (macOS) — chỉ đọc, không cài gì.
 
 ## 1. Ma trận máy ↔ nền tảng
@@ -10,27 +10,27 @@
 |---|---|---|
 | Windows 10/11 x64 | Windows (x64; arm64 tuỳ chọn), Android | Samsung S20 FE (Android, arm64-v8a) qua USB |
 | MacBook Pro M1 16 GB | macOS (universal arm64 + x86_64), iOS (arm64 + simulator), Android | iPhone 15 Pro Max, Samsung S20 FE |
-| GitHub Actions | Tất cả (xem `ci-plan.md`) | — |
+| GitHub Actions | Hiện có: engine không FFmpeg (Windows, macOS arm64), kiểm app; chưa build app (xem `ci-plan.md`) | — |
 
-iOS và macOS **chỉ build được trên Mac** (bắt buộc Xcode). Android build được trên cả hai máy.
+iOS và macOS **chỉ build được trên Mac** (bắt buộc Xcode). Hiện engine cho Apple **chưa có xem trước, xuất video và FFmpeg**; việc còn thiếu ở [`macos-ios-gap.md`](macos-ios-gap.md). Android build được trên cả hai máy.
 
 ## 2. Phiên bản đề xuất
 
-Nguyên tắc: **ghim phiên bản** trong repo để mọi máy và CI giống nhau. Bảng dưới là mức đề xuất ban đầu; khi `dev-fe`/`dev-be` tạo `app/` và `engine/` sẽ chốt số cụ thể vào các file ghim.
+Nguyên tắc: **ghim phiên bản** trong repo để mọi máy và CI giống nhau. Flutter và FFmpeg đã ghim; các dòng còn lại là mức đề xuất.
 
 | Thành phần | Phiên bản đề xuất | Ghim ở đâu |
 |---|---|---|
-| Flutter SDK (kèm Dart) | kênh **stable** mới nhất tại thời điểm tạo `app/`, sau đó giữ cố định | `.fvmrc` (FVM) hoặc ghi trong file này + CI |
+| Flutter SDK (kèm Dart 3.14.2) | **3.50.2** (stable) | `environment: flutter` trong `app/pubspec.yaml` và `FLUTTER_VERSION` trong `.github/workflows/ci.yml`; nâng cấp thì sửa cả hai |
 | Visual Studio | VS 2022 (17.x) hoặc VS 2026 (18.x) Community/Build Tools, workload **Desktop development with C++**, Windows 11 SDK (10.0.22621+) | — |
-| CMake | ≥ 3.24 (đề xuất 3.28–3.31; CMake 4.x dùng được nhưng có thể vỡ thư viện bên thứ ba cũ) | `cmake_minimum_required` trong `engine/CMakeLists.txt` |
+| CMake | ≥ **3.26** khi đóng gói mô hình giọng nói (lệnh `copy_directory_if_different`), ≥ 3.25 cho preset. Máy dev dùng 4.4, runner CI dùng 4.5 | `CMakePresets.json` (3.25), `engine/CMakeLists.txt` (3.24) |
 | Ninja | ≥ 1.11 | — |
 | Android Studio | bản stable mới nhất (kèm JBR = JDK 21) | — |
 | JDK cho Gradle | 17 hoặc 21 | `org.gradle.java.home` (nếu cần) |
 | Android SDK | compileSdk/targetSdk 35 (hoặc 36), minSdk **28** (Android 9) | `app/android/app/build.gradle(.kts)` |
 | Android NDK | **r27 LTS (27.2.12479018)** — hỗ trợ trang nhớ 16 KB | `ndkVersion` trong Gradle + script build FFmpeg |
-| Xcode | bản mới nhất chạy được trên macOS của máy Mac (Apple yêu cầu SDK mới khi upload TestFlight) | ghi trong CI (`xcode-version`) |
-| Deployment target | iOS **15.0**, macOS **12.0** | Podfile / Xcode project |
-| CocoaPods | ≥ 1.15 (hoặc Swift Package Manager nếu Flutter bật mặc định) | `Podfile.lock` |
+| Xcode | bản mới nhất chạy được trên macOS của máy Mac. CI dùng Xcode mặc định của runner `macos-26` (26.6 ngày 2026-12-24) | runner trong `ci.yml` |
+| Deployment target | iOS **15.0**, macOS **12.0** | Xcode project |
+| CocoaPods | Hiện không cần: dự án Xcode dùng Swift Package, không có Podfile. Chỉ cài nếu một plugin đòi | — |
 | Python | 3.11–3.12 (script build, chuyển đổi model AI) | — |
 | FFmpeg | **9.1** (bản ổn định mới nhất khi ghim, 2026-12), hai flavor `lgpl`/`gpl` (ADR-002 §1.4); x264 nhánh stable (ghim commit), x265 4.2, zlib 1.4 | `scripts/ffmpeg/versions.env` |
 | MSYS2 (Windows) | bản mới nhất + gói `make nasm pkgconf diffutils` | — |
@@ -63,7 +63,7 @@ Script tự động (hỏi xác nhận từng bước, chạy lại được nhi
 2. **Bật Developer Mode**: Settings → System → For developers (Flutter cần symlink cho plugin). **Long paths** nên bật (`LongPathsEnabled=1`).
 3. **Visual Studio** — mở Visual Studio Installer → Modify bản đang có → tick **Desktop development with C++** (gồm MSVC v14x x64/x86, Windows 11 SDK, C++ CMake tools). Nếu cần build Windows arm64 thì thêm *MSVC ARM64 build tools*. Nếu `flutter doctor` không nhận bản VS 2026 thì cài thêm **VS 2022 Build Tools** cùng workload.
 4. **Công cụ nền** (winget): `Git.Git`, `Kitware.CMake`, `Ninja-build.Ninja`, `7zip.7zip`, `GitHub.cli` (tuỳ chọn).
-5. **Flutter SDK**: `git clone https://github.com/flutter/flutter.git -b stable C:\dev\flutter` (đường dẫn không dấu cách), thêm `C:\dev\flutter\bin` vào PATH người dùng, mở cửa sổ mới, chạy `flutter doctor -v`. Khi đội chốt phiên bản: `git -C C:\dev\flutter checkout <tag>` hoặc dùng FVM.
+5. **Flutter SDK**: `git clone https://github.com/flutter/flutter.git -b stable C:\dev\flutter` (đường dẫn không dấu cách), thêm `C:\dev\flutter\bin` vào PATH người dùng, mở cửa sổ mới, chạy `flutter doctor -v`. Chuyển đúng phiên bản đã ghim: `git -C C:\dev\flutter checkout 3.50.2` hoặc dùng FVM.
 6. **Android Studio** (`winget install Google.AndroidStudio`) → mở lần đầu, SDK Manager → SDK Tools: *Command-line Tools*, *Build-Tools*, *Platform-Tools*, *NDK (Side by side) 27.2.12479018*, *CMake 3.22.1+*. Sau đó: `flutter doctor --android-licenses` (anh tự đọc và chấp nhận điều khoản).
 7. **Thiết bị Android**: trên S20 FE bật *Tuỳ chọn nhà phát triển* → *Gỡ lỗi USB*; cắm máy, `adb devices` phải thấy thiết bị.
 8. **MSYS2** (chỉ cần nếu tự build FFmpeg cho Windows trên máy này): `winget install MSYS2.MSYS2`, rồi trong MSYS2: `pacman -S --needed make nasm pkgconf diffutils`. FFmpeg cho Windows được build bằng MSVC: mở *x64 Native Tools Command Prompt*, chạy `C:\msys64\msys2_shell.cmd -use-full-path`, rồi `./configure --toolchain=msvc ...` — script `scripts/ffmpeg/build-windows.ps1` làm sẵn toàn bộ (xem mục 9).
@@ -82,13 +82,23 @@ Ghi chú: FFmpeg cho Android nên build trên Linux/macOS (CI, Mac hoặc WSL Ub
    xcodebuild -downloadPlatform iOS     # simulator runtime
    ```
 3. **Rosetta 2** (một số công cụ x86 cần): `softwareupdate --install-rosetta --agree-to-license`.
-4. **Homebrew** (https://brew.sh), rồi: `brew install git cmake ninja pkg-config nasm cocoapods gh sevenzip create-dmg`.
-5. **Flutter**: `git clone https://github.com/flutter/flutter.git -b stable ~/dev/flutter`, thêm `export PATH="$HOME/dev/flutter/bin:$PATH"` vào `~/.zshrc`, chạy `flutter doctor -v`. (Hoặc `brew install fvm` rồi dùng FVM để ghim phiên bản.)
+4. **Homebrew** (https://brew.sh), rồi: `brew install git cmake ninja pkg-config nasm gh sevenzip create-dmg`.
+5. **Flutter**: `git clone https://github.com/flutter/flutter.git -b stable ~/dev/flutter`, thêm `export PATH="$HOME/dev/flutter/bin:$PATH"` vào `~/.zshrc`, chuyển đúng phiên bản đã ghim bằng `git -C ~/dev/flutter checkout 3.50.2`, chạy `flutter doctor -v`. (Hoặc dùng FVM.)
 6. **Android Studio**: `brew install --cask android-studio` → SDK Manager cài như mục 4.6 (NDK 27.2.12479018). `flutter doctor --android-licenses`.
 7. **Thiết bị iOS**: cắm iPhone 15 Pro Max, bật *Developer Mode* trên iPhone (Settings → Privacy & Security → Developer Mode), tin cậy máy Mac. Trong Xcode → Settings → Accounts, đăng nhập Apple ID thuộc team (xem mục 6).
 8. Kiểm tra: `bash scripts/check-env.sh --flutter-doctor`.
+9. **Build thử engine** (giống CI, không FFmpeg, chỉ Apple Silicon):
+   ```bash
+   cd engine
+   cmake --preset macos-debug -DCMAKE_OSX_ARCHITECTURES=arm64
+   cmake --build --preset macos-debug
+   ctest --preset macos-debug
+   ```
+   Phải có `-DCMAKE_OSX_ARCHITECTURES=arm64` vì build universal chưa chạy được. Test `TextRender.GoldenHashes` có thể lỗi trên arm64 (`macos-ios-gap.md` mục B1, B5).
 
 ## 6. Apple Developer — phân phối nội bộ iOS/macOS
+
+> Đã chốt 2026-12-05: trước mắt dùng **Apple ID miễn phí**, cài từ Xcode. Phần "đề xuất" bên dưới áp dụng khi cả team cần dùng.
 
 App là **nội bộ**, không lên App Store công khai. Các lựa chọn:
 
@@ -156,7 +166,7 @@ C:\dev\ffmpeg\
 ```
 
 - Chạy lại được nhiều lần: flavor đã có `BUILD_HASH` trùng (cùng `versions.env`, danh sách cờ, `RECIPE_VERSION` trong script, phiên bản MSVC) thì bỏ qua; `-Force` để build lại. Sửa script mà làm đổi binary/bố cục đầu ra thì tăng `RECIPE_VERSION`.
-- Khi chạy trên máy đang bận (Windows Update, quét virus), bước `configure` của MSYS2 có thể chậm hơn nhiều lần (mỗi phép thử tạo một `.exe` mới bị phần mềm diệt virus quét). Nếu được, thêm `C:\devfmpeg\_work` vào danh sách loại trừ của phần mềm diệt virus (anh tự quyết, em không đổi cài đặt bảo mật).
+- Khi chạy trên máy đang bận (Windows Update, quét virus), bước `configure` của MSYS2 có thể chậm hơn nhiều lần (mỗi phép thử tạo một `.exe` mới bị phần mềm diệt virus quét). Nếu được, thêm `C:\dev\ffmpeg\_work` vào danh sách loại trừ của phần mềm diệt virus (anh tự quyết, em không đổi cài đặt bảo mật).
 - Script **dừng với lỗi** nếu: checksum nguồn sai; có tên thành phần trong danh sách cờ không tồn tại; flavor `lgpl` có `--enable-gpl` hoặc `ffmpeg -L` không phải LGPL; flavor `gpl` có thư viện ngoài khác x264/x265; bất kỳ flavor nào có `--enable-nonfree`/`--enable-version3`.
 - `ffmpeg.exe`, `ffprobe.exe` và `avfilter-*.dll` chỉ để kiểm tra bản build; app chỉ đóng gói `avformat`, `avcodec`, `avutil`, `swresample`, `swscale` (ADR-002 §4).
 - x264/x265 được liên kết **tĩnh vào `avcodec-*.dll`** của flavor `gpl` (không có DLL riêng). x265 build 8-bit.

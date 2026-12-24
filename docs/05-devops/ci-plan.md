@@ -1,7 +1,7 @@
-# Kế hoạch CI/CD — Autocut (phác thảo)
+# Kế hoạch CI/CD — Autocut
 
-> Trạng thái: **bản nháp**, chưa tạo file workflow nào trong `.github/workflows/`. Cần chủ dự án duyệt trước khi triển khai.
-> Cập nhật: 2026-12-04 · Phụ trách: DevOps
+> Trạng thái: **`ci.yml` đã viết** (`.github/workflows/ci.yml`), chưa chạy lần nào trên GitHub cho tới khi push. Các workflow còn lại (FFmpeg, build app, phát hành) vẫn là phác thảo.
+> Cập nhật: 2026-12-24 · Phụ trách: DevOps · Phần còn thiếu cho macOS/iOS: [`macos-ios-gap.md`](macos-ios-gap.md)
 
 ## 1. Mục tiêu
 
@@ -12,24 +12,63 @@
 
 ## 2. Runner và chi phí
 
-| Runner | Dùng cho | Ghi chú |
-|---|---|---|
-| `ubuntu-latest` | Dart analyze/test, C++ build/test (Linux, kiểm tra nhanh), FFmpeg Android, build APK/AAB | Rẻ nhất |
-| `windows-latest` | FFmpeg Windows (MSVC + MSYS2), engine Windows, `flutter build windows`, đóng gói EXE/MSIX | Hệ số phút x2 |
-| `macos-latest` (Apple Silicon) | FFmpeg macOS/iOS, `flutter build macos` / `ipa`, ký + notarize, upload TestFlight | Hệ số phút x10 với repo private |
+Repo **công khai** (chốt 2026-12-24) nên runner chuẩn của GitHub miễn phí, kể cả macOS; chạy macOS ở mỗi lần push được.
 
-Repo private dùng gói GitHub Free chỉ có 2.000 phút/tháng (tính theo hệ số) → **macOS chỉ chạy khi gắn tag hoặc bấm tay**, không chạy mỗi PR. Phương án tiết kiệm: đăng ký **self-hosted runner** trên MacBook M1 của team (cần chủ dự án đồng ý vì runner chạy code từ repo trên máy đó).
+| Runner | Dùng cho |
+|---|---|
+| `windows-2025` (có Visual Studio 2026) | Engine Windows, app Windows, FFmpeg Windows |
+| `macos-26` (Apple Silicon) | Engine và app macOS; sau này FFmpeg Apple, build iOS |
+| `ubuntu-24.04` | Android (làm sau) |
+
+Ghim tên phiên bản runner, không dùng `*-latest`, để GitHub đổi máy ảo không làm CI hỏng bất ngờ.
+
+Hệ quả của repo công khai:
+- **Log và artifact của CI ai có tài khoản GitHub cũng xem/tải được.** `ci.yml` chỉ lưu log test khi lỗi, không lưu app.
+- **GitHub Release của repo này là công khai.** Không đính kèm app, bản FFmpeg GPL hay mô hình AI ở đó, vì app chỉ dùng nội bộ. Cần kênh khác (mục 3.4).
+- **Không gắn self-hosted runner** (MacBook của team) vào repo: người ngoài có thể gửi pull request chạy mã trên máy đó.
 
 ## 3. Các workflow dự kiến
 
-### 3.1 `ci.yml` — mỗi push/PR
-| Job | Runner | Bước chính |
-|---|---|---|
-| `dart` | ubuntu | `subosito/flutter-action` (ghim phiên bản Flutter, bật cache) → `flutter pub get` → `dart format --output=none --set-exit-if-changed .` → `flutter analyze` → `flutter test --coverage` |
-| `engine` | ubuntu + windows (matrix) | Tải FFmpeg dựng sẵn (cache/artifact, mục 3.2) → `cmake -G Ninja -DCMAKE_BUILD_TYPE=Release` → `cmake --build` → `ctest --output-on-failure` |
-| `engine-sanitizers` | ubuntu | Build Debug với ASan/UBSan → `ctest` (bắt lỗi bộ nhớ trong engine) |
+### 3.1 `ci.yml` — mỗi lần push (đã viết)
 
-Chỉ chạy job liên quan khi đổi file tương ứng (`paths:` `app/**`, `engine/**`).
+| Job | Runner | Làm gì | Giới hạn |
+|---|---|---|---|
+| `engine-windows` | windows-2025 | Preset `windows-msvc-debug`, toàn bộ `ctest` | Không FFmpeg: không có test đọc media, xem trước, xuất |
+| `engine-macos` | macos-26 | Preset `macos-debug`, chỉ arm64, `ctest` | Như trên; không GPU, không x86_64, không iOS. `TextRender.GoldenHashes` chạy ở bước riêng, chỉ để tham khảo |
+| `app-windows` | windows-2025 | `pub get --enforce-lockfile`, `dart format`, `flutter analyze`, `flutter test` | Engine giả; test cần engine thật tự bỏ qua |
+| `app-macos` | macos-26 | `pub get --enforce-lockfile`, `flutter analyze` | Chưa chạy test, chưa build app |
+
+- Trang Summary của mỗi job test ghi số test đạt/lỗi/bỏ qua, tên test bị bỏ qua và phần **không** được kiểm. CI xanh **không** có nghĩa là xem trước, xuất hay nhận dạng giọng nói chạy đúng; các phần đó vẫn phải chạy test trên máy dev có FFmpeg và mô hình.
+- Chạy khi push nhánh bất kỳ, khi có pull request từ fork, hoặc bấm tay. Bỏ qua khi chỉ đổi `docs/`, `CLAUDE.md`, `.claude/`. Push mới huỷ lượt cũ cùng nhánh.
+- Quyền `contents: read`, không dùng secret, action ghim theo commit, mỗi job có timeout.
+- Phiên bản Flutter nằm ở `FLUTTER_VERSION` trong `ci.yml` và `environment: flutter` trong `app/pubspec.yaml`: nâng cấp thì sửa cả hai, lệch nhau là `pub get` lỗi.
+- Cache mã nguồn thư viện engine (googletest, harfbuzz, zlib-ng...) và Flutter SDK + gói pub.
+
+Chạy lại các bước này trên máy Windows:
+
+```bat
+:: engine, trong "x64 Native Tools Command Prompt"
+cd engine
+cmake --preset windows-msvc-debug
+cmake --build --preset windows-msvc-debug
+ctest --preset windows-msvc-debug
+```
+```powershell
+cd app
+flutter pub get --enforce-lockfile
+dart format --output=none --set-exit-if-changed lib test packages
+flutter analyze --no-pub
+flutter test --no-pub
+```
+
+Khác với CI: nếu máy đã có `engine/build/windows-msvc-*`, `flutter test` sẽ chạy luôn các test engine thật.
+
+Mở rộng sau, theo thứ tự có ích nhất:
+1. Tải FFmpeg dựng sẵn (mục 3.2) để chạy đủ test đọc media và xuất trên Windows, rồi macOS.
+2. `flutter test` trên macOS; build preset `ios-release` (sau mục B2 của `macos-ios-gap.md`).
+3. ASan/UBSan trên macOS.
+4. `AC_WARNINGS_AS_ERRORS=ON`: bản không FFmpeg đã build sạch cảnh báo với MSVC 14.51 trên máy dev; bật cho job Windows sau khi lượt CI đầu xanh. Chưa bật cho macOS vì `-Wpedantic` sẽ báo `__int128` trong `flicks.cpp`, cùng các cảnh báo ở mục B9 của `macos-ios-gap.md`.
+5. Chạy thêm các test engine thật không cần FFmpeg của app (`AUTOCUT_ENGINE_LIB` trỏ tới DLL do job engine tạo ra).
 
 ### 3.2 `ffmpeg.yml` — build FFmpeg (bấm tay hoặc khi đổi `scripts/ffmpeg/**`)
 - Matrix: `windows-x64`, `windows-arm64`, `macos-universal`, `ios-arm64`, `ios-sim-arm64` (+ `x86_64` nếu cần simulator Intel), `android-arm64-v8a`, `android-armeabi-v7a`, `android-x86_64`.
@@ -38,7 +77,7 @@ Chỉ chạy job liên quan khi đổi file tương ứng (`paths:` `app/**`, `e
 - Đầu ra: `ffmpeg-<version>-<platform>.tar.zst` gồm `include/`, `lib/` và file `BUILDINFO` (phiên bản, cờ configure, hash script).
 - Lưu trữ: **khoá cache = hash(phiên bản FFmpeg + script build + cờ configure + phiên bản NDK/Xcode)**.
   - Ngắn hạn: `actions/cache` + `actions/upload-artifact`.
-  - Lâu dài (đề xuất): đính kèm vào một GitHub Release riêng kiểu `ffmpeg-7.x-r1` (repo private) để máy dev tải bằng `gh release download` — không commit nhị phân vào git.
+  - Lâu dài (đề xuất): repo hiện công khai nên **không** đính kèm bản GPL vào Release. Chọn một trong hai: chỉ phát bản LGPL công khai kèm mã nguồn và giấy phép, hoặc lưu ở repo/kho riêng tư. Cần chủ dự án chọn. Không commit nhị phân vào git.
 - Phương án thay thế cần ADR: dùng **vcpkg** (port `ffmpeg` có chọn feature LGPL + binary caching qua GitHub Actions). Ít script tự viết hơn nhưng khó cắt gọn tới từng codec.
 
 ### 3.3 `build-apps.yml` — build app (push vào nhánh chính, bấm tay, tag)
@@ -49,15 +88,15 @@ Chỉ chạy job liên quan khi đổi file tương ứng (`paths:` `app/**`, `e
 | macOS universal | macos | `flutter build macos --release` → ký Developer ID → `create-dmg` → `xcrun notarytool submit --wait` → `xcrun stapler staple` | DMG |
 | iOS | macos | `flutter build ipa --release --export-options-plist=...` (engine dạng XCFramework) | IPA |
 
-Bản build không ký (PR/nhánh) chỉ lưu artifact 7–14 ngày.
+Artifact của repo công khai thì người ngoài tải được, nên workflow này chỉ kiểm việc build; muốn lưu app cho team thì phải đẩy sang kho riêng tư.
 
 ### 3.4 `release.yml` — khi đẩy tag `v*.*.*` (cần chủ dự án duyệt trước khi bật)
 1. Gọi `build-apps.yml` với chế độ ký.
-2. Phân phối nội bộ:
+2. Phân phối nội bộ, **không** dùng GitHub Release của repo này vì nó công khai. Kho riêng tư (repo riêng tư khác, ổ chung của team...) do chủ dự án chọn. iOS trước mắt cài bằng Xcode (Apple ID miễn phí), chưa có TestFlight:
    - **iOS**: upload TestFlight (`xcrun altool`/`fastlane pilot` dùng App Store Connect API key) → nhóm *Internal testers*.
-   - **Android**: APK đính kèm GitHub Release private, hoặc Firebase App Distribution / Google Play Internal testing (tuỳ chủ dự án chọn).
-   - **Windows**: file cài (EXE/MSIX) đính kèm GitHub Release private.
-   - **macOS**: DMG đã notarize đính kèm GitHub Release private.
+   - **Android**: APK qua kho riêng tư, hoặc Firebase App Distribution / Google Play Internal testing (tuỳ chủ dự án chọn).
+   - **Windows**: file cài (EXE/MSIX) qua kho riêng tư.
+   - **macOS**: DMG (notarize khi có tài khoản trả phí) qua kho riêng tư.
 3. Changelog tự sinh từ commit (Conventional Commits) + chỉnh tay.
 4. Version: `pubspec.yaml` `version: X.Y.Z+build`; `build` = số lần chạy CI (`github.run_number`).
 
@@ -95,14 +134,16 @@ Mật khẩu keychain tạm trên runner macOS được sinh ngẫu nhiên trong
 
 ## 6. Bảo mật workflow
 
-- Ghim action theo commit SHA (hoặc ít nhất tag chính), `permissions:` tối thiểu (`contents: read` mặc định).
+- Ghim action theo commit SHA, `permissions:` tối thiểu (`contents: read` mặc định), `persist-credentials: false` khi checkout.
+- `subosito/flutter-action` là action của bên thứ ba và tự gọi `actions/cache@v5` theo tag bên trong. Job dùng nó không có secret và chỉ có quyền đọc.
 - Workflow chạy với PR từ fork: không truy cập secret (mặc định của GitHub — giữ nguyên).
 - Bật Dependabot cho `github-actions` và `pub` (cần chủ dự án đồng ý vì là cài đặt repo).
 
-## 7. Thứ tự triển khai đề xuất
+## 7. Thứ tự triển khai
 
-1. `ci.yml` job `dart` + `engine` (Linux) — ngay khi có `app/` và `engine/`.
-2. `ffmpeg.yml` cho `windows-x64` và `android-arm64-v8a` (đủ cho M1 trên máy Windows + S20 FE).
-3. `build-apps.yml` Windows + Android (chưa ký).
-4. Mở rộng FFmpeg + build cho macOS/iOS (sau khi có Apple Developer account).
-5. Ký + `release.yml` + phân phối nội bộ.
+1. **Xong phần viết:** `ci.yml`. Cần push để chạy lần đầu, sửa lỗi lộ ra (nhất là job macOS).
+2. Sửa CMake/engine theo `macos-ios-gap.md` bước 1–2, thêm build iOS vào CI.
+3. `ffmpeg.yml`: `windows-x64`, rồi `macos-arm64`, `ios-arm64`, `ios-sim-arm64` (cần chọn nơi lưu, mục 3.2).
+4. `build-apps.yml`: Windows, macOS, iOS `--no-codesign`.
+5. Ký + `release.yml` + phân phối nội bộ, khi có tài khoản Apple Developer và kho riêng tư.
+6. Android (sau khi MVP trên 3 nền tảng chính xong).
