@@ -21,6 +21,7 @@
 namespace ac::render {
 
 inline constexpr int64_t kForwardDecodeLimitFl = 2 * ac::core::kFlicksPerSecond;   // seek instead beyond this
+inline constexpr int64_t kSparseSpeed = 8;  // from this speed on, frames nothing depends on are not decoded
 inline constexpr int64_t kScrubForwardLimitFl = ac::core::kFlicksPerSecond / 2;    // scrub: keyframe first beyond this
 
 // Decoded frames of one media, positioned by source time.
@@ -96,6 +97,7 @@ class FrameSource {
     return AC_OK;
   }
 
+  void set_sparse(bool on) { dec_->set_sparse(on); }
   int rotation() const { return rotation_; }
   bool hw() const { return dec_ && dec_->hw_active(); }
   ac::gfx::FrameUploader& uploader() { return uploader_; }
@@ -137,11 +139,20 @@ class TimelineRenderer {
   void set_fonts(std::shared_ptr<text::FontLibrary> fonts) { fonts_ = std::move(fonts); }
 
  private:
+  void draw_background_image(const std::string& media_id, const model::Document& doc, const PathResolver& resolve);
+
   gfx::D3D11Context& gfx_;
   gfx::Compositor& comp_;
   bool force_sw_ = false;
   std::map<std::string, std::unique_ptr<FrameSource>> sources_;  // media id -> decoder
   std::set<std::string> failed_;
+
+  // Background pictures (F-004), decoded and uploaded once.
+  struct StillImage {
+    FrameSource source;
+    gfx::FrameTexture tex;
+  };
+  std::map<std::string, std::unique_ptr<StillImage>> backgrounds_;  // media id -> picture
 
   // Text clips: one bitmap/texture per clip, rebuilt when its key changes.
   struct TextEntry {

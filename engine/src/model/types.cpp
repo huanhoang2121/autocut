@@ -72,6 +72,18 @@ int64_t Clip::duration_fl() const noexcept {
   return core::mul_div_sat(src, speed.den, speed.num, core::Rounding::Nearest);
 }
 
+void effective_fades(const Clip& c, int64_t* in_fl, int64_t* out_fl) noexcept {
+  int64_t in = std::max<int64_t>(0, c.audio.fade_in_fl);
+  int64_t out = std::max<int64_t>(0, c.audio.fade_out_fl);
+  const int64_t dur = c.duration_fl();
+  if (in + out > dur) {
+    in = core::mul_div_sat(in, dur, in + out, core::Rounding::Nearest);
+    out = dur - in;
+  }
+  *in_fl = in;
+  *out_fl = out;
+}
+
 int64_t Track::end_fl() const noexcept {
   int64_t end = 0;
   for (const auto& c : items) end = std::max(end, c->end_fl());

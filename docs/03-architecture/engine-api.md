@@ -144,7 +144,7 @@ Thứ tự huỷ bắt buộc: output (plugin) → preview → project → engin
 - Mỗi preview có **một luồng render riêng**; `seek`/`step` chỉ ghi vị trí rồi trả ngay, luồng render dựng khung tại vị trí **mới nhất** (yêu cầu cũ bị gộp) rồi gọi `frame_ready(user_data, frame_time)` trên luồng render.
 - Khung ra = canvas dự án (`aspect`, 1080p) **vừa khít giữa** output, phần thừa màu đen (letterbox) — FE nên đặt `Texture` đúng tỉ lệ canvas. `ac_preview_config.max_width/max_height` (> 0) thu nhỏ output theo tỉ lệ; 0 = không giới hạn.
 - Lớp vẽ: track chính rồi các track overlay theo thứ tự trong tài liệu (track sau nằm trên), bỏ track ẩn; track text/subtitle vẽ sau cùng từ BE-TEXT (§6.7). Media offline/không mở được → bỏ lớp đó (chưa có ảnh "media offline").
-- Biến đổi (F-003/F-013): fit/fill tính trên **phần sau crop**; `x,y` = độ lệch tâm theo bề rộng/cao canvas, **y hướng xuống**; `rotationDeg` theo chiều kim đồng hồ; lật; xoay luồng (`video.rotation`) và SAR được áp. Nền canvas = `settings.background` kiểu `color` (`#RRGGBBAA`).
+- Biến đổi (F-003/F-013): fit/fill tính trên **phần sau crop**; `x,y` = độ lệch tâm theo bề rộng/cao canvas, **y hướng xuống**; `rotationDeg` theo chiều kim đồng hồ; lật; xoay luồng (`video.rotation`) và SAR được áp. Nền canvas: màu, mờ hoặc ảnh, theo dự án hoặc riêng từng clip (§6.11).
 - Decode: HW (D3D11VA) **zero-copy trên chính device của compositor** (copy GPU lát mảng NV12/P010 → texture đọc được), không có HW thì phần mềm (YUV420P tải lên 3 mặt phẳng, định dạng khác qua swscale → RGBA). YUV→RGB theo BT.601/709 và dải hẹp/đầy đủ của khung.
 - Tài liệu đổi (lệnh sửa, undo/redo, trạng thái media): engine **tự dựng lại khung tại vị trí hiện tại** (BE-7) — FE **không** cần gọi lại `seek`.
 - `set_output(DXGI_SHARED)`: vòng 3 texture `B8G8R8A8_UNORM`, `D3D11_RESOURCE_MISC_SHARED` (**handle chia sẻ kiểu cũ** `IDXGIResource::GetSharedHandle` — đúng loại Flutter/ANGLE mở được), tạo trên adapter `adapter_luid` (0 = mặc định; LUID không có → khung không dựng được, `acquire_frame` báo `NOT_FOUND` kèm lý do `adapter_not_found`). Không có GPU dùng được → WARP (phần mềm). Engine **chờ GPU xong** (event query) trước khi công bố khung → không cần keyed mutex.
@@ -178,7 +178,7 @@ So với ảnh tham chiếu (giải mã SW + swscale): sai khác trung bình 2,7
 - `seek` khi đang phát: neo lại đồng hồ tại vị trí mới, phát tiếp (có audio thì qua BUFFERING ngắn).
 - `get_state`: `PLAYING`/`PAUSED`/`BUFFERING`; project đã đóng → `STOPPED`.
 
-**`set_rate(rate)`:** nhận `[0,25; 4,0]` (FE dùng 0,5/1/1,5/2 theo Q-F007-2), ngoài khoảng → `AC_ERR_INVALID_ARGUMENT`. Áp cho cả lần phát sau; đang phát thì neo lại tại vị trí hiện tại. Audio ở rate ≠ 1 được nội suy tuyến tính → **cao độ đổi theo tốc độ** (giữ cao độ/time-stretch để M2 cùng `clip.set_speed keepPitch`).
+**`set_rate(rate)`:** nhận `[0,25; 4,0]` (FE dùng 0,5/1/1,5/2 theo Q-F007-2), ngoài khoảng → `AC_ERR_INVALID_ARGUMENT`. Áp cho cả lần phát sau; đang phát thì neo lại tại vị trí hiện tại. Audio ở rate ≠ 1 được nội suy tuyến tính → **cao độ đổi theo tốc độ** (tốc độ của **clip** thì giữ cao độ được — §6.11).
 
 **Lập lịch khung:** khi phát, engine bật đồng hồ hệ thống 1 ms (`timeBeginPeriod(1)`, tắt khi dừng); luồng render thức mỗi ~4 ms, đọc đồng hồ, dựng khung có chỉ số `floor(vị trí / khung)` theo fps dự án khi chỉ số đổi. Dựng chậm → bỏ qua các khung đã trễ (`frames_dropped` += số khung nhảy qua), không phát chậm dần. `av_offset_ms` = trung bình (thời điểm khung − đồng hồ) lúc khung dựng xong, 240 khung gần nhất; âm = video đi sau audio (tối đa ≈ 1 khung + thời gian dựng).
 
@@ -188,7 +188,7 @@ So với ảnh tham chiếu (giải mã SW + swscale): sai khác trung bình 2,7
 
 **Audio graph M1 (F-014), dùng chung cho export BE-8 (`src/audio/mixer`):**
 - Nguồn: clip video (trừ khi `audio.detached`) và clip audio có media `hasAudio`; ảnh/text không có tiếng. Giải mã FFmpeg luồng audio tốt nhất → 48 kHz stereo float (swresample), đọc tiến hoặc seek khi nhảy (> 0,5 s / lùi).
-- Hệ số mỗi clip = `audio.volume` (tuyến tính 0–4 = 0–400 %, kẹp); `audio.muted` hoặc `track.muted` → 0. Các clip cộng lại theo vị trí timeline; `speed ≠ 1` nội suy tuyến tính (cao độ theo tốc độ).
+- Hệ số mỗi clip = `audio.volume` (tuyến tính 0–4 = 0–400 %, kẹp); `audio.muted` hoặc `track.muted` → 0. Các clip cộng lại theo vị trí timeline; `speed ≠ 1`: giữ cao độ hoặc đổi theo tốc độ (§6.11). Fade của clip nhân sau cùng, sau âm lượng và tiếng "piu".
 - Limiter đỉnh sau bus trộn: trần 0,98 (≈ −0,2 dBFS), tấn công tức thì, nhả ~80 ms, liên kết stereo — tổng > 0 dBFS (ví dụ 400 %) không bị vỡ tiếng.
 - Đổi âm lượng/tắt tiếng khi đang phát: có hiệu lực sau ≤ ~150 ms (phần đã trộn sẵn). Bao âm lượng (envelope/keyframe) chưa có (M2).
 
@@ -267,7 +267,7 @@ Kết quả (`out_result_json`): `{"ok":true,"revision":57,"changed":true,...}` 
 | `text.add` | `content` **hoặc** `words[]` (`{text,startFl,endFl}`, mốc tính từ đầu clip), `preset?` (`hl_yellow_v1` mặc định / `hl_sub_karaoke_v1`), `font?`, `atFl?` (0), `durationFl?` (3,0 s; karaoke: hết từ cuối), `trackId?` | F-015, F-074 4a, F-036 | **BE-TEXT (0.6).** Tạo clip `text` trên track text (chưa có thì tạo; chồng → track text khác). Kết quả: `clipId`, `trackId`, `startFl`, `created`, **`textLayout`** (§6.7). Lỗi: `empty_text`, `text_too_long` (> 1000 ký tự), `unknown_preset`, `bad_words`, `bad_text` |
 | `text.update` | `clipId`, các trường như `text.add` (giá trị `null` = bỏ trường, ví dụ `"font":null` về font của preset) | F-015 | Gộp vào `text` hiện có rồi kiểm lại; kết quả có `textLayout`. Clip không phải text → `not_text` |
 
-Lệnh M2 (phác thảo): `clip.set_speed`, `region.add|update|delete|set_kind|set_scope|set_sound|set_syllables|add_batch` (F-051/F-053/F-054/F-055), `text.*` (F-015), `background.set` (F-004). M3: `subtitle.*` (F-036), `stem.set` (F-056), `clip.volume_kf.*`, `scene.*`, `music.auto_volume.apply` (F-071 — §6.5).
+Lệnh tốc độ, fade, nền canvas: §6.11. Lệnh M2 (phác thảo): `region.add|update|delete|set_kind|set_scope|set_sound|set_syllables|add_batch` (F-051/F-053/F-054/F-055), `text.*` (F-015). M3: `subtitle.*` (F-036), `stem.set` (F-056), `clip.volume_kf.*`, `scene.*`, `music.auto_volume.apply` (F-071 — §6.5).
 
 Lỗi chung khi clip dùng **media một phần** (dự án nhập từ gói "Chỉ đoạn được dùng" — F-073 7b): `clip.trim` kéo vượt phần media có trong gói → engine **kẹp** tại giới hạn (như kẹp theo đầu/cuối nguồn), trả `AC_OK` với `out_result_json` có `"clamped":"partial_media_range"` → FE hiện *"Gói chỉ chứa một phần media — cần media gốc để làm thao tác này"*. Lệnh không thể kẹp (`clip.insert` từ phần nguồn không có) → `AC_ERR_MEDIA_OFFLINE` + `"partial_media_range"`. Đọc `media` (`ac_project_get_json(.., "media")`) có thêm `"storage":{"mode":"whole|segments","availableFl":[[s,e],..]}` để FE vẽ giới hạn và hiển thị trạng thái "media một phần".
 
@@ -344,6 +344,34 @@ Lệnh (mỗi lệnh một bước undo): `regions.add {regions:[{clipId, srcSta
 - `ac_profanity_match(engine, words|NULL, wordlist|NULL, out)`: khớp từ, kiểm danh sách, hoặc trả danh sách mặc định.
 - `ac_audio_find_word_bounds_start(project, clipId, t, params|NULL, out)`: âm tiết tại `t`, hoặc nới vùng `{"extend":"left"|"right", srcStartFl, srcEndFl}`.
 - Truy vấn `regions`: vùng đang dùng, thêm `clipId, trackId, startFl, endFl`. Phụ đề có chữ bị che có thêm `shownText` (tính lúc đọc, không lưu).
+
+### 6.11 Tốc độ, fade âm thanh, nền canvas — F-009, F-021, F-004 (2026-12-24, không đổi ABI)
+Mỗi lệnh là một bước undo.
+
+| Lệnh | Tham số | Kết quả / ghi chú |
+|---|---|---|
+| `clip.set_speed` | `clipIds[]`, `num`, `den` (số nguyên), `keepPitch?` (thiếu = giữ như cũ) | `count`, `skipped` (ảnh/chữ), `limited?` = số clip phải dùng tốc độ thấp hơn yêu cầu để còn ≥ 0,1 s |
+| `clip.fit_duration` | `clipId`, `durationFl` | `num`, `den`, `durationFl` (thực tế, tròn khung), `limited?: true` |
+| `clip.set_fade` | `clipIds[]`, `inFl?`, `outFl?` (ít nhất một) | `count`, `skipped` (clip không có tiếng), `limited?` = số clip bị kẹp |
+| `background.set` | `background`: `null` \| `{type:"color",color:"#RRGGBB"}` \| `{type:"blur",blur:0–100}` (thiếu = 40) \| `{type:"image",mediaId}`; `clipIds?` | Không có `clipIds` = nền dự án; có = nền riêng, kết quả `count`, `skipped` (clip ngoài track chính). `null` = về mặc định / bỏ nền riêng |
+
+Mã lỗi: `no_speed`, `speed_out_of_range` (ngoài 0,1–100), `no_audio`, `bad_background`, `media_not_found` (`AC_ERR_NOT_FOUND`), `not_main_track` (mọi `clipIds` đều ngoài track chính).
+
+**Tốc độ.** Tài liệu: `clip.speed = {num, den, keepPitch}`.
+- Tỉ lệ không tròn phần nghìn được làm tròn tới 0,001x. Thời lượng clip luôn tròn khung: điểm out của nguồn xê dịch tối đa nửa khung timeline; điểm out gốc nhớ ở `clip.speedSrc` (engine tự quản, FE bỏ qua) nên đổi về 1x không mất khung nào.
+- Track chính dồn lại. Clip ở track khác dài ra mà chạm clip sau thì chuyển sang track cùng loại còn trống (`changes` báo như mọi lệnh).
+- Tiếng: `keepPitch` có tác dụng từ 0,5x đến 2x (WSOLA tự viết, cửa sổ 30 ms, tìm ±10 ms); ngoài khoảng đó cao độ đổi theo tốc độ. Hai nửa của clip đã tách nghe liền như chưa tách. Vùng tắt tiếng áp trên tiếng nguồn trước khi đổi tốc độ, tiếng "piu" giữ nguyên tốc độ.
+- Hình: từ 8x trở lên bộ giải mã bỏ các khung không khung nào khác tham chiếu tới, nên khung hiện ra có thể sớm hơn vài khung nguồn.
+
+**Fade.** Tài liệu: `clip.audio.fadeInFl`, `fadeOutFl` (thiếu = 0, tối đa 10 s), tính theo thời gian timeline. Biên độ tuyến tính, mẫu đầu và mẫu cuối bằng 0. Đặt một đầu: đầu kia giữ nguyên, đầu mới kẹp vào phần còn lại; đặt cả hai: fade vào được ưu tiên. Clip bị cắt ngắn hơn tổng fade: giá trị lưu không đổi, lúc phát co cả hai theo tỉ lệ. Tách clip: fade vào ở nửa trái, fade ra ở nửa phải. Tách tiếng: fade đi theo clip âm thanh.
+
+**Nền.** Tài liệu: `settings.background` và `clip.background` (thiếu = theo dự án).
+- Nền màu lưu cả `color` (`#RRGGBB`) và `rgba` (`#RRGGBBFF`, để bản cũ đọc được). Tài liệu cũ chỉ có `rgba` được bổ sung `color` khi mở. Nền luôn đục.
+- Nền mờ: đúng khung hình đang hiện của clip track chính, lấy **toàn khung nguồn** phủ kín canvas, không theo crop, vị trí, cỡ hay layout; có theo lật và góc xoay làm tròn 90° (clip có layout thì không). `blur` là độ lệch chuẩn Gauss tính bằng px ở canvas cạnh ngắn 1080, nên preview và file xuất giống nhau ở mọi độ phân giải.
+- Nền ảnh: phủ kín, căn giữa; phần trong suốt và ảnh mất file hiện màu đen.
+- Chỗ trống của track chính dùng nền dự án; nền mờ ở đó là màu đen.
+- "Áp cho mọi clip" = `background.set` cho dự án và `background.set` với `null` cho các clip, trong một giao dịch.
+- `project.import_range` mang theo nền riêng của clip (kèm ảnh), không mang nền dự án.
 
 ### 6.7 Lớp chữ (text layer) và font — BE-TEXT (ABI 0.6, 2026-12-17)
 
@@ -601,6 +629,7 @@ app/lib/core/engine/
 | 0.5 (sửa BUG-001) | 2026-12-16 | Không đổi ABI/chữ ký, chỉ đổi hành vi. Nguồn audio **mono** (kể cả layout không khai báo) được đưa ra **cả hai kênh L/R ở đúng mức gốc (0 dB)** thay cho mặc định −3 dB của swresample; áp chung cho phát preview và export (cùng bộ đọc audio). Nguồn ≥ 2 kênh không đổi |
 | 0.7 (F-036) | 2026-12-23 | ABI 0.7 (chỉ thêm). `ac_asr_start` có cài đặt thật (Windows, cần FFmpeg và bộ mô hình), thêm `ac_asr_info`; lệnh `captions.*`, truy vấn `captions`, `captions.srt` (§6.9). |
 | 0.8 (F-051…F-054) | 2026-12-24 | ABI 0.8 (chỉ thêm). `ac_profanity_match`, `ac_audio_find_word_bounds_start` có cài đặt thật; `ac_asr_start` nhận `profanity`; lệnh `regions.*`, truy vấn `regions`; `shownText` cho phụ đề bị che (§6.10). |
+| 0.8 (F-004, F-009, F-021) | 2026-12-24 | Không đổi ABI/chữ ký. **Thêm** lệnh `clip.set_speed`, `clip.fit_duration`, `clip.set_fade`, `background.set`; trường `clip.audio.fadeInFl/fadeOutFl`, `clip.background`, `clip.speedSrc`, `settings.background.color` (§6.11). **Đổi hành vi:** clip khác 1x có `keepPitch` (mặc định bật) nay giữ cao độ trong 0,5x–2x. |
 | 0.6 (F-074) | 2026-12-23 | Không đổi ABI/chữ ký. **Thêm** lệnh `subclip.*`, `project.import_range`, truy vấn `subclips` (§6.8); `rangeFl`, `document` trong thiết lập xuất (§7.2); `createdAt` trong dự án mới. |
 | 0.6 (BE-TEXT) | 2026-12-17 | ABI 0.6 (chỉ thêm, không phá vỡ; FE chỉ kiểm major). **Thêm:** `ac_engine_config.resources_dir` (cuối struct, `struct_size` cũ vẫn hợp lệ → mặc định `<thư mục DLL>/resources`), `ac_font_list_start` + `AC_FONT_LIST_SYSTEM`, `ac_text_measure`, sự kiện `AC_EVENT_FONT_MISSING = 14`. **Lệnh mới** `text.add`, `text.update`; clip text có trường `text`; `ac_project_get_json("object:<id>")` của clip text thêm `textLayout`; `ac_project_open` có thể trả cảnh báo `font_missing`. **Tài liệu dự án formatVersion 2** (migrate v1→v2 không đổi nội dung, `minReaderVersion` 1). Preview/export vẽ track text (trước đây bỏ qua). Mã lỗi nghiệp vụ mới: `empty_text`, `text_too_long`, `unknown_preset`, `bad_words`, `bad_text`, `not_text`. Chi tiết §6.7 Kiểu `hl_sub_karaoke_v1` theo số chốt §13.11 (đường cơ sở +248 px, bóng đen 40 %/14 px/(0,+2), từ sáng tới khi từ sau bắt đầu). Tiêu đề `hl_yellow_v1` đổi mặc định sang Texturina 700 opsz 12, 68 px, dự phòng Baloo 2 700 (2026-12-23); `font_missing` báo cả khi font của preset thiếu, `fallback` = font thực sự được dùng. |
 | 0.5 (cài đặt BE-5) | 2026-12-10 | Không đổi ABI/chữ ký. **Đã cài đặt** `ac_thumbnails_start` (§7.3) và `ac_waveform_open/close/get_info/prioritize/read` (§8) + cache manager — chi tiết hành vi ở hai mục đó. Bổ sung: `THUMBNAIL_READY.json.fromCache`, kết quả task `{"produced","cacheHits"}`; `WAVEFORM_UPDATED.json` thêm `locator`, `readyFraction`; `ac_waveform_read` ngoài phạm vi → `INVALID_ARGUMENT`; `ac_waveform_open` chặn ngắn (mở header). Không kèm FFmpeg → các hàm mở/tạo trả `NOT_IMPLEMENTED`. Ghi rõ `video.rotation` (§7.1) = số độ **theo chiều kim đồng hồ** cần xoay để hiển thị đúng |

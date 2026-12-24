@@ -503,6 +503,67 @@ TEST_F(ExportTest, VolumeAndMuteReachTheFile) {
   EXPECT_LT(audio_rms(out, 48000, 9600), 1e-4);
 }
 
+// F-009: picture and sound of a half speed clip in the file; F-021: fade out.
+TEST_F(ExportTest, SpeedAndFadeReachTheFile) {
+  const std::string clip = make_project();
+  exec({{"cmd", "clip.set_speed"}, {"clipIds", {clip}}, {"num", 1}, {"den", 2}});
+  exec({{"cmd", "clip.set_fade"}, {"clipIds", {clip}}, {"outFl", S}});
+  const std::string out = (root_ / "slow.mp4").u8string();
+  const Done d = export_to(out, kSmall);
+  ASSERT_EQ(d.type, AC_EVENT_TASK_COMPLETED) << d.json.dump();
+  EXPECT_EQ(d.json["frames"], 120);
+  EXPECT_EQ(count_frames(out), 120);
+  EXPECT_NEAR(static_cast<double>(probe(out)["durationFl"].get<int64_t>()) / S, 4.0, 0.05);
+  const int64_t F = S / 30;
+  const std::string src = fixture("h264_aac_320x180_2s.mp4");
+  const auto diff = [](const std::vector<uint8_t>& a, const std::vector<uint8_t>& b) {
+    double sum = 0;
+    for (size_t i = 0; i < a.size(); ++i) sum += std::abs(static_cast<int>(a[i]) - static_cast<int>(b[i]));
+    return sum / static_cast<double>(a.size());
+  };
+  for (const int64_t frame : {0, 40, 41, 100}) {  // file frame k = source frame k / 2
+    const auto got = frame_rgba(out, frame * F, 640, 360);
+    const double here = diff(got, frame_rgba(src, frame / 2 * F, 640, 360));
+    EXPECT_LT(here, 6.0) << frame;
+    EXPECT_LT(here, diff(got, frame_rgba(src, (frame / 2 + 2) * F, 640, 360))) << frame;
+  }
+  const double level = audio_rms(src, 48000, 9600);
+  const double a = audio_rms(out, 96000, 9600), b = audio_rms(out, 168000 - 2400, 4800), c = audio_rms(out, 190560, 960);
+  std::printf("[ info ] 0.5x export: source rms %.4f, at 2 s %.4f, at 3.5 s (fade) %.4f, at 3.98 s %.4f\n", level, a, b, c);
+  EXPECT_NEAR(20 * std::log10(a / level), 0.0, 1.0);
+  EXPECT_NEAR(20 * std::log10(b / a), -6.0, 1.0);
+  EXPECT_LT(c, 0.05 * a);
+}
+
+// F-004: the file shows what the preview renderer shows.
+TEST_F(ExportTest, BackgroundReachesTheFile) {
+  const std::string clip = make_project();
+  exec({{"cmd", "project.set_aspect"}, {"aspect", "9:16"}});
+  exec({{"cmd", "background.set"}, {"background", {{"type", "color"}, {"color", "#1E90FF"}}}});
+  std::string out = (root_ / "colour.mp4").u8string();
+  ASSERT_EQ(export_to(out, kSmall).type, AC_EVENT_TASK_COMPLETED);
+  auto img = frame_rgba(out, S, 360, 640);
+  for (const int y : {20, 620}) {
+    const uint8_t* p = &img[(static_cast<size_t>(y) * 360 + 180) * 4];
+    EXPECT_NEAR(p[0], 0x1E, 5);
+    EXPECT_NEAR(p[1], 0x90, 5);
+    EXPECT_NEAR(p[2], 0xFF, 5);
+  }
+  exec({{"cmd", "background.set"}, {"clipIds", {clip}}, {"background", {{"type", "blur"}, {"blur", 100}}}});
+  out = (root_ / "blur.mp4").u8string();
+  ASSERT_EQ(export_to(out, kSmall).type, AC_EVENT_TASK_COMPLETED);
+  img = frame_rgba(out, S, 360, 640);
+  double step = 0, mean = 0;  // soft: neighbours hardly differ, and not black
+  for (int y = 10; y < 180; ++y)
+    for (int x = 1; x < 360; ++x) {
+      const uint8_t* p = &img[(static_cast<size_t>(y) * 360 + x) * 4];
+      step = std::max(step, std::fabs(static_cast<double>(p[1]) - p[-3]));
+      mean += p[1] / (170.0 * 359);
+    }
+  EXPECT_LT(step, 8);
+  EXPECT_GT(mean, 10);
+}
+
 TEST_F(ExportTest, InitFailureFallsBackAndReportsIt) {
   make_project();
   ex::force_system_encoder_failure(1);
@@ -593,6 +654,32 @@ TEST_F(ExportTest, EmptyTimelineIsRejected) {
 }
 
 // Manual benchmark: AC_BENCH_MEDIA=<file>; 16:9 project, 1080p system encoder.
+// F-009/F-004: cost of speed and of the blurred background (hardware H.264).
+TEST_F(ExportTest, BenchSpeedAndBlur) {
+  const char* path = std::getenv("AC_BENCH_MEDIA");
+  if (path == nullptr || *path == '\0') GTEST_SKIP() << "set AC_BENCH_MEDIA=<file> to run";
+  const Json pr = probe(path);
+  const Json init = {{"name", "b"}, {"aspect", "9:16"}, {"fps", {{"num", 30}, {"den", 1}}}};
+  ASSERT_EQ(ac_project_create(engine_, (root_ / "bench2").u8string().c_str(), init.dump().c_str(), &project_), AC_OK);
+  const Json m = exec({{"cmd", "media.add"}, {"locator", path}, {"probe", pr}});
+  const std::string clip = exec({{"cmd", "clip.insert"}, {"mediaId", m["mediaId"]}})["clipId"];
+  const auto run = [&](const char* what) {
+    const Done d = export_to((root_ / "b.mp4").u8string(), {{"shortSide", 1080}});
+    ASSERT_EQ(d.type, AC_EVENT_TASK_COMPLETED) << d.json.dump();
+    std::printf("[ bench ] %-12s %4lld frames, %5.0f ms, %.0f fps\n", what,
+                static_cast<long long>(d.json["frames"].get<int64_t>()), d.json["elapsedMs"].get<double>(),
+                d.json["frames"].get<double>() * 1000 / d.json["elapsedMs"].get<double>());
+  };
+  run("1x");
+  exec({{"cmd", "background.set"}, {"background", {{"type", "blur"}, {"blur", 60}}}});
+  run("1x + blur");
+  exec({{"cmd", "background.set"}, {"background", nullptr}});
+  for (const auto& [num, den] : {std::pair{1, 2}, std::pair{2, 1}, std::pair{8, 1}, std::pair{50, 1}}) {
+    exec({{"cmd", "clip.set_speed"}, {"clipIds", {clip}}, {"num", num}, {"den", den}});
+    run((std::to_string(num) + "/" + std::to_string(den) + "x").c_str());
+  }
+}
+
 TEST_F(ExportTest, BenchExport1080p) {
   const char* path = std::getenv("AC_BENCH_MEDIA");
   if (path == nullptr || *path == '\0') GTEST_SKIP() << "set AC_BENCH_MEDIA=<file> to run";

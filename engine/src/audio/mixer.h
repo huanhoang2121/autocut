@@ -1,12 +1,16 @@
-// Audio graph M1 (BE-7, F-014): per clip volume 0..4 (linear), clip/track mute,
+// Audio graph (BE-7, F-014): per clip mute regions, volume 0..4 (linear), speed
+// (F-009), replacement sounds and fades (F-021), clip/track mute,
 // sum of every audible clip at 48 kHz stereo float, then a peak limiter. Pure
 // code: media samples come from SourceReader objects supplied by the caller.
 #pragma once
 
 #include <cstdint>
 #include <functional>
+#include <map>
+#include <string>
 #include <vector>
 
+#include "audio/stretcher.h"
 #include "model/types.h"
 
 namespace ac::audio {
@@ -36,7 +40,14 @@ float clip_gain(const model::Document& doc, const model::Track& track, const mod
 
 // F-051: applies the mute regions of `clip` to its sound (before the clip
 // volume). `x` holds timeline samples [start, start + frames), stereo.
-void apply_mutes(const model::Clip& clip, int64_t start, int frames, float* x);
+// sounds_only: the original sound was already treated by mute_source.
+void apply_mutes(const model::Clip& clip, int64_t start, int frames, float* x, bool sounds_only = false);
+// The same gains on source samples [pos, pos + frames), before a speed change:
+// a stretched word never leaks out of its region.
+void mute_source(const model::Clip& clip, int64_t pos, int frames, float* x);
+
+// F-021: gain of the clip fades at timeline sample t, clip = [start, end).
+float fade_gain(int64_t t, int64_t start, int64_t end, int64_t fade_in, int64_t fade_out);
 
 // Brick-wall peak limiter (instant attack, ~80 ms release), stereo-linked.
 class Limiter {
@@ -57,8 +68,18 @@ class Mixer {
   // Mixes timeline samples [start, start + frames) into `out` (overwritten).
   void mix(const model::Document& doc, int64_t start, int frames, float* out, const ReaderProvider& readers);
   Limiter& limiter() { return limiter_; }
+  // Forgets the sound played so far (jump, new pass).
+  void reset();
 
  private:
+  bool read_clip(const model::Track& track, const model::Clip& c, int64_t at, int frames, SourceReader& r);
+
+  struct Stretch {
+    Stretcher s;
+    uint64_t used = 0;
+  };
+  std::map<std::string, Stretch> stretch_;  // track, media and speed
+  uint64_t passes_ = 0;
   std::vector<float> src_, clip_;
   Limiter limiter_;
 };

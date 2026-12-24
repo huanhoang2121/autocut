@@ -126,6 +126,7 @@ TEST(AudioMixer, SpeedResamplesTheSource) {
   auto c = f.add(*f.audio, ClipType::Audio, 0, 0, 2 * S);
   c->speed.num = 20;  // 2x: one timeline second covers two source seconds
   c->speed.den = 10;
+  c->speed.keep_pitch = false;  // kept pitch: test_clip_timing.cpp
   EXPECT_EQ(c->duration_fl(), S);
   const auto out = f.mix(&ramp, 100, 3);
   EXPECT_NEAR(out[0], 200e-6f, 1e-6);
@@ -184,10 +185,15 @@ TEST(AudioReader, DecodesPcmAndRandomAccessMatchesSequential) {
   EXPECT_NEAR(rms(mid, 0), 0.2441 / std::sqrt(2.0), 0.01);
   EXPECT_NEAR(rms(mid, 1), 0.2441 / std::sqrt(2.0), 0.01);
   std::vector<float> jump(512 * kChannels);
-  ASSERT_TRUE(r->read(kRate / 2, 512, jump.data()));  // backwards: seek
+  const int64_t seeks = r->seeks();
+  ASSERT_TRUE(r->read(kRate / 8, 512, jump.data()));  // far backwards: seek
+  EXPECT_EQ(r->seeks(), seeks + 1);
   for (int i = 0; i < 512 * kChannels; ++i) {
-    ASSERT_NEAR(jump[static_cast<size_t>(i)], seq[static_cast<size_t>(kRate / 2 * kChannels + i)], 1e-4) << i;
+    ASSERT_NEAR(jump[static_cast<size_t>(i)], seq[static_cast<size_t>(kRate / 8 * kChannels + i)], 1e-4) << i;
   }
+  ASSERT_TRUE(r->read(kRate / 8 + 500, 512, jump.data()));  // a small step back does not
+  EXPECT_EQ(r->seeks(), seeks + 1);
+  EXPECT_NEAR(jump[0], seq[static_cast<size_t>((kRate / 8 + 500) * kChannels)], 1e-4);
   std::vector<float> past(64 * kChannels, 1.0f);
   ASSERT_TRUE(r->read(2 * kRate, 64, past.data()));  // past the end: silence
   for (float s : past) EXPECT_EQ(s, 0.0f);

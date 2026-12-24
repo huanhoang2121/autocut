@@ -48,6 +48,7 @@ inline constexpr double kMaxScale = 5.00;
 inline constexpr double kMaxRotationDeg = 360.0;
 inline constexpr double kMinCropFraction = 0.05;  // F-013: crop >= 5% of the source
 inline constexpr double kMaxVolume = 4.0;      // F-014: 0 .. 400% (linear amplitude)
+inline constexpr int64_t kMaxFadeFl = 10 * core::kFlicksPerSecond;  // F-021: 0 .. 10 s
 inline constexpr int64_t kDefaultImageDurationFl = 3 * core::kFlicksPerSecond;  // 3.0 s
 inline constexpr int64_t kMaxStillDurationFl = 4 * 3600 * core::kFlicksPerSecond;  // 4 h
 
@@ -79,6 +80,10 @@ struct ClipAudio {
   double volume = 1.0;  // linear amplitude 0..4
   bool muted = false;
   bool detached = false;  // audio moved to a separate audio clip (F-014)
+  // F-021, timeline time from the edges of the clip, as set by the user. What is
+  // heard is effective_fades(): both shrink together on a shorter clip.
+  int64_t fade_in_fl = 0;
+  int64_t fade_out_fl = 0;
 };
 
 struct Clip {
@@ -101,6 +106,8 @@ struct Clip {
   bool has_source_time() const noexcept { return type == ClipType::Video || type == ClipType::Audio; }
   bool is_visual() const noexcept { return type != ClipType::Audio; }
 };
+// Fades that fit the clip: in the ratio they were set when it is too short.
+void effective_fades(const Clip& c, int64_t* in_fl, int64_t* out_fl) noexcept;
 using ClipPtr = std::shared_ptr<const Clip>;
 
 struct Track {
@@ -133,7 +140,8 @@ struct Settings {
   int32_t canvas_w = 1080;
   int32_t canvas_h = 1920;
   core::Rational fps{30, 1};
-  Json background = Json{{"type", "color"}, {"rgba", "#000000FF"}};
+  // F-004 (model/background.h). Colours carry "color" and the older "rgba".
+  Json background = Json{{"type", "color"}, {"color", "#000000"}, {"rgba", "#000000FF"}};
 };
 
 // Returns the 1080p canvas size for a supported aspect ("9:16", "16:9", "1:1", "4:5").

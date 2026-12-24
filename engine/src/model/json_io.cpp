@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <set>
 
+#include "model/background.h"
 #include "model/subclips.h"
 
 namespace ac::model {
@@ -81,6 +82,8 @@ Json to_json(const Clip& c) {
   j["speed"] = speed_to_json(c.speed);
   if (c.is_visual()) j["transform"] = transform_to_json(c.transform);
   j["audio"] = Json{{"volume", c.audio.volume}, {"muted", c.audio.muted}, {"detached", c.audio.detached}};
+  if (c.audio.fade_in_fl > 0) j["audio"]["fadeInFl"] = c.audio.fade_in_fl;
+  if (c.audio.fade_out_fl > 0) j["audio"]["fadeOutFl"] = c.audio.fade_out_fl;
   if (!c.detached_from.empty()) j["detachedFrom"] = c.detached_from;
   if (!c.text.is_null()) j["text"] = c.text;
   return j;
@@ -126,6 +129,8 @@ Clip clip_from_json(const Json& j) {
     c.audio.volume = get_or<double>(a, "volume", 1.0);
     c.audio.muted = get_or<bool>(a, "muted", false);
     c.audio.detached = get_or<bool>(a, "detached", false);
+    c.audio.fade_in_fl = std::clamp<int64_t>(get_or<int64_t>(a, "fadeInFl", 0), 0, kMaxFadeFl);
+    c.audio.fade_out_fl = std::clamp<int64_t>(get_or<int64_t>(a, "fadeOutFl", 0), 0, kMaxFadeFl);
   }
   c.detached_from = get_or<std::string>(j, "detachedFrom", "");
   if (j.contains("text") && j["text"].is_object()) c.text = j["text"];
@@ -211,7 +216,7 @@ Settings settings_from_json(const Json& j) {
   if (!canvas_for_aspect(s.aspect, &s.canvas_w, &s.canvas_h)) throw SchemaError("unsupported aspect " + s.aspect);
   if (j.contains("fps")) s.fps = rational_from_json(j["fps"]);
   if (!is_supported_fps(s.fps)) throw SchemaError("unsupported fps");
-  if (j.contains("background")) s.background = j["background"];
+  if (j.contains("background")) s.background = upgrade_background(j["background"]);
   return s;
 }
 

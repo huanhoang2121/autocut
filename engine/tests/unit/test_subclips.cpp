@@ -72,6 +72,35 @@ TEST_F(Subclips, RulesAndUndo) {
   EXPECT_EQ(view().size(), 1u);
 }
 
+TEST_F(Subclips, LayoutAndMutesCountAsEdits) {
+  const std::string s = add(12 * S, 18 * S);
+  exported(s);
+  std::string err;
+  // Outside the range.
+  ok({{"cmd", "regions.add"}, {"clipId", b_}, {"startFl", 10 * S}, {"endFl", 11 * S}});
+  EXPECT_EQ(one(s)["status"], "exported");
+  // Mutes: added, then another way of masking.
+  ok({{"cmd", "regions.add"}, {"clipId", b_}, {"startFl", 14 * S}, {"endFl", 15 * S}});
+  EXPECT_EQ(one(s)["status"], "modified");
+  exported(s);
+  ok({{"cmd", "clip.split"}, {"atFl", 14 * S + S / 2}});  // through the region
+  EXPECT_EQ(one(s)["status"], "exported");
+  EXPECT_EQ(session_.undo(&err), AC_OK);
+  ok({{"cmd", "regions.update"}, {"all", true}, {"mode", "mute"}});
+  EXPECT_EQ(one(s)["status"], "modified");
+  exported(s);
+  // Layout: set, then the same one under another name.
+  const Json half{{"x", 0}, {"y", 0}, {"w", 1}, {"h", 0.5}};
+  const auto layout = [&](const char* name) {
+    ok({{"cmd", "layout.set"}, {"clipId", b_}, {"regions", {{{"src", half}, {"box", half}, {"name", name}}}}});
+  };
+  layout("A");
+  EXPECT_EQ(one(s)["status"], "modified");
+  exported(s);
+  layout("B");
+  EXPECT_EQ(one(s)["status"], "exported");
+}
+
 TEST_F(Subclips, LimitOfTwoHundred) {
   ok({{"cmd", "clip.trim"}, {"clipId", c_}, {"edge", "end"}, {"deltaFl", 50 * S}});
   ok({{"cmd", "clip.insert"}, {"mediaId", add_video("long", 300 * S)}});

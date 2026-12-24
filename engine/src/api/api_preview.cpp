@@ -487,7 +487,7 @@ void ac_preview::audio_run() {
     if (restart) {
       audio->stop();
       audio->clear();
-      mixer.limiter().reset();
+      mixer.reset();
     }
     if (project == nullptr) continue;
     // Top up the device queue.

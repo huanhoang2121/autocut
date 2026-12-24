@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "media/ffmpeg_util.h"
 #include "render/layout.h"
@@ -107,13 +108,35 @@ class Compositor {
              int32_t canvas_h, const std::array<float, 4>& background);
   void draw(const FrameTexture& tex, const ac::render::Quad& quad, float opacity = 1.0f,
             const ac::render::QuadShape* shape = nullptr);
+  // Fills the canvas with the quad under a Gaussian blur of `sigma` canvas
+  // pixels. Works at a size that depends on the canvas and sigma only, so
+  // preview and export look the same.
+  void draw_blurred(const FrameTexture& tex, const ac::render::Quad& quad, double sigma);
   // Submits and waits until the GPU finished (the frame can then be shared).
   void finish();
   // Copies the target into dst as RGBA8.
   bool read_rgba(RenderTarget& target, uint8_t* dst, int32_t dst_stride, std::string* message);
 
  private:
+  struct BlurPass {
+    float dx = 0, dy = 0;  // one texel along the pass
+    double sigma = 0;      // in texels
+  };
+  struct Surface {
+    ComPtr<ID3D11Texture2D> texture;
+    ComPtr<ID3D11RenderTargetView> rtv;
+    ComPtr<ID3D11ShaderResourceView> srv;
+    int32_t w = 0, h = 0;
+  };
+  void bind_canvas();
+  bool bind_surface(size_t index, int32_t w, int32_t h);  // clears it black
+  void draw_layer(const FrameTexture& tex, const ac::render::Quad& quad, float opacity,
+                  const ac::render::QuadShape* shape, const BlurPass* blur);
+
   D3D11Context* ctx_ = nullptr;
+  ID3D11RenderTargetView* target_ = nullptr;  // between begin() and finish()
+  D3D11_VIEWPORT canvas_{};
+  std::vector<Surface> surfaces_;  // blur steps, reused between frames
   ComPtr<ID3D11VertexShader> vs_;
   ComPtr<ID3D11PixelShader> ps_;
   ComPtr<ID3D11Buffer> cb_;

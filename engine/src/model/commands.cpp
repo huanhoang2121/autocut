@@ -8,7 +8,9 @@
 #include <unordered_map>
 #include <vector>
 
+#include "model/background.h"
 #include "model/captions.h"
+#include "model/clip_timing.h"
 #include "model/json_io.h"
 #include "model/mutes.h"
 #include "model/region_layout.h"
@@ -569,7 +571,7 @@ void cmd_clip_split(Ctx& x) {
   if (auto given = opt_str(x.cmd, "clipId")) {
     id = *given;
     const Clip& c = x.ed.clip(id);
-    if (at < c.start_fl || at > c.end_fl())
+    if (at < c.start_fl - kEdgeSlackFl || at > c.end_fl() + kEdgeSlackFl)
       throw CommandError(AC_ERR_INVALID_ARGUMENT, "outside_clip", "atFl is not inside the clip");
   } else {
     for (const auto& item : x.ed.doc().main_track().items) {
@@ -582,8 +584,11 @@ void cmd_clip_split(Ctx& x) {
   x.result["created"] = Json::array();
   if (id.empty()) return;  // playhead on a boundary or no main clip: nothing to split
   const Clip original = x.ed.clip(id);
-  const int64_t offset = at - original.start_fl;
+  int64_t offset = at - original.start_fl;
   const int64_t dur = original.duration_fl();
+  // Slow clips can end a few flicks off the frame grid (rounding in source time).
+  if (std::llabs(offset) <= kEdgeSlackFl) offset = 0;
+  if (std::llabs(offset - dur) <= kEdgeSlackFl) offset = dur;
   if (offset == 0 || offset == dur) return;  // exactly on an edge: no-op, no undo step
   if (offset < x.ed.min_clip() || dur - offset < x.ed.min_clip())
     throw CommandError(AC_ERR_INVALID_ARGUMENT, "clip_too_short", "split point closer than 0.1 s to an edge");
@@ -591,6 +596,8 @@ void cmd_clip_split(Ctx& x) {
   Clip left = original;
   Clip right = original;
   right.id = x.ed.new_id("c");
+  left.audio.fade_out_fl = 0;  // nothing is heard at the cut (F-021 item 7)
+  right.audio.fade_in_fl = 0;
   if (original.has_source_time()) {
     left.src_out_fl = original.src_in_fl + to_source(original, offset);
     right.src_in_fl = left.src_out_fl;
@@ -800,6 +807,7 @@ void cmd_clip_detach_audio(Ctx& x) {
     video.extra["muteRegions"] = Json::array();
   }
   video.audio.detached = true;
+  video.audio.fade_in_fl = video.audio.fade_out_fl = 0;  // they went with the audio (F-021 item 7)
   x.ed.replace_clip(video);
   const Id audio_id = audio.id;
   const int ti = place_secondary(x.ed, std::move(audio), -1);
@@ -1121,8 +1129,12 @@ void cmd_project_import_range(Ctx& x) {
       } else {
         set_duration(n, hi - lo);
       }
+      if (lo > c->start_fl) n.audio.fade_in_fl = 0;  // the edge with the fade was cut off
+      if (hi < c->end_fl()) n.audio.fade_out_fl = 0;
       n.start_fl = lo - start;
       if (!n.media_id.empty()) used.insert(n.media_id);
+      const Id image = background_media(clip_background(n));
+      if (!image.empty()) used.insert(image);
       copy->items.push_back(std::make_shared<const Clip>(std::move(n)));
     }
     if (t->type == TrackType::Main || !copy->items.empty()) tracks.push_back(std::move(copy));
@@ -1184,6 +1196,10 @@ const std::unordered_map<std::string, Handler>& handlers() {
       {"subclip.set_options", cmd_subclip_set_options},
       {"subclip.autocut", cmd_subclip_autocut},
       {"subclip.set_title_font", cmd_subclip_set_title_font},
+      {"clip.set_speed", [](Ctx& x) { cmd_set_speed(x.ed, x.cmd, x.result); }},
+      {"clip.fit_duration", [](Ctx& x) { cmd_fit_duration(x.ed, x.cmd, x.result); }},
+      {"clip.set_fade", [](Ctx& x) { cmd_set_fade(x.ed, x.cmd, x.result); }},
+      {"background.set", [](Ctx& x) { cmd_set_background(x.ed, x.cmd, x.result); }},
       {"text.add", cmd_text_add},
       {"text.update", cmd_text_update},
       {"track.set_muted", [](Ctx& x) { cmd_track_set_flag(x, true); }},

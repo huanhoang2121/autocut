@@ -4,8 +4,11 @@
 #include <cstdio>
 #include <functional>
 
+#include "model/background.h"
 #include "model/editor.h"
 #include "model/json_io.h"
+#include "model/mutes.h"
+#include "model/region_layout.h"
 #include "text/text_layer.h"
 
 namespace ac::model {
@@ -16,6 +19,8 @@ struct Span {
   int64_t b = 0;
 };
 
+bool same_speed(const Speed& a, const Speed& b) { return a.num * b.den == b.num * a.den; }
+
 // Where timeline span [lo, hi) of clip `was` is now, given its new version.
 bool map_span(const Clip& was, const Clip& now, int64_t lo, int64_t hi, Span* out) {
   if (was.has_source_time()) {
@@ -24,7 +29,9 @@ bool map_span(const Clip& was, const Clip& now, int64_t lo, int64_t hi, Span* ou
                                 now.src_out_fl);
     if (s1 <= s0) return false;
     out->a = now.start_fl + to_timeline(now, s0 - now.src_in_fl);
-    out->b = s1 >= now.src_out_fl ? now.end_fl() : now.start_fl + to_timeline(now, s1 - now.src_in_fl);
+    // A speed change moves the end of the source by less than a frame.
+    const bool to_end = s1 >= now.src_out_fl || (hi >= was.end_fl() && !same_speed(was.speed, now.speed));
+    out->b = to_end ? now.end_fl() : now.start_fl + to_timeline(now, s1 - now.src_in_fl);
   } else {
     // Stills have no source time: offsets from the start of the clip.
     out->a = now.start_fl + (lo - was.start_fl);
@@ -185,10 +192,13 @@ const Clip* title_clip(const Document& doc, int64_t start_fl, int64_t end_fl) {
 
 std::string content_hash(const Document& doc, int64_t start_fl, int64_t end_fl) {
   Json parts = Json::array();
-  parts.push_back(to_json(doc.settings));
+  Json settings = to_json(doc.settings);
+  // "color" repeats "rgba" and came later: hashes stored before stay valid.
+  if (settings["background"].is_object() && settings["background"].contains("rgba")) settings["background"].erase("color");
+  parts.push_back(std::move(settings));
   for (const auto& t : doc.tracks) {
     if (t->hidden && t->muted) continue;
-    Json items = Json::array();
+    Json items = Json::array(), mutes = Json::array();
     for (const auto& c : t->items) {
       const int64_t lo = std::max(start_fl, c->start_fl);
       const int64_t hi = std::min(end_fl, c->end_fl());
@@ -203,6 +213,36 @@ std::string content_hash(const Document& doc, int64_t start_fl, int64_t end_fl) 
         const bool silent = c->audio.muted || c->audio.detached;
         look["volume"] = silent ? 0.0 : c->audio.volume;
       }
+      if (t->type == TrackType::Main && !clip_background(*c).is_null()) look["background"] = clip_background(*c);
+      // Layout and mutes are listed only when there are some: hashes stored
+      // before they counted stay valid for clips without them.
+      if (has_layout(*c)) {
+        Json layers = Json::array();
+        for (const RegionLayer& r : regions_of(*c)) {
+          Json layer = to_json(r);
+          layer.erase("id");
+          layer.erase("name");
+          layers.push_back(std::move(layer));
+        }
+        look["layout"] = std::move(layers);
+      }
+      if (!t->muted && !c->audio.muted && !c->audio.detached) {
+        for (const MuteRegion& r : mutes_of(*c)) {
+          int64_t a = 0, b = 0;
+          if (!mute_on_timeline(*c, r, &a, &b)) continue;
+          a = std::max(a, lo);
+          b = std::min(b, hi);
+          if (b <= a) continue;
+          Json what = to_json(r);
+          for (const char* key : {"id", "label", "source", "estimated"}) what.erase(key);
+          // A split leaves the same region on both sides of the cut.
+          if (!mutes.empty() && mutes.back()["to"] == Json(a - start_fl) && mutes.back()["what"] == what) {
+            mutes.back()["to"] = b - start_fl;
+          } else {
+            mutes.push_back(Json{{"from", a - start_fl}, {"to", b - start_fl}, {"what", std::move(what)}});
+          }
+        }
+      }
       const bool timed = c->has_source_time();
       const bool karaoke = c->text.is_object() && c->text.contains("words") && !c->text["words"].empty();
       const int64_t src = timed     ? c->src_in_fl + to_source(*c, lo - c->start_fl)
@@ -210,19 +250,33 @@ std::string content_hash(const Document& doc, int64_t start_fl, int64_t end_fl) 
                                     : 0;
       const int64_t src_end = timed ? c->src_in_fl + to_source(*c, hi - c->start_fl) : karaoke ? hi - c->start_fl : 0;
       // A cut that changes nothing (split) is not an edit.
+      Json fade_in, fade_out;  // [edge, length] of the fades heard in this range
+      if (c->type == ClipType::Video || c->type == ClipType::Audio) {
+        int64_t in = 0, fade = 0;
+        effective_fades(*c, &in, &fade);
+        if (in > 0 && c->start_fl + in > lo) fade_in = Json::array({c->start_fl - start_fl, in});
+        if (fade > 0 && c->end_fl() - fade < hi) fade_out = Json::array({c->end_fl() - start_fl, fade});
+      }
+      const auto put_fade_out = [&](Json& item) {
+        if (!fade_out.is_null()) item["fadeOut"] = fade_out;
+      };
       if (!items.empty()) {
         Json& prev = items.back();
-        if (prev["to"] == Json(lo - start_fl) && prev["srcTo"] == Json(src) && prev["look"] == look) {
+        if (fade_in.is_null() && !prev.contains("fadeOut") && prev["to"] == Json(lo - start_fl) && prev["srcTo"] == Json(src) && prev["look"] == look) {
           prev["to"] = hi - start_fl;
           prev["srcTo"] = src_end;
+          put_fade_out(prev);
           continue;
         }
       }
       items.push_back(Json{{"from", lo - start_fl}, {"to", hi - start_fl}, {"src", src}, {"srcTo", src_end},
                            {"look", std::move(look)}});
+      if (!fade_in.is_null()) items.back()["fadeIn"] = fade_in;
+      put_fade_out(items.back());
     }
     if (items.empty()) continue;
     parts.push_back(Json{{"type", to_string(t->type)}, {"muted", t->muted}, {"hidden", t->hidden}, {"items", items}});
+    if (!mutes.empty()) parts.back()["mutes"] = std::move(mutes);
   }
   parts.push_back(end_fl - start_fl);
   char buf[20];

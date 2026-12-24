@@ -6,6 +6,7 @@
 #include <dxgi1_2.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <thread>
 #include <vector>
@@ -32,6 +33,8 @@ cbuffer Layer : register(b0) {
   float2 pad;
   float4 shape;   // half width, half height, corner radius, border (canvas px)
   float4 border;  // rgba
+  float4 blur;    // mode 4: texel step x, y, radius
+  float4 weight[8];
 };
 struct VSOut { float4 p : SV_Position; float4 uv : TEXCOORD0; };
 VSOut vs_main(uint id : SV_VertexID) {
@@ -49,6 +52,13 @@ float4 ps_main(VSOut v) : SV_Target {
   float4 c;
   if (mode == 3) {
     c = m0;
+  } else if (mode == 4) {
+    c = float4(0, 0, 0, 1);
+    int r = (int)blur.z;
+    [loop] for (int i = -r; i <= r; ++i) {
+      uint k = (uint)abs(i);
+      c.rgb += t0.SampleLevel(s0, uv + blur.xy * i, 0).rgb * weight[k / 4][k % 4];
+    }
   } else if (mode == 2) {
     c = t0.Sample(s0, uv);
   } else {
@@ -80,6 +90,8 @@ struct LayerConstants {
   float pad[2];
   float shape[4];
   float border[4];
+  float blur[4];
+  float weight[32];
 };
 static_assert(sizeof(LayerConstants) % 16 == 0, "cbuffer size");
 
@@ -446,11 +458,10 @@ void Compositor::begin(RenderTarget& target, const std::array<int32_t, 4>& r, in
   ID3D11DeviceContext* dc = ctx_->context();
   const float black[4] = {0, 0, 0, 1};
   dc->ClearRenderTargetView(target.rtv.Get(), black);
-  ID3D11RenderTargetView* rtv = target.rtv.Get();
-  dc->OMSetRenderTargets(1, &rtv, nullptr);
-  const D3D11_VIEWPORT vp{static_cast<float>(r[0]), static_cast<float>(r[1]), static_cast<float>(r[2]),
-                          static_cast<float>(r[3]), 0.0f, 1.0f};
-  dc->RSSetViewports(1, &vp);
+  target_ = target.rtv.Get();
+  canvas_ = D3D11_VIEWPORT{static_cast<float>(r[0]), static_cast<float>(r[1]), static_cast<float>(r[2]),
+                           static_cast<float>(r[3]), 0.0f, 1.0f};
+  bind_canvas();
   dc->RSSetState(raster_.Get());
   const float factor[4] = {0, 0, 0, 0};
   dc->OMSetBlendState(blend_.Get(), factor, 0xffffffff);
@@ -474,8 +485,94 @@ void Compositor::begin(RenderTarget& target, const std::array<int32_t, 4>& r, in
   draw(solid, q, 1.0f);
 }
 
+void Compositor::bind_canvas() {
+  ctx_->context()->OMSetRenderTargets(1, &target_, nullptr);
+  ctx_->context()->RSSetViewports(1, &canvas_);
+}
+
+bool Compositor::bind_surface(size_t index, int32_t w, int32_t h) {
+  if (surfaces_.size() <= index) surfaces_.resize(index + 1);
+  Surface& s = surfaces_[index];
+  if (s.w != w || s.h != h) {
+    s = Surface{};
+    D3D11_TEXTURE2D_DESC d{};
+    d.Width = static_cast<UINT>(w);
+    d.Height = static_cast<UINT>(h);
+    d.MipLevels = 1;
+    d.ArraySize = 1;
+    d.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;  // 8 bits would show steps in the soft gradients
+    d.SampleDesc.Count = 1;
+    d.Usage = D3D11_USAGE_DEFAULT;
+    d.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+    ID3D11Device* dev = ctx_->device();
+    if (FAILED(dev->CreateTexture2D(&d, nullptr, &s.texture)) ||
+        FAILED(dev->CreateRenderTargetView(s.texture.Get(), nullptr, &s.rtv)) ||
+        FAILED(dev->CreateShaderResourceView(s.texture.Get(), nullptr, &s.srv))) {
+      s = Surface{};
+      return false;
+    }
+    s.w = w;
+    s.h = h;
+  }
+  const float black[4] = {0, 0, 0, 1};
+  ID3D11RenderTargetView* rtv = s.rtv.Get();
+  ctx_->context()->ClearRenderTargetView(rtv, black);
+  ctx_->context()->OMSetRenderTargets(1, &rtv, nullptr);
+  const D3D11_VIEWPORT vp{0, 0, static_cast<float>(w), static_cast<float>(h), 0, 1};
+  ctx_->context()->RSSetViewports(1, &vp);
+  return true;
+}
+
+void Compositor::draw_blurred(const FrameTexture& tex, const ac::render::Quad& quad, double sigma) {
+  if (sigma <= 0) {
+    draw(tex, quad);
+    return;
+  }
+  // Shrink until the blur is 2.5 .. 8 pixels wide, by halves (no flicker from
+  // skipped pixels), blur there and let the sampler enlarge it.
+  int shrink = sigma >= 5 ? 2 : 1;
+  size_t level = 0;
+  const auto size = [&](int32_t side) { return std::max(1, (side + shrink - 1) / shrink); };
+  const auto whole = [&] {
+    ac::render::Quad q;
+    const auto w = static_cast<double>(cw_), h = static_cast<double>(ch_);
+    q.pos = {ac::render::Vec2{0, 0}, {w, 0}, {0, h}, {w, h}};
+    q.uv = {ac::render::Vec2{0, 0}, {1, 0}, {0, 1}, {1, 1}};
+    return q;
+  }();
+  const auto view = [&](size_t index, int32_t mode) {
+    FrameTexture t;
+    t.mode = mode;
+    t.srv[0] = surfaces_[index].srv.Get();
+    return t;
+  };
+  bool ok = bind_surface(0, size(cw_), size(ch_));
+  if (ok) draw(tex, quad);
+  while (ok && sigma / shrink > 8) {
+    shrink *= 2;
+    ok = bind_surface(++level, size(cw_), size(ch_));
+    if (ok) draw(view(level - 1, 2), whole);
+  }
+  const int32_t w = size(cw_), h = size(ch_);
+  // Shrinking and enlarging blur a little too: about shrink^2 / 4.
+  const double rest = std::sqrt(std::max(0.25, sigma * sigma - (shrink > 1 ? shrink * shrink / 4.0 : 0.0)));
+  const BlurPass across{1.0f / static_cast<float>(w), 0, rest * w / cw_};
+  const BlurPass down{0, 1.0f / static_cast<float>(h), rest * h / ch_};
+  ok = ok && bind_surface(level + 1, w, h);
+  if (ok) draw_layer(view(level, 4), whole, 1.0f, nullptr, &across);
+  ok = ok && bind_surface(level, w, h);
+  if (ok) draw_layer(view(level + 1, 4), whole, 1.0f, nullptr, &down);
+  bind_canvas();
+  if (ok) draw(view(level, 2), whole);
+}
+
 void Compositor::draw(const FrameTexture& tex, const ac::render::Quad& q, float opacity,
                       const ac::render::QuadShape* shape) {
+  draw_layer(tex, q, opacity, shape, nullptr);
+}
+
+void Compositor::draw_layer(const FrameTexture& tex, const ac::render::Quad& q, float opacity,
+                            const ac::render::QuadShape* shape, const BlurPass* blur) {
   ID3D11DeviceContext* dc = ctx_->context();
   D3D11_MAPPED_SUBRESOURCE m{};
   if (FAILED(dc->Map(cb_.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &m))) return;
@@ -502,6 +599,16 @@ void Compositor::draw(const FrameTexture& tex, const ac::render::Quad& q, float 
       k.uv[i][3] = (i & 2) != 0 ? k.shape[1] : -k.shape[1];
     }
   }
+  if (blur != nullptr) {
+    const int radius = std::min(31, static_cast<int>(std::ceil(3 * blur->sigma)));
+    k.blur[0] = blur->dx;
+    k.blur[1] = blur->dy;
+    k.blur[2] = static_cast<float>(radius);
+    double sum = 0;
+    const auto g = [&](int i) { return std::exp(-0.5 * i * i / (blur->sigma * blur->sigma)); };
+    for (int i = -radius; i <= radius; ++i) sum += g(i);
+    for (int i = 0; i <= radius; ++i) k.weight[i] = static_cast<float>(g(i) / sum);
+  }
   std::memcpy(m.pData, &k, sizeof(k));
   dc->Unmap(cb_.Get(), 0);
   ID3D11ShaderResourceView* srv[3] = {tex.srv[0], tex.srv[1], tex.srv[2]};
@@ -514,6 +621,7 @@ void Compositor::draw(const FrameTexture& tex, const ac::render::Quad& q, float 
 void Compositor::finish() {
   ID3D11DeviceContext* dc = ctx_->context();
   dc->OMSetRenderTargets(0, nullptr, nullptr);
+  target_ = nullptr;
   dc->End(done_.Get());
   dc->Flush();
   BOOL done = FALSE;

@@ -154,7 +154,7 @@ api::TaskOutcome run_export(const ExportJob& job, core::TaskContext& ctx, api::P
       if (encoder_failed && next_candidate("init", "init_failed", msg)) continue;
       return {rc, {}, msg};
     }
-    mixer.limiter().reset();
+    mixer.reset();
     t_render = t_read = t_encode = t_audio = 0;
     int64_t audio_done = 0;
     bool runtime_failed = false;

@@ -58,6 +58,9 @@ class VideoDecoder {
   // Seeks to the keyframe at or before `time_fl` (stream-relative); the next
   // frames returned start there.
   ac_result seek(int64_t time_fl, std::string* message);
+  // Leave out frames no other frame depends on (timelapse, F-009): cheaper, the
+  // frame shown can be a few source frames early.
+  void set_sparse(bool on) noexcept { codec_->skip_frame = on ? AVDISCARD_NONREF : AVDISCARD_DEFAULT; }
 
   const AVFrame* frame() const noexcept { return frame_.get(); }  // hw surface when hw_active()
   int64_t frame_time_fl() const noexcept { return frame_time_fl_; }

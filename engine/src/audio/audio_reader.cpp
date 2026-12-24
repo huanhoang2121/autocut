@@ -13,6 +13,7 @@ extern "C" {
 namespace ac::audio {
 
 namespace {
+constexpr int64_t kHistory = kRate / 4;        // kept behind the read position: reads may overlap a little
 constexpr int64_t kMaxForwardGap = kRate / 2;  // decode forward up to 0.5 s, else seek
 }
 
@@ -146,9 +147,10 @@ bool FfmpegAudioReader::read(int64_t pos, int frames, float* out) {
     std::memcpy(out + (a - pos) * kChannels, fifo_.data() + (a - fifo_start_) * kChannels,
                 static_cast<size_t>(b - a) * kChannels * sizeof(float));
   }
-  // Drop what is behind the read position (keep the rest for the next call).
-  const int64_t drop = std::clamp<int64_t>(b - fifo_start_, 0, static_cast<int64_t>(fifo_.size() / kChannels));
-  if (drop > 0) {
+  // Drop what is far behind the read position, in large steps (speed changes
+  // step back a few samples between two reads, which must not seek).
+  const int64_t drop = std::clamp<int64_t>(b - kHistory - fifo_start_, 0, static_cast<int64_t>(fifo_.size() / kChannels));
+  if (drop > kHistory) {
     fifo_.erase(fifo_.begin(), fifo_.begin() + static_cast<ptrdiff_t>(drop) * kChannels);
     fifo_start_ += drop;
   }

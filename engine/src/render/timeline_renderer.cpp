@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "model/background.h"
 #include "model/mutes.h"
 #include "render/layout.h"
 #include "text/text_layer.h"
@@ -17,6 +18,34 @@ void TimelineRenderer::clear() {
   sources_.clear();
   failed_.clear();
   texts_.clear();
+  backgrounds_.clear();
+}
+
+// Covers the canvas with the picture; without it the canvas stays black.
+void TimelineRenderer::draw_background_image(const std::string& id, const model::Document& doc,
+                                             const PathResolver& resolve) {
+  const model::MediaRef* m = doc.find_media(id);
+  if (m == nullptr || m->kind != model::MediaKind::Image) return;
+  auto it = backgrounds_.find(id);
+  if (it == backgrounds_.end()) {
+    if (failed_.count(id) != 0) return;
+    auto image = std::make_unique<StillImage>();
+    std::string msg;
+    const AVFrame* frame = nullptr;
+    const std::string path = resolve ? resolve(*m) : std::string();
+    if (path.empty() || image->source.open(path, gfx_, false, &msg) != AC_OK ||
+        image->source.frame_at(0, &frame, &msg) != AC_OK ||
+        !image->source.uploader().upload(gfx_, frame, &image->tex, &msg)) {
+      failed_.insert(id);
+      return;
+    }
+    if (backgrounds_.size() >= 4) backgrounds_.clear();
+    it = backgrounds_.emplace(id, std::move(image)).first;
+  }
+  const StillImage& image = *it->second;
+  const model::Settings& s = doc.settings;
+  comp_.draw(image.tex, cover_quad(false, false, 0, s.canvas_w, s.canvas_h, image.tex.width, image.tex.height,
+                                   image.source.rotation()));
 }
 
 // Text clips visible at t, drawn above every picture layer in track order.
@@ -109,10 +138,10 @@ void TimelineRenderer::render(const model::Document& doc, int64_t t, gfx::Render
   const int32_t rh = std::max(1, static_cast<int32_t>(std::lround(ch * s)));
   const std::array<int32_t, 4> rect{(tw - rw) / 2, (th - rh) / 2, rw, rh};
   std::array<float, 4> bg{0, 0, 0, 1};
-  if (doc.settings.background.value("type", "") == "color") {
-    bg = parse_rgba(doc.settings.background.value("rgba", "#000000FF"));
-  }
+  const model::Background back = model::background_at(doc, clamp_time(doc, t));
+  if (back.type == model::BackgroundType::Color) bg = parse_rgba(back.color);
   comp_.begin(target, rect, cw, ch, bg);
+  if (back.type == model::BackgroundType::Image) draw_background_image(back.media_id, doc, resolve);
   float frame_rows[3] = {0, 0, 0};
   bool have_frame = false;
   for (const Layer& l : layers_at(doc, t)) {
@@ -132,6 +161,7 @@ void TimelineRenderer::render(const model::Document& doc, int64_t t, gfx::Render
     const auto d0 = Clock::now();
     const AVFrame* frame = nullptr;
     bool approx = false;
+    src.set_sparse(l.clip->type == model::ClipType::Video && l.clip->speed.num >= kSparseSpeed * l.clip->speed.den);
     if (src.frame_at(l.source_fl, &frame, &msg, fast, &approx) != AC_OK) continue;
     st.approx = st.approx || approx;
     gfx::FrameTexture tex;
@@ -156,6 +186,13 @@ void TimelineRenderer::render(const model::Document& doc, int64_t t, gfx::Render
         p.quad = region_quad(r, cw, ch, tex.width, tex.height, src.rotation(), &p.shape);
         parts.push_back(p);
       }
+    }
+    if (l.track_index == 0 && back.type == model::BackgroundType::Blur) {
+      // The same frame, whole: not the crop, the position or the regions.
+      model::Transform turn = regions.empty() ? l.clip->transform : model::Transform{};
+      comp_.draw_blurred(tex, cover_quad(turn.flip_h, turn.flip_v, turn.rotation_deg, cw, ch, tex.width, tex.height,
+                                         src.rotation()),
+                         back.blur * std::min(cw, ch) / 1080.0);
     }
     if (l.track_index == 0 && !have_frame && !parts.empty()) {
       const Vec2 first = parts[0].quad.pos[0];

@@ -238,7 +238,8 @@ bool same_clip(const Clip& a, const Clip& b) {
          ta.x == tb.x && ta.y == tb.y && ta.scale == tb.scale && ta.rotation_deg == tb.rotation_deg &&
          ta.flip_h == tb.flip_h && ta.flip_v == tb.flip_v && ta.crop == tb.crop &&
          a.audio.volume == b.audio.volume && a.audio.muted == b.audio.muted &&
-         a.audio.detached == b.audio.detached && a.detached_from == b.detached_from && a.text == b.text && a.extra == b.extra;
+         a.audio.detached == b.audio.detached && a.audio.fade_in_fl == b.audio.fade_in_fl &&
+         a.audio.fade_out_fl == b.audio.fade_out_fl && a.detached_from == b.detached_from && a.text == b.text && a.extra == b.extra;
 }
 
 bool same_track(const Track& a, const Track& b) {

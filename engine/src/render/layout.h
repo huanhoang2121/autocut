@@ -41,12 +41,20 @@ struct QuadShape {
 Quad region_quad(const model::RegionLayer& r, int32_t canvas_w, int32_t canvas_h, double tex_w, double tex_h,
                  int stream_rotation, QuadShape* shape);
 
+// Background blur (F-004 item 5): the whole source frame covering the canvas,
+// centred, flipped and turned by the nearest multiple of 90 degrees.
+Quad cover_quad(bool flip_h, bool flip_v, double rotation_deg, int32_t canvas_w, int32_t canvas_h, double tex_w,
+                double tex_h, int stream_rotation);
+
 struct Layer {
   const model::Clip* clip = nullptr;
   const model::MediaRef* media = nullptr;
   int64_t source_fl = 0;  // time in the media (0 for images)
   int track_index = 0;
 };
+
+// t inside the timeline: past the end = its last frame ("seek to end").
+int64_t clamp_time(const model::Document& doc, int64_t t);
 
 // Visual layers at timeline time t, bottom to top: main track first, then the
 // overlay tracks in document order. Hidden tracks, text/subtitle tracks (drawn

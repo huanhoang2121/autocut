@@ -469,7 +469,18 @@ TEST_F(EngineMediaTest, WaveformGeneratesPersistsAndReopensFromCache) {
   ac_waveform* w = nullptr;
   const auto t0 = std::chrono::steady_clock::now();
   ASSERT_EQ(ac_waveform_open(engine_, wav.c_str(), &w), AC_OK) << ac_last_error_message();
-  const int updates = wait_waveform(w);
+  int updates = wait_waveform(w);
+  // The data is readable before its event is pushed (so an event never promises
+  // data that is not there yet): the poll above may end between the two.
+  ac_event last;
+  for (const auto end = std::chrono::steady_clock::now() + 10s; updates == 0 && std::chrono::steady_clock::now() < end;) {
+    if (ac_engine_poll_event(engine_, &last) != 1) {
+      std::this_thread::sleep_for(1ms);
+      continue;
+    }
+    if (last.type == AC_EVENT_WAVEFORM_UPDATED) ++updates;
+    ac_event_dispose(&last);
+  }
   const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
   std::printf("[ waveform ] 1 s wav: %.1f ms, %d update event(s)\n", ms, updates);
   EXPECT_GE(updates, 1);

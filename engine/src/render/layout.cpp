@@ -58,6 +58,21 @@ Quad layout_quad(const model::Transform& t, int32_t cw, int32_t ch, double tex_w
   return q;
 }
 
+Quad cover_quad(bool flip_h, bool flip_v, double rotation_deg, int32_t cw, int32_t ch, double tex_w, double tex_h,
+                int rot) {
+  const bool swap = rot == 90 || rot == 270;
+  const double sw = std::max(1.0, swap ? tex_h : tex_w);
+  const double sh = std::max(1.0, swap ? tex_w : tex_h);
+  const long quarters = std::lround(rotation_deg / 90.0);
+  model::Transform t;
+  t.fit = model::FitMode::Fill;
+  t.flip_h = flip_h;
+  t.flip_v = flip_v;
+  t.rotation_deg = static_cast<double>(quarters * 90);
+  if (quarters % 2 != 0) t.scale = std::max(cw / sh, ch / sw) / std::max(cw / sw, ch / sh);
+  return layout_quad(t, cw, ch, tex_w, tex_h, rot);
+}
+
 Quad region_quad(const model::RegionLayer& r, int32_t cw, int32_t ch, double tex_w, double tex_h, int rot,
                  QuadShape* shape) {
   const bool swap = rot == 90 || rot == 270;
@@ -107,12 +122,16 @@ int64_t source_time(const model::Clip& c, int64_t t) {
   return s;
 }
 
-std::vector<Layer> layers_at(const model::Document& doc, int64_t t) {
-  std::vector<Layer> out;
+int64_t clamp_time(const model::Document& doc, int64_t t) {
   int64_t end = 0;
   for (const auto& tr : doc.tracks) end = std::max(end, tr->end_fl());
   if (end > 0 && t >= end) t = end - std::max<int64_t>(1, doc.frame_fl());
-  t = std::max<int64_t>(0, t);
+  return std::max<int64_t>(0, t);
+}
+
+std::vector<Layer> layers_at(const model::Document& doc, int64_t t) {
+  std::vector<Layer> out;
+  t = clamp_time(doc, t);
   for (size_t ti = 0; ti < doc.tracks.size(); ++ti) {
     const model::Track& tr = *doc.tracks[ti];
     if (tr.hidden || (tr.type != model::TrackType::Main && tr.type != model::TrackType::Overlay)) continue;

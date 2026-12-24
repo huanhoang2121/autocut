@@ -391,6 +391,25 @@ TEST_F(PreviewTest, RegionLayoutPlacesPartsOfTheSameFrame) {
   EXPECT_LT(mad(render_at(p, &sig, S, 320, 180), full, 320, 0, 180), 0.5);
 }
 
+// F-009: every timeline frame shows the source frame its speed asks for.
+TEST_F(PreviewTest, SpeedShowsTheRightSourceFrame) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  const std::string clip = make_project("16:9", v, probe(v));
+  FrameSignal& sig = new_signal();
+  ac_preview* p = make_preview(&sig);
+  ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 320, 180));
+  const int64_t F = S / 30;
+  const auto at20 = render_at(p, &sig, 20 * F, 320, 180);
+  const auto at21 = render_at(p, &sig, 21 * F, 320, 180);
+  ASSERT_GT(mad(at20, at21, 320, 0, 180), 0.05);  // the frames can be told apart
+  exec({{"cmd", "clip.set_speed"}, {"clipIds", {clip}}, {"num", 1}, {"den", 2}});
+  EXPECT_LT(mad(render_at(p, &sig, 40 * F, 320, 180), at20, 320, 0, 180), 0.01);
+  EXPECT_LT(mad(render_at(p, &sig, 41 * F, 320, 180), at20, 320, 0, 180), 0.01);
+  EXPECT_LT(mad(render_at(p, &sig, 42 * F, 320, 180), at21, 320, 0, 180), 0.01);
+  exec({{"cmd", "clip.set_speed"}, {"clipIds", {clip}}, {"num", 4}, {"den", 1}});
+  EXPECT_LT(mad(render_at(p, &sig, 5 * F, 320, 180), at20, 320, 0, 180), 0.01);
+}
+
 TEST_F(PreviewTest, SharedTextureOpensOnAnotherDeviceLikeFlutter) {
   const std::string v = fixture("h264_aac_320x180_2s.mp4");
   make_project("9:16", v, probe(v));

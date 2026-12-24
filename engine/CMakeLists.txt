@@ -118,6 +118,9 @@ set(AC_ENGINE_SOURCES
   src/asr/syllables.cpp
   src/model/mutes.cpp
   src/model/region_layout.cpp
+  src/model/clip_timing.cpp
+  src/model/background.cpp
+  src/audio/stretcher.cpp
   src/audio/sounds.cpp
 )
 

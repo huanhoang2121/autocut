@@ -387,7 +387,7 @@ sequenceDiagram
   "writer": { "app": "0.1.0", "engine": "0.1.0" },
   "id": "p_6c1e…",
   "name": "Dự án 04-12-2026 10:30",
-  "settings": { "aspect": "9:16", "canvas": [1080, 1920], "fps": { "num": 30, "den": 1 }, "background": { "type": "color", "rgba": "#000000FF" } },
+  "settings": { "aspect": "9:16", "canvas": [1080, 1920], "fps": { "num": 30, "den": 1 }, "background": { "type": "color", "color": "#000000", "rgba": "#000000FF" } },
   "timebase": "flicks",
   "media": [
     {
