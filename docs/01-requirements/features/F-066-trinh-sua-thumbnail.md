@@ -60,27 +60,39 @@
    - Kéo/phóng/xoay cập nhật ≥ **30 khung hình/giây** trên cả 4 thiết bị tham chiếu.
 5. **Lớp chữ**
    - Thuộc tính chữ dùng F-015: font, cỡ, màu, **viền** (độ dày 0–30 px trên canvas 1280×720), bóng, **nền chữ** (màu, bo góc, lề), căn trái/giữa/phải, khoảng cách dòng, khoảng cách chữ; chữ hoa/thường.
-   - Tô **màu riêng một phần chữ** (chọn một hoặc vài từ để đổi màu/cỡ) — **Must** cho trình sửa thumbnail (mẫu "Thumbnail cả buổi live" có các từ đầu trắng, các từ cuối đỏ cam trong cùng một dòng — mục 7). Sửa nội dung một từ giữ nguyên màu của từ đó.
-   - **Tô chuyển màu (gradient) cho chữ**: 2 điểm màu, hướng chỉnh được (mẫu "Tâm sự đêm khuya" dòng 1 là chữ đỏ cam chuyển màu).
+   - Tô **màu riêng một phần chữ** (chọn một hoặc vài từ để đổi màu/cỡ) — **Must** cho trình sửa thumbnail (mẫu B "Live hằng ngày": các từ đầu đen, các từ cuối đỏ cam trong cùng một dòng — mục 7). Sửa nội dung một từ giữ nguyên màu của từ đó.
+   - **Tô chuyển màu (gradient) cho chữ**: 2 điểm màu, hướng chỉnh được (mẫu B "Live hằng ngày", các từ cuối).
    - **Lớp viền/bóng đi kèm:** mỗi lớp chữ có thể có viền đen dày và/hoặc **bóng khối** (bản sao chữ màu tối lệch phía sau); sửa nội dung lớp chữ thì viền/bóng **tự cập nhật theo** (trong công cụ hiện tại chủ dự án phải sửa hai lớp riêng — nguồn lỗi hay gặp).
    - **Căn bằng bề rộng nhiều dòng:** chọn 2+ lớp chữ (hoặc các dòng trong một lớp) → thao tác "cùng bề rộng": app chỉnh **cỡ chữ** từng dòng để mọi dòng có **cùng bề rộng** với dòng chọn làm chuẩn (lệch ≤ **2 px** trên canvas 1280×720) và căn giữa theo cùng trục. Chế độ "giữ cùng bề rộng" khi bật thì sửa chữ vẫn giữ bề rộng.
+   - **Chữ cong** (độ cong chỉnh được, mặc định 0) — cần cho mẫu B.
    - Tự xuống dòng theo chiều rộng hộp chữ hoặc xuống dòng thủ công; tối đa **120 ký tự**/lớp chữ.
    - Hiển thị đúng dấu tiếng Việt (Unicode NFC), dấu trên/dưới **không bị cắt** kể cả khi viền dày và khoảng cách dòng nhỏ nhất.
    - Given chữ người dùng gõ khớp danh sách từ cấm (F-052, cùng quy tắc khớp), Then đánh dấu "cần xem" kèm thao tác **che** (thay mỗi âm tiết bằng chữ thay thế F-036 mục 7, mặc định "piu") hoặc **bỏ qua**; không tự che, không chặn xuất.
 6. **Logo & ảnh**
    - Thêm logo creator từ preset F-046 (khi có) hoặc file ảnh PNG/JPG (PNG giữ nền trong suốt).
    - Trước khi có F-046: logo đã dùng được nhớ trong mẫu thumbnail của creator (mục 8).
-7. **Mẫu bố cục có sẵn** (theo skill của chủ dự án; kích thước chính xác của ô: Designer chốt trên cơ sở mô tả dưới)
-   - **Mẫu A — "Tâm sự đêm khuya"** (thumbnail cho **từng phần** của bản talkshow dài — F-063 mục 14), 1280×720:
-     - Nền tối; nhãn cố định tên chương trình "TÂM SỰ ĐÊM KHUYA" (chữ cố định của mẫu, sửa được).
-     - **Ô ảnh người nói** theo quy tắc mục 12: người rất to, đầu chạm mép trên, ngực lấp tới mép dưới, mặt chiếm ~**35–40%** bề rộng trang, đặt lệch một bên nhưng **không** dồn sát mép trái.
-     - **Ô chữ 2 dòng** phía bên còn lại/dưới: **dòng 1 ngắn**, chữ **đỏ cam chuyển màu**, viền đen; **dòng 2** chữ **trắng viền đen**; **hai dòng cùng bề rộng, căn giữa** (thao tác "cùng bề rộng" mục 5). Ví dụ nội dung: "LINH VẬT / BAY LÊN BẦU TRỜI", "TỰ THƠM / CÓ BIẾN THÁI KHÔNG?" — chữ **in hoa**.
-     - Thứ tự lớp từ trên xuống (để hiển thị đúng): nhãn tên chương trình → dòng 2 (trắng) → viền/bóng dòng 2 → dòng 1 (đỏ cam) → viền/bóng dòng 1 → ảnh người → nền.
-   - **Mẫu B — "Thumbnail cả buổi live"**, 1280×720:
-     - Nền **đen**; người nói **to, ở giữa**, đầu chạm mép trên, miệng nằm ngay trên dải chữ.
-     - **Một dòng chữ ở đáy**: các từ đầu **trắng viền đen**, các từ cuối **đỏ cam** (một lớp chữ nhiều màu + lớp bóng đen phía sau); hoặc 2 dòng như mẫu A. Ví dụ: "MÔN ĐĂNG / HỘ ĐỐI".
-   - Ngoài 2 mẫu trên, giữ tối thiểu **1 mẫu khung trống** cho mỗi kích thước 16:9, 9:16, 1:1 để người dùng tự dựng. Mỗi mẫu có chỗ cho logo (không bắt buộc dùng).
-   - Mẫu A, B được cài sẵn gắn với **hồ sơ creator mẫu**; team nhân bản để làm mẫu cho creator khác.
+7. **Mẫu bố cục có sẵn** *(Đã chốt 2026-12-24 — chủ dự án gửi 7 thumbnail mẫu; thay hai mẫu tả theo skill trước đây. Số đo lấy từ ảnh mẫu, quy về canvas 1280×720, lệch vài px là bình thường. Dùng mẫu này trước, cần thì đổi sau.)*
+   - Chữ mọi mẫu **in hoa**, sửa được. Tiêu đề dùng **Francois One**; nhãn dùng font ghi ở từng mẫu. "Cao chữ" = chiều cao chữ in hoa, không tính dấu.
+   - **Mẫu A — "Tâm sự đêm khuya"** (từng phần của talkshow — F-063 mục 14):
+     - Nền: ảnh tối theo chủ đề (mưa trên kính, bàn làm việc ban đêm…), phủ đen từ mép trái nhạt dần tới giữa khung.
+     - Người đã **xoá nền**, rất to, nằm nửa phải, theo mục 12.
+     - Tiêu đề 2 dòng, **trắng**, bóng mềm, **không viền**, căn trái x = 82; cao chữ 100; chân chữ dòng 1 y ≈ 335, dòng 2 y ≈ 488. Hai dòng **cùng cỡ**, bề rộng khoảng 440–510.
+     - Nhãn "TÂM SỰ ĐÊM KHUYA": **Roboto đậm**, trắng, cao chữ 21, x = 73, chân chữ y ≈ 640.
+     - Ví dụ: "NHÌN ĐỜI / MÀU XÁM", "16 TIẾNG / MỖI NGÀY".
+   - **Mẫu B — "Live hằng ngày"** (cả buổi live):
+     - Nền: ảnh theo chủ đề hoặc khung hình của buổi live, phủ kín khung; người đã xoá nền, rất to, ở giữa hoặc lệch phải.
+     - Một dòng chữ ở phần dưới, giữa khung (y khoảng 460–640), hơi **cong võng xuống giữa**; rộng khoảng 820–1070.
+     - Các từ đầu **đen**, 1–2 từ cuối **chuyển màu dọc** đỏ cam #F93209 (trên) → vàng cam #F5AA24 (dưới). Cả dòng **viền trắng** và **bóng khối đen** đổ xuống dưới.
+     - Ví dụ: "SỨC MẠNH CỦA **TRI THỨC**", "CẢM GIÁC **MẠNH**".
+   - **Mẫu C — "Đi cùng Pew"** (video ngoài trời):
+     - Nền: một khung hình của video phủ kín khung, **không xoá nền người**; tối dần ở mép trái và mép phải.
+     - Tiêu đề 2 dòng, **trắng**, bóng mềm, căn trái x ≈ 65–78, rộng 420–610. Cỡ chữ theo độ dài câu: câu ngắn cao chữ 95–112, câu dài khoảng 65. Khối chữ nằm giữa y 200 và 505.
+     - Nhãn "ĐI CÙNG PEW": Francois One, trắng, bóng mềm, cao chữ 39, x = 73, chân chữ y ≈ 635; vị trí cố định.
+     - Ví dụ: "ĐAM MÊ / TỐN KÉM", "NHIỆM VỤ TÂN THỦ / KHAI CẦN VIP 100".
+   - Màn hình chọn mẫu hiện 3 mẫu này với ảnh xem trước dựng từ khung hình của dự án; khi chưa có khung hình thì dùng hình người dạng bóng. Không đưa ảnh thật của team vào app hay repo.
+   - Đang chờ: kèm Francois One vào app (giấy phép OFL, cần tải và kiểm đủ dấu tiếng Việt). Máy chưa có font thì dùng font dự phòng và báo, như F-015. Mẫu A và B cần xoá nền người (mục 13); trước khi có, người dùng nhập ảnh PNG đã tách nền.
+   - Ngoài 3 mẫu trên, giữ tối thiểu **1 mẫu khung trống** cho mỗi kích thước 16:9, 9:16, 1:1 để người dùng tự dựng. Mỗi mẫu có chỗ cho logo (không bắt buộc dùng).
+   - Mẫu A, B, C được cài sẵn gắn với **hồ sơ creator mẫu**; team nhân bản để làm mẫu cho creator khác.
    - Given áp mẫu, Then lớp ảnh/chữ hiện có được đưa vào ô tương ứng (ảnh **lấp đầy ô**, giữ tỉ lệ, phần thừa bị cắt, chỉnh lại được); ô trống hiển thị chỗ trống "chọn khung hình"/"nhập câu chữ"; áp mẫu là 1 bước undo; sau khi áp vẫn chỉnh tay mọi lớp.
 8. **Mẫu thumbnail theo creator**
    - Lưu phương án hiện tại thành mẫu: tên (1–50 ký tự, không trùng trong cùng creator), **creator** (dùng chung danh sách creator với F-064), ảnh xem trước. Mẫu lưu: kích thước canvas, nền, các lớp (vị trí/kích thước/góc theo % canvas, style chữ, logo, hình khối); lớp ảnh khung hình và nội dung chữ lưu thành **chỗ trống** (tuỳ chọn giữ chữ cố định, ví dụ tên chương trình).
@@ -119,7 +131,7 @@
 - Phi phá huỷ: lấy khung hình không đổi file nguồn hay timeline dự án; thumbnail không ảnh hưởng export video (F-023).
 - Lớp ảnh khung hình ghi nhớ **nguồn + thời điểm** để đổi khung/lấy lại ở độ phân giải cao; nếu file nguồn bị mất, lớp vẫn hiển thị bản đã lưu và báo "không đổi khung được".
 - Cảnh báo chất lượng: Given lớp ảnh bị phóng đến mức **1 pixel nguồn > 2 pixel** trên canvas, Then hiện cảnh báo "ảnh có thể bị vỡ" (không chặn).
-- Font: dùng bộ font có dấu tiếng Việt của F-015 (và font tự nhập nếu F-015 hỗ trợ). Màu mặc định của mẫu A/B: đỏ cam chuyển màu, trắng, viền/bóng đen (mục 7). Font cụ thể của mẫu: chưa có trong skill — chủ dự án cung cấp file mẫu/font gốc (Q-04 phần còn lại); trước đó dùng font đậm có dấu tiếng Việt của F-015.
+- Font: dùng bộ font có dấu tiếng Việt của F-015 (và font tự nhập nếu F-015 hỗ trợ). Màu và font mặc định của từng mẫu: mục 7. Font cụ thể của mẫu: chưa có trong skill — chủ dự án cung cấp file mẫu/font gốc (Q-04 phần còn lại); trước đó dùng font đậm có dấu tiếng Việt của F-015.
 - **Mỗi phần talkshow một thumbnail** (mẫu A) + **một thumbnail cả buổi live** (mẫu B) là bộ chuẩn của một buổi live; thứ tự trong danh sách phương án: phần 01, phần 02…, rồi thumbnail cả buổi.
 - Xoá nền người trên ảnh tĩnh: mục 13 (Should, đề xuất v2). Tách nền **video** vẫn thuộc F-041 (v3).
 - ~~Có trên **cả 4 nền tảng** (theo quyết định phát hành cùng lúc)~~ → **Đã chốt 2026-12-05:** bắt buộc trên **iOS, macOS, Windows** (nền tảng chính); Android là nền tảng phụ — có khi có bản Android, không chặn phát hành; chỉ tiêu "mobile tham chiếu (Galaxy S20 FE)" ở mục 10 và "cả 4 thiết bị tham chiếu" ở mục 4 bắt buộc trên iPhone 15 Pro Max, mục tiêu mềm trên S20 FE (PRD mục 6.1 bản 0.13); trên điện thoại cho phép giao diện rút gọn (Designer quyết) nhưng đủ các thao tác mục 2–10.

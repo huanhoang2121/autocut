@@ -106,5 +106,14 @@ Mỗi tính năng có mã `F-xxx` (ví dụ `F-001 Cắt clip`) dùng xuyên su�
 ## Quyết định đã chốt (2026-12-24) — GitHub
 - Code để ở repo **công khai** github.com/huanhoang2121/autocut; commit bằng tài khoản `huanhoang2121` với email ẩn danh của GitHub. Không đưa email, đường dẫn máy cá nhân hay clip của team vào repo.
 
+## Quyết định đã chốt (2026-12-24) — mặc định M2 và thumbnail
+- Nền canvas hai cấp: nền dự án (mặc định đen) + nền riêng từng clip khi cần.
+- Phần nhạc/hình vượt quá cuối video chính: không xuất.
+- Thêm nhạc: âm lượng 100%, tự cắt theo cuối video, fade vào 0,6 s, ra 3,5 s; nhắc giảm xuống 20% khi có giọng.
+- Thu âm: tắt tiếng dự án khi thu, đếm ngược 3 s; trợ lý AI không được tự bật micro.
+- Hình chồng: rộng 35% khung, góc phải trên. Chữ động: mờ dần, trượt, phóng to, gõ chữ; mặc định tắt.
+- Phím tắt: Shift+T tốc độ, Shift+M nhạc, Shift+V thu âm, Shift+P hình chồng.
+- Thumbnail (F-066) có 3 mẫu theo ảnh chủ dự án gửi: "Tâm sự đêm khuya", "Live hằng ngày", "Đi cùng Pew"; tiêu đề Francois One, nhãn talkshow Roboto đậm (F-066 mục 7).
+
 ## Phạm vi
 Nguồn sự thật về tính năng là `docs/01-requirements/backlog.md`.

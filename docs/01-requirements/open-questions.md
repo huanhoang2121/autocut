@@ -66,11 +66,11 @@
 | Q-F003-1 | F-003 | Tỉ lệ mặc định khi tạo dự án: 9:16, hỏi mỗi lần, hay nhớ lần trước? | Thấp |
 | Q-F003-2 | F-003 | Có cần vùng an toàn theo từng nền tảng đăng? Kích thước? | TB |
 | Q-F003-3 | F-003 | Nhiều phiên bản tỉ lệ trong cùng dự án, xuất cùng lúc? | TB |
-| Q-F004-1 *(mới 2026-12-24)* | F-004, F-064 | Nền canvas có hai cấp: nền chung của dự án + nền riêng từng clip; preset bố cục F-064 chỉ đổi nền của clip được áp? *(Đề xuất BA: có. Nếu chỉ có một nền chung thì áp preset cho một clip sẽ đổi nền cả video.)* | TB |
+| ~~Q-F004-1~~ *(Đã chốt 2026-12-24: theo đề xuất)* *(mới 2026-12-24)* | F-004, F-064 | Nền canvas có hai cấp: nền chung của dự án + nền riêng từng clip; preset bố cục F-064 chỉ đổi nền của clip được áp? *(Đề xuất BA: có. Nếu chỉ có một nền chung thì áp preset cho một clip sẽ đổi nền cả video.)* | TB |
 | Q-F004-2 *(mới 2026-12-24)* | F-004 | Độ mờ mặc định 40 px (canvas 1080p); dự án mới nền đen hay tự bật nền mờ khi khung 9:16? *(Đề xuất BA: 40 px, nền đen.)* | Thấp |
 | Q-F004-3 *(mới 2026-12-24)* | F-004, F-064 | File preset bố cục chia sẻ trong team là file văn bản: có cần kèm ảnh nền? *(Đề xuất BA: không ở MVP, máy nhận dùng nền đen và báo thiếu ảnh.)* | Thấp |
 | Q-F005-1 | F-005 | Liên kết audio đã tách với video để di chuyển cùng? | TB |
-| Q-F005-2 | F-005 | Phần tử track phụ vượt quá cuối track chính xử lý thế nào? *(Đề xuất BA có sẵn ở F-005: không xuất phần vượt quá, có chỉ báo. 2026-12-24: F-018, F-020, F-021, F-031 đang viết theo đề xuất này, nên cần chốt sớm.)* | TB |
+| ~~Q-F005-2~~ *(Đã chốt 2026-12-24: theo đề xuất)* | F-005 | Phần tử track phụ vượt quá cuối track chính xử lý thế nào? *(Đề xuất BA có sẵn ở F-005: không xuất phần vượt quá, có chỉ báo. 2026-12-24: F-018, F-020, F-021, F-031 đang viết theo đề xuất này, nên cần chốt sớm.)* | TB |
 | Q-F005-3 | F-005 | Khoá/ẩn/tắt tiếng cả track ở MVP? | TB |
 | Q-F005-4 | F-005 | Ripple delete trên track phụ? | Thấp |
 | Q-F005-5 | F-005 | Sóng âm trên clip video luôn hiển thị hay có tuỳ chọn ẩn (mobile)? Chỉnh chiều cao từng track? | Thấp |
@@ -99,16 +99,16 @@
 | Q-F015-3 | F-015 | Tô màu riêng từng từ trong một text? | TB |
 | Q-F015-4 | F-015 | Lưu preset style text dùng lại giữa các dự án ở MVP? | TB |
 | Q-F015-5 *(một phần 2026-12-16)* | F-015 | Nền chữ bao theo từng dòng hay một khối? *(Clip mẫu của chủ dự án dùng **theo từng dòng**, mép nét cọ → bắt buộc có — F-015 mục 6. Còn lại: có cần thêm chế độ "một khối" — Designer quyết.)* | Thấp |
-| Q-F016-1 *(mới 2026-12-24)* | F-016 | Bộ kiểu chữ động vào/ra: Mờ dần, Trượt 4 hướng, Phóng to, Gõ chữ; mặc định không động, 0,3 giây khi bật (Gõ chữ 1,0 giây). Đủ dùng không, có clip mẫu cần làm theo? *(Đề xuất BA: đủ cho M2.)* | TB |
+| ~~Q-F016-1~~ *(Đã chốt 2026-12-24: theo đề xuất)* *(mới 2026-12-24)* | F-016 | Bộ kiểu chữ động vào/ra: Mờ dần, Trượt 4 hướng, Phóng to, Gõ chữ; mặc định không động, 0,3 giây khi bật (Gõ chữ 1,0 giây). Đủ dùng không, có clip mẫu cần làm theo? *(Đề xuất BA: đủ cho M2.)* | TB |
 | Q-F016-2 *(mới 2026-12-24)* | F-016 | Sao chép style chữ có mang theo kiểu động? *(Đề xuất BA: không, có lệnh riêng "áp chữ động cho mọi chữ trên track".)* | Thấp |
-| Q-F018-1 *(mới 2026-12-24)* | F-018 | Thêm nhạc: mặc định 100%, tự cắt theo cuối video, tự fade vào 0,6 / ra 3,5 giây (1,0 giây khi nối bài)? *(Đề xuất BA: có. Ở M2 chưa có tự giảm nhạc nên người dùng chọn mức nhanh 20% cho đoạn có lời.)* | TB |
+| ~~Q-F018-1~~ *(Đã chốt 2026-12-24: theo đề xuất)* *(mới 2026-12-24)* | F-018 | Thêm nhạc: mặc định 100%, tự cắt theo cuối video, tự fade vào 0,6 / ra 3,5 giây (1,0 giây khi nối bài)? *(Đề xuất BA: có. Ở M2 chưa có tự giảm nhạc nên người dùng chọn mức nhanh 20% cho đoạn có lời.)* | TB |
 | Q-F018-2 *(mới 2026-12-24 — cần trước M3)* | F-018, F-071 | Áp F-071 lên clip nhạc đã hạ âm lượng tay thì mức bị nhân hai lần (20% × 0,2 = 4%). *(Đề xuất BA: app hỏi, chọn sẵn "Đưa về 100%".)* | TB |
-| Q-F020-1 *(mới 2026-12-24)* | F-020 | Khi thu âm, mặc định tắt tiếng dự án để không lọt loa vào micro? *(Đề xuất BA: có, có tuỳ chọn nghe khi dùng tai nghe.)* | TB |
-| Q-F020-2 *(mới 2026-12-24)* | F-020, F-075 | Trợ lý AI có được tự bật micro thu âm qua kênh điều khiển? *(Đề xuất BA: không cho phép.)* | TB |
-| Q-F020-3 *(mới 2026-12-24)* | F-020 | Đếm ngược 3 giây (tắt được), tối đa 60 phút mỗi lần thu? *(Đề xuất BA: có.)* | Thấp |
+| ~~Q-F020-1~~ *(Đã chốt 2026-12-24: theo đề xuất)* *(mới 2026-12-24)* | F-020 | Khi thu âm, mặc định tắt tiếng dự án để không lọt loa vào micro? *(Đề xuất BA: có, có tuỳ chọn nghe khi dùng tai nghe.)* | TB |
+| ~~Q-F020-2~~ *(Đã chốt 2026-12-24: theo đề xuất)* *(mới 2026-12-24)* | F-020, F-075 | Trợ lý AI có được tự bật micro thu âm qua kênh điều khiển? *(Đề xuất BA: không cho phép.)* | TB |
+| ~~Q-F020-3~~ *(Đã chốt 2026-12-24: theo đề xuất)* *(mới 2026-12-24)* | F-020 | Đếm ngược 3 giây (tắt được), tối đa 60 phút mỗi lần thu? *(Đề xuất BA: có.)* | Thấp |
 | Q-F021-1 *(mới 2026-12-24)* | F-021 | Giá trị nhanh cho fade ra 3,5 giây (skill vlog ghi 3–4 giây)? *(Đề xuất BA: 3,5.)* | Thấp |
 | Q-F021-2 *(mới 2026-12-24 — cần trước M3)* | F-021, F-071 | Clip nhạc đã có fade thì F-071 không tạo thêm đoạn tăng/giảm ở đầu đó, tránh fade hai lần? *(Đề xuất BA: có.)* | TB |
-| Q-F031-1 *(mới 2026-12-24)* | F-031 | Hình chồng mới: cỡ 35%, góc trên phải, cách mép 40 px, giữ tiếng 100%? *(Đề xuất BA: có, cùng số với mẫu PiP góc của F-064.)* | Thấp |
+| ~~Q-F031-1~~ *(Đã chốt 2026-12-24: theo đề xuất)* *(mới 2026-12-24)* | F-031 | Hình chồng mới: cỡ 35%, góc trên phải, cách mép 40 px, giữ tiếng 100%? *(Đề xuất BA: có, cùng số với mẫu PiP góc của F-064.)* | Thấp |
 | ~~Q-F036-4~~ *(Đã chốt 2026-12-17 — mục 3)* | F-036 | Phụ đề "câu ngắn theo từ" (preset highlight): số từ tối đa mỗi câu có cho chỉnh không? (Đề xuất BA: chỉnh được 1–5, mặc định 3 — F-036 mục 4a.) | Thấp |
 | ~~Q-F036-5~~ *(Đã chốt 2026-12-17 — mục 3)* | F-036 | Karaoke chỉ tô **từ đang nói**, từ đã nói về trắng (như clip mẫu — đề xuất BA), hay cần thêm kiểu tô dồn? | Thấp |
 | ~~Q-F036-6~~ *(Đã chốt 2026-12-17 — mục 3)* | F-036 | Câu 1–3 từ nhưng rộng quá 972 px: **tự chia thành câu ít từ hơn**, không xuống dòng, không co chữ (đề xuất BA)? | TB |

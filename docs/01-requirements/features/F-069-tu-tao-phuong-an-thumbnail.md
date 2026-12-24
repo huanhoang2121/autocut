@@ -41,7 +41,7 @@
    - Phương án tạo ra là phương án bình thường của F-066 (sửa, nhân bản, xuất được); tên mặc định "Tự động 1", "Tự động 2"…; ghi nguồn gốc (thời điểm khoảnh khắc, câu gốc) để người dùng đổi khung/câu khác nhanh.
    - Mỗi phương án có thao tác **đổi khoảnh khắc** (chọn ứng viên khác F-067) và **đổi câu** (câu khác F-068) mà giữ nguyên bố cục/style.
    - App không tự xuất; người dùng chọn và xuất.
-5. **Phong cách**: theo mẫu A/B của F-066 mục 7 (màu đỏ cam chuyển màu + trắng viền đen, chữ in hoa, nền tối/đen, ảnh tách nền). Font cụ thể theo file mẫu gốc khi chủ dự án cung cấp (Q-04 phần còn lại).
+5. **Phong cách**: theo mẫu A/B/C của F-066 mục 7, gồm cả màu và font (chốt 2026-12-24).
 6. **Chỉ tiêu** (đề xuất BA, bộ mẫu ≥ 10 phần talkshow): ≥ **90%** phương án tự tạo đạt cả 3 điều kiện kiểm được bằng đo: đầu chạm mép trên (≤ 2%), mặt 35–40% bề rộng, chữ đè mặt ≤ 5%.
 
 ## Quy tắc nghiệp vụ & giới hạn

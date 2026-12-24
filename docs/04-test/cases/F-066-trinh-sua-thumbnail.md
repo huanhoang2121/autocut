@@ -27,8 +27,9 @@ Trạng thái mọi case: **Chưa chạy**. Dữ liệu: MS-01 (số khung trên
 | TC-F-066-21 | P1 | AC 5 | "Ỷ Ữ Ặ Ỡ" viền 30 px, khoảng cách dòng nhỏ nhất | Xuất | Dấu trên/dưới không bị cắt; NFC. |
 | TC-F-066-22 | P1 | AC 5 | Gõ "ĐÉO HIỂU" | Xem; che; bỏ qua; xuất khi chưa xử lý | Đánh dấu "cần xem"; che → "PIU HIỂU" (mỗi âm tiết 1 chữ thay thế, theo chữ hoa); bỏ qua được; không tự che, không chặn xuất. |
 | TC-F-066-23 | P2 | AC 6 | Logo PNG trong suốt | Thêm; lưu mẫu creator; tạo phương án mới từ mẫu | Giữ trong suốt; logo được nhớ trong mẫu. |
-| TC-F-066-24 | P1 | AC 7 | — | Áp mẫu A "Tâm sự đêm khuya" với 1 khung + chữ 2 dòng | Nền tối, nhãn "TÂM SỰ ĐÊM KHUYA" sửa được; dòng 1 đỏ cam gradient viền đen, dòng 2 trắng viền đen, cùng bề rộng, căn giữa, in hoa; thứ tự lớp đúng đặc tả; ảnh lấp đầy ô (giữ tỉ lệ). |
-| TC-F-066-25 | P1 | AC 7 | — | Áp mẫu B "cả buổi live" | Nền đen; người to ở giữa; 1 dòng đáy, từ đầu trắng viền đen, từ cuối đỏ cam + bóng (hoặc 2 dòng). |
+| TC-F-066-24 | P1 | AC 7 | — | Áp mẫu A "Tâm sự đêm khuya" với 1 ảnh đã tách nền + chữ 2 dòng | Nền tối, phủ đen từ trái; 2 dòng trắng cùng cỡ, không viền, bóng mềm, căn trái x = 82, Francois One; nhãn Roboto đậm sửa được; vị trí lệch ≤ 2 px so với đặc tả. |
+| TC-F-066-25 | P1 | AC 7 | — | Áp mẫu B "Live hằng ngày", câu "CẢM GIÁC MẠNH" | 1 dòng phía dưới, hơi cong; "CẢM GIÁC" đen, "MẠNH" chuyển màu đỏ cam → vàng cam; viền trắng, bóng khối đen; không che mặt. |
+| TC-F-066-25b | P1 | AC 7 | — | Áp mẫu C "Đi cùng Pew", một câu ngắn và một câu dài | Khung hình phủ kín; tiêu đề trắng 2 dòng trong vùng y 200–505, câu dài tự về cỡ nhỏ hơn; nhãn "ĐI CÙNG PEW" luôn ở x = 73, chân chữ y ≈ 635. |
 | TC-F-066-26 | P1 | AC 7 | — | Kiểm mẫu trống 16:9, 9:16, 1:1; áp mẫu khi chưa có ảnh/chữ; undo | Có đủ mẫu trống; ô trống hiện "chọn khung hình"/"nhập câu chữ"; áp mẫu = 1 undo; chỉnh tay được sau đó. Mẫu A/B gắn hồ sơ creator mẫu, nhân bản cho creator khác được. |
 | TC-F-066-27 | P1 | AC 8 | Phương án hoàn chỉnh | Lưu mẫu (tên 50/51 ký tự, trùng tên cùng creator); áp lên dự án khác | Tên 1–50, không trùng; creator dùng chung danh sách F-064; ảnh khung + chữ lưu thành chỗ trống (chữ cố định giữ nếu chọn). |
 | TC-F-066-28 | P2 | AC 8 | 100 mẫu | Lọc theo creator, đổi tên, nhân bản, xoá; sửa mẫu rồi xem phương án cũ | Đủ 100; phương án cũ không đổi. |
