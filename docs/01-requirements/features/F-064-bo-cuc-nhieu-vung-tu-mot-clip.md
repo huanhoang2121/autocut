@@ -52,6 +52,7 @@
    - Áp mẫu là 1 bước undo; sau khi áp vẫn chỉnh tay từng lớp được.
 5. **Nền**
    - Phần canvas không có lớp phủ hiển thị nền canvas F-004 (màu / mờ / ảnh). Với nền mờ, nguồn mờ mặc định là **toàn khung gốc** của clip.
+   - *(2026-12-24 — đề xuất BA, chưa chốt: Q-F004-1)* Nền trong preset được áp thành **nền riêng của clip** nhận preset, không đổi nền chung của dự án (F-004 quy tắc 1, 8).
 6. **Đồng bộ thời gian & âm thanh**
    - Mọi lớp vùng của một clip hiển thị **cùng một khung hình nguồn** tại mọi thời điểm (lệch **0 khung**) khi phát, tua, xuất.
    - Âm thanh của clip phát **một lần** (không nhân theo số lớp). Vùng tắt tiếng, tách nhạc… của clip (F-051, F-055, F-056) hoạt động như bình thường.
@@ -101,3 +102,10 @@
 ## Câu hỏi mở
 - *(Đã trả lời 2026-12-04)* Q-19: (a) diễn giải đúng; (b) tối đa **5 vùng**/clip; (c) facecam hình tròn → v2; (d) bố cục thay đổi theo thời gian → v2.
 - Không còn câu hỏi chặn. (Mẫu bố cục cụ thể theo creator có thể bổ sung khi có bộ skill — Q-04, không chặn.)
+
+## Tình trạng cài đặt (2026-12-24, Windows)
+**Đã có:** mở bằng Ctrl/⌘+B, menu chuột phải hoặc bảng Hình. Khung nguồn (đúng khung hình tại vị trí phát) và khung dự án cạnh nhau, trên điện thoại chuyển qua lại; khoanh, dời, đổi cỡ, khoá tỉ lệ, hút mép (giữ Alt để tắt), nhập số; đổi tên, nhân bản, ẩn, đổi thứ tự, đổi chỗ; bo góc, viền, lật ngang. Mỗi thao tác là một bước hoàn tác.
+
+Mẫu: trên–dưới 1:1, trên–dưới 1:2, hai người cạnh nhau (thêm theo clip highlight mẫu), khung nhỏ góc, toàn khung. Bố cục lưu theo creator, áp cho clip đang chọn hoặc mọi clip trên track chính. Trợ lý AI dùng lệnh `layout.set`.
+
+**Chưa có:** nền mờ và nền ảnh (chờ F-004), nền trong preset, xuất/nhập file preset, xoay từng lớp. Mẫu khung nhỏ luôn đặt góc trên trái, góc khác thì kéo tay. Chưa đo hiệu năng mục 9; dựng hình mới có trên Windows.

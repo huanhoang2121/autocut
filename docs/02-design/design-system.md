@@ -1,6 +1,6 @@
 # Design system — Autocut
 
-> Phiên bản: 0.8 (2026-12-23 — tiêu đề `hl_yellow_v1` đổi sang **Texturina 700 opsz 12, 68 px** (px tính lại từ em), mép dải cọ 13.5 theo bộ thông số engine, đóng DQ-42) · 0.7 (2026-12-17 — thêm **mục 13.11 kiểu phụ đề "Phụ đề highlight" `hl_sub_karaoke_v1`** (karaoke theo từ, gắn preset "Highlight mặc định"), **mục 3.1 font người dùng chọn** (16 họ kèm app — chốt cuối ngày: thêm Lora, Merriweather, Playfair Display, Texturina; phụ đề highlight dùng Texturina 700 opsz 72; karaoke vào M3 + font trên máy), **component 8.7 bộ chọn font** (F-015 mục 2a); mockup mới `screens/font-picker.html`, luồng `flows/F-015-chon-font.md`; không đổi token UI) · 0.6 (2026-12-16 — thêm **mục 13 mẫu chữ trên video "Highlight vàng"** cho clip highlight 9:16, token `hl*` riêng cho video, font Baloo 2 OFL; không đổi token UI) · 0.5 (đợt 5 — F-074 clip con, Autocut highlight, xuất chọn lọc, xuất trên điện thoại: bổ sung component mục 8.6, thay `HighlightPanel`/`BatchExportDialog` của 8.5; không đổi token; **3 phím mới — đã duyệt 2026-12-07** — mục 9.2, DQ-34) · Ngày: 2026-12-05, cập nhật 2026-12-07 (duyệt phím; thêm component nhỏ ở 8.6: `ResumeExportPrompt`, `EncoderFallbackNotice`, `AppExpiryBanner`, `PackageCleanupPrompt`) · Người viết: Designer
+> Phiên bản: 0.9 (2026-12-24 — thêm **component 8.8** cho các tính năng M2: tốc độ, nền canvas, fade, nhạc nền, thu âm, chữ động, hình chồng; phím đề xuất ở 9.2 **chờ duyệt** DQ-47; mockup `screens/m2-inspector.html`; không đổi token) · 0.8 (2026-12-23 — tiêu đề `hl_yellow_v1` đổi sang **Texturina 700 opsz 12, 68 px** (px tính lại từ em), mép dải cọ 13.5 theo bộ thông số engine, đóng DQ-42) · 0.7 (2026-12-17 — thêm **mục 13.11 kiểu phụ đề "Phụ đề highlight" `hl_sub_karaoke_v1`** (karaoke theo từ, gắn preset "Highlight mặc định"), **mục 3.1 font người dùng chọn** (16 họ kèm app — chốt cuối ngày: thêm Lora, Merriweather, Playfair Display, Texturina; phụ đề highlight dùng Texturina 700 opsz 72; karaoke vào M3 + font trên máy), **component 8.7 bộ chọn font** (F-015 mục 2a); mockup mới `screens/font-picker.html`, luồng `flows/F-015-chon-font.md`; không đổi token UI) · 0.6 (2026-12-16 — thêm **mục 13 mẫu chữ trên video "Highlight vàng"** cho clip highlight 9:16, token `hl*` riêng cho video, font Baloo 2 OFL; không đổi token UI) · 0.5 (đợt 5 — F-074 clip con, Autocut highlight, xuất chọn lọc, xuất trên điện thoại: bổ sung component mục 8.6, thay `HighlightPanel`/`BatchExportDialog` của 8.5; không đổi token; **3 phím mới — đã duyệt 2026-12-07** — mục 9.2, DQ-34) · Ngày: 2026-12-05, cập nhật 2026-12-07 (duyệt phím; thêm component nhỏ ở 8.6: `ResumeExportPrompt`, `EncoderFallbackNotice`, `AppExpiryBanner`, `PackageCleanupPrompt`) · Người viết: Designer
 > Trạng thái: **đợt 1 đã được chủ dự án duyệt** (gồm bộ phím tắt mục 9 và font mục 3.1). Đợt 2 chỉ bổ sung component mục 8.3; đợt 3 (yêu cầu đổi 2026-12-05: F-073, creator/preset từ tục, gỡ cấm nhạc, F-071, thumbnail chỉ trích câu, F-063 chỉ máy tính) chỉ bổ sung component mục 8.4 — không đổi token, không thêm phím tắt.
 > Phạm vi: token, quy tắc bố cục responsive, màu timeline (track, vùng), danh sách component và trạng thái, bộ phím tắt desktop đề xuất.
 > Nguồn yêu cầu: `CLAUDE.md` (Quyết định đã chốt), `docs/01-requirements/PRD.md` v0.4, `backlog.md`, đặc tả Ready trong `features/`.
@@ -356,7 +356,7 @@ Ký hiệu trạng thái: **M** mặc định · **H** hover · **N** nhấn · 
 | `ClipInspector` | Panel phải 320 khi chọn clip; tab theo loại clip (Hình · Âm thanh · Tốc độ · Chữ), tab không áp dụng thì ẩn; mobile là bottom sheet đỉnh 545 pt | một clip · nhiều clip (giá trị khác nhau "—") | `clip-inspector.html` |
 | `TransformBox` | Khung chọn trên preview/canvas: 8 tay nắm + tay nắm xoay, phần ra ngoài khung vẽ mờ 20%, nhãn số nổi khi kéo; mobile tay nắm tròn 14 pt, vùng chạm 44 | M, đang kéo, hút (SnapGuide), ngoài khung | `clip-inspector.html`, `thumbnail.html` |
 | `CropOverlay` | Chế độ crop: toàn nguồn, phủ tối 55% ngoài vùng, lưới 3×3, chip tỉ lệ (Tự do, Gốc, 9:16, 16:9, 1:1, 4:5, 3:4), Đặt lại / Huỷ / Xong | M, chạm giới hạn 5% (nhãn cam) | `clip-inspector.html` C4 |
-| `SpeedControl` | Seg giá trị nhanh 0,25x…4x + ô số ±0,1 + thanh trượt log + Giữ cao độ + thời lượng trước → sau | M, kẹp giới hạn (snackbar), vô hiệu khi chọn nhiều | `clip-inspector.html` C2 |
+| `SpeedControl` | `SpeedPresetGrid` 4 × 2 (0,25x…30x) + ô số 0,1–100x + thanh trượt log + Giữ cao độ + thời lượng trước → sau + `FitDurationRow` *(sửa 2026-12-24, xem 8.8)* | M, kẹp giới hạn (snackbar), vô hiệu khi chọn nhiều | `m2-inspector.html` S1, P1 |
 | `TextStylePanel` | Nội dung (đếm ký tự), font, cỡ, B/I/U, chữ hoa, căn, khoảng cách, màu + HEX + trong suốt, viền, bóng, nền chữ (theo từng dòng), sao chép/dán kiểu; dùng chung cho chữ, phụ đề (SubtitleStylePanel), thumbnail | M, nhóm thu gọn | `clip-inspector.html` C3, `thumbnail.html` |
 | `FontPicker` | ~~Popover tìm không dấu…~~ — **đã thay bằng bản 8.7** (2026-12-17) | — | `font-picker.html` |
 | `ColorSwatchRow` | Ô màu 20 × 20 (mobile 30, vùng chạm 44) + HEX | M S | các panel chữ |
@@ -472,6 +472,31 @@ Không thêm token UI. Cờ font dùng `warning` + glyph + chữ (N6). Bộ ch�
 
 **Phím trong `FontPicker` (khi có focus; không thêm phím toàn cục):** gõ chữ = tìm · `↑`/`↓` di chuyển **và thử** font trên preview · `PgUp`/`PgDn` · `Home`/`End` · `Enter` = chọn (1 bước undo) · `Esc` = đóng, **trả về font cũ** · `Tab` sang `FontWeightSelect`. Chuột: rê qua hàng = thử (trễ 120 ms để không nhảy khi lướt), nhấp = chọn, nhấp ra ngoài = như Esc. Mobile: chạm hàng = thử (✓ chuyển sang hàng đó, preview đổi), **Xong** = chọn, **Huỷ** / vuốt sheet xuống = trả về font cũ.
 
+### 8.8 Ứng dụng — bổ sung đợt 7 (2026-12-24, tính năng M2 trong panel thuộc tính)
+Không thêm token. Mockup: `screens/m2-inspector.html` (S = panel máy tính, P = khay điện thoại, T1 = timeline).
+
+| Component | Mô tả | Trạng thái | Mockup |
+|---|---|---|---|
+| `SpeedPresetGrid` (F-009) | Lưới 4 × 2: 0,25x 0,5x 1x 1,5x / 2x 4x 10x 30x; ô cao 28 (mobile 44) | M H F S, không ô nào sáng khi giá trị khác | S1, P1 |
+| `FitDurationRow` (F-009) | "Vừa với thời lượng": ô thời lượng đích + Áp dụng + tốc độ sẽ ra ("→ 2,5x") | M, ngoài khoảng tốc độ (E), ẩn khi chọn nhiều | S1 |
+| `CanvasBackgroundPanel` (F-004) | Trang con của panel phải / sheet: Áp cho (Clip này · Cả dự án), Màu · Mờ · Ảnh, chân "Dùng nền dự án" + "Áp cho mọi clip" | cấp clip, cấp dự án, chưa có ảnh, ảnh thiếu, clip lấp kín khung | S2, P2 |
+| `FadeRow` (F-021) | Nhãn + thanh trượt chia căn bậc hai + ô số 0–10,00 s bước 0,05 + dòng phụ "Đang chạy x s vì clip ngắn" | M, bị giới hạn, đang co, nhiều giá trị "—" | S3, P3 |
+| `FadeHandle` (F-021) | Tay nắm tròn 8 px (vùng bắt 16; mobile 44 trong chế độ kéo fade) + đường dốc 1,5 px `text1` trên clip; sóng âm vẽ theo fade đang chạy | ẩn (clip không chọn, không rê), M, đang kéo (nhãn nổi) | T1 |
+| `AudioRoleSelect` (F-018) | Thẻ vai trò cạnh tiêu đề panel: ♪ Nhạc · ● Giọng · ∿ Khác; cùng glyph trước tên clip âm trên timeline | M H F, "—" khi khác nhau | S4, P4, T1 |
+| `MusicClipGroup` (F-018) | 4 mức nhanh (100 / 70 / 20 / 15%), Khớp cuối video, Lặp, Thay bài, hàng "Sắp có · M3" | khớp, dài hơn / hụt (`warning`), bài bị cấm (`danger`), nhiều clip | S4, P4 |
+| `VoiceoverPanel` (F-020) | Trang con / sheet: micro, `LevelMeter`, đếm ngược, nghe tiếng dự án, `RecordButton` | chờ, đếm, đang thu, đã thu, chưa có quyền, không có micro, bị ngắt | S6, P6 |
+| `LevelMeter` (F-020) | Thanh −60…0 dBFS cao 10, vạch giữ đỉnh ≥ 1 s, kèm chữ "Mức vừa" / "Quá to" | im, vừa, quá to (`danger` + chữ) | S6, P6 |
+| `RecordButton` (F-020) | Máy tính: nút chính 36 "● Thu từ playhead". Mobile: tròn 64. Khi thu thành ■ Dừng | M H F D, đang thu | S6, P6 |
+| `MotionTile` / `TextMotionPanel` (F-016) | Tab Chuyển động: Vào · Ra, lưới 5 kiểu, hướng, thời lượng, Xem thử, áp cho mọi chữ trên track | M H (diễn thử) F S; đứng yên khi giảm chuyển động | S7, P7 |
+| `PositionPad` (F-031) | Lưới 3 × 3 đặt nhanh cách mép 40 px; ô 28 (mobile 44); mũi tên để đi, Enter để đặt; mỗi ô có nhãn đọc màn hình ("Góc phải trên") | M H F S, không ô nào sáng khi đặt tay | S8, P8 |
+| `OverlayGroup` (F-031) | Nhóm "Lớp chồng": `PositionPad`, thứ tự lớp, Cỡ, Độ đục, Phủ suốt video | một lớp, nhiều lớp, lệch cuối video | S8, P8 |
+
+**Tab theo loại clip (thay bảng C7 của `clip-inspector.html`):** video có tiếng = Hình · Âm thanh · Tốc độ; video không tiếng = Hình · Tốc độ; ảnh = Hình; âm thanh = Âm thanh · Tốc độ; chữ = Chữ · Hình · **Chuyển động**. Clip Lớp có thêm nhóm "Lớp chồng" ở đầu tab Hình; clip track chính có thêm hàng "Nền".
+
+**Từ dùng thống nhất:** "Độ đục" = opacity của hình (F-013, F-031); "Độ mờ" chỉ dùng cho độ nhoè của nền (F-004).
+
+**Thanh công cụ dưới trên điện thoại (không chọn gì), theo thứ tự:** Cắt · Tắt tiếng · Vùng nhạc · Quét · Phụ đề · Âm thanh · Chữ · **Lớp · Nhạc · Thu âm · Nền** · Bố cục · Media (cuộn ngang).
+
 ---
 
 ## 9. Phím tắt desktop (đã duyệt)
@@ -525,6 +550,16 @@ Không thêm token UI. Cờ font dùng `warning` + glyph + chữ (N6). Bộ ch�
 | `Ctrl` + `Shift` + `N` | Tạo clip con từ đoạn chọn — *đã duyệt 2026-12-07* | F-074 |
 | `Ctrl` + `Shift` + `E` | Xuất các clip con (hộp thoại Xuất, tab Clip con) — *đã duyệt 2026-12-07* | F-074 |
 
+**Đề xuất 2026-12-24 — CHƯA DUYỆT (DQ-47), chưa gắn vào app:**
+| Phím | Hành động | F-xxx |
+|---|---|---|
+| `Shift` + `T` | Mở tab Tốc độ của clip đang chọn | F-009 |
+| `Shift` + `M` | Mở panel Nhạc, con trỏ ở ô tìm | F-018 |
+| `Shift` + `V` | Mở trang Thu âm; khi trang đang mở = thu / dừng | F-020 |
+| `Shift` + `P` | Thêm media đang chọn làm lớp chồng tại playhead | F-031 |
+| `Ctrl` + `]` / `[` | Đưa lớp lên / xuống ngoài chế độ Bố cục (cùng nghĩa) | F-031 |
+| `P` khi chọn clip chữ | Xem thử chữ động (cùng nghĩa "nghe/xem thử") | F-016 |
+
 **Trong chế độ Bố cục (F-064):** giữ `Alt` khi kéo vùng trên khung nguồn = kéo vùng sang canvas (không giữ = di chuyển vùng) · `R` vẽ vùng mới · `Tab` / `Shift`+`Tab` vùng kế/trước · phím mũi tên dịch vùng/lớp 1 px (`Shift` 10 px) · `Ctrl`+`D` nhân bản vùng · `Delete` xoá vùng · `H` ẩn/hiện lớp · `Ctrl`+`]` / `[` đưa lớp lên/xuống · `Enter` xong · `Esc` thoát (thay đổi đã lưu từng bước, hoàn tác bằng `Ctrl`+`Z`).
 
 ### 9.3 Tắt tiếng từ tục, vùng nhạc, tách nhạc
@@ -576,6 +611,11 @@ Không thêm token UI. Cờ font dùng `warning` + glyph + chữ (N6). Bộ ch�
 | Vị trí | Mục |
 |---|---|
 | Clip | Cắt tại playhead · Nhân bản · Xoá · Tách âm thanh · Âm lượng… · Tốc độ… · Quét từ tục clip này · Phụ đề tự động clip này · Tách nhạc… · Bố cục… (F-064) · Sao chép bố cục sang clip khác… · Áp preset bố cục ▸ |
+| Clip Lớp (thêm vào menu Clip, F-031) | Đặt vào góc ▸ · Lên một · Xuống một · Trên cùng · Dưới cùng · Phủ suốt video (ảnh) · Chuyển xuống track chính |
+| Clip track chính (thêm, F-004) | Nền canvas… |
+| Clip âm thanh (thêm, F-018, F-021) | Vai trò ▸ · Fade… · Khớp cuối video · Thay bài… (vai trò Nhạc) |
+| Clip chữ (thêm, F-016) | Chuyển động… |
+| Ô media trong kho (thêm, F-031) | Thêm làm lớp chồng |
 | Sóng âm (ngoài vùng) | Tắt tiếng tại đây · Tạo vùng nhạc từ vùng chọn · Tách nhạc vùng chọn · Đặt điểm vào/ra |
 | Vùng từ cấm | Nghe thử · Kiểu xử lý ▸ · Âm thay thế ▸ · Phạm vi ▸ · Số tiếng ▸ · Mở rộng trái/phải · Đổi thành vùng nhạc · Xoá |
 | Vùng nhạc | Nghe thử · Thay nhạc… · Kiểu ▸ · Fade… · Đổi thành vùng từ cấm · Xoá |

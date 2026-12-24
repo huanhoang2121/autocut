@@ -2,46 +2,64 @@
 Đặc tả: `docs/01-requirements/features/F-064-bo-cuc-nhieu-vung-tu-mot-clip.md` (Ready) · Mốc: M2 · Nền tảng: iOS, macOS, Windows (chính), Android (phụ)
 Trạng thái mọi case: **Chưa chạy**. Dữ liệu: MS-05 (lưới định vị 1920×1080, thêm bản 2560×1440 và 4:3 1440×1080 cùng lưới %), MS-01 (số khung — kiểm đồng bộ lớp), MR-02, MR-05 (1440p60).
 
-| Mã | Ưu tiên | Nguồn | Tiền điều kiện / dữ liệu | Bước | Kết quả mong đợi |
-|---|---|---|---|---|---|
-| TC-F-064-01 | P1 | AC 1 | Clip MS-05 trên timeline | Vào "khoanh vùng" | Preview hiện toàn bộ khung gốc tại playhead + các vùng đã có. |
-| TC-F-064-02 | P1 | AC 1 | Clip đã crop F-013 vùng 480×270 | Tạo vùng đầu tiên; huỷ; lặp và xác nhận; undo | Hỏi xác nhận thay crop; huỷ không đổi; xác nhận: Vùng 1 = vùng crop cũ; 1 undo trả crop. |
-| TC-F-064-03 | P1 | AC 2 | — | Vẽ vùng nhỏ hơn 5% rộng/cao; vẽ toàn khung | Chặn tại 5%; toàn khung được. |
-| TC-F-064-04 | P1 | AC 2 | Clip có 5 vùng | Vẽ vùng thứ 6; nhân bản 1 vùng | Bị chặn, báo "tối đa 5 vùng mỗi clip"; không có vùng thứ 6. |
-| TC-F-064-05 | P1 | AC 2 | — | Xem tên/màu; đổi tên "Facecam" (1–30 ký tự), 31 ký tự, rỗng | Tên mặc định "Vùng 1"… và màu khác nhau; 1–30 nhận; 31/rỗng chặn. |
-| TC-F-064-06 | P1 | AC 2 | — | Di chuyển, đổi kích thước bằng kéo cạnh/góc; nhập X/Y/rộng/cao pixel nguồn (1440, 0, 480, 270); snap mép khung nguồn và mép vùng khác; tắt snap | Vùng đúng toạ độ nguồn (kiểm bằng lưới); snap hoạt động và tắt được. |
-| TC-F-064-07 | P1 | AC 2 | — | Khoá tỉ lệ: tự do, theo ô mẫu, 16:9, 9:16, 1:1, 4:3, 3:4, 4:5 | Kéo giữ đúng tỉ lệ mỗi lựa chọn. |
-| TC-F-064-08 | P1 | AC 2 | — | Vẽ 2 vùng chồng nhau; xoá 1; nhân bản 1; undo từng thao tác | Cho chồng; mỗi thao tác 1 bước undo. |
-| TC-F-064-09 | P1 | AC 2 | Clip 4K và 1440p60 | Kéo vùng liên tục, đo fps preview | ≥ 30 fps trên cả 4 thiết bị. |
-| TC-F-064-10 | P1 | AC 3 | 2 vùng | Kéo thả vùng từ danh sách và từ preview nguồn vào canvas 9:16 | Tạo lớp tại vị trí thả. |
-| TC-F-064-11 | P1 | AC 3 | Lớp vùng | Scale 9%, 10%, 500%, 501%; kéo, snap, nhập số; đưa lên/xuống; ẩn/hiện | 10–500% nhận, giữ tỉ lệ vùng (lưới vuông); thứ tự lớp đổi đúng; ẩn thì không hiện ở preview/export. |
-| TC-F-064-12 | P1 | AC 3 | Lớp vùng | Bo góc 0/200/201 px; viền 0/20/21 px, màu | Trong khoảng nhận; ngoài chặn; export đo bán kính bo và độ dày viền đúng (±2 px). |
-| TC-F-064-13 | P1 | AC 3 | Lớp vùng 16:9 | Kéo đổi hình dạng lớp sang 1:1 | Vùng nguồn đổi theo để cùng tỉ lệ. |
-| TC-F-064-14 | P2 | AC 3 | — | Kéo lớp ra ngoài khung | Cho phép, có chỉ báo. |
-| TC-F-064-15 | P1 | AC 4 | Canvas 9:16 | Liệt kê mẫu | Có Trên–dưới 1:1, Trên–dưới 1:2, PiP góc (lớp A rộng 35% = 378 px, cách mép 40 px), Một vùng toàn khung. Canvas 16:9: PiP góc + toàn khung. |
-| TC-F-064-16 | P1 | AC 4 | Vùng A 16:9 (facecam), B 4:3 (game) | Áp Trên–dưới 1:1; đổi gán A↔B; chọn "vừa ô"; bật "khoá tỉ lệ vùng theo ô"; undo | Mặc định gán theo thứ tự; lấp đầy ô, phần thừa bị cắt, vùng nguồn không đổi (toạ độ giữ); "vừa ô" thấy trọn vùng + nền; khoá tỉ lệ sửa vùng nguồn khớp ô; áp mẫu = 1 undo; sau áp vẫn chỉnh tay. |
-| TC-F-064-17 | P2 | AC 5 | Nền mờ (F-004 khi có), nền màu | Export | Phần trống hiện nền; nền mờ lấy từ toàn khung gốc. |
-| TC-F-064-18 | P1 | AC 6 | Nguồn MS-01 với 3 lớp vùng đều chứa vùng số khung | Phát, tua, export; trích 20 khung | Mọi lớp hiện cùng số khung (lệch 0 khung) ở preview và export. |
-| TC-F-064-19 | P1 | AC 6 | 3 lớp, nguồn có tiếng | Export, đo mức âm so với clip không có vùng | Âm phát một lần (mức không tăng ~+9,5 dB); vùng tắt tiếng/nhạc của clip vẫn hoạt động. |
-| TC-F-064-20 | P1 | AC 6 | Clip có bố cục | Split; sửa bố cục phần sau; trim; di chuyển; 2x; nhân bản; xoá + undo | Hai phần giữ bố cục, sửa phần sau không ảnh hưởng phần trước; mọi thao tác khác lớp đi theo. |
-| TC-F-064-21 | P1 | AC 7 | Bố cục 3 vùng | Lưu preset "Dọc facecam trên", creator "PewPew" (nhập mới); tên trùng trong cùng creator; tên 51 ký tự | Lưu được kèm ảnh xem trước; trùng tên cùng creator bị chặn; 51 chặn. |
-| TC-F-064-22 | P1 | AC 7 | 3 creator, 100 preset (script) | Lọc theo creator; đổi tên; nhân bản; xoá (có xác nhận); mở dự án khác | Lọc đúng; ≥ 100 preset; preset dùng được ở mọi dự án. |
-| TC-F-064-23 | P1 | AC 7 | Danh sách creator | So danh sách với F-051 (preset từ tục), F-066, F-063 | Cùng một danh sách; mỗi creator đặt được preset từ tục. |
-| TC-F-064-24 | P1 | AC 7 | Preset tạo từ MS-05 1920×1080 | Áp lên MS-05 2560×1440; áp lên bản 4:3 | 2560×1440: vùng cùng vị trí tương đối, lệch ≤ 1 px nguồn. 4:3: vẫn áp + cảnh báo "bố cục có thể lệch". |
-| TC-F-064-25 | P1 | AC 7 | Preset 9:16 áp vào dự án 16:9 | Áp | Hỏi: đổi tỉ lệ dự án theo preset / áp tương đối; mỗi lựa chọn đúng. |
-| TC-F-064-26 | P1 | AC 7 | Clip X đã áp preset P | Sửa P; xem X; "cập nhật preset từ clip này" trên clip Y | X không đổi; P cập nhật theo Y. |
-| TC-F-064-27 | P2 | AC 7 | — | Xuất preset ra file; nhập trên máy khác; nhập trùng tên (đổi tên/ghi đè/bỏ qua) | File văn bản; nhập đúng; xử lý trùng theo lựa chọn. |
-| TC-F-064-28 | P2 | Biên | File preset sửa tay có 1 preset 6 vùng + 2 preset hợp lệ | Nhập | Từ chối preset 6 vùng (báo lý do); 2 preset kia vào. |
-| TC-F-064-29 | P1 | AC 8 | 100 clip video + 3 text được chọn | Áp preset; bấm giờ; undo | 100 clip nhận bố cục ≤ 2 s trên cả 4 thiết bị; 1 undo; báo "bỏ qua 3 clip". |
-| TC-F-064-30 | P1 | AC 8 | — | "Sao chép bố cục từ clip đang chọn sang clip khác" | Như trên. |
-| TC-F-064-31 | P1 | AC 9 / NFR-02 | 9:16 30fps, nguồn 1080p30 và 1080p60, 3 lớp + nền mờ + 5 text | Phát 60 s, đọc bộ đếm khung rớt | Rớt ≤ 5% trên cả 4 thiết bị, tiếng không ngắt. |
-| TC-F-064-32 | P1 | AC 9 | Nguồn 1440p60 (MR-05) | Như trên | Desktop (i5, M1) ≤ 5%; mobile (S20 FE, iPhone) ≤ 10%. |
-| TC-F-064-33 | P1 | AC 10 | Bố cục 3 lớp có bo góc + viền | Export 1080×1920; so khung với preview | Vị trí/kích thước/bo góc/viền lệch ≤ 2 px; lớp không lệch khung nhau. |
-| TC-F-064-34 | P1 | AC 10 | — | Đóng/mở lại dự án | Bố cục khôi phục đầy đủ. |
-| TC-F-064-35 | P1 | Quy tắc | MR-07 quay dọc rotation 90° | Khoanh vùng | Khung nguồn hiển thị đúng chiều dọc trước khi khoanh; vùng đúng vị trí trong export. |
-| TC-F-064-36 | P2 | Quy tắc | Lớp facecam | Lật ngang lớp | Lớp đó lật gương, lớp khác không đổi. |
-| TC-F-064-37 | P2 | Biên | Clip có bố cục; relink sang nguồn khác độ phân giải/tỉ lệ | Relink | Vùng giữ theo %; vùng vượt khung bị cắt vào trong, báo số vùng ảnh hưởng. |
-| TC-F-064-38 | P2 | Biên | Clip ảnh | Khoanh vùng, áp mẫu | Hoạt động như video. |
-| TC-F-064-39 | P2 | Biên | Clip 3 vùng | Xoá hết vùng | Clip về hiển thị toàn khung theo fit/fill F-003. |
-| TC-F-064-40 | P2 | Biên | Dự án 9:16 có bố cục | Đổi sang 16:9 | Lớp giữ vị trí tương đối % canvas; lớp ra ngoài có chỉ báo. |
-| TC-F-064-41 | P1 | NFR-07 | — | Toàn bộ thao tác, export | SHA-256 nguồn không đổi. |
+**Cột "Tự động"** (rà 2026-12-24): **TĐ** = test tự động phủ đủ phần kiểm được bằng máy · **MP** = test phủ một phần, phần còn lại làm tay · **Tay** = phải làm tay · **CCĐ** = chưa cài đặt, chưa chạy được. Các test engine nêu tên đã pass trên bản dựng debug + FFmpeg 2026-12-24 (Windows); test app chỉ đối chiếu nội dung, đợt này không chạy.
+
+| Mã | Ưu tiên | Nguồn | Tiền điều kiện / dữ liệu | Bước | Kết quả mong đợi | Tự động |
+|---|---|---|---|---|---|---|
+| TC-F-064-01 | P1 | AC 1 | Clip MS-05 trên timeline | Vào "khoanh vùng" | Preview hiện toàn bộ khung gốc tại playhead + các vùng đã có. | **MP** · app `region_layout_test.dart`: "draw, move, template, keys, undo; Delete spares the clip" |
+| TC-F-064-02 | P1 | AC 1 | Clip đã crop F-013 vùng 480×270 | Tạo vùng đầu tiên; huỷ; lặp và xác nhận; undo | Hỏi xác nhận thay crop; huỷ không đổi; xác nhận: Vùng 1 = vùng crop cũ; 1 undo trả crop. | **MP** · app `region_layout_test.dart`: "a cropped clip asks first; the crop becomes region 1"; engine `RegionLayout.SetReplacesTheCropAndIsOneUndoStep` — nhánh huỷ làm tay |
+| TC-F-064-03 | P1 | AC 2 | — | Vẽ vùng nhỏ hơn 5% rộng/cao; vẽ toàn khung | Chặn tại 5%; toàn khung được. | **MP** · engine `RegionLayout.LimitsAndBadValues`; app `region_layout_test.dart`: "draw, move, template, keys, undo; Delete spares the clip" |
+| TC-F-064-04 | P1 | AC 2 | Clip có 5 vùng | Vẽ vùng thứ 6; nhân bản 1 vùng | Bị chặn, báo "tối đa 5 vùng mỗi clip"; không có vùng thứ 6. | **MP** · engine `RegionLayout.LimitsAndBadValues`; app `region_layout_test.dart`: "five regions at most; ratio lock; copy to other clips" |
+| TC-F-064-05 | P1 | AC 2 | — | Xem tên/màu; đổi tên "Facecam" (1–30 ký tự), 31 ký tự, rỗng | Tên mặc định "Vùng 1"… và màu khác nhau; 1–30 nhận; 31/rỗng chặn. | **MP** · engine `RegionLayout.SetReplacesTheCropAndIsOneUndoStep` (chỉ tên mặc định) |
+| TC-F-064-06 | P1 | AC 2 | — | Di chuyển, đổi kích thước bằng kéo cạnh/góc; nhập X/Y/rộng/cao pixel nguồn (1440, 0, 480, 270); snap mép khung nguồn và mép vùng khác; tắt snap | Vùng đúng toạ độ nguồn (kiểm bằng lưới); snap hoạt động và tắt được. | **MP** · app `region_layout_test.dart`: "draw, move, template, keys, undo; Delete spares the clip" (chỉ vẽ, dời) |
+| TC-F-064-07 | P1 | AC 2 | — | Khoá tỉ lệ: tự do, theo ô mẫu, 16:9, 9:16, 1:1, 4:3, 3:4, 4:5 | Kéo giữ đúng tỉ lệ mỗi lựa chọn. | **MP** · app `region_layout_test.dart`: "refit, ratio and free place", "five regions at most; ratio lock; copy to other clips" |
+| TC-F-064-08 | P1 | AC 2 | — | Vẽ 2 vùng chồng nhau; xoá 1; nhân bản 1; undo từng thao tác | Cho chồng; mỗi thao tác 1 bước undo. | **MP** · app `region_layout_test.dart`: "draw, move, template, keys, undo; Delete spares the clip", "five regions at most; ratio lock; copy to other clips" |
+| TC-F-064-09 | P1 | AC 2 | Clip 4K và 1440p60 | Kéo vùng liên tục, đo fps preview | ≥ 30 fps trên cả 4 thiết bị. | **Tay** |
+| TC-F-064-10 | P1 | AC 3 | 2 vùng | Kéo thả vùng từ danh sách và từ preview nguồn vào canvas 9:16 | Tạo lớp tại vị trí thả. | **CCĐ** · kéo thả từ danh sách chưa có; vùng vẽ xong tự đặt chỗ (app `region_layout_test.dart`: "refit, ratio and free place") |
+| TC-F-064-11 | P1 | AC 3 | Lớp vùng | Scale 9%, 10%, 500%, 501%; kéo, snap, nhập số; đưa lên/xuống; ẩn/hiện | 10–500% nhận, giữ tỉ lệ vùng (lưới vuông); thứ tự lớp đổi đúng; ẩn thì không hiện ở preview/export. | **MP** · app `region_layout_test.dart`: "draw, move, template, keys, undo; Delete spares the clip" (chỉ ẩn/hiện) |
+| TC-F-064-12 | P1 | AC 3 | Lớp vùng | Bo góc 0/200/201 px; viền 0/20/21 px, màu | Trong khoảng nhận; ngoài chặn; export đo bán kính bo và độ dày viền đúng (±2 px). | **MP** · engine `RegionLayout.LimitsAndBadValues`, `PreviewTest.RegionLayoutPlacesPartsOfTheSameFrame` — engine kẹp, không báo lỗi |
+| TC-F-064-13 | P1 | AC 3 | Lớp vùng 16:9 | Kéo đổi hình dạng lớp sang 1:1 | Vùng nguồn đổi theo để cùng tỉ lệ. | **MP** · app `region_layout_test.dart`: "refit, ratio and free place" |
+| TC-F-064-14 | P2 | AC 3 | — | Kéo lớp ra ngoài khung | Cho phép, có chỉ báo. | **Tay** |
+| TC-F-064-15 | P1 | AC 4 | Canvas 9:16 | Liệt kê mẫu | Có Trên–dưới 1:1, Trên–dưới 1:2, PiP góc (lớp A rộng 35% = 378 px, cách mép 40 px), Một vùng toàn khung. Canvas 16:9: PiP góc + toàn khung. | **MP** · app `region_layout_test.dart`: "templates fill the canvas, make and hide regions" |
+| TC-F-064-16 | P1 | AC 4 | Vùng A 16:9 (facecam), B 4:3 (game) | Áp Trên–dưới 1:1; đổi gán A↔B; chọn "vừa ô"; bật "khoá tỉ lệ vùng theo ô"; undo | Mặc định gán theo thứ tự; lấp đầy ô, phần thừa bị cắt, vùng nguồn không đổi (toạ độ giữ); "vừa ô" thấy trọn vùng + nền; khoá tỉ lệ sửa vùng nguồn khớp ô; áp mẫu = 1 undo; sau áp vẫn chỉnh tay. | **MP** · app `region_layout_test.dart`: "templates fill the canvas, make and hide regions"; engine `RegionQuad.CoversFitsAndFlips` |
+| TC-F-064-17 | P2 | AC 5 | Nền mờ (F-004 khi có), nền màu | Export | Phần trống hiện nền; nền mờ lấy từ toàn khung gốc. | **CCĐ** · chờ F-004 |
+| TC-F-064-18 | P1 | AC 6 | Nguồn MS-01 với 3 lớp vùng đều chứa vùng số khung | Phát, tua, export; trích 20 khung | Mọi lớp hiện cùng số khung (lệch 0 khung) ở preview và export. | **MP** · engine `PreviewTest.RegionLayoutPlacesPartsOfTheSameFrame` (một khung, 2 lớp; chưa có export) |
+| TC-F-064-19 | P1 | AC 6 | 3 lớp, nguồn có tiếng | Export, đo mức âm so với clip không có vùng | Âm phát một lần (mức không tăng ~+9,5 dB); vùng tắt tiếng/nhạc của clip vẫn hoạt động. | **Tay** |
+| TC-F-064-20 | P1 | AC 6 | Clip có bố cục | Split; sửa bố cục phần sau; trim; di chuyển; 2x; nhân bản; xoá + undo | Hai phần giữ bố cục, sửa phần sau không ảnh hưởng phần trước; mọi thao tác khác lớp đi theo. | **MP** · engine `RegionLayout.FollowsSplitTrimDuplicateAndSaving` (split, trim); 2x chờ F-009 |
+| TC-F-064-21 | P1 | AC 7 | Bố cục 3 vùng | Lưu preset "Dọc facecam trên", creator "PewPew" (nhập mới); tên trùng trong cùng creator; tên 51 ký tự | Lưu được kèm ảnh xem trước; trùng tên cùng creator bị chặn; 51 chặn. | **MP** · app `region_layout_test.dart`: "save a preset, reuse it on another clip, rename clash" |
+| TC-F-064-22 | P1 | AC 7 | 3 creator, 100 preset (script) | Lọc theo creator; đổi tên; nhân bản; xoá (có xác nhận); mở dự án khác | Lọc đúng; ≥ 100 preset; preset dùng được ở mọi dự án. | **Tay** |
+| TC-F-064-23 | P1 | AC 7 | Danh sách creator | So danh sách với F-051 (preset từ tục), F-066, F-063 | Cùng một danh sách; mỗi creator đặt được preset từ tục. | **CCĐ** · danh sách creator cố định trong app, preset từ tục theo creator chưa có |
+| TC-F-064-24 | P1 | AC 7 | Preset tạo từ MS-05 1920×1080 | Áp lên MS-05 2560×1440; áp lên bản 4:3 | 2560×1440: vùng cùng vị trí tương đối, lệch ≤ 1 px nguồn. 4:3: vẫn áp + cảnh báo "bố cục có thể lệch". | **Tay** |
+| TC-F-064-25 | P1 | AC 7 | Preset 9:16 áp vào dự án 16:9 | Áp | Hỏi: đổi tỉ lệ dự án theo preset / áp tương đối; mỗi lựa chọn đúng. | **Tay** |
+| TC-F-064-26 | P1 | AC 7 | Clip X đã áp preset P | Sửa P; xem X; "cập nhật preset từ clip này" trên clip Y | X không đổi; P cập nhật theo Y. | **Tay** |
+| TC-F-064-27 | P2 | AC 7 | — | Xuất preset ra file; nhập trên máy khác; nhập trùng tên (đổi tên/ghi đè/bỏ qua) | File văn bản; nhập đúng; xử lý trùng theo lựa chọn. | **CCĐ** · chưa có nhập/xuất preset |
+| TC-F-064-28 | P2 | Biên | File preset sửa tay có 1 preset 6 vùng + 2 preset hợp lệ | Nhập | Từ chối preset 6 vùng (báo lý do); 2 preset kia vào. | **CCĐ** · chưa có nhập preset |
+| TC-F-064-29 | P1 | AC 8 | 100 clip video + 3 text được chọn | Áp preset; bấm giờ; undo | 100 clip nhận bố cục ≤ 2 s trên cả 4 thiết bị; 1 undo; báo "bỏ qua 3 clip". | **MP** · engine `RegionLayout.ManyClipsInOneStepSkippingSound` (không đo giờ); áp preset thẳng cho nhiều clip chưa có |
+| TC-F-064-30 | P1 | AC 8 | — | "Sao chép bố cục từ clip đang chọn sang clip khác" | Như trên. | **MP** · engine `RegionLayout.ManyClipsInOneStepSkippingSound`; app `region_layout_test.dart`: "five regions at most; ratio lock; copy to other clips" |
+| TC-F-064-31 | P1 | AC 9 / NFR-02 | 9:16 30fps, nguồn 1080p30 và 1080p60, 3 lớp + nền mờ + 5 text | Phát 60 s, đọc bộ đếm khung rớt | Rớt ≤ 5% trên cả 4 thiết bị, tiếng không ngắt. | **Tay** · nền mờ chờ F-004 |
+| TC-F-064-32 | P1 | AC 9 | Nguồn 1440p60 (MR-05) | Như trên | Desktop (i5, M1) ≤ 5%; mobile (S20 FE, iPhone) ≤ 10%. | **Tay** |
+| TC-F-064-33 | P1 | AC 10 | Bố cục 3 lớp có bo góc + viền | Export 1080×1920; so khung với preview | Vị trí/kích thước/bo góc/viền lệch ≤ 2 px; lớp không lệch khung nhau. | **Tay** |
+| TC-F-064-34 | P1 | AC 10 | — | Đóng/mở lại dự án | Bố cục khôi phục đầy đủ. | **MP** · engine `RegionLayout.FollowsSplitTrimDuplicateAndSaving` |
+| TC-F-064-35 | P1 | Quy tắc | MR-07 quay dọc rotation 90° | Khoanh vùng | Khung nguồn hiển thị đúng chiều dọc trước khi khoanh; vùng đúng vị trí trong export. | **MP** · engine `RegionQuad.CoversFitsAndFlips` |
+| TC-F-064-36 | P2 | Quy tắc | Lớp facecam | Lật ngang lớp | Lớp đó lật gương, lớp khác không đổi. | **MP** · engine `RegionQuad.CoversFitsAndFlips` |
+| TC-F-064-37 | P2 | Biên | Clip có bố cục; relink sang nguồn khác độ phân giải/tỉ lệ | Relink | Vùng giữ theo %; vùng vượt khung bị cắt vào trong, báo số vùng ảnh hưởng. | **CCĐ** · relink chưa báo số vùng ảnh hưởng |
+| TC-F-064-38 | P2 | Biên | Clip ảnh | Khoanh vùng, áp mẫu | Hoạt động như video. | **Tay** |
+| TC-F-064-39 | P2 | Biên | Clip 3 vùng | Xoá hết vùng | Clip về hiển thị toàn khung theo fit/fill F-003. | **TĐ** · engine `PreviewTest.RegionLayoutPlacesPartsOfTheSameFrame`, `RegionLayout.SetReplacesTheCropAndIsOneUndoStep`; app `region_layout_test.dart`: "five regions at most; ratio lock; copy to other clips" |
+| TC-F-064-40 | P2 | Biên | Dự án 9:16 có bố cục | Đổi sang 16:9 | Lớp giữ vị trí tương đối % canvas; lớp ra ngoài có chỉ báo. | **MP** · engine `RegionLayout.FreeLayersKeepTheirShapeOnAnotherCanvas` |
+| TC-F-064-41 | P1 | NFR-07 | — | Toàn bộ thao tác, export | SHA-256 nguồn không đổi. | **Tay** |
+
+### Thêm 2026-12-24
+| Mã | Ưu tiên | Nguồn | Tiền điều kiện / dữ liệu | Bước | Kết quả mong đợi | Tự động |
+|---|---|---|---|---|---|---|
+| TC-F-064-42 | P1 | AC 4 / BUG-002 | Khung 9:16, mẫu "Khung nhỏ góc": A = facecam 16:9, B = vùng game 3:4 | Bấm "Đổi chỗ 2 vùng trên"; lặp với B 9:16 và 1:1 | Lớp nhỏ vẫn nằm trong khung, cách mép 40 px. | **Tay** |
+| TC-F-064-43 | P1 | AC 1, 6 / BUG-003 | Clip dài 10 s có bố cục, đang mở bố cục | (a) Tua playhead sang clip khác; (b) bấm S tách tại 5 s rồi sửa bố cục | Khung kết quả luôn hiện clip đang sửa, hoặc app chuyển/thoát rõ ràng. | **Tay** |
+| TC-F-064-44 | P2 | AC 8 / BUG-004 | Clip X nguồn 16:9 có vùng tự do 480×432; clip Y nguồn 4:3 | "Áp cho mọi clip trên track chính" | Vùng trên Y thấy trọn, không bị cắt ngầm; có cảnh báo "có thể lệch". | **Tay** |
+| TC-F-064-45 | P2 | AC 2 / BUG-005 | Khoá tỉ lệ 1:1, nguồn 1920×1080 | Gõ rộng 1920; vẽ vùng mới; chọn vùng khác rồi kéo góc | Vùng luôn đúng 1:1; khoá chỉ áp vùng đã đặt khoá. | **Tay** |
+| TC-F-064-46 | P2 | AC 1 | Clip đã crop **và** lật ngang/xoay 90° (F-013) | Mở bố cục, xác nhận thay | Hộp thoại nói đủ phần sẽ mất, hoặc vùng 1 giữ lật ngang; 1 undo trả nguyên. | **Tay** |
+| TC-F-064-47 | P1 | Thiết kế mục 2 | Màn 390×844 | Mở bố cục; chuyển Nguồn/Khung; sửa một vùng | Mỗi lúc một khung, bảng ở dưới, không tràn. | **MP** · app `region_layout_test.dart`: "phone: one picture at a time, panel below" |
+| TC-F-064-48 | P1 | Quy tắc | Clip có bố cục | Gửi lệnh đổi vị trí/crop (F-075); "áp biến đổi cho cả track" từ clip khác | Từ chối `clip_has_layout`; clip có bố cục không bị đổi. | **MP** · engine `RegionLayout.SetReplacesTheCropAndIsOneUndoStep` |
+| TC-F-064-49 | P2 | F-075 | App bật kênh điều khiển | `layout.set` 2 vùng qua CLI; 6 vùng | 2 vùng: 1 bước undo; 6 vùng: lỗi rõ, dự án không đổi. | **MP** · app `ai_control_test.dart`: "every example of the catalogue runs" |
+| TC-F-064-50 | P2 | F-074 / F-036 | Clip có tiêu đề + phụ đề; bố cục lấp đầy khung; bố cục hai người cạnh nhau | Xem preview và xuất | Chữ không ra ngoài khung; tiêu đề trên, phụ đề dưới phần hình khi còn chỗ. | **Tay** |
+| TC-F-064-51 | P2 | AC 2 | Đang mở bố cục, chọn một vùng | Mũi tên, Shift+mũi tên, giữ mũi tên 2 s, H, Tab, R, Ctrl/⌘+D, Ctrl/⌘+[ ], Delete, Esc | Đúng tác dụng trên vùng, clip không bị xoá/nhân bản; giữ phím không mất bước; undo trả được. | **MP** · app `region_layout_test.dart`: "draw, move, template, keys, undo; Delete spares the clip" |
+| TC-F-064-52 | P2 | Biên | Dự án 9:16 có lớp tự do và lớp theo ô | Đổi 16:9 rồi về 9:16 | Lớp trở lại đúng chỗ cũ (±1 px). | **Tay** |
+| TC-F-064-53 | P2 | AC 3 | Lớp 100×60 px, bo góc 200, viền 20 | Xem preview, xuất | Bo tối đa nửa cạnh ngắn, viền không che hết sai hình, không vệt lạ. | **Tay** |

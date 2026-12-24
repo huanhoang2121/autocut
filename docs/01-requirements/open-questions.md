@@ -1,6 +1,7 @@
 # Câu hỏi mở — cần chủ dự án trả lời
 
-> Cập nhật: 2026-12-23 (lần 23 — **Đã chốt 2026-12-23:** chữ tiêu đề highlight `hl_yellow_v1` dùng **Texturina 700, 68 px**, font thay thế Baloo 2; đóng phần nghiệm thu font tiêu đề của Q-04(b); Q-F074-6 cỡ cố định 78 → 68 px) · Người viết: BA
+> Cập nhật: 2026-12-24 (lần 24 — viết đặc tả F-004, F-016, F-018, F-020, F-021, F-031; thêm **Q-F004-1/2/3, Q-F016-1/2, Q-F018-1/2, Q-F020-1/2/3, Q-F021-1/2, Q-F031-1**, đều có đề xuất BA và **chưa chốt**; Q-F013-1, Q-F013-2, Q-F005-2 nay ảnh hưởng trực tiếp M2) · Người viết: BA
+> Lần 23 (2026-12-23 — **Đã chốt 2026-12-23:** chữ tiêu đề highlight `hl_yellow_v1` dùng **Texturina 700, 68 px**, font thay thế Baloo 2; đóng phần nghiệm thu font tiêu đề của Q-04(b); Q-F074-6 cỡ cố định 78 → 68 px) · Người viết: BA
 > Lần 22 (2026-12-17 — chủ dự án trả lời **"Theo đề xuất"**: chuyển sang **Đã chốt 2026-12-17** (mục 3) Q-40, Q-41, Q-F015-1/2/6/7/9, Q-F073-6, Q-F074-7/8, Q-F036-4/5/6, Q-F063-3, Q-F071-1, Q-F072-1, Q-F076-1, Q-F077-1, Q-F078-1, Q-F079-3, Q-F080-1/3; **Q-F036-7: Texturina 700** (chủ dự án chọn), bộ font kèm app **16 họ**. Còn mở: **Q-F015-8** (Dev), **Q-F079-1**, Q-F076-2, Q-F077-2, Q-F078-2, Q-F079-2, Q-F080-2) · Người viết: BA
 > Lần 21 (2026-12-17 — chức năng **tham khảo tính năng** từ một dự án mã nguồn mở cùng loại được đưa vào backlog: F-076 … F-080 mới, bổ sung F-036, F-063, F-071, F-072, F-075. Câu mới **Q-40** (chung) và nhóm **Q-41** (gom các câu cần chủ dự án quyết, có đề xuất); câu theo tính năng **Q-F063-3, Q-F071-1, Q-F072-1, Q-F076-1/2, Q-F077-1/2, Q-F078-1/2, Q-F079-1/2/3, Q-F080-1/2/3**) · Người viết: BA
 > Lần 20 (2026-12-17 — yêu cầu chủ dự án 2026-12-17 "Có thể cho phép đổi font có sẵn trên máy, tải thêm 1 số font tiếng Việt nhé" → F-015 mục 2a, F-074 mục 4b, F-073 mục 9; thêm **Q-F015-6 … Q-F015-9, Q-F073-6, Q-F074-7**; Q-F015-1 thu hẹp, Q-F015-2 trả lời một phần; Q-04(b) phần font chữ tiêu đề highlight: Designer đã chọn Baloo 2 ExtraBold (OFL) → mục 3. Cùng ngày: clip mẫu thứ hai "mẫu hl có cả phụ đề" → preset highlight có **phụ đề karaoke 1–3 từ**, **Q-F036-2 trả lời** (MVP M3), thêm **Q-F036-4 … 7, Q-F074-8**) · Người viết: BA
@@ -65,8 +66,11 @@
 | Q-F003-1 | F-003 | Tỉ lệ mặc định khi tạo dự án: 9:16, hỏi mỗi lần, hay nhớ lần trước? | Thấp |
 | Q-F003-2 | F-003 | Có cần vùng an toàn theo từng nền tảng đăng? Kích thước? | TB |
 | Q-F003-3 | F-003 | Nhiều phiên bản tỉ lệ trong cùng dự án, xuất cùng lúc? | TB |
+| Q-F004-1 *(mới 2026-12-24)* | F-004, F-064 | Nền canvas có hai cấp: nền chung của dự án + nền riêng từng clip; preset bố cục F-064 chỉ đổi nền của clip được áp? *(Đề xuất BA: có. Nếu chỉ có một nền chung thì áp preset cho một clip sẽ đổi nền cả video.)* | TB |
+| Q-F004-2 *(mới 2026-12-24)* | F-004 | Độ mờ mặc định 40 px (canvas 1080p); dự án mới nền đen hay tự bật nền mờ khi khung 9:16? *(Đề xuất BA: 40 px, nền đen.)* | Thấp |
+| Q-F004-3 *(mới 2026-12-24)* | F-004, F-064 | File preset bố cục chia sẻ trong team là file văn bản: có cần kèm ảnh nền? *(Đề xuất BA: không ở MVP, máy nhận dùng nền đen và báo thiếu ảnh.)* | Thấp |
 | Q-F005-1 | F-005 | Liên kết audio đã tách với video để di chuyển cùng? | TB |
-| Q-F005-2 | F-005 | Phần tử track phụ vượt quá cuối track chính xử lý thế nào? | TB |
+| Q-F005-2 | F-005 | Phần tử track phụ vượt quá cuối track chính xử lý thế nào? *(Đề xuất BA có sẵn ở F-005: không xuất phần vượt quá, có chỉ báo. 2026-12-24: F-018, F-020, F-021, F-031 đang viết theo đề xuất này, nên cần chốt sớm.)* | TB |
 | Q-F005-3 | F-005 | Khoá/ẩn/tắt tiếng cả track ở MVP? | TB |
 | Q-F005-4 | F-005 | Ripple delete trên track phụ? | Thấp |
 | Q-F005-5 | F-005 | Sóng âm trên clip video luôn hiển thị hay có tuỳ chọn ẩn (mobile)? Chỉnh chiều cao từng track? | Thấp |
@@ -78,8 +82,8 @@
 | Q-F008-3 | F-008 | Bộ phím tắt desktop: tự định nghĩa hay theo thói quen editor? | TB |
 | Q-F009-1 | F-009 | Áp dụng tốc độ cho nhiều clip cùng lúc? | Thấp |
 | Q-F009-2 | F-009 | Phụ đề tự động có co giãn theo khi đổi tốc độ? (BA đề xuất **có** — F-036 mục 10.) | TB |
-| Q-F013-1 | F-013 | Opacity clip ở MVP? (Đề xuất: có, 0–100%.) | TB |
-| Q-F013-2 | F-013 | Bo góc/viền cho clip overlay thông thường (F-031) ở MVP? (Lớp vùng F-064 đã có bo góc/viền.) | Thấp |
+| Q-F013-1 | F-013, F-031 | Opacity clip ở MVP? (Đề xuất: có, 0–100%; F-031 quy tắc 5 viết theo đề xuất này.) | TB |
+| Q-F013-2 | F-013, F-031 | Bo góc/viền cho clip overlay thông thường (F-031) ở MVP? (Lớp vùng F-064 đã có bo góc/viền.) *(Đề xuất BA 2026-12-24: có, Should, cùng dải số với F-064.)* | Thấp |
 | Q-F014-1 | F-014 | Đồng hồ đo mức âm và cảnh báo vượt ngưỡng? | Thấp |
 | Q-F014-2 | F-014 | *(có dữ liệu skill)* Mức giọng/nhạc → F-072. Còn mở: chuẩn hoá cả bản trộn khi export? | Thấp |
 | Q-F014-3 *(đã chốt 2026-12-05)* | F-014 | *(có dữ liệu skill)* Ducking → F-071; giai đoạn: **M3** (Q-30 đã chốt). Giữ dòng để lưu lịch sử. | Thấp |
@@ -95,6 +99,16 @@
 | Q-F015-3 | F-015 | Tô màu riêng từng từ trong một text? | TB |
 | Q-F015-4 | F-015 | Lưu preset style text dùng lại giữa các dự án ở MVP? | TB |
 | Q-F015-5 *(một phần 2026-12-16)* | F-015 | Nền chữ bao theo từng dòng hay một khối? *(Clip mẫu của chủ dự án dùng **theo từng dòng**, mép nét cọ → bắt buộc có — F-015 mục 6. Còn lại: có cần thêm chế độ "một khối" — Designer quyết.)* | Thấp |
+| Q-F016-1 *(mới 2026-12-24)* | F-016 | Bộ kiểu chữ động vào/ra: Mờ dần, Trượt 4 hướng, Phóng to, Gõ chữ; mặc định không động, 0,3 giây khi bật (Gõ chữ 1,0 giây). Đủ dùng không, có clip mẫu cần làm theo? *(Đề xuất BA: đủ cho M2.)* | TB |
+| Q-F016-2 *(mới 2026-12-24)* | F-016 | Sao chép style chữ có mang theo kiểu động? *(Đề xuất BA: không, có lệnh riêng "áp chữ động cho mọi chữ trên track".)* | Thấp |
+| Q-F018-1 *(mới 2026-12-24)* | F-018 | Thêm nhạc: mặc định 100%, tự cắt theo cuối video, tự fade vào 0,6 / ra 3,5 giây (1,0 giây khi nối bài)? *(Đề xuất BA: có. Ở M2 chưa có tự giảm nhạc nên người dùng chọn mức nhanh 20% cho đoạn có lời.)* | TB |
+| Q-F018-2 *(mới 2026-12-24 — cần trước M3)* | F-018, F-071 | Áp F-071 lên clip nhạc đã hạ âm lượng tay thì mức bị nhân hai lần (20% × 0,2 = 4%). *(Đề xuất BA: app hỏi, chọn sẵn "Đưa về 100%".)* | TB |
+| Q-F020-1 *(mới 2026-12-24)* | F-020 | Khi thu âm, mặc định tắt tiếng dự án để không lọt loa vào micro? *(Đề xuất BA: có, có tuỳ chọn nghe khi dùng tai nghe.)* | TB |
+| Q-F020-2 *(mới 2026-12-24)* | F-020, F-075 | Trợ lý AI có được tự bật micro thu âm qua kênh điều khiển? *(Đề xuất BA: không cho phép.)* | TB |
+| Q-F020-3 *(mới 2026-12-24)* | F-020 | Đếm ngược 3 giây (tắt được), tối đa 60 phút mỗi lần thu? *(Đề xuất BA: có.)* | Thấp |
+| Q-F021-1 *(mới 2026-12-24)* | F-021 | Giá trị nhanh cho fade ra 3,5 giây (skill vlog ghi 3–4 giây)? *(Đề xuất BA: 3,5.)* | Thấp |
+| Q-F021-2 *(mới 2026-12-24 — cần trước M3)* | F-021, F-071 | Clip nhạc đã có fade thì F-071 không tạo thêm đoạn tăng/giảm ở đầu đó, tránh fade hai lần? *(Đề xuất BA: có.)* | TB |
+| Q-F031-1 *(mới 2026-12-24)* | F-031 | Hình chồng mới: cỡ 35%, góc trên phải, cách mép 40 px, giữ tiếng 100%? *(Đề xuất BA: có, cùng số với mẫu PiP góc của F-064.)* | Thấp |
 | ~~Q-F036-4~~ *(Đã chốt 2026-12-17 — mục 3)* | F-036 | Phụ đề "câu ngắn theo từ" (preset highlight): số từ tối đa mỗi câu có cho chỉnh không? (Đề xuất BA: chỉnh được 1–5, mặc định 3 — F-036 mục 4a.) | Thấp |
 | ~~Q-F036-5~~ *(Đã chốt 2026-12-17 — mục 3)* | F-036 | Karaoke chỉ tô **từ đang nói**, từ đã nói về trắng (như clip mẫu — đề xuất BA), hay cần thêm kiểu tô dồn? | Thấp |
 | ~~Q-F036-6~~ *(Đã chốt 2026-12-17 — mục 3)* | F-036 | Câu 1–3 từ nhưng rộng quá 972 px: **tự chia thành câu ít từ hơn**, không xuống dòng, không co chữ (đề xuất BA)? | TB |

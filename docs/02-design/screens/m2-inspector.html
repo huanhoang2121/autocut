@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Autocut — Panel và khay M2 · mockup đợt 7</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* ===== Token (đồng bộ design-system.md) ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ui:"Be Vietnam Pro","Segoe UI","SF Pro Text",-apple-system,system-ui,Roboto,"Noto Sans",Arial,sans-serif;--mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace}
+[data-theme=dark]{--page:#08090B;--bg:#0E1013;--s1:#15181D;--s2:#1C2027;--s3:#242932;--s4:#2C323C;--bd:#2E343E;--bd2:#3D4552;--t1:#ECEFF3;--t2:#A6AEBB;--t3:#7E8796;--ac:#C8F03C;--onac:#141C05;--acs:rgba(200,240,60,.14);--danger:#F2555A;--warn:#FF9B42;--ok:#3FB57A;--info:#5AA9F0;--v:#5577E8;--ov:#2FB4C8;--au:#3FB57A;--tx:#9B7BF2;--music:#F2C94C;--onmusic:#1F1700;--wf:#C9D1DD;--sh:0 8px 24px rgba(0,0,0,.5);--mix:30%}
+[data-theme=light]{--page:#E9ECF0;--bg:#F4F5F7;--s1:#FFFFFF;--s2:#F0F2F5;--s3:#E6E9EE;--s4:#DCE0E6;--bd:#D5DAE1;--bd2:#BAC1CB;--t1:#14171C;--t2:#4A5260;--t3:#687180;--ac:#4D6A00;--onac:#FFFFFF;--acs:rgba(77,106,0,.12);--danger:#C8323A;--warn:#B35A00;--ok:#1F7A4A;--info:#1F6FB8;--v:#3456C9;--ov:#12808F;--au:#23824F;--tx:#6B4BD1;--music:#A77A00;--onmusic:#000;--wf:#3B4350;--sh:0 8px 24px rgba(0,0,0,.16);--mix:22%}
+body{background:var(--page);color:var(--t1);font:13px/1.45 var(--ui)}
+.doc{padding:24px 32px 80px;min-width:1500px}
+h1{font-size:22px;line-height:30px;margin-bottom:6px}h2{font-size:17px;margin:36px 0 12px}
+.lead{color:var(--t2);max-width:1200px;margin-bottom:14px}
+.ctl{position:sticky;top:0;z-index:9;background:var(--page);padding:8px 0;display:flex;gap:8px;align-items:center}
+.cap{font:600 12px/18px var(--ui);color:var(--t2);margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(4,320px);gap:28px 40px;align-items:start}
+.gridp{display:grid;grid-template-columns:repeat(3,390px);gap:28px 40px;align-items:start}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.note{font-size:11.5px;line-height:16px;color:var(--t3)}
+.cap+.note{margin:-4px 0 8px}
+/* panel máy tính */
+.pn{width:320px;background:var(--s1);border:1px solid var(--bd);border-radius:4px;overflow:hidden}
+.hd{padding:10px 12px 8px;display:flex;align-items:center;gap:8px;font:600 15px/22px var(--ui)}
+.tabs{display:flex;gap:16px;padding:0 12px;border-bottom:1px solid var(--bd)}
+.tabs span{padding:6px 0 7px;font:500 12px/16px var(--ui);color:var(--t2)}
+.tabs .on{color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.sec{padding:10px 12px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--bd)}
+.sec:last-child{border:0}
+.r{display:flex;align-items:center;gap:8px;min-width:0}
+.l{width:76px;flex:none;font:500 11px/16px var(--ui);color:var(--t2)}
+.g{font:600 12px/16px var(--ui)}
+.sp{flex:1}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:28px;padding:0 10px;border-radius:6px;background:var(--s3);color:var(--t1);font:500 12px/1.35 var(--ui);border:1px solid transparent;white-space:nowrap}
+.b.p{background:var(--ac);color:var(--onac);font-weight:600}
+.b.gh{background:transparent;color:var(--t2)}
+.b.on{background:var(--acs);color:var(--ac);border-color:var(--ac)}
+.b.d{color:var(--danger)}.b.off{opacity:.42}
+.b.i{width:28px;padding:0}.f1{flex:1}
+.k{font:500 11px/14px var(--mono);padding:0 4px;border-radius:3px;border:1px solid var(--bd2);color:var(--t3)}
+.b.p .k{color:var(--onac);border-color:var(--onac)}
+.f{height:28px;border-radius:6px;background:var(--s2);border:1px solid var(--bd2);display:flex;align-items:center;padding:0 8px;gap:6px;font-size:12px;white-space:nowrap;overflow:hidden}
+.f u{text-decoration:none;color:var(--t3);margin-left:auto}
+.seg{display:flex;background:var(--s2);border:1px solid var(--bd);border-radius:7px;padding:2px;gap:2px}
+.seg span{flex:1;min-height:24px;padding:0 9px;display:flex;align-items:center;justify-content:center;border-radius:5px;font:500 12px/1.35 var(--ui);color:var(--t2);white-space:nowrap}
+.seg .on{background:var(--s4);color:var(--t1);box-shadow:inset 0 -2px 0 var(--ac)}
+.sl{flex:1;height:4px;border-radius:2px;background:var(--s4);position:relative;min-width:40px}
+.sl i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--ac)}
+.sl b{position:absolute;top:-5px;width:14px;height:14px;border-radius:50%;background:var(--t1);margin-left:-7px;box-shadow:0 0 0 2px var(--s1)}
+.tg{width:30px;height:18px;border-radius:9px;background:var(--s4);position:relative;flex:none}
+.tg::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--t2)}
+.tg.on{background:var(--ac)}.tg.on::after{left:14px;background:var(--onac)}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sw{width:20px;height:20px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(127,127,127,.55);flex:none}
+.sw.on{box-shadow:0 0 0 2px var(--s1),0 0 0 4px var(--ac)}
+.tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;font:600 11px/1 var(--ui);background:var(--s4);color:var(--t1);white-space:nowrap}
+.tag.m{background:var(--music);color:var(--onmusic)}
+.box{border-radius:6px;padding:7px 8px;font-size:12px;background:color-mix(in srgb,var(--warn) 14%,var(--s1))}
+.box.in{background:color-mix(in srgb,var(--info) 14%,var(--s1))}
+a{color:var(--ac);font-weight:600}
+.pad{display:grid;grid-template-columns:repeat(3,28px);gap:3px}
+.pad i{height:28px;border-radius:4px;background:var(--s3);position:relative}
+.pad i::after{content:"";position:absolute;width:8px;height:6px;border-radius:1px;background:var(--t3);left:10px;top:11px}
+.pad .on{background:var(--acs);box-shadow:inset 0 0 0 1px var(--ac)}.pad .on::after{background:var(--ac)}
+.mt{border-radius:6px;background:var(--s3);height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:500 11.5px/16px var(--ui);color:var(--t2)}
+.mt b{font-size:17px;line-height:20px;color:var(--t1)}.mt.on{background:var(--acs);color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.lv{height:10px;border-radius:3px;background:var(--s4);position:relative;overflow:hidden}
+.lv i{position:absolute;left:0;top:0;bottom:0;width:66%;background:var(--ok)}
+.lv b{position:absolute;top:0;bottom:0;width:2px;left:74%;background:var(--t1)}
+.img{width:84px;height:48px;border-radius:5px;background:linear-gradient(135deg,#2b3f68,#6b4f7a 60%,#c28c6a);flex:none}
+/* khay điện thoại 390 x 299 (đỉnh 545 trên màn 844) */
+.sh{width:390px;height:299px;background:var(--s1);border-radius:16px 16px 0 0;border:1px solid var(--bd);border-bottom:0;padding:6px 16px 0;position:relative;overflow:hidden}
+.sh::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--bd2);margin:2px auto 4px}
+.sh::after{content:"";position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--t1)}
+.sh .tabs{margin:0 -16px 10px;gap:0;padding:0 4px 0 8px;align-items:center}
+.sh .tabs span{padding:0 10px;height:44px;display:flex;align-items:center;font-size:14px}
+.sh .b{min-height:44px;border-radius:10px;font-size:13px;padding:0 8px}
+.sh .seg span{min-height:40px;font-size:13px}
+.sh .r{min-height:44px}.sh .l{font-size:13px;width:70px}
+.sh .sl b{width:22px;height:22px;top:-9px;margin-left:-11px}
+.sh .tg{width:51px;height:31px;border-radius:16px}.sh .tg::after{width:27px;height:27px}.sh .tg.on::after{left:22px}
+.sh .pad{grid-template-columns:repeat(3,44px)}.sh .pad i{height:44px}.sh .pad i::after{left:18px;top:19px}
+.x{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--t2);font-size:16px}
+.st{display:flex;flex-direction:column;gap:6px}
+/* timeline */
+.tl{width:1400px;background:var(--bg);border:1px solid var(--bd)}
+.tr{display:flex;border-bottom:1px solid var(--bd)}.tr:last-child{border:0}
+.th{width:168px;flex:none;background:var(--s2);border-right:1px solid var(--bd);display:flex;align-items:center;gap:6px;padding:0 8px;font:500 11.5px/16px var(--ui)}
+.th i{width:8px;height:8px;border-radius:2px}
+.lane{flex:1;position:relative}
+.c{position:absolute;top:2px;bottom:2px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--c) var(--mix),var(--s1));box-shadow:inset 0 2px 0 var(--c)}
+.c.s{box-shadow:inset 0 2px 0 var(--c),0 0 0 2px var(--ac)}
+.c em{position:absolute;left:18px;top:3px;font:500 11px/16px var(--ui);z-index:2;white-space:nowrap}
+.c canvas{position:absolute;left:0;right:0;bottom:0;width:100%;height:36px}
+.c svg{position:absolute;left:0;top:20px;width:100%;height:36px}
+.hdl{position:absolute;top:18px;width:8px;height:8px;border-radius:50%;background:var(--t1);box-shadow:0 0 0 2px var(--ac);z-index:3}
+.mo{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--t1) 25%,transparent)}
+.snk{background:var(--s4);border-radius:8px;padding:9px 12px;font-size:12.5px;display:flex;gap:12px;box-shadow:var(--sh)}.snk a{margin-left:auto;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="doc">
+<div class="ctl"><button class="b" onclick="theme('dark')">Tối (mặc định)</button><button class="b" onclick="theme('light')">Sáng</button><span class="note">Icon là ký tự tạm. Tên bài, tên tệp là giả.</span></div>
+<h1>Panel thuộc tính và khay điện thoại — tính năng M2</h1>
+<p class="lead">F-009 tốc độ · F-004 nền canvas · F-021 fade · F-018 nhạc nền · F-055 vùng nhạc · F-020 thu âm · F-016 chữ động · F-031 hình chồng. S = panel phải 320 px trên máy tính; P = phần thấy ngay của khay dưới 390 × 299 trên điện thoại (đỉnh khay ở 545, preview và track đang sửa vẫn thấy). Giá trị, lỗi, nhiều clip: xem luồng cùng mã trong <code>../flows/</code>. Phím có dấu * là đề xuất, chờ duyệt (DQ-47).</p>
+
+<h2>S. Máy tính — panel phải 320</h2>
+<div class="grid">
+
+<div><p class="cap">S1. Tốc độ (F-009)</p><div class="pn">
+  <div class="hd">Clip video <span class="tag">Track chính</span></div>
+  <div class="tabs"><span>Hình</span><span>Âm thanh</span><span class="on">Tốc độ</span></div>
+  <div class="sec">
+    <div class="g4"><span class="b">0,25x</span><span class="b">0,5x</span><span class="b">1x</span><span class="b">1,5x</span><span class="b on">2x</span><span class="b">4x</span><span class="b">10x</span><span class="b">30x</span></div>
+    <div class="r"><span class="l">Tốc độ</span><span class="b i">−</span><div class="f mono" style="width:76px;justify-content:center">2,0x</div><span class="b i">＋</span><span class="k">Shift T *</span></div>
+    <div class="r"><span class="l"></span><div class="f1"><div class="sl" style="margin:6px 0"><i style="width:43%"></i><b style="left:43%"></b></div><div class="note mono" style="display:flex;justify-content:space-between"><span>0,1x</span><span>1x</span><span>10x</span><span>100x</span></div></div></div>
+    <div class="r"><span class="l">Thời lượng</span><span class="mono">20,0 s → <b>10,0 s</b></span></div>
+  </div>
+  <div class="sec">
+    <div class="g">Vừa với thời lượng</div>
+    <div class="r"><div class="f mono" style="width:96px">00:08:00</div><span class="b">Áp dụng</span><span class="note mono">→ 2,5x</span></div>
+  </div>
+  <div class="sec">
+    <div class="r"><span class="g f1">Giữ cao độ giọng</span><span class="tg on"></span></div>
+    <div class="note">Rõ nhất trong 0,5x–2x. Ngoài khoảng này âm thanh có thể méo.</div>
+  </div>
+</div></div>
+
+<div><p class="cap">S2. Nền canvas (F-004) — trang con</p><div class="pn">
+  <div class="hd">‹ Nền canvas</div>
+  <div class="sec"><div class="r"><span class="l">Áp cho</span><div class="seg f1"><span class="on">Clip này</span><span>Cả dự án</span></div></div></div>
+  <div class="sec">
+    <div class="seg"><span>Màu</span><span class="on">Mờ</span><span>Ảnh</span></div>
+    <div class="r"><span class="l">Độ mờ</span><div class="sl"><i style="width:37%"></i><b style="left:37%"></b></div><div class="f mono" style="width:62px">40<u>px</u></div></div>
+    <div class="note">Lấy từ toàn khung hình gốc của clip. 5–100 px.</div>
+  </div>
+  <div class="sec"><div class="note">Khi chọn <b>Màu</b>:</div>
+    <div class="r"><span class="sw on" style="background:#000"></span><span class="sw" style="background:#fff"></span><span class="sw" style="background:#15181D"></span><span class="sw" style="background:#2b3f68"></span><span class="sw" style="background:#25493a"></span><span class="sw" style="background:#6b4f7a"></span><span class="sp"></span><div class="f mono" style="width:84px">#000000</div></div>
+    <div class="note">Khi chọn <b>Ảnh</b>:</div>
+    <div class="r"><span class="img"></span><div class="st f1"><span class="b">Đổi ảnh…</span><span class="note">Phủ kín khung, căn giữa</span></div></div>
+  </div>
+  <div class="sec"><div class="box in">Clip này lấp kín khung nên chưa thấy nền.</div><div class="r"><span class="b f1">Dùng nền dự án</span><span class="b f1">Áp cho mọi clip</span></div></div>
+</div></div>
+
+<div><p class="cap">S3. Âm thanh + Fade (F-014, F-021)</p><div class="pn">
+  <div class="hd">Clip video <span class="tag">Track chính</span></div>
+  <div class="tabs"><span>Hình</span><span class="on">Âm thanh</span><span>Tốc độ</span></div>
+  <div class="sec">
+    <div class="r"><span class="l">Âm lượng</span><div class="sl"><i style="width:25%"></i><b style="left:25%"></b></div><div class="f mono" style="width:62px">100<u>%</u></div></div>
+    <div class="r"><span class="l"></span><div class="f mono" style="width:88px">0,0<u>dB</u></div><span class="note">0–400% (+12 dB)</span></div>
+    <div class="r"><span class="l">Tắt tiếng</span><span class="tg"></span></div>
+  </div>
+  <div class="sec">
+    <div class="g">Fade</div>
+    <div class="r"><span class="l">Vào</span><div class="sl"><i style="width:24%"></i><b style="left:24%"></b></div><div class="f mono" style="width:70px">0,60<u>s</u></div></div>
+    <div class="r"><span class="l">Ra</span><div class="sl"><i style="width:59%"></i><b style="left:59%"></b></div><div class="f mono" style="width:70px">3,50<u>s</u></div></div>
+    <div class="r"><span class="l">Nhanh</span><span class="b on">Vào 0,6 s</span><span class="b on">Ra 3,5 s</span></div>
+    <div class="note">0–10 s, bước 0,05. Kéo được tay nắm tròn trên clip (T1). Clip ngắn hơn: “Đang chạy 1,75 s vì clip ngắn”.</div>
+  </div>
+  <div class="sec"><span class="b">⇣ Tách âm thanh ra track riêng</span></div>
+</div></div>
+
+<div><p class="cap">S4. Nhạc nền (F-018)</p><div class="pn">
+  <div class="hd">Âm thanh · Âm 1 <span class="sp"></span><span class="tag">♪ Nhạc ▾</span></div>
+  <div class="tabs"><span class="on">Âm thanh</span><span>Tốc độ</span></div>
+  <div class="sec">
+    <div class="r"><span class="l">Âm lượng</span><div class="sl"><i style="width:5%"></i><b style="left:5%"></b></div><div class="f mono" style="width:62px">20<u>%</u></div></div>
+    <div class="g">Mức nhanh</div>
+    <div class="g3" style="grid-template-columns:1fr 1fr"><span class="b">Chỉ có nhạc 100%</span><span class="b" style="white-space:normal;padding:4px">Cảnh không lời 70%</span><span class="b on">Dưới lời nói 20%</span><span class="b">Giữ tiếng gốc 15%</span></div>
+    <div class="note">Nhiều mức trong một bài: cắt clip nhạc rồi đặt từng phần.</div>
+    <div class="r"><span class="g">Fade</span><span class="note mono">Vào 0,60 s · Ra 3,50 s (như S3)</span></div>
+  </div>
+  <div class="sec">
+    <div class="g">Nhạc nền</div>
+    <div class="box">Nhạc dài hơn video 15,0 giây</div>
+    <div class="r"><span class="b p f1">Khớp cuối video</span><span class="b f1">Thay bài…</span></div>
+    <div class="r"><span class="f1">Lặp tới cuối video</span><span class="tg"></span></div>
+    <div class="r" style="opacity:.6;border:1px dashed var(--bd2);border-radius:6px;padding:6px 8px"><span class="f1">Âm lượng theo cảnh…</span><span class="tag">Sắp có · M3</span></div>
+  </div>
+</div></div>
+
+<div><p class="cap">S5. Vùng nhạc (F-055)</p><div class="pn">
+  <div class="hd">Vùng nhạc <span class="tag m">♫</span><span class="sp"></span><span class="mono note">7,00 s</span></div>
+  <div class="sec">
+    <div class="box">Vùng nhạc tắt <b>cả giọng nói và tiếng game</b> trong đoạn này. Cần giữ giọng? <a>Tách nhạc</a></div>
+    <div class="r"><div class="f mono f1">00:29.000</div><span class="note">→</span><div class="f mono f1">00:36.000</div></div>
+    <div class="r"><span class="l">Mục đích</span><div class="seg f1"><span>Từ cấm</span><span class="on">Nhạc</span></div></div>
+    <div class="r"><span class="l">Kiểu</span><div class="seg f1"><span>Tắt hẳn</span><span class="on">Giảm</span></div></div>
+    <div class="r"><span class="l">Còn lại</span><div class="sl"><i style="width:20%"></i><b style="left:20%"></b></div><div class="f mono" style="width:58px">10<u>%</u></div></div>
+    <div class="note">Nhạc giảm nhỏ vẫn có thể bị nền tảng nhận ra.</div>
+    <div class="r"><span class="l">Fade hai mép</span><div class="f mono" style="width:84px">300<u>ms</u></div><span class="note">0–2000</span></div>
+  </div>
+  <div class="sec">
+    <div class="r"><span class="tag m">⇄</span><span class="f1">nhac-vui-02</span><span class="b gh">Đổi…</span><span class="b gh">Gỡ</span></div>
+    <div class="r"><span class="f1">Lặp lại cho đủ vùng</span><span class="tg"></span></div>
+    <div class="r"><span class="b p f1">⇄ Thay nhạc <span class="k">R</span></span><span class="b f1">▶ Nghe thử <span class="k">P</span></span></div>
+    <span class="b gh d">Xoá vùng</span>
+  </div>
+</div></div>
+
+<div><p class="cap">S6. Thu âm (F-020) — trang con</p><div class="pn">
+  <div class="hd">‹ Thu âm <span class="sp"></span><span class="k">Shift V *</span></div>
+  <div class="sec">
+    <div class="r"><span class="l">Micro</span><div class="f f1">Theo hệ thống<u>▾</u></div></div>
+    <div class="lv"><i></i><b></b></div>
+    <div class="r" style="justify-content:space-between"><span class="note">Nói thử để xem mức</span><span style="color:var(--ok);font-size:12px">● Mức vừa</span></div>
+    <div class="r"><span class="f1">Đếm ngược 3 giây</span><span class="tg on"></span></div>
+    <div class="r"><span class="f1">Nghe tiếng dự án (dùng tai nghe)</span><span class="tg"></span></div>
+  </div>
+  <div class="sec"><span class="b p" style="min-height:36px">● Thu từ playhead 00:12:10</span></div>
+  <div class="sec"><div class="note">Khi đang thu:</div>
+    <div class="r"><span style="color:var(--danger);font-weight:600">● Đang thu</span><span class="mono" style="font-size:18px">00:12,4</span><span class="sp"></span><span class="b">■ Dừng <span class="k">Space</span></span></div>
+    <div class="note">Thu xong:</div>
+    <div class="r"><span class="b">▶ Nghe lại</span><span class="b">Bỏ và thu lại</span><span class="b p">Xong</span></div>
+  </div>
+</div></div>
+
+<div><p class="cap">S7. Chữ động (F-016)</p><div class="pn">
+  <div class="hd">Chữ · Chữ 1</div>
+  <div class="tabs"><span>Chữ</span><span>Hình</span><span class="on">Chuyển động</span></div>
+  <div class="sec">
+    <div class="seg"><span class="on">Vào · Trượt lên</span><span>Ra · Không</span></div>
+    <div class="g3"><span class="mt"><b>∅</b>Không</span><span class="mt"><b>◌</b>Mờ dần</span><span class="mt on"><b>↥</b>Trượt</span><span class="mt"><b>⤢</b>Phóng to</span><span class="mt"><b>A▏</b>Gõ chữ</span></div>
+    <div class="r"><span class="l">Hướng</span><div class="seg f1"><span class="on">↑ Lên</span><span>↓</span><span>←</span><span>→</span></div></div>
+    <div class="r"><span class="l">Thời lượng</span><div class="sl"><i style="width:11%"></i><b style="left:11%"></b></div><div class="f mono" style="width:70px">0,30<u>s</u></div></div>
+  </div>
+  <div class="sec"><div class="r"><span class="b">▶ Xem thử <span class="k">P *</span></span></div><span class="b gh" style="justify-content:flex-start;padding:0">Áp chữ động cho mọi chữ trên track</span></div>
+  <div class="sec"><div class="note">Khi clip là tiêu đề mẫu (mặc định Không):</div><div class="box in">Mẫu Highlight vàng đứng yên suốt clip.</div></div>
+</div></div>
+
+<div><p class="cap">S8. Hình chồng (F-031)</p><div class="pn">
+  <div class="hd">Clip video <span class="tag">Lớp 2</span></div>
+  <div class="tabs"><span class="on">Hình</span><span>Âm thanh</span><span>Tốc độ</span></div>
+  <div class="sec">
+    <div class="g">Lớp chồng</div>
+    <div class="r" style="align-items:flex-start"><div class="pad"><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="st f1"><span class="note">Lớp 2 / 3</span><div class="r"><span class="b f1">↑ Lên</span><span class="b i">⤒</span></div><div class="r"><span class="b f1">↓ Xuống</span><span class="b i">⤓</span></div></div></div>
+    <div class="r"><span class="l">Cỡ</span><div class="sl"><i style="width:12%"></i><b style="left:12%"></b></div><div class="f mono" style="width:58px">35<u>%</u></div></div>
+    <div class="r"><span class="l">Độ đục</span><div class="sl"><i style="width:100%"></i><b style="left:100%"></b></div><div class="f mono" style="width:58px">100<u>%</u></div></div>
+    <div class="r"><span class="b">Phủ suốt video</span><span class="note">chỉ có với ảnh</span></div>
+  </div>
+  <div class="sec">
+    <div class="r"><span class="l">Vị trí</span><div class="f mono f1"><span class="note">X</span>311</div><div class="f mono f1"><span class="note">Y</span>−814</div></div>
+    <div class="r"><span class="l">Xoay</span><div class="f mono" style="width:62px">0<u>°</u></div><span class="b">↻ 90°</span><span class="b">⌗ Crop…</span></div>
+    <div class="r"><span class="l">Bo góc</span><div class="f mono" style="width:62px">0<u>px</u></div><span class="note">Viền</span><div class="f mono" style="width:58px">0<u>px</u></div><span class="sw" style="background:#fff"></span></div>
+  </div>
+  <div class="sec"><div class="box in">Muốn lấy nhiều vùng từ cùng clip? Dùng <a>Bố cục</a></div></div>
+</div></div>
+</div>
+
+<h2>P. Điện thoại — phần thấy ngay của khay dưới</h2>
+<div class="gridp">
+<div><p class="cap">P1. Tốc độ</p><div class="sh"><div class="tabs"><span>Hình</span><span>Âm thanh</span><span class="on">Tốc độ</span><i class="sp"></i><i class="x">✕</i></div>
+  <div class="g4"><span class="b">0,25x</span><span class="b">0,5x</span><span class="b">1x</span><span class="b">1,5x</span><span class="b on">2x</span><span class="b">4x</span><span class="b">10x</span><span class="b">30x</span></div>
+  <div class="r" style="margin-top:8px"><span class="b" style="width:52px">−</span><div class="f mono f1" style="height:44px;justify-content:center;font-size:17px">2,0x</div><span class="b" style="width:52px">＋</span></div></div>
+  <p class="note">Cuộn: thanh trượt, giữ cao độ, vừa với thời lượng.</p></div>
+
+<div><p class="cap">P2. Nền canvas</p><div class="sh"><div class="tabs"><span class="on">Nền canvas</span><i class="sp"></i><i class="x">✕</i></div>
+  <div class="seg" style="margin-bottom:8px"><span class="on">Clip này</span><span>Cả dự án</span></div>
+  <div class="seg"><span>Màu</span><span class="on">Mờ</span><span>Ảnh</span></div>
+  <div class="r"><span class="l">Độ mờ</span><div class="sl"><i style="width:37%"></i><b style="left:37%"></b></div><span class="mono" style="width:48px;text-align:right">40 px</span></div></div>
+  <p class="note">Cuộn: Dùng nền dự án, Áp cho mọi clip.</p></div>
+
+<div><p class="cap">P3. Âm thanh + Fade (clip thường)</p><div class="sh"><div class="tabs"><span>Hình</span><span class="on">Âm thanh</span><span>Tốc độ</span><i class="sp"></i><i class="x">✕</i></div>
+  <div class="r"><span class="l">Âm lượng</span><div class="sl"><i style="width:25%"></i><b style="left:25%"></b></div><span class="mono" style="width:48px;text-align:right">100%</span></div>
+  <div class="r"><span class="l">Tắt tiếng</span><i class="sp"></i><span class="tg"></span></div>
+  <div class="r"><span class="l">Fade vào</span><div class="sl"><i style="width:24%"></i><b style="left:24%"></b></div><span class="mono" style="width:56px;text-align:right">0,60 s</span></div>
+  <div class="r"><span class="l">Fade ra</span><div class="sl"><i style="width:59%"></i><b style="left:59%"></b></div><span class="mono" style="width:56px;text-align:right">3,50 s</span></div></div>
+  <p class="note">Cuộn: chip nhanh Vào 0,6 s / Ra 3,5 s, “⌓ Kéo trên clip”, tách âm thanh.</p></div>
+
+<div><p class="cap">P4. Nhạc nền (sau khi thêm bài)</p><div class="sh"><div class="tabs"><span class="on">Âm thanh</span><span>Tốc độ</span><i class="sp"></i><i class="tag">♪ Nhạc ▾</i><i class="x">✕</i></div>
+  <div class="r"><span class="l">Âm lượng</span><div class="sl"><i style="width:5%"></i><b style="left:5%"></b></div><span class="mono" style="width:48px;text-align:right">20%</span></div>
+  <div class="g3" style="grid-template-columns:1fr 1fr"><span class="b">Chỉ có nhạc 100%</span><span class="b">Cảnh không lời 70%</span><span class="b on">Dưới lời nói 20%</span><span class="b">Giữ tiếng gốc 15%</span></div></div>
+  <p class="note">Cuộn: hai thanh fade, Khớp cuối video, Lặp, Thay bài.</p></div>
+
+<div><p class="cap">P5. Vùng nhạc</p><div class="sh"><div class="tabs"><span class="on">Vùng nhạc</span><i class="tag m">♫ 7,00 s</i><i class="sp"></i><i class="x">✕</i></div>
+  <div class="seg"><span>Tắt hẳn</span><span class="on">Giảm</span></div>
+  <div class="r"><span class="l">Còn lại</span><div class="sl"><i style="width:20%"></i><b style="left:20%"></b></div><span class="mono" style="width:44px;text-align:right">10%</span></div>
+  <div class="r"><span class="b p f1">⇄ Thay nhạc</span><span class="b f1">▶ Nghe thử</span></div>
+  <p class="note" style="margin-top:4px">Tắt cả giọng nói và tiếng game trong đoạn này.</p></div>
+  <p class="note">Cuộn: nhạc thay thế, fade, đầu/cuối, mục đích, xoá.</p></div>
+
+<div><p class="cap">P6. Thu âm</p><div class="sh"><div class="tabs"><span class="on">Thu âm</span><i class="sp"></i><i class="note">Micro: iPhone</i><i class="x">✕</i></div>
+  <div class="lv"><i></i><b></b></div><div class="r" style="min-height:28px;justify-content:space-between"><span class="note">Nói thử để xem mức</span><span style="color:var(--ok)">● Vừa</span></div>
+  <div class="r" style="margin-top:14px"><span class="b f1" style="white-space:normal;text-align:center">Đếm 3 giây<br>Bật</span><span style="width:64px;height:64px;border-radius:50%;border:3px solid var(--t1);display:flex;align-items:center;justify-content:center;flex:none"><i style="width:48px;height:48px;border-radius:50%;background:var(--danger)"></i></span><span class="b f1" style="white-space:normal;text-align:center">Nghe tiếng dự án<br>Tắt</span></div></div></div>
+
+<div><p class="cap">P7. Chữ động</p><div class="sh"><div class="tabs"><span>Chữ</span><span>Hình</span><span class="on">Chuyển động</span><i class="sp"></i><i class="x">✕</i></div>
+  <div class="seg"><span class="on">Vào</span><span>Ra</span></div>
+  <div style="display:flex;gap:8px;overflow:hidden;margin:6px -16px 6px 0"><span class="mt" style="flex:0 0 72px"><b>∅</b>Không</span><span class="mt" style="flex:0 0 72px"><b>◌</b>Mờ dần</span><span class="mt on" style="flex:0 0 72px"><b>↥</b>Trượt</span><span class="mt" style="flex:0 0 72px"><b>⤢</b>Phóng to</span><span class="mt" style="flex:0 0 72px"><b>A▏</b>Gõ chữ</span></div>
+  <div class="seg"><span class="on">↑ Lên</span><span>↓ Xuống</span><span>← Trái</span><span>→ Phải</span></div>
+  <div class="r"><span class="l">Thời lượng</span><div class="sl"><i style="width:11%"></i><b style="left:11%"></b></div><span class="mono" style="width:48px;text-align:right">0,30 s</span></div></div>
+  <p class="note">Hàng hướng chỉ hiện khi chọn Trượt. Cuộn: áp chữ động cho mọi chữ trên track.</p></div>
+
+<div><p class="cap">P8. Hình chồng</p><div class="sh"><div class="tabs"><span class="on">Hình</span><span>Âm thanh</span><span>Tốc độ</span><i class="sp"></i><i class="tag">Lớp 2</i><i class="x">✕</i></div>
+  <div style="display:flex;gap:16px"><div class="pad"><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="st f1"><div class="r"><span>Cỡ</span><div class="sl"><i style="width:12%"></i><b style="left:12%"></b></div><span class="mono">35%</span></div><div class="r"><span>Độ đục</span><div class="sl"><i style="width:100%"></i><b style="left:100%"></b></div><span class="mono">100%</span></div><span class="b">Phủ suốt video</span></div></div></div>
+  <p class="note">Cuộn: thứ tự lớp, bo góc, viền, xoay, lật, crop, số chính xác.</p></div>
+
+<div><p class="cap">Thông báo ngắn</p><div class="st">
+  <div class="snk">Tối đa 8,4x để clip còn ≥ 0,1 giây</div>
+  <div class="snk">Clip dài ra nên đã chuyển sang Âm 2<a>Hoàn tác</a></div>
+  <div class="snk">Đã đặt fade cho 5 clip · bỏ qua 1 clip không có tiếng<a>Hoàn tác</a></div>
+  <div class="snk">Đã thêm 1 bài, bỏ qua 2 bài vì đã hết video<a>Hoàn tác</a></div>
+  <div class="snk">Đã áp nền cho mọi clip<a>Hoàn tác</a></div>
+  <div class="snk">Đã gộp 2 vùng nhạc<a>Hoàn tác</a></div>
+  <div class="snk">Micro bị ngắt lúc 00:12. Đã giữ phần đã thu.</div>
+  <div class="snk">Tệp này chỉ có âm thanh<a>Thêm vào track Âm</a></div>
+</div></div>
+</div>
+
+<h2>T1. Trên timeline (máy tính)</h2>
+<div class="tl">
+  <div class="tr" style="height:28px"><div class="th"><i style="background:var(--tx)"></i>Chữ 1</div><div class="lane"><div class="c" style="--c:var(--tx);left:20px;width:280px"><span class="mo" style="left:0;width:26px;clip-path:polygon(0 100%,100% 0,100% 100%)"></span><span class="mo" style="right:0;width:26px;clip-path:polygon(0 0,100% 100%,0 100%)"></span><em style="left:32px">▸ PHA CLUTCH ◂</em></div></div></div>
+  <div class="tr" style="height:48px"><div class="th"><i style="background:var(--ov)"></i>Lớp 1</div><div class="lane"><div class="c" style="--c:var(--ov);left:20px;width:900px"><em>▣ logo-kenh.png</em></div></div></div>
+  <div class="tr" style="height:60px"><div class="th"><i style="background:var(--au)"></i>Âm 1</div><div class="lane"><div class="c s" style="--c:var(--au);left:20px;width:620px"><em>♪ nhac-vui-02 &nbsp;<span class="tag">20%</span></em><canvas data-seed="7" data-in="40" data-out="160"></canvas><svg viewBox="0 0 620 36" preserveAspectRatio="none"><path d="M0 36 L40 0 L460 0 L620 36" fill="none" stroke="var(--t1)" stroke-width="1.5"/></svg><span class="hdl" style="left:36px"></span><span class="hdl" style="left:456px"></span></div>
+    <div class="c" style="--c:var(--au);left:644px;width:360px"><em>♪ nhac-nhe-05</em><canvas data-seed="21" data-in="30" data-out="60"></canvas></div></div></div>
+  <div class="tr" style="height:60px"><div class="th"><i style="background:var(--au)"></i>Âm 2</div><div class="lane"><div class="c" style="--c:var(--au);left:240px;width:220px"><em>● Thu âm 1</em><canvas data-seed="33" data-in="1" data-out="1"></canvas></div></div></div>
+</div>
+<p class="note" style="margin-top:8px">Dốc ở hai đầu clip chữ = chuyển động vào/ra. Đường trắng + tay nắm tròn = fade (chỉ hiện tay nắm khi chọn hoặc rê chuột). Hai bài nối nhau tại điểm cắt, không chồng.</p>
+</div>
+<script>
+function wave(c){var w=c.clientWidth,h=c.clientHeight,d=window.devicePixelRatio||1,s=+c.dataset.seed,a=+c.dataset.in,b=+c.dataset.out;c.width=w*d;c.height=h*d;var g=c.getContext('2d');g.scale(d,d);g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--wf').trim();for(var x=0;x<w;x+=2.6){s=(s*16807)%2147483647;var k=Math.min(1,x/a,(w-x)/b),v=(.25+.75*s/2147483647)*(.45+.55*Math.abs(Math.sin(x*.05)))*k*(h/2-3);g.fillRect(x,h/2-v,2,Math.max(1,v*2))}}
+function draw(){document.querySelectorAll('canvas').forEach(wave)}
+function theme(t){document.documentElement.dataset.theme=t;draw()}
+window.addEventListener('load',draw);
+</script>
+</body>
+</html>

@@ -1,4 +1,6 @@
-# Màn hình — Autocut (đợt 1 → đợt 6)
+# Màn hình — Autocut (đợt 1 → đợt 7)
+
+> **Cập nhật 2026-12-24** (đợt 7): `m2-inspector.html` mới — panel và khay điện thoại cho các tính năng M2 còn thiếu (F-004, F-009, F-016, F-018, F-020, F-021, F-031, F-055). Chi tiết: mục 16 và bảng thay đổi (dòng 2026-12-24).
 
 > **Cập nhật 2026-12-17** (đợt 6): bộ chọn font F-015 mục 2a (`font-picker.html` mới) và kiểu phụ đề "Phụ đề highlight · karaoke" (`hl_sub_karaoke_v1`, design-system 13.11) theo clip highlight mẫu thứ hai; preview `editor.html`, `subclip-export.html` có phụ đề. Chi tiết: bảng "2026-12-07 — thay đổi" (các dòng 2026-12-17).
 
@@ -35,6 +37,8 @@
 | *Đợt 5* | | | |
 | Clip con & Autocut highlight | `editor.html` phần E | F-074 mục 1–6 (+ F-036, F-015, F-053, F-063 hồ sơ creator) | Sẵn sàng: dải + panel Clip con, đoạn chọn, nút Autocut, đang chạy, kết quả, sửa tay, các hộp thoại phụ (E3), mobile iPhone EM1–EM3, Android EM4. Phím đã duyệt (DQ-34) và Autocut trên đoạn chưa là clip con đã chốt (DQ-36) — 2026-12-07 |
 | Xuất clip con & xuất trên điện thoại | `subclip-export.html` | F-074 mục 7–11, F-023 8a (đổi 2026-12-05), F-063 mục 15 | Sẵn sàng phần hộp thoại Xuất dùng chung (desktop + sheet mobile), tiến độ, tổng kết. Phần điện thoại theo quyết định mới (iPhone tạm dừng/tự tiếp tục, bị iOS tắt → hỏi Tiếp tục / Huỷ ở B6, Android xuất ngầm) — thiết kế đã chốt (DQ-35); BA vẫn cần sửa F-023 8a/F-074 11 trước khi Tester viết test. Tên tệp theo DQ-37 (đã sửa ví dụ); C16 tự chuyển bộ mã hoá phần mềm |
+| *Đợt 7 (2026-12-24)* | | | |
+| Panel & khay M2 | `m2-inspector.html` | F-004, F-009, F-016, F-018, F-020, F-021, F-031, F-055 | Sẵn sàng, trừ các điểm chờ chốt: phím mới (DQ-47), giá trị mặc định BA đề xuất (Q-F004-1/2, Q-F016-1, Q-F018-1, Q-F020-1/3, Q-F031-1), độ đục (Q-F013-1), bo góc/viền (Q-F013-2), tốc độ nhiều clip (Q-F009-1). F-075 **chưa có thiết kế** (DQ-49) |
 
 ---
 
@@ -197,9 +201,17 @@
 | `export.html` | C2 câu nhắc: "Giữ app mở — màn hình sẽ không tự khoá. Nếu rời app, việc xuất tạm dừng an toàn và tự chạy tiếp khi bạn quay lại." | F-023 8a (đổi 2026-12-05) |
 | `editor.html` | Phần E mới (mục 14) | F-074 |
 
+## 16. `m2-inspector.html` — Panel và khay cho tính năng M2 (đợt 7)
+**S1–S8:** panel phải 320 của màn hình dựng: tốc độ, nền canvas, fade, nhạc nền, vùng nhạc, thu âm, chữ động, hình chồng. S2 và S6 là trang con có nút "‹". Vài thẻ vẽ gộp nhiều trạng thái, có dòng "Khi…" ngăn cách.
+**P1–P8:** phần thấy ngay của khay dưới 390 × 299 (đỉnh 545); dòng dưới mỗi khung ghi phần phải cuộn. Vuốt lên = toàn màn hình như các sheet khác.
+**T1:** dấu hiệu trên timeline (dốc chữ động, đường và tay nắm fade, glyph vai trò âm thanh, clip Lớp).
+**Tương tác, lỗi, nhiều clip:** `../flows/F-004-nen-canvas.md`, `F-009-toc-do-clip.md`, `F-016-chu-dong.md`, `F-018-nhac-nen.md`, `F-020-thu-am.md`, `F-021-fade-am-thanh.md`, `F-031-hinh-chong.md`, `F-055-xu-ly-nhac-ban-quyen.md` (mục 2a).
+
 ## 2026-12-07 — thay đổi (chủ dự án chốt DQ-28 … DQ-37 theo đề xuất)
 | Tệp | Thay đổi | Mã |
 |---|---|---|
+| *(2026-12-24)* `m2-inspector.html` **(mới)** | Mục 16 | F-004, F-009, F-016, F-018, F-020, F-021, F-031, F-055 |
+| *(2026-12-24)* `clip-inspector.html` | C1 âm lượng 0–400% + ô dB, trỏ tới fade; C2 và B2 tốc độ 0,1–100x với 8 giá trị nhanh; chip "2x"; C7 tab Chuyển động cho chữ; opacity gọi là "Độ đục" | F-014, F-009, F-016, F-013 |
 | `subclip-export.html` | **B6** hộp thoại "Xuất chưa xong" — Tiếp tục xuất n clip / Huỷ khi iOS đã tắt app lúc tạm dừng (`ResumeExportPrompt`); chú thích B4, C6, C10 sửa theo; **C16** tự chuyển bộ mã hoá phần mềm trong lô; tên tệp ví dụ theo DQ-37 (bỏ ký tự không hợp lệ đầu/cuối title: `…không ạ.mp4`, `…bao nhiêu_v2.mp4`) ở A1, A2a, A2b, B5, C3 | F-074, F-023 8a |
 | `export.html` | Phần B thêm 2 thẻ: đang xuất đã tự chuyển sang bộ mã hoá phần mềm + xong có nhắc (`EncoderFallbackNotice`); **C4** mobile đang xuất có banner chuyển phần mềm; chú thích C (xuất một video dùng chung hộp thoại B6) | F-023 |
 | `project-package.html` | Đuôi `.acpkg` (A1, A2, B1, C4); ô **"Kiểm kỹ gói sau khi xuất"** (A1 chú thích 8, B1 hàng 44 pt), C3 tách "Kiểm tra nhanh" / "Kiểm kỹ"; **B5** tổng kết nhập trên điện thoại với gợi ý "Xoá tệp gói" (`PackageCleanupPrompt`) | F-073 |

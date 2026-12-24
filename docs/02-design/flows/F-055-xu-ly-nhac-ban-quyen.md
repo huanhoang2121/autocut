@@ -1,6 +1,6 @@
 # Luồng: Xử lý nhạc bản quyền — vùng nhạc, tách nhạc, thay nhạc
 Mã liên quan: **F-055** (vùng nhạc + thay nhạc), **F-056** (tách nhạc khỏi giọng — Should, có điều kiện Q-15), **F-058** (Nhạc của tôi + trích từ clip). F-057, F-059 là v2: chỉ chừa chỗ (mờ, "Sắp có").
-Màn hình: `screens/editor.html` (mục "Trạng thái & component": `MusicRegionInspector`, `MusicPicker`, `StemMixer`)
+Màn hình: `screens/editor.html` (mục "Trạng thái & component": `MusicRegionInspector`, `MusicPicker`, `StemMixer`) · `screens/m2-inspector.html` S5, P5 (panel và khay Vùng nhạc đầy đủ, 2026-12-24)
 
 ## 1. Chọn cách xử lý
 Câu hỏi quyết định mà giao diện giúp người dùng trả lời: **đoạn nhạc có lời nói quan trọng chồng lên không?**
@@ -39,6 +39,43 @@ flowchart TD
 - Kéo chọn dưới 0,5 s: vùng tự nới thành 0,5 s + snackbar "Vùng nhạc tối thiểu 0,5 giây".
 - Đổi mục đích vùng (từ cấm ↔ nhạc) qua segmented "Mục đích" trên panel hoặc menu chuột phải.
 - **"Căn lại theo vùng"** là nút trên cảnh báo lệch: dời/trim clip nhạc thay thế về đúng khoảng vùng (đây là cách trình bày của Designer cho cảnh báo F-055 mục 5; nếu BA thấy là tính năng mới thì bỏ nút, chỉ giữ cảnh báo — xem `open-questions.md` DQ-07).
+
+### 2a. Bổ sung 2026-12-24 — vị trí, điều khiển, nhiều vùng, các trường hợp đã làm rõ
+Mockup: `screens/m2-inspector.html` S5, P5 (thay phần panel C3 của `editor.html`).
+
+**Vị trí**
+- **Máy tính:** chọn vùng nhạc → panel phải đổi sang **Vùng nhạc**; `Esc` hoặc bấm vùng trống → về panel clip. Danh sách vùng ở rail trái › Vùng › lọc "Nhạc". Đặt đoạn bằng `I`/`O` thì panel phải "Vùng chọn" (F-074) có thêm nút phụ **"♫ Tạo vùng nhạc"** (`Shift`+`G`), để một đoạn chọn dùng được cho cả clip con lẫn vùng nhạc.
+- **Điện thoại:** công cụ Vùng nhạc → hai tay nắm hiện quanh playhead (dài 5 s, không vượt clip) → **Tạo** (44 pt) → khay "Vùng nhạc".
+
+**Điều khiển**
+| Điều khiển | Giá trị | Mặc định |
+|---|---|---|
+| Đầu / Cuối | `mm:ss.mmm`, ±10 ms; vùng ≥ 0,5 s | theo vùng chọn |
+| Mục đích | Từ cấm · Nhạc | Nhạc |
+| Kiểu | Tắt hẳn · Giảm | Tắt hẳn |
+| Còn lại (chỉ kiểu Giảm) | 0–50%, bước 5 | 10% |
+| Fade hai mép | 0–2000 ms, bước 50 | 300 ms (đổi ở Cài đặt › Nhạc) |
+| Nhạc thay thế | tên bài + "Đổi…" / "Gỡ"; công tắc **Lặp lại** khi bài ngắn hơn vùng | chưa có · tắt lặp |
+| Nút | **⇄ Thay nhạc** `R` · **▶ Nghe thử** `P` · giữ `Q` nghe gốc · Xoá `Del` | |
+
+"Gỡ" nhạc thay thế = xoá clip nhạc đó, vùng vẫn giữ. Kiểu Giảm có dòng phụ "Nhạc giảm nhỏ vẫn có thể bị nền tảng nhận ra."
+Phím kiểu dùng lại của vùng từ cấm: `2` Tắt hẳn, `3` Giảm; `1` (Âm thay thế) báo "Vùng nhạc không dùng âm thay thế".
+
+**Trường hợp**
+| Tình huống | Hiển thị |
+|---|---|
+| Clip không có tiếng | Công cụ Vùng nhạc: con trỏ cấm + "Clip này không có âm thanh" |
+| Kéo < 0,5 s giữa clip / sát mép clip | Nới quanh vùng / nới vào trong clip; clip < 0,5 s thì phủ cả clip. Snackbar "Vùng nhạc tối thiểu 0,5 giây" |
+| Chồng hoặc chạm vùng nhạc khác | Gộp làm một, fade theo vùng vừa tạo; "Đã gộp 2 vùng nhạc · Hoàn tác" |
+| Chồng vùng từ cấm | Không gộp, vẽ cả hai; panel có dòng "Có 2 vùng từ cấm nằm trong vùng này" |
+| Đổi Từ cấm → Nhạc khi đang "piu" hoặc Chỉ giọng | "Đã đổi sang Tắt hẳn — vùng nhạc không dùng âm thay thế/Chỉ giọng" |
+| Kéo qua ranh giới 2 clip | Mỗi clip một vùng, cả hai được chọn |
+| **Nhiều vùng nhạc** | "3 vùng nhạc"; Đầu/Cuối ẩn; Kiểu, Còn lại, Fade áp cho tất cả ("—" khi khác nhau). Thay nhạc: vô hiệu "Chọn 1 vùng để thay nhạc" |
+| Chọn lẫn vùng nhạc và từ cấm | Chỉ còn Xoá và Mục đích |
+| Danh sách vùng trống | "Chưa có vùng nhạc. Bấm G rồi kéo trên sóng âm đoạn có nhạc." |
+| Tách nhạc chưa có trên máy (M3) | Câu "Cần giữ giọng?" vẫn hiện, liên kết "Tách nhạc" mờ kèm "Sắp có" |
+
+**Khay điện thoại thấy ngay:** Tắt hẳn · Giảm, thanh mức (khi Giảm), **Thay nhạc** và **Nghe thử** (44 pt). Fade, đầu/cuối, mục đích ở phần cuộn.
 
 ## 3. Luồng B — Tách nhạc (F-056)
 ```mermaid

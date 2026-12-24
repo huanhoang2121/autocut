@@ -52,5 +52,5 @@ Bắt buộc để chuyển nguồn 16:9 thành clip 9:16 (P2): phóng to, dịc
 - Liên quan **F-064** (bố cục nhiều vùng từ một clip gốc — 2026-12-04): crop của F-013 cho ra **một** vùng của clip; F-064 cho ra **nhiều** vùng đồng bộ từ cùng clip. Thao tác kéo/scale/snap/nhập số trên canvas của F-064 dùng chung quy tắc mục 1, 5, 7 của tài liệu này.
 
 ## Câu hỏi mở
-- Q-F013-1: Có cần độ trong suốt (opacity) của clip ở MVP không? Đề xuất: có, 0–100% (cần cho logo/overlay).
+- Q-F013-1: Có cần độ trong suốt (opacity) của clip ở MVP không? Đề xuất: có, 0–100% (cần cho logo/overlay). *(2026-12-24: đặc tả theo đề xuất này ở F-031 quy tắc 5, chưa chốt.)*
 - Q-F013-2: Có cần bo góc/viền cho clip overlay (facecam) ở MVP không, hay đợi mask (F-033)? *(Ghi chú 2026-12-04: bo góc/viền cho các lớp vùng của F-064 đã nằm trong MVP; câu hỏi chỉ còn cho clip overlay thông thường của F-031.)*

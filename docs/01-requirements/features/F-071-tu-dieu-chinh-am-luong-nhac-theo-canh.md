@@ -49,6 +49,7 @@ Nỗi đau P1: nhạc nền đè giọng nói. Chủ dự án đặt nhạc theo
 ## Quy tắc nghiệp vụ & giới hạn
 - Chỉ tác động track nhạc nền (F-018) được chọn; không đụng âm clip video.
 - Offline, không dùng tính năng trả phí/bên thứ ba.
+- *(2026-12-24 — đề xuất BA, chưa chốt: Q-F021-2, Q-F018-2)* Clip nhạc thêm bằng F-018 đã có sẵn fade F-021 và có thể đã hạ âm lượng tay. Khi áp F-071: không tạo thêm đoạn tăng/giảm ở đầu clip nào đã có fade (tránh fade hai lần — F-021 quy tắc 8); âm lượng khác 100% thì hỏi có đưa về 100% không (tránh nhân mức hai lần — F-018 quy tắc 8).
 
 ## Trường hợp biên & lỗi
 - Lời nói rất ngắn (< 1 giây) cách nhau < 2 giây: gộp thành một khối để nhạc không "nhấp nhô".

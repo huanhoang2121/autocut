@@ -2,7 +2,7 @@
 
 > Phiên bản: 0.1 · Ngày: 2026-12-05 · Người viết: Tester (QA)
 > Nguồn: `CLAUDE.md` (quyết định 2026-12-04, 2026-12-05), `docs/01-requirements/backlog.md` (lần 11), `PRD.md` 0.12, các đặc tả `features/F-xxx` trạng thái Ready, `docs/03-architecture/engine-api.md`, `m1-plan.md`.
-> Trạng thái: **chưa có code** — tài liệu này chuẩn bị trước; chưa chạy test nào. Mọi kết quả sẽ ghi ở `report-<ngày>.md`.
+> Trạng thái (2026-12-24): M1 đã kiểm trên Windows (`reports/m1-windows-2026-12-10.md`); phần M2/M3 đã có code xem cột "Tự động" trong `cases/`. macOS, iOS, Android chưa kiểm. Mọi kết quả sẽ ghi ở `report-<ngày>.md`.
 
 ## 1. Mục tiêu
 1. Xác nhận mỗi tính năng MVP đạt **acceptance criteria (AC)** của BA trên các nền tảng mục tiêu, có số liệu đo thật (không ước lượng).

@@ -7,6 +7,12 @@
 | Test case | TC-F-014-01 (mức tuyệt đối), liên quan TC-F-014-14 (so trộn tham chiếu) |
 | Môi trường | Windows 11 26300, i5-1135G7 / Iris Xe, engine `build/windows-msvc-release-ffmpeg` (commit 9d3c550), FFmpeg 9.1 LGPL |
 | Ngày | 2026-12-10 |
+| Trạng thái | **Đã đóng** 2026-12-24 — sửa ở commit `abaf9be` (2026-12-16) |
+
+## Kiểm lại (2026-12-24)
+- Code: `engine/src/audio/audio_reader.cpp` đặt ma trận trộn 1,0 vào cả hai kênh cho nguồn mono (`swr_set_matrix`).
+- Test chạy trên bản dựng debug + FFmpeg ngày 2026-12-24, đều pass: `AudioReader.MonoUpmixKeepsTheLevelOnBothChannels` (đường đọc dùng chung cho xem trước và xuất), `ExportTest.MonoSourceKeepsItsLevelOnBothChannels` — nguồn mono đỉnh −12 dBFS, file xuất đo được −12,00 dBFS ở cả hai kênh.
+- Chưa đo lại bằng `volumedetect` trên bản Release như lần báo lỗi.
 
 ## Bước tái hiện
 1. Tạo file sine 1 kHz **mono** 48 kHz (`sine_m20.wav`; volumedetect nguồn: mean −41,1 dBFS, max −38,1 dBFS).

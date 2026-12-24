@@ -5,7 +5,7 @@
 - P1: giảm tiếng gió/ồn ở clip, cân giọng nói với nhạc nền.
 - P2: tắt tiếng game quá to, giữ giọng streamer.
 - P3: tách audio để dùng file thu âm riêng thay tiếng camera, cân âm lượng giữa người nói.
-Áp dụng cho clip video có audio và clip audio (nhạc, voiceover, file thu âm). Fade âm thanh là F-021 (Draft).
+Áp dụng cho clip video có audio và clip audio (nhạc, voiceover, file thu âm). Fade âm thanh là F-021.
 Tắt tiếng **một đoạn ngắn bên trong clip** (ví dụ từ chửi tục) là F-051/F-053/F-054; khi tách audio, các vùng tắt tiếng chuyển sang clip audio mới (F-051 mục 7).
 Xử lý **nhạc bản quyền** trong âm thanh clip (tắt/thay nhạc theo vùng, tách nhạc khỏi giọng nói, phát hiện đoạn nhạc, giữ người nói bỏ ca sĩ) là F-055–F-061; thứ tự xử lý âm: tách nhạc (F-056/F-061) → âm lượng clip (F-014) → vùng tắt tiếng/vùng nhạc (F-051/F-055) → trộn track.
 
