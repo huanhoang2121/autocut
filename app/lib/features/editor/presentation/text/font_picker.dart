@@ -31,7 +31,7 @@ enum _Group { bold, sans, serif, hand, decor }
 
 /// Style groups of the app fonts (F-015 2a.1).
 const _groups = <_Group, List<String>>{
-  _Group.bold: ['Baloo 2', 'Paytone One', 'Anton', 'Oswald'],
+  _Group.bold: ['Baloo 2', 'Paytone One', 'Francois One', 'Anton', 'Oswald'],
   _Group.sans: ['Be Vietnam Pro', 'Montserrat', 'Nunito', 'Lexend', 'Roboto'],
   _Group.serif: ['Lora', 'Merriweather', 'Playfair Display'],
   _Group.hand: ['Dancing Script', 'Patrick Hand', 'Lobster'],

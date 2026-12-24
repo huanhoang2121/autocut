@@ -93,7 +93,7 @@ TEST(TextFonts, BundledFamiliesAllSupportVietnamese) {
     EXPECT_TRUE(f["supportsVietnamese"].get<bool>()) << f["family"];
     EXPECT_FALSE(f["weights"].empty());
   }
-  EXPECT_EQ(fams.size(), 16u) << j.dump();
+  EXPECT_EQ(fams.size(), 17u) << j.dump();
   for (const char* name : {"Baloo 2", "Be Vietnam Pro", "Texturina", "Nunito", "Roboto", "Lora", "Merriweather",
                            "Playfair Display", "Anton", "Lobster"}) {
     EXPECT_EQ(fams.count(name), 1u) << name;
@@ -588,7 +588,7 @@ TEST_F(TextApi, FontListBundledAndSystem) {
   ASSERT_EQ(ac_font_list_start(engine_, 0, &task), AC_OK);
   Json j = wait_task(task);
   ASSERT_TRUE(j.contains("families")) << j.dump();
-  EXPECT_EQ(j["families"].size(), 16u);
+  EXPECT_EQ(j["families"].size(), 17u);
   const auto t0 = std::chrono::steady_clock::now();
   ASSERT_EQ(ac_font_list_start(engine_, AC_FONT_LIST_SYSTEM, &task), AC_OK);
   j = wait_task(task);

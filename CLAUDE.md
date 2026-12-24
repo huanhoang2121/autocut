@@ -113,7 +113,7 @@ Mỗi tính năng có mã `F-xxx` (ví dụ `F-001 Cắt clip`) dùng xuyên su�
 - Thu âm: tắt tiếng dự án khi thu, đếm ngược 3 s; trợ lý AI không được tự bật micro.
 - Hình chồng: rộng 35% khung, góc phải trên. Chữ động: mờ dần, trượt, phóng to, gõ chữ; mặc định tắt.
 - Phím tắt: Shift+T tốc độ, Shift+M nhạc, Shift+V thu âm, Shift+P hình chồng.
-- Thumbnail (F-066) có 3 mẫu theo ảnh chủ dự án gửi: "Tâm sự đêm khuya", "Live hằng ngày", "Đi cùng Pew"; tiêu đề Francois One, nhãn talkshow Roboto đậm (F-066 mục 7).
+- Thumbnail (F-066) có 3 mẫu theo ảnh chủ dự án gửi: "Tâm sự đêm khuya", "Live hằng ngày", "Đi cùng Pew"; tiêu đề Francois One, nhãn talkshow Roboto đậm (F-066 mục 7). Bộ font kèm app thành 17 họ (thêm Francois One).
 
 ## Phạm vi
 Nguồn sự thật về tính năng là `docs/01-requirements/backlog.md`.

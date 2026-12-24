@@ -15,8 +15,15 @@ import 'package:path/path.dart' as p;
 import '../../helpers.dart';
 
 const _families = [
-  'Anton', 'Baloo 2', 'Be Vietnam Pro', 'Dancing Script', 'Lexend', //
-  'Lobster', 'Lora', 'Merriweather', 'Montserrat', 'Nunito', 'Oswald',
+  'Anton', 'Baloo 2', 'Be Vietnam Pro', 'Dancing Script', //
+  'Francois One',
+  'Lexend',
+  'Lobster',
+  'Lora',
+  'Merriweather',
+  'Montserrat',
+  'Nunito',
+  'Oswald',
   'Patrick Hand', 'Paytone One', 'Playfair Display', 'Roboto', 'Texturina',
 ];
 
@@ -91,7 +98,7 @@ void main() {
         isA<EngineException>().having((x) => x.message, 'code', contains(code)),
       );
 
-      test('the 16 app fonts are listed, all with Vietnamese', () async {
+      test('the 17 app fonts are listed, all with Vietnamese', () async {
         final fonts = await e.listFonts().result;
         expect([for (final f in fonts) f.family]..sort(), _families);
         for (final f in fonts) {

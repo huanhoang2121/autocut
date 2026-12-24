@@ -90,7 +90,7 @@
      - Nhãn "ĐI CÙNG PEW": Francois One, trắng, bóng mềm, cao chữ 39, x = 73, chân chữ y ≈ 635; vị trí cố định.
      - Ví dụ: "ĐAM MÊ / TỐN KÉM", "NHIỆM VỤ TÂN THỦ / KHAI CẦN VIP 100".
    - Màn hình chọn mẫu hiện 3 mẫu này với ảnh xem trước dựng từ khung hình của dự án; khi chưa có khung hình thì dùng hình người dạng bóng. Không đưa ảnh thật của team vào app hay repo.
-   - Đang chờ: kèm Francois One vào app (giấy phép OFL, cần tải và kiểm đủ dấu tiếng Việt). Máy chưa có font thì dùng font dự phòng và báo, như F-015. Mẫu A và B cần xoá nền người (mục 13); trước khi có, người dùng nhập ảnh PNG đã tách nền.
+   - Francois One đã kèm app (OFL, đủ dấu tiếng Việt, 2026-12-24). Mẫu A và B cần xoá nền người (mục 13); trước khi có, người dùng nhập ảnh PNG đã tách nền.
    - Ngoài 3 mẫu trên, giữ tối thiểu **1 mẫu khung trống** cho mỗi kích thước 16:9, 9:16, 1:1 để người dùng tự dựng. Mỗi mẫu có chỗ cho logo (không bắt buộc dùng).
    - Mẫu A, B, C được cài sẵn gắn với **hồ sơ creator mẫu**; team nhân bản để làm mẫu cho creator khác.
    - Given áp mẫu, Then lớp ảnh/chữ hiện có được đưa vào ô tương ứng (ảnh **lấp đầy ô**, giữ tỉ lệ, phần thừa bị cắt, chỉnh lại được); ô trống hiển thị chỗ trống "chọn khung hình"/"nhập câu chữ"; áp mẫu là 1 bước undo; sau khi áp vẫn chỉnh tay mọi lớp.

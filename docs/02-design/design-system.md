@@ -137,7 +137,7 @@ Khung vùng: viền 2 px màu vùng + viền trong 1 px đen 40% (đọc đượ
 
   | Nhóm trong danh sách | Họ font (thứ tự hiển thị) |
   |---|---|
-  | Đậm dày · tiêu đề | Baloo 2, Paytone One, Anton, Oswald |
+  | Đậm dày · tiêu đề | Baloo 2, Paytone One, Francois One, Anton, Oswald |
   | Không chân | Be Vietnam Pro, Montserrat, Nunito, Lexend, Roboto |
   | Viết tay | Lobster, Dancing Script, Patrick Hand |
   | Có chân | Lora, Merriweather, Playfair Display *(thêm 2026-12-17 — bộ kèm app nay **16 họ**)* |

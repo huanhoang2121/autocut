@@ -43,6 +43,7 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
      | Oswald | Đậm dày / tiêu đề, chữ hẹp | |
      | Anton | Đậm dày / tiêu đề, chữ hẹp | Một độ đậm |
      | Paytone One | Đậm dày / tiêu đề | Một độ đậm |
+     | Francois One | Đậm dày / tiêu đề, chữ hẹp | Một độ đậm. Thêm 2026-12-24 — font tiêu đề các mẫu thumbnail (F-066 mục 7) |
      | Lobster | Viết tay / trang trí | Một độ đậm |
      | Dancing Script | Viết tay | |
      | Patrick Hand | Viết tay | Một độ đậm |
@@ -51,7 +52,7 @@ Text dùng cho tiêu đề vlog (P1), phụ đề chữ to nổi bật (P2), tê
      | Playfair Display | **Có chân**, dạng tiêu đề | Thêm 2026-12-17 (Q-F015-6) |
      | Texturina | Trang trí (nét kiểu chữ cổ mềm) | Thêm 2026-12-17 — **font phụ đề mẫu "Highlight mặc định", độ đậm 700** (Q-F036-7, chủ dự án chọn); từ **2026-12-23** cũng là **font mặc định chữ tiêu đề `hl_yellow_v1`, độ đậm 700, cỡ 68 px** (F-074 mục 4a) |
 
-     - Given app vừa cài trên bất kỳ nền tảng chính nào (Windows, macOS, iOS), không có mạng, When mở danh sách font, Then thấy đủ **16** họ font trên, dùng được ngay, không cần tải thêm.
+     - Given app vừa cài trên bất kỳ nền tảng chính nào (Windows, macOS, iOS), không có mạng, When mở danh sách font, Then thấy đủ **17** họ font trên, dùng được ngay, không cần tải thêm.
      - Given chữ mẫu "Phượng, Nguyễn, Đắk Lắk, ỷ, ữ, Ặ, ỗ, ỹ" đặt bằng từng font kèm app, When export 1080p, Then mọi chữ hiển thị đúng dấu bằng **chính font đó** (không rơi sang font dự phòng), không ô vuông, không dấu tách rời.
      - Cùng một lớp chữ dùng font kèm app cho kết quả giống nhau trên iOS, macOS, Windows (vị trí ≤ 2 px ở 1080p như mục 9; ngắt dòng giống hệt).
    - **2a.2 Font trên máy** *(Should, M2 — Đã chốt 2026-12-17)*.
