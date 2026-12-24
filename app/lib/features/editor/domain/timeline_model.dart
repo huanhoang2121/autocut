@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../core/engine/engine_api.dart';
 import '../../profanity/domain/mute_region.dart';
+import '../../region_layout/domain/region_layout.dart';
 import 'clip_transform.dart';
 
 enum TrackKind {
@@ -98,7 +99,12 @@ class TimelineClip {
     this.captionEdited = false,
     this.mutes = const [],
     this.shownText,
+    this.regions = const [],
   });
+
+  /// Parts of the picture shown as layers, bottom first (F-064); empty = the
+  /// whole picture.
+  final List<RegionLayer> regions;
 
   /// Muted parts of the sound (F-051), in source time.
   final List<MuteRegion> mutes;
@@ -323,6 +329,7 @@ class TimelineModel {
           },
           mutes: MuteRegion.listFrom(c['muteRegions']),
           shownText: c['shownText'] as String?,
+          regions: RegionLayer.listFrom(c['layout']),
         );
         clips.add(clip);
         if (clip.endFl > duration) duration = clip.endFl;

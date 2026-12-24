@@ -58,6 +58,48 @@ Quad layout_quad(const model::Transform& t, int32_t cw, int32_t ch, double tex_w
   return q;
 }
 
+Quad region_quad(const model::RegionLayer& r, int32_t cw, int32_t ch, double tex_w, double tex_h, int rot,
+                 QuadShape* shape) {
+  const bool swap = rot == 90 || rot == 270;
+  const double sw = std::max(1.0, swap ? tex_h : tex_w);
+  const double sh = std::max(1.0, swap ? tex_w : tex_h);
+  model::CropRect s = r.src;
+  double w = r.box.w * cw, h = r.box.h * ch;
+  const double cx = r.box.x * cw + w / 2, cy = r.box.y * ch + h / 2;
+  const double region = (s.w * sw) / (s.h * sh);  // width : height
+  const double box = w / h;
+  if (r.fit == model::RegionFit::Fit) {
+    if (region > box) h = w / region;
+    else w = h * region;
+  } else if (region > box) {  // cover the box with the middle of the region
+    const double keep = s.w * box / region;
+    s.x += (s.w - keep) / 2;
+    s.w = keep;
+  } else {
+    const double keep = s.h * region / box;
+    s.y += (s.h - keep) / 2;
+    s.h = keep;
+  }
+  Quad q;
+  q.pos = {Vec2{cx - w / 2, cy - h / 2}, Vec2{cx + w / 2, cy - h / 2}, Vec2{cx - w / 2, cy + h / 2},
+           Vec2{cx + w / 2, cy + h / 2}};
+  double u0 = s.x, u1 = s.x + s.w;
+  if (r.flip_h) std::swap(u0, u1);
+  const Vec2 duv[4] = {{u0, s.y}, {u1, s.y}, {u0, s.y + s.h}, {u1, s.y + s.h}};
+  for (int i = 0; i < 4; ++i) q.uv[i] = display_to_texture(duv[i], rot);
+  if (shape != nullptr) {
+    *shape = QuadShape{};
+    if (r.radius > 0 || r.border > 0) {
+      shape->half_w = w / 2;
+      shape->half_h = h / 2;
+      shape->radius = std::min(r.radius, std::min(w, h) / 2);
+      shape->border = std::min(r.border, std::min(w, h) / 2);
+      shape->border_color = parse_rgba(r.border_color);
+    }
+  }
+  return q;
+}
+
 int64_t source_time(const model::Clip& c, int64_t t) {
   const int64_t rel = std::max<int64_t>(0, t - c.start_fl);
   int64_t s = c.src_in_fl + rel * c.speed.num / std::max<int64_t>(1, c.speed.den);

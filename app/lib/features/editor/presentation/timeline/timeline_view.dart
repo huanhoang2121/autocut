@@ -25,6 +25,7 @@ import '../../application/media_visuals.dart';
 import '../../domain/timeline_geometry.dart';
 import '../../domain/timeline_model.dart';
 import '../subclips/subclip_strip.dart';
+import '../../../region_layout/presentation/layout_actions.dart';
 import 'timeline_painter.dart';
 
 enum _DragMode { none, pan, pinch, move, trimStart, trimEnd, marquee, mute }
@@ -999,11 +1000,14 @@ class TimelineViewState extends ConsumerState<TimelineView> {
           item('font', l.menuFont, on: sel.length == 1)
         else
           item('picture', l.menuPicture, on: sel.length == 1 && clip.hasVideo),
+        if (clip.hasVideo) item('layout', l.layoutMenu),
       ],
     );
     if (!mounted || action == null) return;
     final ui = ref.read(inspectorUiProvider(widget.projectFolder).notifier);
     switch (action) {
+      case 'layout':
+        await openLayout(context, ref, widget.projectFolder, clip);
       case 'split':
         await _ctrl.execute({
           'cmd': 'clip.split',

@@ -341,6 +341,56 @@ TEST_F(PreviewTest, TransformsMoveTheImage) {
   EXPECT_GT(mean_luma(cropped, 320, 0, 180), 5.0);
 }
 
+// F-064: every region comes from the same frame, at its place, with its
+// corners and border.
+TEST_F(PreviewTest, RegionLayoutPlacesPartsOfTheSameFrame) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  const std::string clip = make_project("16:9", v, probe(v));
+  FrameSignal& sig = new_signal();
+  ac_preview* p = make_preview(&sig);
+  ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 320, 180));
+  const auto full = render_at(p, &sig, S, 320, 180);
+  const auto rect = [](double x, double y, double w, double h) { return Json{{"x", x}, {"y", y}, {"w", w}, {"h", h}}; };
+  // The halves of the picture change places.
+  exec({{"cmd", "layout.set"},
+        {"clipId", clip},
+        {"regions", Json::array({{{"src", rect(0, 0, 0.5, 1)}, {"box", rect(0.5, 0, 0.5, 1)}},
+                                 {{"src", rect(0.5, 0, 0.5, 1)}, {"box", rect(0, 0, 0.5, 1)}}})}});
+  const auto swapped = render_at(p, &sig, S, 320, 180);
+  double diff = 0;
+  for (int y = 0; y < 180; ++y)
+    for (int x = 4; x < 156; ++x)
+      for (int c = 0; c < 3; ++c) {
+        const auto at = [&](const std::vector<uint8_t>& img, int px) {
+          return static_cast<double>(img[(static_cast<size_t>(y) * 320 + px) * 4 + c]);
+        };
+        diff += std::fabs(at(swapped, x + 160) - at(full, x)) + std::fabs(at(swapped, x) - at(full, x + 160));
+      }
+  EXPECT_LT(diff / (180.0 * 152 * 6), 1.5);
+
+  // One small layer: black around it, a red border, cut corners, hidden ones gone.
+  exec({{"cmd", "layout.set"},
+        {"clipId", clip},
+        {"regions", Json::array({{{"src", rect(0, 0, 1, 1)}, {"box", rect(0, 0, 1, 1)}, {"hidden", true}},
+                                 {{"src", rect(0.25, 0.25, 0.5, 0.5)}, {"box", rect(0.25, 0.25, 0.5, 0.5)},
+                                  {"radius", 200}, {"border", 20}, {"borderColor", "#FF0000"}}})}});
+  const auto one = render_at(p, &sig, S, 320, 180);  // box = 80..240 x 45..135, 6 canvas px = 1 px
+  const auto rgb = [&](int x, int y) {
+    const uint8_t* q = &one[(static_cast<size_t>(y) * 320 + x) * 4];
+    return std::array<int, 3>{q[0], q[1], q[2]};
+  };
+  EXPECT_EQ(rgb(40, 90), (std::array<int, 3>{0, 0, 0}));
+  EXPECT_EQ(rgb(81, 46), (std::array<int, 3>{0, 0, 0}));  // outside the round corner
+  for (const auto& [x, y] : {std::pair{81, 90}, std::pair{238, 90}, std::pair{160, 46}, std::pair{160, 133}}) {
+    EXPECT_GT(rgb(x, y)[0], 245) << x << "," << y;
+    EXPECT_LT(rgb(x, y)[1], 10) << x << "," << y;
+  }
+  EXPECT_LT(std::abs(rgb(160, 90)[1] - full[(90u * 320 + 160) * 4 + 1]), 6);  // the middle is untouched
+
+  exec({{"cmd", "layout.set"}, {"clipId", clip}, {"regions", Json::array()}});
+  EXPECT_LT(mad(render_at(p, &sig, S, 320, 180), full, 320, 0, 180), 0.5);
+}
+
 TEST_F(PreviewTest, SharedTextureOpensOnAnotherDeviceLikeFlutter) {
   const std::string v = fixture("h264_aac_320x180_2s.mp4");
   make_project("9:16", v, probe(v));

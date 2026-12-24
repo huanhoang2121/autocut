@@ -3543,6 +3543,342 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'hiện: {text}'**
   String capShown(String text);
+
+  /// No description provided for @layoutMenu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bố cục nhiều vùng…'**
+  String get layoutMenu;
+
+  /// No description provided for @layoutLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bố cục'**
+  String get layoutLabel;
+
+  /// No description provided for @layoutOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhiều vùng…'**
+  String get layoutOpen;
+
+  /// No description provided for @layoutCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} vùng'**
+  String layoutCount(String n);
+
+  /// No description provided for @layoutTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bố cục nhiều vùng'**
+  String get layoutTitle;
+
+  /// No description provided for @layoutSource.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung nguồn'**
+  String get layoutSource;
+
+  /// No description provided for @layoutSourceHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo chỗ trống để khoanh vùng · kéo vùng để dời · kéo mép để đổi cỡ'**
+  String get layoutSourceHint;
+
+  /// No description provided for @layoutCanvas.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung {aspect}'**
+  String layoutCanvas(String aspect);
+
+  /// No description provided for @layoutCanvasHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo để đặt chỗ · kéo góc để phóng · Alt tắt hút'**
+  String get layoutCanvasHint;
+
+  /// No description provided for @layoutTemplates.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mẫu bố cục'**
+  String get layoutTemplates;
+
+  /// No description provided for @layoutSplit11.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên–dưới đều'**
+  String get layoutSplit11;
+
+  /// No description provided for @layoutSplit12.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên nhỏ, dưới lớn'**
+  String get layoutSplit12;
+
+  /// No description provided for @layoutSideBySide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hai người cạnh nhau'**
+  String get layoutSideBySide;
+
+  /// No description provided for @layoutPip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung nhỏ góc'**
+  String get layoutPip;
+
+  /// No description provided for @layoutWhole.
+  ///
+  /// In vi, this message translates to:
+  /// **'Toàn khung'**
+  String get layoutWhole;
+
+  /// No description provided for @layoutRegions.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các vùng'**
+  String get layoutRegions;
+
+  /// No description provided for @layoutRegionN.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vùng {n}'**
+  String layoutRegionN(int n);
+
+  /// No description provided for @layoutEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có vùng. Kéo trên khung nguồn để khoanh, hoặc chọn một mẫu.'**
+  String get layoutEmpty;
+
+  /// No description provided for @layoutDraw.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vẽ vùng'**
+  String get layoutDraw;
+
+  /// No description provided for @layoutDrawHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vẽ được cả lên trên vùng đã có (R)'**
+  String get layoutDrawHint;
+
+  /// No description provided for @layoutFull.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tối đa 5 vùng mỗi clip'**
+  String get layoutFull;
+
+  /// No description provided for @layoutSwap.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi chỗ 2 vùng trên'**
+  String get layoutSwap;
+
+  /// No description provided for @layoutRename.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tên'**
+  String get layoutRename;
+
+  /// No description provided for @layoutUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa lên trên'**
+  String get layoutUp;
+
+  /// No description provided for @layoutDown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa xuống dưới'**
+  String get layoutDown;
+
+  /// No description provided for @layoutShow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện vùng'**
+  String get layoutShow;
+
+  /// No description provided for @layoutHide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ẩn vùng'**
+  String get layoutHide;
+
+  /// No description provided for @layoutRegionPart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phần lấy từ khung nguồn (px)'**
+  String get layoutRegionPart;
+
+  /// No description provided for @layoutLayerPart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí trên khung mới'**
+  String get layoutLayerPart;
+
+  /// No description provided for @layoutRatioSlot.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo ô'**
+  String get layoutRatioSlot;
+
+  /// No description provided for @layoutRadius.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bo góc'**
+  String get layoutRadius;
+
+  /// No description provided for @layoutBorder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Viền'**
+  String get layoutBorder;
+
+  /// No description provided for @layoutPresets.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bố cục đã lưu'**
+  String get layoutPresets;
+
+  /// No description provided for @layoutAllCreators.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get layoutAllCreators;
+
+  /// No description provided for @layoutNoPresets.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có bố cục nào được lưu.'**
+  String get layoutNoPresets;
+
+  /// No description provided for @layoutPresetSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu bố cục này'**
+  String get layoutPresetSave;
+
+  /// No description provided for @layoutPresetName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên bố cục'**
+  String get layoutPresetName;
+
+  /// No description provided for @layoutPresetSaved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu “{name}”'**
+  String layoutPresetSaved(String name);
+
+  /// No description provided for @layoutPresetUpdate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cập nhật từ clip này'**
+  String get layoutPresetUpdate;
+
+  /// No description provided for @layoutNameTaken.
+  ///
+  /// In vi, this message translates to:
+  /// **'Creator này đã có bố cục trùng tên.'**
+  String get layoutNameTaken;
+
+  /// No description provided for @layoutDeleteTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá bố cục “{name}”?'**
+  String layoutDeleteTitle(String name);
+
+  /// No description provided for @layoutDeleteBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip đã dùng bố cục này không đổi.'**
+  String get layoutDeleteBody;
+
+  /// No description provided for @layoutMayShift.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video này khác tỉ lệ với video gốc của bố cục, các vùng có thể lệch. Kiểm tra lại nhé.'**
+  String get layoutMayShift;
+
+  /// No description provided for @layoutAspectTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bố cục này dành cho khung {aspect}'**
+  String layoutAspectTitle(String aspect);
+
+  /// No description provided for @layoutAspectBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án đang là khung {aspect}. Đổi khung cả dự án, hay giữ nguyên và áp theo tỉ lệ hiện tại?'**
+  String layoutAspectBody(String aspect);
+
+  /// No description provided for @layoutAspectKeep.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ khung hiện tại'**
+  String get layoutAspectKeep;
+
+  /// No description provided for @layoutAspectChange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi sang {aspect}'**
+  String layoutAspectChange(String aspect);
+
+  /// No description provided for @layoutOthers.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp cho clip khác'**
+  String get layoutOthers;
+
+  /// No description provided for @layoutCopySelected.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} clip đang chọn'**
+  String layoutCopySelected(String n);
+
+  /// No description provided for @layoutCopyMain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mọi clip trên track chính'**
+  String get layoutCopyMain;
+
+  /// No description provided for @layoutCopied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã áp cho {n} clip · bỏ qua {skipped} clip không có hình'**
+  String layoutCopied(String n, String skipped);
+
+  /// No description provided for @layoutClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ bố cục, hiện toàn khung'**
+  String get layoutClear;
+
+  /// No description provided for @layoutNeedClip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn một clip có hình trước.'**
+  String get layoutNeedClip;
+
+  /// No description provided for @layoutReplaceTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay vị trí và phần đã cắt của clip?'**
+  String get layoutReplaceTitle;
+
+  /// No description provided for @layoutReplaceBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bố cục nhiều vùng dùng thay cho vị trí, cỡ và cắt khung hiện tại. Phần đã cắt thành vùng đầu tiên. Hoàn tác được.'**
+  String get layoutReplaceBody;
+
+  /// No description provided for @layoutReplaceOk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục'**
+  String get layoutReplaceOk;
 }
 
 class _AppLocalizationsDelegate

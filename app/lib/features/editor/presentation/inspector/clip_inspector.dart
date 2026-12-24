@@ -15,6 +15,7 @@ import '../../application/editor_controller.dart';
 import '../../application/inspector_ui.dart';
 import '../../domain/clip_transform.dart';
 import '../../domain/timeline_model.dart';
+import '../../../region_layout/presentation/layout_actions.dart';
 import '../text/font_picker.dart';
 import '../text/text_tab.dart';
 import 'inspector_fields.dart';
@@ -350,6 +351,42 @@ class _PictureTabState extends ConsumerState<PictureTab> {
     double fromUnit(double v, double size) => _percent ? v / 100 : v / size;
     final crop = tr.crop;
     final src = widget.clip.sourceSize;
+    final regions = widget.clip.regions;
+    final layoutRow = InspectorRow(
+      label: l.layoutLabel,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              regions.isEmpty ? l.cropNone : l.layoutCount('${regions.length}'),
+              key: const ValueKey('layout-status'),
+              style: t.text.caption.copyWith(color: t.colors.text2),
+            ),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('layout-open'),
+            onPressed: () =>
+                openLayout(context, ref, widget.projectId, widget.clip),
+            icon: const Icon(Icons.dashboard_outlined, size: 16),
+            label: Text(l.layoutOpen),
+          ),
+        ],
+      ),
+    );
+    // Position, size and crop belong to each region then (F-064).
+    if (regions.isNotEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          layoutRow,
+          const SizedBox(height: AcSpace.s3),
+          Text(
+            regions.reversed.map((r) => r.name).join(' · '),
+            style: t.text.caption.copyWith(color: t.colors.text3),
+          ),
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -517,6 +554,7 @@ class _PictureTabState extends ConsumerState<PictureTab> {
             ],
           ),
         ),
+        layoutRow,
         // Opacity waits for Q-F013-1: shown disabled, no feature added.
         Tooltip(
           message: l.comingSoon,

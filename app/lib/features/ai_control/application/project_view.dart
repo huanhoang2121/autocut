@@ -91,6 +91,8 @@ Json compactClip(Map<Object?, Object?> c, Map<Object?, Object?> track) {
         if (transform[e.key] != null && transform[e.key] != e.value)
           e.key: transform[e.key],
       if (transform['crop'] != null) 'crop': transform['crop'],
+      if (c['layout'] case final Map<Object?, Object?> layout)
+        'regions': layout['regions'],
     },
     if (text is Map) 'text': jsonFromEngine(text),
     'shownText': ?c['shownText'],

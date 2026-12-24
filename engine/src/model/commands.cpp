@@ -11,6 +11,7 @@
 #include "model/captions.h"
 #include "model/json_io.h"
 #include "model/mutes.h"
+#include "model/region_layout.h"
 #include "model/subclips.h"
 #include "text/text_layer.h"
 #include "text/unicode.h"
@@ -191,11 +192,13 @@ void cmd_project_set_creator(Ctx& x) {
 void cmd_project_set_aspect(Ctx& x) {
   const std::string aspect = req_str(x.cmd, "aspect");
   Settings& s = x.ed.doc_mut().settings;
+  const int32_t old_w = s.canvas_w, old_h = s.canvas_h;
   if (!canvas_for_aspect(aspect, &s.canvas_w, &s.canvas_h))
     throw CommandError(AC_ERR_INVALID_ARGUMENT, "unsupported_aspect", aspect);
   // Transforms are stored relative to the canvas, so every clip keeps its
   // relative position and fit/fill mode without being touched (F-003 item 3).
   s.aspect = aspect;
+  refit_layouts(x.ed, old_w, old_h);
 }
 
 void cmd_project_set_fps(Ctx& x) {
@@ -645,6 +648,12 @@ void require_visual(const Clip& c) {
   if (!c.is_visual()) throw CommandError(AC_ERR_INVALID_ARGUMENT, "not_visual", c.id + " has no picture");
 }
 
+// The regions of a layout have their own place on the canvas (F-064).
+void require_whole(const Clip& c) {
+  require_visual(c);
+  if (has_layout(c)) throw CommandError(AC_ERR_INVALID_STATE, "clip_has_layout", c.id + " is shown as regions");
+}
+
 void cmd_clip_set_transform(Ctx& x) {
   const auto ids = id_list(x.cmd, "clipIds", "clipId");
   const auto px = opt_num(x.cmd, "x");
@@ -661,7 +670,7 @@ void cmd_clip_set_transform(Ctx& x) {
     throw CommandError(AC_ERR_INVALID_ARGUMENT, "position_out_of_range", "x/y must be within -10 .. 10");
   for (const auto& id : ids) {
     Clip c = x.ed.clip(id);
-    require_visual(c);
+    require_whole(c);
     if (px) c.transform.x = *px;
     if (py) c.transform.y = *py;
     if (scale) c.transform.scale = *scale;
@@ -686,7 +695,7 @@ void cmd_clip_reset_transform(Ctx& x) {
 void cmd_clip_set_crop(Ctx& x) {
   const Id id = req_str(x.cmd, "clipId");
   Clip c = x.ed.clip(id);
-  require_visual(c);
+  require_whole(c);
   const Json* rect = field(x.cmd, "rect");
   if (rect == nullptr) {
     c.transform.crop.reset();
@@ -717,11 +726,11 @@ void cmd_clip_set_fit(Ctx& x) {
 void cmd_clip_apply_transform_to_track(Ctx& x) {
   const Id from = req_str(x.cmd, "fromClipId");
   const Clip src = x.ed.clip(from);
-  require_visual(src);
+  require_whole(src);
   const int ti = x.ed.track_of(from);
   std::vector<Id> targets;
   for (const auto& item : x.ed.doc().tracks[static_cast<size_t>(ti)]->items)
-    if (item->id != from && item->is_visual()) targets.push_back(item->id);
+    if (item->id != from && item->is_visual() && !has_layout(*item)) targets.push_back(item->id);
   for (const auto& id : targets) {
     Clip c = x.ed.clip(id);
     // Position/scale/rotation/flip only — never the crop (F-013 item 8).
@@ -1133,6 +1142,7 @@ void cmd_project_import_range(Ctx& x) {
   }
   x.ed.reset_tracks();
   x.ed.repack_main();
+  refit_layouts(x.ed, src.settings.canvas_w, src.settings.canvas_h);
   if (src.extra.contains("creatorId")) d.extra["creatorId"] = src.extra["creatorId"];
   // File names default to the day of the live, not of this copy.
   if (src.extra.contains("createdAt")) d.extra["createdAt"] = src.extra["createdAt"];
@@ -1209,7 +1219,8 @@ CommandOutcome apply_command(const DocumentPtr& base, const Json& command, IdGen
   const auto it = table.find(name);
   const bool on_captions = is_caption_command(name);
   const bool on_mutes = is_mute_command(name);
-  if (it == table.end() && !on_captions && !on_mutes) throw CommandError(AC_ERR_NOT_IMPLEMENTED, "unknown_command", name);
+  const bool on_layout = is_layout_command(name);
+  if (it == table.end() && !on_captions && !on_mutes && !on_layout) throw CommandError(AC_ERR_NOT_IMPLEMENTED, "unknown_command", name);
 
   Editor ed(*base, ids);
   CommandOutcome out;
@@ -1218,11 +1229,13 @@ CommandOutcome apply_command(const DocumentPtr& base, const Json& command, IdGen
     apply_caption_command(ed, name, command, out.result);
   } else if (on_mutes) {
     apply_mute_command(ed, name, command, out.result);
+  } else if (on_layout) {
+    apply_layout_command(ed, name, command, out.result);
   } else {
     it->second(ctx);
   }
   Document next = ed.release();
-  if (!on_captions && !on_mutes && name != "project.import_range") {
+  if (!on_captions && !on_mutes && !on_layout && name != "project.import_range") {
     refit_words(*base, next, name, command, out.result);
     captions_follow(*base, next, name);
   }

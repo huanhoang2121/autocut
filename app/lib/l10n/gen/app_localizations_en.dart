@@ -2037,4 +2037,197 @@ class AppLocalizationsEn extends AppLocalizations {
   String capShown(String text) {
     return 'shown: $text';
   }
+
+  @override
+  String get layoutMenu => 'Layout…';
+
+  @override
+  String get layoutLabel => 'Layout';
+
+  @override
+  String get layoutOpen => 'Regions…';
+
+  @override
+  String layoutCount(String n) {
+    return '$n regions';
+  }
+
+  @override
+  String get layoutTitle => 'Layout';
+
+  @override
+  String get layoutSource => 'Source';
+
+  @override
+  String get layoutSourceHint =>
+      'Drag to mark a region · drag a region to move it · edges resize';
+
+  @override
+  String layoutCanvas(String aspect) {
+    return 'Canvas $aspect';
+  }
+
+  @override
+  String get layoutCanvasHint =>
+      'Drag to place · corners resize · Alt turns snapping off';
+
+  @override
+  String get layoutTemplates => 'Templates';
+
+  @override
+  String get layoutSplit11 => 'Half and half';
+
+  @override
+  String get layoutSplit12 => 'One third above';
+
+  @override
+  String get layoutSideBySide => 'Side by side';
+
+  @override
+  String get layoutPip => 'Corner picture';
+
+  @override
+  String get layoutWhole => 'Whole canvas';
+
+  @override
+  String get layoutRegions => 'Regions';
+
+  @override
+  String layoutRegionN(int n) {
+    return 'Region $n';
+  }
+
+  @override
+  String get layoutEmpty =>
+      'No regions yet. Drag on the source picture, or pick a template.';
+
+  @override
+  String get layoutDraw => 'Draw region';
+
+  @override
+  String get layoutDrawHint => 'Also over existing regions (R)';
+
+  @override
+  String get layoutFull => 'At most 5 regions per clip';
+
+  @override
+  String get layoutSwap => 'Swap the top two';
+
+  @override
+  String get layoutRename => 'Rename';
+
+  @override
+  String get layoutUp => 'Move up';
+
+  @override
+  String get layoutDown => 'Move down';
+
+  @override
+  String get layoutShow => 'Show';
+
+  @override
+  String get layoutHide => 'Hide';
+
+  @override
+  String get layoutRegionPart => 'Part of the source (px)';
+
+  @override
+  String get layoutLayerPart => 'Place on the canvas';
+
+  @override
+  String get layoutRatioSlot => 'As the slot';
+
+  @override
+  String get layoutRadius => 'Corners';
+
+  @override
+  String get layoutBorder => 'Border';
+
+  @override
+  String get layoutPresets => 'Saved layouts';
+
+  @override
+  String get layoutAllCreators => 'All';
+
+  @override
+  String get layoutNoPresets => 'Nothing saved yet.';
+
+  @override
+  String get layoutPresetSave => 'Save this layout';
+
+  @override
+  String get layoutPresetName => 'Name';
+
+  @override
+  String layoutPresetSaved(String name) {
+    return 'Saved “$name”';
+  }
+
+  @override
+  String get layoutPresetUpdate => 'Update from this clip';
+
+  @override
+  String get layoutNameTaken => 'This creator already has one with that name.';
+
+  @override
+  String layoutDeleteTitle(String name) {
+    return 'Delete “$name”?';
+  }
+
+  @override
+  String get layoutDeleteBody => 'Clips that use it stay as they are.';
+
+  @override
+  String get layoutMayShift =>
+      'This video has another shape than the one the layout was made on; check the regions.';
+
+  @override
+  String layoutAspectTitle(String aspect) {
+    return 'This layout is for $aspect';
+  }
+
+  @override
+  String layoutAspectBody(String aspect) {
+    return 'The project is $aspect. Change the whole project, or keep it?';
+  }
+
+  @override
+  String get layoutAspectKeep => 'Keep';
+
+  @override
+  String layoutAspectChange(String aspect) {
+    return 'Change to $aspect';
+  }
+
+  @override
+  String get layoutOthers => 'Other clips';
+
+  @override
+  String layoutCopySelected(String n) {
+    return '$n selected clips';
+  }
+
+  @override
+  String get layoutCopyMain => 'Every clip on the main track';
+
+  @override
+  String layoutCopied(String n, String skipped) {
+    return 'Applied to $n clips · $skipped without a picture left out';
+  }
+
+  @override
+  String get layoutClear => 'Remove the layout';
+
+  @override
+  String get layoutNeedClip => 'Select a clip with a picture first.';
+
+  @override
+  String get layoutReplaceTitle => 'Replace position and crop?';
+
+  @override
+  String get layoutReplaceBody =>
+      'The layout takes the place of position, size and crop. The cropped part becomes the first region. Can be undone.';
+
+  @override
+  String get layoutReplaceOk => 'Continue';
 }

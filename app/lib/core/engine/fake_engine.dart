@@ -11,6 +11,7 @@ import 'dart:typed_data';
 
 import 'engine_api.dart';
 import 'fake_captions.dart';
+import 'fake_layout.dart';
 import 'fake_regions.dart' hide FakeMap;
 import 'fake_subclips.dart';
 import 'fake_text.dart';
@@ -1575,6 +1576,9 @@ class FakeEngine implements EngineApi {
         _textUpdate(doc, a, ch);
       case _ when cmd.startsWith('captions.'):
         fakeCaptionCommand(doc, cmd, a, ch.result, newId: _newId);
+        ch.structure = true;
+      case 'layout.set':
+        fakeLayoutSet(doc, a, ch.result, newId: _newId);
         ch.structure = true;
       case _ when cmd.startsWith('regions.'):
         fakeRegionCommand(doc, cmd, a, ch.result, newId: _newId);

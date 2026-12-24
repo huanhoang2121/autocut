@@ -105,7 +105,8 @@ class Compositor {
   // pixels) with `background`; draw() maps canvas pixels into that rectangle.
   void begin(RenderTarget& target, const std::array<int32_t, 4>& canvas_rect, int32_t canvas_w,
              int32_t canvas_h, const std::array<float, 4>& background);
-  void draw(const FrameTexture& tex, const ac::render::Quad& quad, float opacity = 1.0f);
+  void draw(const FrameTexture& tex, const ac::render::Quad& quad, float opacity = 1.0f,
+            const ac::render::QuadShape* shape = nullptr);
   // Submits and waits until the GPU finished (the frame can then be shared).
   void finish();
   // Copies the target into dst as RGBA8.

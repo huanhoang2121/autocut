@@ -1440,5 +1440,134 @@
         "type": "String"
       }
     }
-  }
+  },
+  "layoutMenu": "Bố cục nhiều vùng…",
+  "layoutLabel": "Bố cục",
+  "layoutOpen": "Nhiều vùng…",
+  "layoutCount": "{n} vùng",
+  "@layoutCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutTitle": "Bố cục nhiều vùng",
+  "layoutSource": "Khung nguồn",
+  "layoutSourceHint": "Kéo chỗ trống để khoanh vùng · kéo vùng để dời · kéo mép để đổi cỡ",
+  "layoutCanvas": "Khung {aspect}",
+  "@layoutCanvas": {
+    "placeholders": {
+      "aspect": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutCanvasHint": "Kéo để đặt chỗ · kéo góc để phóng · Alt tắt hút",
+  "layoutTemplates": "Mẫu bố cục",
+  "layoutSplit11": "Trên–dưới đều",
+  "layoutSplit12": "Trên nhỏ, dưới lớn",
+  "layoutSideBySide": "Hai người cạnh nhau",
+  "layoutPip": "Khung nhỏ góc",
+  "layoutWhole": "Toàn khung",
+  "layoutRegions": "Các vùng",
+  "layoutRegionN": "Vùng {n}",
+  "@layoutRegionN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "layoutEmpty": "Chưa có vùng. Kéo trên khung nguồn để khoanh, hoặc chọn một mẫu.",
+  "layoutDraw": "Vẽ vùng",
+  "layoutDrawHint": "Vẽ được cả lên trên vùng đã có (R)",
+  "layoutFull": "Tối đa 5 vùng mỗi clip",
+  "layoutSwap": "Đổi chỗ 2 vùng trên",
+  "layoutRename": "Đổi tên",
+  "layoutUp": "Đưa lên trên",
+  "layoutDown": "Đưa xuống dưới",
+  "layoutShow": "Hiện vùng",
+  "layoutHide": "Ẩn vùng",
+  "layoutRegionPart": "Phần lấy từ khung nguồn (px)",
+  "layoutLayerPart": "Vị trí trên khung mới",
+  "layoutRatioSlot": "Theo ô",
+  "layoutRadius": "Bo góc",
+  "layoutBorder": "Viền",
+  "layoutPresets": "Bố cục đã lưu",
+  "layoutAllCreators": "Tất cả",
+  "layoutNoPresets": "Chưa có bố cục nào được lưu.",
+  "layoutPresetSave": "Lưu bố cục này",
+  "layoutPresetName": "Tên bố cục",
+  "layoutPresetSaved": "Đã lưu “{name}”",
+  "@layoutPresetSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutPresetUpdate": "Cập nhật từ clip này",
+  "layoutNameTaken": "Creator này đã có bố cục trùng tên.",
+  "layoutDeleteTitle": "Xoá bố cục “{name}”?",
+  "@layoutDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutDeleteBody": "Clip đã dùng bố cục này không đổi.",
+  "layoutMayShift": "Video này khác tỉ lệ với video gốc của bố cục, các vùng có thể lệch. Kiểm tra lại nhé.",
+  "layoutAspectTitle": "Bố cục này dành cho khung {aspect}",
+  "@layoutAspectTitle": {
+    "placeholders": {
+      "aspect": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutAspectBody": "Dự án đang là khung {aspect}. Đổi khung cả dự án, hay giữ nguyên và áp theo tỉ lệ hiện tại?",
+  "@layoutAspectBody": {
+    "placeholders": {
+      "aspect": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutAspectKeep": "Giữ khung hiện tại",
+  "layoutAspectChange": "Đổi sang {aspect}",
+  "@layoutAspectChange": {
+    "placeholders": {
+      "aspect": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutOthers": "Áp cho clip khác",
+  "layoutCopySelected": "{n} clip đang chọn",
+  "@layoutCopySelected": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutCopyMain": "Mọi clip trên track chính",
+  "layoutCopied": "Đã áp cho {n} clip · bỏ qua {skipped} clip không có hình",
+  "@layoutCopied": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "skipped": {
+        "type": "String"
+      }
+    }
+  },
+  "layoutClear": "Bỏ bố cục, hiện toàn khung",
+  "layoutNeedClip": "Chọn một clip có hình trước.",
+  "layoutReplaceTitle": "Thay vị trí và phần đã cắt của clip?",
+  "layoutReplaceBody": "Bố cục nhiều vùng dùng thay cho vị trí, cỡ và cắt khung hiện tại. Phần đã cắt thành vùng đầu tiên. Hoàn tác được.",
+  "layoutReplaceOk": "Tiếp tục"
 }

@@ -36,6 +36,7 @@ add_executable(ac_engine_unit_tests
   unit/test_captions.cpp
   unit/test_asr.cpp
   unit/test_mutes.cpp
+  unit/test_region_layout.cpp
   unit/test_persist.cpp
   unit/test_package.cpp
   unit/test_media.cpp

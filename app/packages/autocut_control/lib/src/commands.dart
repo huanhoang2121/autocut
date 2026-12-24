@@ -62,6 +62,17 @@ class CommandSpec {
   };
 }
 
+Json _rect(String description, {bool free = false}) => object(
+  {
+    'x': number('Left.', min: free ? null : 0, max: free ? null : 1),
+    'y': number('Top.', min: free ? null : 0, max: free ? null : 1),
+    'w': number('Width.', min: 0, max: free ? null : 1),
+    'h': number('Height.', min: 0, max: free ? null : 1),
+  },
+  required: ['x', 'y', 'w', 'h'],
+  description: description,
+);
+
 final _clipId = str('Clip id, e.g. "c_12".');
 final _clipIds = listOf(str('Clip id.'), 'Clip ids, without repeats.', min: 1);
 final _mediaId = str('Media id from the project media pool, e.g. "m_3".');
@@ -688,6 +699,79 @@ final List<CommandSpec> controlCommands = [
     returns: 'removed',
     errors: [],
     example: {},
+  ),
+  CommandSpec(
+    name: 'layout.set',
+    label: 'Bố cục nhiều vùng',
+    feature: 'F-064',
+    description:
+        'Show parts of the source picture as layers on the canvas, e.g. the '
+        'face camera above the game. Replaces the layout of the clips; an '
+        'empty list shows the whole picture again. Takes the place of '
+        'position, scale and crop. Bottom layer first.',
+    params: object(
+      {
+        'clipIds': _clipIds,
+        'regions': listOf(
+          object(
+            {
+              'id': str('Keep it when changing an existing region.'),
+              'name': str('For the list, e.g. "Facecam".'),
+              'src': _rect('Part of the source picture, at least 0.05 a side.'),
+              'box': _rect(
+                'Place on the canvas, in fractions of the canvas; may reach '
+                'outside it.',
+                free: true,
+              ),
+              'fit': str(
+                'When the shapes differ: fill = cover the box with the middle '
+                'of the part, fit = show all of it. free (default) = the box '
+                'has the shape of the part; crops like fill if it does not.',
+                oneOf: ['free', 'fill', 'fit'],
+              ),
+              'radius': number(
+                'Round corners, canvas pixels.',
+                min: 0,
+                max: 200,
+              ),
+              'border': number('Border, canvas pixels.', min: 0, max: 20),
+              'borderColor': str('"#RRGGBB". Default white.'),
+              'flipH': boolean('Mirror.'),
+              'hidden': boolean('Not drawn.'),
+            },
+            required: ['src', 'box'],
+          ),
+          'At most 5.',
+          max: 5,
+        ),
+      },
+      required: ['clipIds', 'regions'],
+    ),
+    returns: 'count, skipped',
+    errors: [
+      'clip_not_found',
+      'not_visual',
+      'too_many_regions',
+      'region_too_small',
+      'region_out_of_range',
+    ],
+    example: {
+      'clipIds': ['c_1'],
+      'regions': [
+        {
+          'name': 'Game',
+          'src': {'x': 0.25, 'y': 0, 'w': 0.75, 'h': 1},
+          'box': {'x': 0, 'y': 0.3333, 'w': 1, 'h': 0.6667},
+          'fit': 'fill',
+        },
+        {
+          'name': 'Facecam',
+          'src': {'x': 0, 'y': 0, 'w': 0.25, 'h': 0.4},
+          'box': {'x': 0, 'y': 0, 'w': 1, 'h': 0.3333},
+          'fit': 'fill',
+        },
+      ],
+    },
   ),
   CommandSpec(
     name: 'regions.add',

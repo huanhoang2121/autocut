@@ -18,6 +18,8 @@ import '../../../../core/design_system/tokens.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../application/editor_controller.dart';
 import '../../application/inspector_ui.dart';
+import '../../../region_layout/application/region_layout_controller.dart';
+import '../../../region_layout/presentation/layout_stage.dart';
 import '../../domain/clip_transform.dart';
 import '../../domain/timeline_model.dart';
 import '../../application/media_visuals.dart';
@@ -93,7 +95,7 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
 
   void _onStart(ScaleStartDetails d, Size canvas) {
     final clip = _selected;
-    if (clip == null) {
+    if (clip == null || clip.regions.isNotEmpty) {
       _drag = _Drag.none;
       return;
     }
@@ -255,6 +257,19 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
     final cropClip = ui.cropClipId == null
         ? null
         : widget.state.timeline.clipById(ui.cropClipId!);
+    final layoutClip = switch (ref.watch(
+      layoutEditProvider(widget.projectId).select((s) => s.clipId),
+    )) {
+      final id? => widget.state.timeline.clipById(id),
+      null => null,
+    };
+    if (layoutClip != null) {
+      return LayoutStage(
+        projectId: widget.projectId,
+        state: widget.state,
+        clip: layoutClip,
+      );
+    }
     if (cropClip != null) {
       return CropEditor(projectId: widget.projectId, clip: cropClip);
     }
@@ -277,7 +292,10 @@ class _PreviewCanvasState extends ConsumerState<PreviewCanvas> {
             child: LayoutBuilder(
               builder: (context, c) {
                 final canvas = c.biggest;
-                final sel = selected;
+                // Layers of a layout are moved in the layout mode (F-064).
+                final sel = (selected?.regions.isEmpty ?? true)
+                    ? selected
+                    : null;
                 final selBox = sel == null
                     ? null
                     : _transformOf(sel).placeOn(canvas, sel.sourceSize);
@@ -473,6 +491,25 @@ class _FramePainter extends CustomPainter {
     canvas.drawRect(frame, Paint()..color = Colors.black);
     for (final c in clips) {
       final tr = transformOf(c);
+      if (c.regions.isNotEmpty) {
+        for (final r in c.regions) {
+          if (r.hidden) continue;
+          canvas
+            ..save()
+            ..clipRect(frame)
+            ..drawRect(
+              r.shownOn(size, c.sourceSize),
+              Paint()
+                ..color = FakeVisuals.thumbColor(
+                  FakeVisuals.seedOf(r.name),
+                  0,
+                  brightness,
+                ),
+            )
+            ..restore();
+        }
+        continue;
+      }
       if (c.id == selectedId) {
         canvas.saveLayer(null, Paint()..color = const Color(0x33000000));
         _card(canvas, size, c, tr);

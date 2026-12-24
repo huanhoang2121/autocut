@@ -117,6 +117,7 @@ set(AC_ENGINE_SOURCES
   src/asr/profanity.cpp
   src/asr/syllables.cpp
   src/model/mutes.cpp
+  src/model/region_layout.cpp
   src/audio/sounds.cpp
 )
 

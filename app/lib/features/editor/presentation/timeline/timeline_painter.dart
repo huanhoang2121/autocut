@@ -518,6 +518,7 @@ class TimelineTracksPainter extends CustomPainter {
         if (pct != 100) out.add('◖ $pct%');
       }
     }
+    if (clip.regions.isNotEmpty) out.add('▦ ${clip.regions.length}');
     if (clip.hasVideo && clip.transform.isTransformed) {
       final pct = (clip.transform.scale * 100).round();
       out.add(pct == 100 ? '⤢' : '⤢ $pct%');

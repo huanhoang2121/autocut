@@ -30,29 +30,41 @@ cbuffer Layer : register(b0) {
   int mode;
   float opacity;
   float2 pad;
+  float4 shape;   // half width, half height, corner radius, border (canvas px)
+  float4 border;  // rgba
 };
-struct VSOut { float4 p : SV_Position; float2 uv : TEXCOORD0; };
+struct VSOut { float4 p : SV_Position; float4 uv : TEXCOORD0; };
 VSOut vs_main(uint id : SV_VertexID) {
   VSOut o;
   o.p = float4(pos[id].xy, 0, 1);
-  o.uv = uv[id].xy;
+  o.uv = uv[id];  // zw = position from the centre, canvas px
   return o;
 }
 Texture2D t0 : register(t0);
 Texture2D t1 : register(t1);
 Texture2D t2 : register(t2);
 SamplerState s0 : register(s0);
-float4 ps_main(VSOut i) : SV_Target {
+float4 ps_main(VSOut v) : SV_Target {
+  float2 uv = v.uv.xy;
   float4 c;
   if (mode == 3) {
     c = m0;
   } else if (mode == 2) {
-    c = t0.Sample(s0, i.uv);
+    c = t0.Sample(s0, uv);
   } else {
-    float y = t0.Sample(s0, i.uv).r;
-    float2 cbcr = mode == 1 ? t1.Sample(s0, i.uv).rg : float2(t1.Sample(s0, i.uv).r, t2.Sample(s0, i.uv).r);
+    float y = t0.Sample(s0, uv).r;
+    float2 cbcr = mode == 1 ? t1.Sample(s0, uv).rg : float2(t1.Sample(s0, uv).r, t2.Sample(s0, uv).r);
     float4 yuv = float4(y, cbcr, 1);
     c = float4(saturate(dot(m0, yuv)), saturate(dot(m1, yuv)), saturate(dot(m2, yuv)), 1);
+  }
+  if (shape.x > 0) {
+    // Signed distance to the rounded rectangle, negative inside. Straight
+    // edges stay hard (the quad ends there); corners and the border blend.
+    float px = max(fwidth(v.uv.z), 1e-4);
+    float2 d = abs(v.uv.zw) - (shape.xy - shape.z);
+    float dist = length(max(d, 0)) + min(max(d.x, d.y), 0) - shape.z;
+    if (shape.w > 0) c.rgb = lerp(c.rgb, border.rgb, saturate((dist + shape.w) / px + 0.5));
+    if (shape.z > 0 && d.x > 0 && d.y > 0) c.a *= saturate(0.5 - dist / px);
   }
   c.a *= opacity;
   return c;
@@ -66,6 +78,8 @@ struct LayerConstants {
   int32_t mode;
   float opacity;
   float pad[2];
+  float shape[4];
+  float border[4];
 };
 static_assert(sizeof(LayerConstants) % 16 == 0, "cbuffer size");
 
@@ -460,7 +474,8 @@ void Compositor::begin(RenderTarget& target, const std::array<int32_t, 4>& r, in
   draw(solid, q, 1.0f);
 }
 
-void Compositor::draw(const FrameTexture& tex, const ac::render::Quad& q, float opacity) {
+void Compositor::draw(const FrameTexture& tex, const ac::render::Quad& q, float opacity,
+                      const ac::render::QuadShape* shape) {
   ID3D11DeviceContext* dc = ctx_->context();
   D3D11_MAPPED_SUBRESOURCE m{};
   if (FAILED(dc->Map(cb_.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &m))) return;
@@ -476,6 +491,17 @@ void Compositor::draw(const FrameTexture& tex, const ac::render::Quad& q, float 
   }
   k.mode = tex.mode;
   k.opacity = opacity;
+  if (shape != nullptr && shape->half_w > 0) {
+    k.shape[0] = static_cast<float>(shape->half_w);
+    k.shape[1] = static_cast<float>(shape->half_h);
+    k.shape[2] = static_cast<float>(shape->radius);
+    k.shape[3] = static_cast<float>(shape->border);
+    std::copy(shape->border_color.begin(), shape->border_color.end(), k.border);
+    for (int i = 0; i < 4; ++i) {  // TL, TR, BL, BR
+      k.uv[i][2] = (i & 1) != 0 ? k.shape[0] : -k.shape[0];
+      k.uv[i][3] = (i & 2) != 0 ? k.shape[1] : -k.shape[1];
+    }
+  }
   std::memcpy(m.pData, &k, sizeof(k));
   dc->Unmap(cb_.Get(), 0);
   ID3D11ShaderResourceView* srv[3] = {tex.srv[0], tex.srv[1], tex.srv[2]};

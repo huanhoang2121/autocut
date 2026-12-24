@@ -27,6 +27,9 @@ import '../../profanity/application/profanity_controller.dart';
 import '../../profanity/presentation/profanity_actions.dart';
 import '../../profanity/presentation/profanity_panel.dart';
 import '../../projects/application/projects_controller.dart';
+import '../../region_layout/application/region_layout_controller.dart';
+import '../../region_layout/presentation/layout_actions.dart';
+import '../../region_layout/presentation/layout_panel.dart';
 import '../application/editor_controller.dart';
 import '../application/playback_controller.dart';
 import '../application/inspector_ui.dart';
@@ -144,6 +147,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     const SingleActivator(LogicalKeyboardKey.escape): _ctrl.clearSelection,
     const SingleActivator(LogicalKeyboardKey.keyS): _ctrl.splitAtPlayhead,
 
+    _mod(LogicalKeyboardKey.keyB): () =>
+        openLayout(context, ref, widget.projectId),
     _mod(LogicalKeyboardKey.keyD): _ctrl.duplicateSelection,
     _mod(LogicalKeyboardKey.equal): () =>
         _timelineKey.currentState?.zoomBy(1.5),
@@ -165,6 +170,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   /// (design-system 8.5): Backspace, S or Mod+Z must not change the clip.
   KeyEventResult _onShortcutKey(EditorState s, KeyEvent e) {
     final typing = _typing;
+    final layout = ref.read(layoutEditProvider(widget.projectId).notifier);
+    if (!typing && layout.clip != null) {
+      final r = onLayoutKey(layout, e);
+      if (r == KeyEventResult.handled) return r;
+    }
     for (final MapEntry(key: activator, value: run) in _bindings(s).entries) {
       if (!activator.accepts(e, HardwareKeyboard.instance)) continue;
       final appWide =
@@ -262,6 +272,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     // A recognition goes on while its panel is closed.
     ref.watch(captionJobProvider(widget.projectId).select((s) => s.running));
     ref.watch(scanProvider(widget.projectId).select((s) => s.job.running));
+    // Kept while a dialog of the layout mode is open.
+    ref.watch(layoutEditProvider(widget.projectId).select((s) => s.clipId));
     ref.listen(editorControllerProvider(widget.projectId), (prev, next) {
       if (prev?.hasValue != true && next.hasValue) {
         _errorSub?.cancel();
@@ -485,7 +497,14 @@ class _WideLayout extends ConsumerWidget {
     final left = ref.watch(
       inspectorUiProvider(projectId).select((u) => u.leftPanel),
     );
-    final showLeft = windowClass.isDesktopLayout;
+    final layoutId = ref.watch(
+      layoutEditProvider(projectId).select((s) => s.clipId),
+    );
+    final layoutClip = layoutId == null
+        ? null
+        : state.timeline.clipById(layoutId);
+    // The two pictures of the layout mode need the width.
+    final showLeft = windowClass.isDesktopLayout && layoutClip == null;
     final large = windowClass == AcWindowClass.large;
     final leftWidth = large ? AcLayout.editorLeftPanel : 264.0;
     final rightWidth = large ? AcLayout.editorRightPanel : 300.0;
@@ -541,7 +560,19 @@ class _WideLayout extends ConsumerWidget {
                 ),
               ),
               // Right panel hides when nothing is selected (screens/README).
-              if (state.selection.isNotEmpty)
+              if (layoutClip != null)
+                SizedBox(
+                  width: rightWidth,
+                  child: AcPanel(
+                    border: const AcBorderSides(left: true),
+                    child: LayoutPanel(
+                      projectId: projectId,
+                      state: state,
+                      clip: layoutClip,
+                    ),
+                  ),
+                )
+              else if (state.selection.isNotEmpty)
                 SizedBox(
                   width: rightWidth,
                   child: AcPanel(
@@ -586,6 +617,12 @@ class _CompactLayout extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ui = ref.watch(inspectorUiProvider(projectId));
     final sheet = ui.sheetOpen && state.selection.isNotEmpty;
+    final layoutId = ref.watch(
+      layoutEditProvider(projectId).select((s) => s.clipId),
+    );
+    final layoutClip = layoutId == null
+        ? null
+        : state.timeline.clipById(layoutId);
     return LayoutBuilder(
       builder: (context, constraints) {
         final h = constraints.maxHeight;
@@ -611,7 +648,19 @@ class _CompactLayout extends ConsumerWidget {
               ),
             ),
             Expanded(child: timeline),
-            if (sheet)
+            if (layoutClip != null)
+              SizedBox(
+                height: sheetHeight,
+                child: AcPanel(
+                  border: const AcBorderSides(top: true),
+                  child: LayoutPanel(
+                    projectId: projectId,
+                    state: state,
+                    clip: layoutClip,
+                  ),
+                ),
+              )
+            else if (sheet)
               SizedBox(
                 height: sheetHeight,
                 child: ClipInspectorSheet(projectId: projectId, state: state),

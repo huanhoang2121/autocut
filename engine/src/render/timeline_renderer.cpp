@@ -139,21 +139,43 @@ void TimelineRenderer::render(const model::Document& doc, int64_t t, gfx::Render
     st.decode_ms += std::chrono::duration<double, std::milli>(Clock::now() - d0).count();
     st.all_hw = st.all_hw && tex.hardware;
     st.any = true;
-    const Quad q = layout_quad(l.clip->transform, cw, ch, tex.width, tex.height, src.rotation());
-    if (l.track_index == 0 && !have_frame) {
-      double top = q.pos[0].y, bottom = q.pos[0].y, left = q.pos[0].x, right = q.pos[0].x;
-      for (const auto& p : q.pos) {
-        top = std::min(top, p.y);
-        bottom = std::max(bottom, p.y);
-        left = std::min(left, p.x);
-        right = std::max(right, p.x);
+    // One quad for the whole picture, or one per region of its layout (F-064):
+    // all from this same frame.
+    struct Part {
+      Quad quad;
+      QuadShape shape;
+    };
+    std::vector<Part> parts;
+    const std::vector<model::RegionLayer> regions = model::regions_of(*l.clip);
+    if (regions.empty()) {
+      parts.push_back({layout_quad(l.clip->transform, cw, ch, tex.width, tex.height, src.rotation()), {}});
+    } else {
+      for (const auto& r : regions) {
+        if (r.hidden) continue;
+        Part p;
+        p.quad = region_quad(r, cw, ch, tex.width, tex.height, src.rotation(), &p.shape);
+        parts.push_back(p);
+      }
+    }
+    if (l.track_index == 0 && !have_frame && !parts.empty()) {
+      const Vec2 first = parts[0].quad.pos[0];
+      double top = first.y, bottom = first.y, left = first.x, right = first.x;
+      for (const Part& part : parts) {
+        for (const auto& p : part.quad.pos) {
+          top = std::min(top, p.y);
+          bottom = std::max(bottom, p.y);
+          left = std::min(left, p.x);
+          right = std::max(right, p.x);
+        }
       }
       frame_rows[0] = static_cast<float>(top);
       frame_rows[1] = static_cast<float>(bottom);
       frame_rows[2] = static_cast<float>((left + right) / 2);
-      have_frame = true;
+      // Titles sit above the picture, captions below it. A layout that fills
+      // the canvas leaves no room there: use the usual places.
+      have_frame = regions.empty() || (top > ch * 0.12 && bottom < ch * 0.9);
     }
-    comp_.draw(tex, q);
+    for (const Part& p : parts) comp_.draw(tex, p.quad, 1.0f, &p.shape);
   }
   draw_texts(doc, t, rw, rh, have_frame ? frame_rows : nullptr);
   comp_.finish();

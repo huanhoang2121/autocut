@@ -2007,4 +2007,197 @@ class AppLocalizationsVi extends AppLocalizations {
   String capShown(String text) {
     return 'hiện: $text';
   }
+
+  @override
+  String get layoutMenu => 'Bố cục nhiều vùng…';
+
+  @override
+  String get layoutLabel => 'Bố cục';
+
+  @override
+  String get layoutOpen => 'Nhiều vùng…';
+
+  @override
+  String layoutCount(String n) {
+    return '$n vùng';
+  }
+
+  @override
+  String get layoutTitle => 'Bố cục nhiều vùng';
+
+  @override
+  String get layoutSource => 'Khung nguồn';
+
+  @override
+  String get layoutSourceHint =>
+      'Kéo chỗ trống để khoanh vùng · kéo vùng để dời · kéo mép để đổi cỡ';
+
+  @override
+  String layoutCanvas(String aspect) {
+    return 'Khung $aspect';
+  }
+
+  @override
+  String get layoutCanvasHint =>
+      'Kéo để đặt chỗ · kéo góc để phóng · Alt tắt hút';
+
+  @override
+  String get layoutTemplates => 'Mẫu bố cục';
+
+  @override
+  String get layoutSplit11 => 'Trên–dưới đều';
+
+  @override
+  String get layoutSplit12 => 'Trên nhỏ, dưới lớn';
+
+  @override
+  String get layoutSideBySide => 'Hai người cạnh nhau';
+
+  @override
+  String get layoutPip => 'Khung nhỏ góc';
+
+  @override
+  String get layoutWhole => 'Toàn khung';
+
+  @override
+  String get layoutRegions => 'Các vùng';
+
+  @override
+  String layoutRegionN(int n) {
+    return 'Vùng $n';
+  }
+
+  @override
+  String get layoutEmpty =>
+      'Chưa có vùng. Kéo trên khung nguồn để khoanh, hoặc chọn một mẫu.';
+
+  @override
+  String get layoutDraw => 'Vẽ vùng';
+
+  @override
+  String get layoutDrawHint => 'Vẽ được cả lên trên vùng đã có (R)';
+
+  @override
+  String get layoutFull => 'Tối đa 5 vùng mỗi clip';
+
+  @override
+  String get layoutSwap => 'Đổi chỗ 2 vùng trên';
+
+  @override
+  String get layoutRename => 'Đổi tên';
+
+  @override
+  String get layoutUp => 'Đưa lên trên';
+
+  @override
+  String get layoutDown => 'Đưa xuống dưới';
+
+  @override
+  String get layoutShow => 'Hiện vùng';
+
+  @override
+  String get layoutHide => 'Ẩn vùng';
+
+  @override
+  String get layoutRegionPart => 'Phần lấy từ khung nguồn (px)';
+
+  @override
+  String get layoutLayerPart => 'Vị trí trên khung mới';
+
+  @override
+  String get layoutRatioSlot => 'Theo ô';
+
+  @override
+  String get layoutRadius => 'Bo góc';
+
+  @override
+  String get layoutBorder => 'Viền';
+
+  @override
+  String get layoutPresets => 'Bố cục đã lưu';
+
+  @override
+  String get layoutAllCreators => 'Tất cả';
+
+  @override
+  String get layoutNoPresets => 'Chưa có bố cục nào được lưu.';
+
+  @override
+  String get layoutPresetSave => 'Lưu bố cục này';
+
+  @override
+  String get layoutPresetName => 'Tên bố cục';
+
+  @override
+  String layoutPresetSaved(String name) {
+    return 'Đã lưu “$name”';
+  }
+
+  @override
+  String get layoutPresetUpdate => 'Cập nhật từ clip này';
+
+  @override
+  String get layoutNameTaken => 'Creator này đã có bố cục trùng tên.';
+
+  @override
+  String layoutDeleteTitle(String name) {
+    return 'Xoá bố cục “$name”?';
+  }
+
+  @override
+  String get layoutDeleteBody => 'Clip đã dùng bố cục này không đổi.';
+
+  @override
+  String get layoutMayShift =>
+      'Video này khác tỉ lệ với video gốc của bố cục, các vùng có thể lệch. Kiểm tra lại nhé.';
+
+  @override
+  String layoutAspectTitle(String aspect) {
+    return 'Bố cục này dành cho khung $aspect';
+  }
+
+  @override
+  String layoutAspectBody(String aspect) {
+    return 'Dự án đang là khung $aspect. Đổi khung cả dự án, hay giữ nguyên và áp theo tỉ lệ hiện tại?';
+  }
+
+  @override
+  String get layoutAspectKeep => 'Giữ khung hiện tại';
+
+  @override
+  String layoutAspectChange(String aspect) {
+    return 'Đổi sang $aspect';
+  }
+
+  @override
+  String get layoutOthers => 'Áp cho clip khác';
+
+  @override
+  String layoutCopySelected(String n) {
+    return '$n clip đang chọn';
+  }
+
+  @override
+  String get layoutCopyMain => 'Mọi clip trên track chính';
+
+  @override
+  String layoutCopied(String n, String skipped) {
+    return 'Đã áp cho $n clip · bỏ qua $skipped clip không có hình';
+  }
+
+  @override
+  String get layoutClear => 'Bỏ bố cục, hiện toàn khung';
+
+  @override
+  String get layoutNeedClip => 'Chọn một clip có hình trước.';
+
+  @override
+  String get layoutReplaceTitle => 'Thay vị trí và phần đã cắt của clip?';
+
+  @override
+  String get layoutReplaceBody =>
+      'Bố cục nhiều vùng dùng thay cho vị trí, cỡ và cắt khung hiện tại. Phần đã cắt thành vùng đầu tiên. Hoàn tác được.';
+
+  @override
+  String get layoutReplaceOk => 'Tiếp tục';
 }
