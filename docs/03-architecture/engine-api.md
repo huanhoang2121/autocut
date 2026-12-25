@@ -1,7 +1,7 @@
 # Đặc tả API engine (hợp đồng Dev BE ↔ Dev FE)
 
-> Phiên bản: **0.11 — BẢN NHÁP** · Ngày: 2026-12-25 · Người viết: Dev BE
-> Header: `engine/include/autocut_engine.h` (ABI 0.11 — thêm trích tiếng `ac_audio_extract_start`, §6.15). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu; BE-3: sửa tài liệu, giao dịch, undo/redo; BE-4: tạo/mở/lưu/autosave/đóng, tóm tắt, nhân bản, xoá dự án (§6.6). Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
+> Phiên bản: **0.12 — BẢN NHÁP** · Ngày: 2026-12-26 · Người viết: Dev BE
+> Header: `engine/include/autocut_engine.h` (ABI 0.12 — gói dự án loại "Đầy đủ" chạy thật, §13). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu; BE-3: sửa tài liệu, giao dịch, undo/redo; BE-4: tạo/mở/lưu/autosave/đóng, tóm tắt, nhân bản, xoá dự án (§6.6). Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
 > Mọi thay đổi API phải cập nhật tài liệu này (mục 12 "Nhật ký thay đổi") và báo trong báo cáo cho PM/Dev FE.
 
 ## 1. Mức ổn định
@@ -9,7 +9,7 @@
 | Nhãn | Ý nghĩa | Phạm vi hiện tại |
 |---|---|---|
 | **STABLE-M1** | Dự định đóng băng cho M1 sau spike S2; đổi phải có nhật ký + Dev FE đồng ý | Phiên bản/ABI, mã lỗi, quy tắc bộ nhớ, vòng đời engine, sự kiện wakeup+poll, task, probe, vòng đời dự án |
-| **DRAFT** | Hình dạng có thể đổi trong M1 | Lệnh sửa tài liệu (JSON), thumbnail, waveform, preview (đợi S2), export, **gói dự án F-073 (§13)**, **hàng đợi job xuất + xuất nền mobile (§16, ADR-011)** |
+| **DRAFT** | Hình dạng có thể đổi trong M1 | Lệnh sửa tài liệu (JSON), thumbnail, waveform, preview (đợi S2), export, **gói dự án F-073 (§13; loại "Đầy đủ" đã cài đặt ở 0.12)**, **hàng đợi job xuất + xuất nền mobile (§16, ADR-011)** |
 | **SKETCH** | Phác thảo M2/M3, chắc chắn đổi | Biên từ, nghe thử vùng, âm thay thế, mô hình AI, tách nguồn, ASR, khớp từ cấm, remux/transcode, **keyframe âm lượng + nhận loại cảnh F-071 (§6.5, §14)** |
 
 Dev FE nên bắt đầu với **engine giả (mock)** phía Dart cài đặt cùng giao diện lớp bọc (§11) để làm UI song song.
@@ -316,10 +316,10 @@ Clip con lưu ở `subclips[]` của tài liệu: `{id, startFl, endFl, title?}`
 | `ac_project_save_now` | Lưu ngay nếu có thay đổi (không có → trả `AC_OK`, không phát sự kiện). Gọi khi app vào nền. Dự án 200 clip (~115 KB): ~40–70 ms trên laptop dev, phần lớn là flush xuống đĩa (2 file) |
 | `ac_project_set_autosave_delay` | 0..5000 ms (lớn hơn bị kẹp về 5000; âm → `AC_ERR_INVALID_ARGUMENT`) |
 | `ac_project_close` | Lưu nếu có thay đổi rồi nhả khoá. **Nếu lưu lỗi: trả lỗi và handle vẫn hợp lệ** (FE báo người dùng, thử lại hoặc đóng sau) — không mất sửa đổi âm thầm |
-| `ac_project_read_summary` | Đọc `summary.json`: `{"format":"autocut.summary","formatVersion":1,"id","name","aspect","fps","durationFl","clipCount","mediaCount","modifiedAt":"2026-12-07T08:00:00Z","thumbnail":null}`. Thiếu/hỏng → suy ra từ file dự án (`"derived":true`, `modifiedAt:null`). `thumbnail` luôn `null` tới khi có render (BE-5/6 sẽ ghi `thumbnail.jpg`) |
-| `ac_project_duplicate` | Sao chép **trạng thái đã lưu cuối** (dự án đang mở cũng được — muốn có thay đổi mới nhất thì `save_now` trước), id mới, `new_name` bắt buộc (cùng luật `project.set_name`), `new_dir` không được tồn tại. Media dùng chung (không chép file), locator tương đối được tính lại theo thư mục mới. Chép kèm `thumbnail.jpg` nếu có |
+| `ac_project_read_summary` | Đọc `summary.json`: `{"format":"autocut.summary","formatVersion":1,"id","name","aspect","fps","durationFl","clipCount","mediaCount","modifiedAt":"2026-12-07T08:00:00Z","thumbnail":null}`; dự án nhập từ gói có thêm `lineageId`, `importedFrom` (§13.4). Thiếu/hỏng → suy ra từ file dự án (`"derived":true`, `modifiedAt:null`). `thumbnail` luôn `null` tới khi có render (BE-5/6 sẽ ghi `thumbnail.jpg`) |
+| `ac_project_duplicate` | Sao chép **trạng thái đã lưu cuối** (dự án đang mở cũng được — muốn có thay đổi mới nhất thì `save_now` trước), id mới, `new_name` bắt buộc (cùng luật `project.set_name`), `new_dir` không được tồn tại. Bỏ `lineageId` (là dự án khác, F-073). Media dùng chung (không chép file), locator tương đối được tính lại theo thư mục mới. Chép kèm `thumbnail.jpg` nếu có |
 | Danh sách dự án | **Không thêm hàm mới** (giữ ABI 0.5). FE tự liệt kê thư mục con của `<app_data_dir>/projects/` (quy ước overview §5.1) và gọi `ac_project_read_summary` cho từng thư mục (chỉ đọc `summary.json` ~ 1 KB, không mở tài liệu, không lấy khoá — gọi được khi dự án đang mở). Thư mục trả `AC_ERR_NOT_FOUND`/`AC_ERR_CORRUPT_FILE` → bỏ qua hoặc hiện "hỏng". Nên gọi trong isolate nền; 200 dự án dự kiến ≪ 2 s. Nếu đo thực tế chậm trên Android, BE sẽ thêm `ac_project_list_start` (task, ABI chỉ thêm) |
-| `ac_project_delete` | Chỉ xoá thư mục có `project.acproj`/`.prev` (thư mục lạ → `AC_ERR_NOT_FOUND`, không đụng tới). Đang mở (khoá bị giữ) → `AC_ERR_PROJECT_LOCKED`. `delete_owned_media` chưa có tác dụng (kho media riêng thuộc F-073) |
+| `ac_project_delete` | Chỉ xoá thư mục có `project.acproj`/`.prev` (thư mục lạ → `AC_ERR_NOT_FOUND`, không đụng tới). Đang mở (khoá bị giữ) → `AC_ERR_PROJECT_LOCKED`. `delete_owned_media = 1` xoá thêm media trong kho chỉ dự án này dùng (§13.5) |
 
 **Ghi nguyên tử:** ghi `project.acproj.tmp` → flush xuống đĩa (`FlushFileBuffers` / `fsync`, macOS/iOS `F_FULLFSYNC`) → thay `project.acproj` bằng một thao tác nguyên tử, bản cũ thành `project.acproj.prev` (Windows `ReplaceFileW`; POSIX `link` + `rename`) → `summary.json` (ghi tạm + đổi tên). Đường dẫn `project.acproj` không lúc nào biến mất.
 
@@ -722,7 +722,7 @@ Mỗi ảnh một `AC_EVENT_THUMBNAIL_READY` (buffer RGBA/BGRA, `json` có `widt
 | Khớp từ cấm | `ac_profanity_match(transcript, wordlist)` | F-052, F-053 | Thuần, nhanh (≤ 3 s cho 10 phút — F-053) |
 | Downloader hậu kỳ | `ac_media_remux_start`, `ac_media_transcode_start` | F-062 | Downloader ở Dart (ADR-007) |
 | Phụ đề | lệnh `subtitle.*`, `ac_subtitle_export_srt` (dự kiến) | F-036 | |
-| Gói dự án | `ac_package_export_estimate_start`, `ac_package_export_start`, `ac_package_inspect_start`, `ac_package_import_start`, `ac_package_import_finish`, `ac_project_query_owned_media`, `ac_project_delete` | F-073 | **DRAFT** — chi tiết §13, ADR-010 |
+| Gói dự án | `ac_package_export_estimate_start`, `ac_package_export_start`, `ac_package_inspect_start`, `ac_package_import_start`, `ac_package_import_finish`, `ac_project_query_owned_media`, `ac_project_delete` | F-073 | Loại "Đầy đủ" **đã cài đặt (0.12)**; "Chỉ đoạn được dùng" chưa — §13, ADR-010 |
 | Âm lượng nhạc theo cảnh | `ac_music_scene_analyze_start`, `ac_clip_sample_volume_keyframes`, lệnh §6.5 | F-071 | Chi tiết §14 |
 
 ## 10. Mã lỗi → hành vi FE (gợi ý)
@@ -765,6 +765,7 @@ app/lib/core/engine/
 | 0.5 (cài đặt BE-8) | 2026-12-10 | Không đổi ABI/chữ ký. **Đã cài đặt** `ac_export_estimate`, `ac_export_start` (Windows), `capabilities.encode`, sự kiện `EXPORT_ENCODER_FALLBACK` (§7.2 "Đã cài đặt"). **Hành vi cần FE biết:** encoder phần mềm của bản LGPL trên Windows là MFT phần mềm của Windows (`used:"h264_mf_software"`), HEVC không có phần mềm dự phòng; kết quả có thêm `frames/width/height`; estimate có thêm `frames/durationFl/videoBitrate`; lý do lỗi cài đặt nằm trong `ac_last_error_message` (dạng `"<mã>: <lý do>"`); lần đầu gọi `ac_engine_get_capabilities` chậm ~100–300 ms (thử mở encoder) — gọi ngoài luồng UI; xuất ghi đè file trùng tên |
 | 0.5 (sửa BUG-001) | 2026-12-16 | Không đổi ABI/chữ ký, chỉ đổi hành vi. Nguồn audio **mono** (kể cả layout không khai báo) được đưa ra **cả hai kênh L/R ở đúng mức gốc (0 dB)** thay cho mặc định −3 dB của swresample; áp chung cho phát preview và export (cùng bộ đọc audio). Nguồn ≥ 2 kênh không đổi |
 | 0.7 (F-036) | 2026-12-23 | ABI 0.7 (chỉ thêm). `ac_asr_start` có cài đặt thật (Windows, cần FFmpeg và bộ mô hình), thêm `ac_asr_info`; lệnh `captions.*`, truy vấn `captions`, `captions.srt` (§6.9). |
+| 0.12 (F-073 đợt 1) | 2026-12-26 | ABI 0.12, không thêm hàm. **Đã cài đặt** 5 hàm `ac_package_*`, `ac_project_query_owned_media` và xoá media kho trong `ac_project_delete` cho gói loại "Đầy đủ" (§13). **Thêm trường:** ước tính `project.systemFonts`, `project.mediaBytes`; kết quả nhập `name`, `missingMedia`, `missingFonts`; `ac_project_query_owned_media.complete`; `summary.json` của dự án nhập có `lineageId`, `importedFrom`; tuỳ chọn xuất `appVersion`. **Đổi so với bản nháp:** `projectsDir` bắt buộc ở `inspect` và `import`; "Kiểm kỹ" sai lệch thì đổi tên gói thành `_HONG`, huỷ lúc đang kiểm thì giữ gói (`verified:"skipped"`); ước tính chưa có `kinds.used_ranges`. |
 | 0.11 (F-018, F-055, F-058) | 2026-12-25 | ABI 0.11 (chỉ thêm). **Thêm** `ac_audio_extract_start` (§6.15); vùng nhạc `purpose`, `fadeFl`, `musicClipId` và lệnh `regions.set_music`, `regions.realign_music`, `regions.clear_music`; kết quả `widened`, `merged`, `muted`; trường `music` trong truy vấn `regions` (§6.10); lệnh `music.set_loop`, trường `clip.loop` (§6.12). **Hành vi cần FE biết:** `all: true` của `regions.*` chỉ tính vùng `word`; `srcOutFl` của clip lặp được lớn hơn thời lượng media. |
 | 0.10 (F-016, F-031) | 2026-12-24 | ABI 0.10. **Đã cài đặt** `ac_preview_play_range`, **đổi chữ ký** so với bản phác thảo: `(start, end, return_to, mute)` thay `(start, end, bypass)`; DLL cũ có symbol này nhưng chỉ trả `NOT_IMPLEMENTED`, nên kiểm `ac_get_abi_version` ≥ 0.10 trước khi gọi (§5.3). **Thêm** lệnh `text.set_motion`, `text.apply_motion_to_track`, `clip.set_opacity`, `clip.set_frame`, `overlay.*`; trường `clip.motion`, `clip.opacity`, `clip.frame` (§6.14). **Đổi hành vi:** ảnh có phần trong suốt không còn viền tối/sáng ở mép. |
 | 0.9 (F-018, F-020) | 2026-12-24 | ABI 0.9 (chỉ thêm). **Thêm** `ac_audition_*`, `ac_audio_inputs`, `ac_recorder_*`, `ac_recording_discard`, struct `ac_recorder_status` (§6.13); lệnh `clip.set_role`, `music.*`, `voice.add`, trường `clip.role` (§6.12); truy vấn `recordings`. **Đổi hành vi:** `ac_asr_start` không có `clipIds` nay nhận mọi clip âm thanh trừ `music` (trước đây chỉ clip tiếng đã tách). |
@@ -783,112 +784,110 @@ app/lib/core/engine/
 | 0.4 | 2026-12-05 | ABI 0.4 (chỉ thêm, không phá vỡ) — **xuất nền mobile + hàng đợi job (ADR-011, §16)**: `AC_APP_STATE_BACKGROUND_GRANTED = 2` (app ở nền có grant của HĐH); `AC_APP_STATE_BACKGROUND` nay **tạm dừng job xuất ở checkpoint** (tự tiếp tục khi FOREGROUND); `ac_engine_set_allowed_resources` + `AC_RESOURCE_GPU/HW_DECODE/HW_ENCODE`; `ac_export_job_submit/list/get/pause/resume/cancel/cancel_item/remove`; `ac_export_job_set_observer` + `ac_job_status` (callback cho plugin native); `AC_JOB_*`, `AC_JOB_REASON_*`; sự kiện `AC_EVENT_EXPORT_JOB_STATE = 50`, `AC_EVENT_EXPORT_JOB_PROGRESS = 51`, `AC_EVENT_EXPORT_ITEM_DONE = 52`; capabilities thêm `export.background`. Không thêm mã lỗi. `ac_export_start` giữ nguyên. Chưa biên dịch thử header |
 | 0.3 | 2026-12-05 | ABI 0.3 (chỉ thêm, không phá vỡ): **gói dự án F-073** — `ac_package_export_estimate_start`, `ac_package_export_start`, `ac_package_inspect_start`, `ac_package_import_start`, `ac_package_import_finish`, `ac_project_query_owned_media`, `ac_project_delete` (§13, ADR-010); mã lỗi mới **`AC_ERR_FILE_TOO_LARGE` = 22**; lệnh trim với media một phần trả `clamped:"partial_media_range"`; JSON `media` thêm `storage`. **F-071** — dữ liệu `clip.audio.volumeKeyframes`, lệnh `clip.volume_kf.*`, `scene.set_kind/clear_kind`, `music.auto_volume.apply` (§6.5), `ac_music_scene_analyze_start`, `ac_clip_sample_volume_keyframes` (§14). Chưa biên dịch thử header |
 
-## 13. Gói dự án `.acpkg` (F-073) — DRAFT, thêm ở 0.3
+## 13. Gói dự án `.acpkg` (F-073) — loại "Đầy đủ" đã cài đặt ở 0.12
 
-> **Trạng thái cài đặt (BE-11, 2026-12-09):** đã có lớp container trong engine (`engine/src/package/`, C++ nội bộ, có unit test + fuzz ngắn): ghi/đọc ZIP64 chỉ STORE, căn lề 4 KiB cho media, XXH3-128 + CRC-32 tính trong lúc chép qua một bộ đệm cố định (mặc định 8 MiB), ghi đè header cục bộ bằng kích thước/CRC thật, `header.json` đầu + `manifest.json` cuối, kiểm cấu trúc nhanh từ cuối file, phát hiện file chép thiếu (`truncated`) + quét tuần tự để biết mục nào còn nguyên, kiểm từng mục (`entry_hash_mismatch`), chặn bản quá mới (`minReaderVersion`, mục bắt buộc có `role` lạ), ghi `.part` → flush → đọc lại cấu trúc (tuỳ chọn kiểm toàn bộ băm = "Kiểm kỹ") → đổi tên **không ghi đè**, huỷ/hỏng thì xoá `.part`. **Chưa nối vào API C:** các hàm `ac_package_*` ở dưới vẫn trả `AC_ERR_NOT_IMPLEMENTED` — cần phần dự án (viết lại locator, kho media, staging, nhật ký dọn `.part`) và FFmpeg cho loại "Chỉ đoạn được dùng". Hợp đồng ở mục này không đổi.
+> **Trạng thái (2026-12-26):** xuất, ước tính, "Kiểm kỹ", kiểm tra gói, nhập, nhập phần còn lại và xoá media đã nhập đều chạy thật cho gói **"Đầy đủ"**, trên mọi build (không cần FFmpeg). **Chưa có:** `kind:"used_ranges"`, `includeStems:true`, locator `fd:`/`content://`, `mediaStoreDir` khác mặc định → trả ngay `AC_ERR_NOT_IMPLEMENTED`; hồ sơ creator và âm thay thế trong gói (`creatorConflicts` luôn rỗng). Mã: `engine/src/package/`, `engine/src/api/api_package.cpp`.
 
-Định dạng, lý do và xử lý theo nền tảng: **ADR-010**. Mọi hàm làm việc với **thư mục dự án** (không cần `ac_project*` đang mở); dự án đang mở có thay đổi chưa lưu → FE gọi `ac_project_save_now` trước (F-073 mục 1). Tác vụ gói chỉ là I/O nên **không** bị tạm dừng bởi `ac_engine_set_app_state(BACKGROUND)`; giữ app sống khi ra nền là việc của plugin native (Android foreground service, iOS background task — ADR-010 §9).
+Định dạng và lý do: **ADR-010**. Mọi hàm làm việc với **thư mục dự án** ở **trạng thái đã lưu gần nhất**; dự án đang mở có thay đổi chưa lưu → FE gọi `ac_project_save_now` trước. Các hàm `*_start` tạo task; tham số sai trả lỗi ngay, lỗi khác đi qua `TASK_FAILED` với `json.message` = `"<mã>: <chi tiết>"`. Tác vụ gói không bị tạm dừng bởi `ac_engine_set_app_state(BACKGROUND)`. Engine không xếp hàng các tác vụ gói; app chỉ chạy một tác vụ một lúc.
+
+**Thư mục.** Dự án mới: `<projectsDir>/<id mới>/`. Kho media: `<app_data>/media-store/<xxh3>/<tên gốc đã làm sạch>`. Vùng tạm: `<app_data>/staging/st_<hex>/`. Nhật ký `.part`: `<app_data>/jobs/package-jobs.json`. `projectsDir` phải cùng ổ với `app_data` (bước cuối là đổi tên), khác ổ → `AC_ERR_INVALID_ARGUMENT` `"other_volume"`. Lúc tạo engine, một tác vụ nền dọn vùng tạm và `.part` của tiến trình đã chết; cái nào còn tiến trình giữ khoá thì không đụng.
 
 ### 13.1 Luồng xuất
 
 ```mermaid
 sequenceDiagram
   participant FE as Flutter
-  participant P as Plugin native
   participant E as Engine
   FE->>E: ac_project_save_now (nếu dự án đang mở)
-  FE->>P: chọn nơi lưu (desktop: thư mục; iOS: outbox hoặc thư mục; Android: SAF tạo tài liệu)
   FE->>E: ac_package_export_estimate_start(dir, {"destination":..})
-  E-->>FE: TASK_COMPLETED {kinds.full/used_ranges.bytes, missingMedia, destination{freeBytes,fileTooLarge}}
-  Note over FE: Hiện 2 loại + dung lượng; cảnh báo thiếu file / thiếu chỗ / FAT32
-  FE->>E: ac_package_export_start(dir, {"kind":..,"missingMedia":"mark_missing"}, output)
+  E-->>FE: TASK_COMPLETED {kinds.full.bytes, missingMedia, destination}
+  Note over FE: Dung lượng; cảnh báo thiếu file / thiếu chỗ / FAT32
+  FE->>E: ac_package_export_start(dir, {"missingMedia":"mark_missing"}, output)
   loop
-    E-->>FE: TASK_PROGRESS {progress, eta_ms, json{phase,bytesDone,bytesTotal}}
+    E-->>FE: TASK_PROGRESS {progress, eta_ms, json{phase,bytesDone,bytesTotal,entry}}
   end
-  E-->>FE: TASK_COMPLETED {path, bytes}
-  FE->>P: (iOS cách 1) share sheet / document picker xuất; (Android) đổi tên tài liệu SAF bỏ ".part"
+  E-->>FE: TASK_COMPLETED {path, bytes, verified}
 ```
 
 ### 13.2 `ac_package_export_estimate_start`
-`options_json`: `{"destination": "<thư mục hoặc fd:>" | null, "paddingFl": 1411200000, "includeStems": false}`.
-Có thể mất vài giây lần đầu (dựng chỉ mục gói tin cho "Chỉ đoạn được dùng"; có `TASK_PROGRESS`); kết quả được cache theo revision dự án → gọi lại khi đổi nơi lưu rất nhanh.
+`options_json`: `{"destination": "<thư mục>" | null}`.
 
 ```json
 {
-  "project": { "name": "Talkshow 01-12", "mediaCount": 3, "clipCount": 42,
-               "missingMedia": [ { "mediaId": "m_03", "name": "cam2.mov", "clipCount": 2 } ] },
+  "project": { "name": "Talkshow 01-12", "mediaCount": 3, "clipCount": 42, "mediaBytes": 10737000000,
+               "missingMedia": [ { "mediaId": "m_03", "name": "cam2.mov", "clipCount": 2 } ],
+               "systemFonts": ["Segoe UI"] },
   "partialMedia": false,
-  "kinds": {
-    "full":        { "bytes": 10737418240, "confidence": "high" },
-    "used_ranges": { "bytes": 1825361100,  "confidence": "high", "reencodeMedia": [] }
-  },
+  "kinds": { "full": { "bytes": 10737418240, "confidence": "high" } },
   "destination": { "freeBytes": 53687091200, "fsType": "fat32", "maxFileBytes": 4294967295, "seekable": true,
-                   "fits":         { "full": true,  "used_ranges": true },
-                   "fileTooLarge": { "full": true,  "used_ranges": false } },
+                   "fits": { "full": true }, "fileTooLarge": { "full": true } },
   "defaultFileName": "Talkshow 01-12_20261205-1030.acpkg"
 }
 ```
-- `fits[k]` = `freeBytes ≥ bytes × 1,05` (F-073 mục 4). `fsType`: `ntfs|refs|exfat|fat32|fat|apfs|hfs|smb|ext4|f2fs|unknown`; `maxFileBytes: null` = không giới hạn hoặc không biết (Android SAF thường `unknown`). iOS: FE nên lấy `volumeAvailableCapacityForImportantUsage` từ plugin thay cho `freeBytes`.
-- `confidence`: `high` (từ bảng mẫu MP4/Cues MKV/chỉ mục cache), `medium` (có media phải mã hoá lại hoặc chỉ mục ước lượng). Mục tiêu sai số ≤ 10%.
-- `defaultFileName` đã thay ký tự không hợp lệ bằng `_` (ADR-010 §2).
+- **Không có khoá `kinds.used_ranges`** ở bản này: app thấy thiếu khoá thì hiện thẻ đó vô hiệu.
+- `mediaBytes`: media trùng đường dẫn tính (và đóng gói) một lần; media không clip nào dùng vẫn được đóng gói. `missingMedia`: chỉ media còn được dùng (trong clip hoặc chỗ khác như nền; `clipCount` có thể bằng 0).
+- `systemFonts`: font của máy mà lớp chữ đang dùng, không trùng. Gói không kèm file font và bỏ đường dẫn file font.
+- `fits.full` = `freeBytes ≥ bytes × 1,05`. `freeBytes: null` = không đọc được (khi đó `fits` là `true`). `fsType`: `ntfs|refs|exfat|fat32|fat|apfs|hfs|smb|unknown`; `maxFileBytes: null` = không giới hạn hoặc không biết.
+- `destination` không phải thư mục → `AC_ERR_NOT_FOUND`.
 
 ### 13.3 `ac_package_export_start`
 | Trường `options_json` | Giá trị | Mặc định | Ý nghĩa |
 |---|---|---|---|
-| `kind` | `full` \| `used_ranges` | `full` | F-073 mục 7a/7b |
-| `paddingFl` | flick | 2 s | Đệm mỗi bên cho `used_ranges` |
-| `includeStems` | bool | `false` | Đóng gói stem đã có cho vùng "Chỉ giọng" (F-073 mục 10, Should) |
-| `missingMedia` | `fail` \| `mark_missing` | `fail` | `fail` → `AC_ERR_MEDIA_OFFLINE` nếu có clip thiếu file; FE hỏi người dùng rồi gọi lại với `mark_missing` |
-| `uniqueName` | bool | `true` | Đích là đường dẫn: trùng tên → engine tự thêm ` (2)`, ` (3)`… (tạo file nguyên tử); kết quả trả đường dẫn cuối |
-| `verify` | `structure` \| `full` | `structure` | **Đã chốt 2026-12-07:** mặc định **không đọc lại toàn bộ gói** sau khi xuất (chỉ kiểm cấu trúc: central directory + manifest). `full` = tuỳ chọn **"Kiểm kỹ"** trong UI: đọc lại toàn bộ gói và so băm (chậm ~2×, có `phase:"verify"`); sai lệch → `AC_ERR_CORRUPT_FILE` `"verify_mismatch"`, xoá file như mọi lỗi |
+| `kind` | `full` | `full` | `used_ranges` → `AC_ERR_NOT_IMPLEMENTED` |
+| `missingMedia` | `fail` \| `mark_missing` | `fail` | `fail` → `AC_ERR_MEDIA_OFFLINE`, `json.missingMedia` như ở 13.2; FE hỏi rồi gọi lại với `mark_missing` |
+| `uniqueName` | bool | `true` | Trùng tên → tự thêm ` (2)`, ` (3)`…; kết quả trả đường dẫn cuối. `false` → `AC_ERR_INVALID_ARGUMENT` `"target_exists"`, hoặc `AC_ERR_BUSY` khi có `.part` cùng tên |
+| `verify` | `structure` \| `full` | `structure` | `full` = "Kiểm kỹ": đọc lại toàn bộ gói từ đĩa và so băm |
+| `appVersion` | chuỗi | phiên bản engine | Ghi vào `writer.app` để máy khác hiện "cần cập nhật app" |
 
-`output_locator`: đường dẫn file đích (desktop, iOS) **hoặc** `fd:<n>` (Android SAF, phải seek được). Đường dẫn → ghi `<output>.part`, đổi tên khi xong; `fd:` → plugin tự đặt/đổi tên/xoá tài liệu.
+Ghi vào `<output>.part`, đẩy xuống đĩa, kiểm cấu trúc rồi mới đổi sang tên cuối; không bao giờ ghi đè file có sẵn.
 
-- Tiến độ: `progress` theo byte, `eta_ms`, `json` = `{"phase":"copy|remux|reencode|finalize","bytesDone":..,"bytesTotal":..,"entry":"media/m_01/source.mkv"}` — ≥ 1 lần/giây (F-073 mục 3).
-- Huỷ: `ac_task_cancel` → dừng ≤ 2 s, xoá `.part` (hoặc `ftruncate` với `fd:`) → `TASK_CANCELLED`.
-- Tiến độ `phase` thêm `verify` (0.5, chỉ khi `verify:"full"`; `bytesTotal` gồm cả lượt đọc lại).
-- Kết quả: `{"path":..,"bytes":..,"kind":"used_ranges","partialMedia":true,"entries":57,"elapsedMs":..,"reencodedMedia":[],"missingMedia":["m_03"],"verified":"structure"}` (`verified` thêm ở 0.5).
-- Lỗi: `AC_ERR_DISK_FULL`, `AC_ERR_FILE_TOO_LARGE` (`json` `{"bytesWritten":..}`), `AC_ERR_MEDIA_OFFLINE`, `AC_ERR_IO`, `AC_ERR_UNSUPPORTED_ON_DEVICE` `"output_not_seekable"`.
-- Không giới hạn một gói tại một thời điểm, nhưng engine chạy tuần tự các tác vụ gói cùng ổ đích (I/O song song làm chậm cả hai).
+- Tiến độ: `{"phase":"copy|finalize|verify","bytesDone":..,"bytesTotal":..,"entry":".."}`; có "Kiểm kỹ" thì `bytesTotal` gồm cả lượt đọc lại.
+- Huỷ trước khi kiểm: xoá `.part`, `TASK_CANCELLED`. **Huỷ trong lúc "Kiểm kỹ":** giữ gói, đổi sang tên cuối, `TASK_COMPLETED` với `verified:"skipped"`.
+- **Kiểm kỹ thấy sai:** đổi tên thành `<tên>_HONG.acpkg` (trùng thì ` (2)`…), `TASK_FAILED` `AC_ERR_CORRUPT_FILE` `"verify_mismatch"`, json `{"path","entries":[tên mục]}`. `path` là `null` nếu không đổi tên được; khi đó file bị xoá.
+- Kết quả: `{"path","bytes","kind":"full","partialMedia":false,"entries","elapsedMs","reencodedMedia":[],"missingMedia":["m_03"],"verified":"structure"|"full"|"skipped"}`.
+- Lỗi: `AC_ERR_DISK_FULL`, `AC_ERR_FILE_TOO_LARGE` (biết trước thì báo trước khi ghi; `json.bytesWritten`, hoặc `requiredBytes`/`freeBytes`), `AC_ERR_MEDIA_OFFLINE`, `AC_ERR_IO` (`"source_changed"` kèm `mediaId`, `name` khi file media bị đổi, ngắn đi hoặc mất trong lúc chép), `AC_ERR_INVALID_ARGUMENT` `"output_is_media"` (đích là một file media của dự án).
 
 ### 13.4 Nhập: `ac_package_inspect_start` → `ac_package_import_start` (→ `ac_package_import_finish`)
 
-`ac_package_inspect_start(locator, {"reserveBytes":1073741824,"mediaStoreDir":null})` — chỉ đọc header/manifest, mục tiêu ≤ 5 s:
+`ac_package_inspect_start(locator, {"projectsDir":"…","reserveBytes":1073741824})` — chỉ đọc bảng mục và phần dự án. **`projectsDir` bắt buộc** (thư mục app đang liệt kê dự án).
 ```json
 {
-  "valid": true, "formatVersion": 1, "minReaderVersion": 1, "kind": "used_ranges", "partialMedia": true,
-  "writer": { "app": "0.3.0", "engine": "0.3.0", "platform": "windows" }, "createdAt": "2026-12-05T10:30:00+07:00",
-  "project": { "name": "Talkshow 01-12", "lineageId": "l_91ab…", "formatVersion": 1 },
+  "valid": true, "formatVersion": 1, "minReaderVersion": 1, "kind": "full", "partialMedia": false,
+  "writer": { "app": "0.3.0", "engine": "0.3.0", "platform": "windows" }, "createdAt": "2026-12-05T03:30:00Z",
+  "project": { "name": "Talkshow 01-12", "lineageId": "p_91ab…", "formatVersion": 1 },
   "mediaCount": 3, "packageBytes": 1825361100, "requiredBytes": 1825000000, "dedupBytes": 0,
   "freeBytes": 64424509440, "reserveBytes": 1073741824, "fits": true,
   "existingProjects": [ { "dir": "…/projects/p_…", "name": "Talkshow 01-12" } ],
-  "unsupportedFeatures": ["f063"], "missingMedia": 1, "integrity": "structure_ok"
+  "unsupportedFeatures": [], "missingMedia": 1, "integrity": "structure_ok"
 }
 ```
-- `requiredBytes` đã trừ media trùng nội dung đã có trong kho (`dedupBytes`). `fits = freeBytes ≥ requiredBytes + reserveBytes` (F-073 mục 6; FE truyền 1 GB theo đề xuất BA).
-- `existingProjects` khác rỗng → FE báo và đặt tên `<tên> (nhập <dd-MM-yyyy HH:mm>)` (F-073 mục 11).
-- `unsupportedFeatures` (ví dụ `f063` trên điện thoại) → FE hiện thông báo "phần không hỗ trợ" khi mở lần đầu (F-073 mục 10).
-- Lỗi: `AC_ERR_UNSUPPORTED_FORMAT` + `"not_a_package"`; `AC_ERR_VERSION_TOO_NEW` (`json.writer.app`); `AC_ERR_CORRUPT_FILE` + `"truncated"`/`"bad_manifest"` (`json` liệt kê mục còn nguyên/hỏng nếu đọc được phần dự án).
+- `requiredBytes` đã trừ media trùng băm và kích thước có sẵn trong kho (`dedupBytes`). `fits = freeBytes ≥ requiredBytes + reserveBytes`.
+- `lineageId`: dự án chưa có trường này thì lineage là id của chính nó. `existingProjects` = dự án trong `projectsDir` cùng lineage; FE tự đặt tên `<tên> (nhập <dd-MM-yyyy HH:mm>)`.
+- `missingMedia` (số): media đang được dùng mà gói không có file, cộng media đã biết là mất do gói cắt cụt.
+- `integrity:"truncated"`: gói chép thiếu nhưng phần dự án còn đọc được, nhập phần còn lại được. Media hỏng bên trong chỉ phát hiện khi nhập.
+- Lỗi: `AC_ERR_UNSUPPORTED_FORMAT` `"not_a_package"`; `AC_ERR_VERSION_TOO_NEW` (`json.writer.app`; cả gói `used_ranges` hoặc `partialMedia:true`); `AC_ERR_CORRUPT_FILE` `"truncated"` (mất cả phần dự án), `"bad_manifest"`, `"project_damaged"`.
 
 `ac_package_import_start(locator, options)`:
 
 | Trường | Mặc định | Ý nghĩa |
 |---|---|---|
-| `name` | tên trong gói | Tên dự án mới |
-| `reserveBytes` | 1 GB | Kiểm lại trước khi ghi; thiếu → `AC_ERR_DISK_FULL`, không ghi gì |
-| `mediaStoreDir` | `app_data/media-store` | Desktop có thể chọn thư mục khác |
-| `onDamagedMedia` | `ask` | `ask` \| `import_rest` \| `fail` |
+| `projectsDir` | **bắt buộc** | Nơi tạo thư mục dự án mới |
+| `name` | tên trong gói | Tên dự án mới, ≤ 100 ký tự |
+| `reserveBytes` | 1 GB | Thiếu chỗ → `AC_ERR_DISK_FULL` (`requiredBytes`, `freeBytes`), không ghi gì |
+| `onDamagedMedia` | `ask` | `ask` \| `import_rest` \| `fail` (`AC_ERR_CORRUPT_FILE` `"media_damaged"`, `json.damaged`) |
 
-- Luôn tạo **dự án mới** (id mới, giữ `lineageId`); media vào kho định địa chỉ theo nội dung (dùng chung giữa các lần nhập).
-- Tiến độ như xuất (`phase`: `copy|verify|finalize`). Huỷ → xoá mọi thứ đã ghi, không có dự án dở.
-- Kết quả `done`: `{"state":"done","projectDir":..,"projectId":..,"importedBytes":..,"reusedMedia":[..],"warnings":["replacement_sound_damaged_using_default"],"creatorConflicts":[{"creator":"…","packageCopyEmbedded":true}],"unsupportedFeatures":[..],"packageBytes":..,"packageReleased":true}`.
-- **Gợi ý xoá gói sau khi nhập trên điện thoại (0.5 — Đã chốt 2026-12-07):** trước `TASK_COMPLETED` (cả `done` lẫn `awaiting_confirmation`) engine **đã đóng mọi handle tới file gói và không đọc lại nữa** (`ac_package_import_finish` chỉ làm việc trên vùng tạm) → `packageReleased:true`. FE hiện gợi ý "Xoá file gói để lấy lại `packageBytes`?" (UI do FE/Designer); **việc xoá do host làm** (plugin: file trong `Documents/Inbox` hoặc URL security-scoped trên iOS, `DocumentsContract.deleteDocument` với SAF trên Android) — engine không xoá file của người dùng nên **không thêm hàm xoá gói**. Desktop: không gợi ý mặc định (FE tuỳ chọn).
-- Media hỏng + `ask` → `TASK_COMPLETED` với `{"state":"awaiting_confirmation","stagingId":"st_…","damaged":[{"mediaId":..,"name":..,"clipCount":..}]}` → FE hỏi **Huỷ** / **Nhập phần còn lại** → `ac_package_import_finish(engine, stagingId, accept 0|1, &json)` (nhanh, không chép lại).
-- `creatorConflicts`: dự án đã nhúng bản preset của gói (kết quả giống máy nguồn); thao tác "thay bằng preset trong gói"/"lưu thành bản riêng" sẽ dùng API hồ sơ creator của F-063 (**chưa định nghĩa** — bổ sung ở 0.4).
+- Luôn tạo **dự án mới**. Tài liệu giữ nguyên, kể cả trường engine không biết, trừ `id`, `name`, `lineageId`, `importedFrom`, locator của media (cả `probe.locator`) và đường dẫn file font. `importedFrom` = `{packageCreatedAt, writerPlatform, kind, importedAt}`.
+- Media có sẵn trong kho cùng băm và kích thước được dùng lại: không chép, không kiểm mục đó trong gói (`reusedMedia` = danh sách id).
+- Thư mục dự án xuất hiện bằng **một lần đổi tên cuối cùng**; huỷ, lỗi hoặc bị tắt trước đó → không để lại gì. Huỷ khi chỉ còn các lần đổi tên cuối: việc nhập vẫn hoàn tất, trả `TASK_COMPLETED`.
+- Tiến độ như xuất (`phase`: `copy|finalize`).
+- Kết quả `done`: `{"state":"done","projectDir","projectId","name","importedBytes","reusedMedia":[..],"missingMedia":[{"mediaId","name","clipCount"}],"missingFonts":["…"],"warnings":[],"creatorConflicts":[],"unsupportedFeatures":[..],"packageBytes","packageReleased":true}`. `missingMedia` gồm cả media hỏng khi nhập phần còn lại.
+- Media hỏng hoặc mất do gói cắt cụt + `ask` → `TASK_COMPLETED` với `{"state":"awaiting_confirmation","stagingId":"st_…","damaged":[{"mediaId","name","clipCount"}],"packageBytes","packageReleased":true}` → FE hỏi **Huỷ** / **Nhập phần còn lại** → `ac_package_import_finish(engine, stagingId, accept, &json)`: `1` trả kết quả `done`, `0` trả `{"state":"discarded"}`. `finish` lỗi (ví dụ `AC_ERR_IO`) thì gọi lại được với cùng `stagingId`; id lạ hoặc đã xong → `AC_ERR_NOT_FOUND`. Đóng engine khi còn chờ = Huỷ.
+- **Gợi ý xoá gói trên điện thoại:** trước `TASK_COMPLETED` (cả hai `state`) engine đã đóng file gói và không đọc lại; việc xoá do host làm.
+- **Dữ liệu trong gói không được tin:** tên mục không bao giờ làm đường dẫn; tên file gốc được làm sạch; locator không phải `pkg:media/…` coi là thiếu file, engine không mở đường dẫn đó; tài liệu có thời gian âm hoặc quá lớn, id media trùng, lồng quá sâu → `"project_damaged"`.
 
 ### 13.5 Xoá dự án đã nhập (F-073 mục 12)
-- `ac_project_query_owned_media(dir)` → `{"exclusiveBytes":..,"items":[{"mediaId":..,"name":..,"bytes":..}]}` — media trong kho **chỉ** dự án này dùng (media còn dự án khác dùng không liệt kê).
-- `ac_project_delete(dir, delete_owned_media)` — xoá thư mục dự án đã đóng (+ media riêng nếu `1`). BLOCKING có giới hạn (chỉ xoá file). Dự án đang mở → `AC_ERR_PROJECT_LOCKED`. Hàm này dùng chung cho F-001 (trước đây FE tự xoá thư mục).
+- `ac_project_query_owned_media(dir)` → `{"complete":true,"exclusiveBytes":..,"items":[{"mediaId","name","bytes"}]}` — media trong kho **chỉ** dự án này dùng. Tính bằng cách đọc mọi dự án trong thư mục cha của `dir` và `<app_data>/projects` (cả `.tmp`, `.prev`), dự án đang mở kể cả lịch sử undo, và các lần nhập đang chạy. Có cái không đọc được → `complete:false`, `items` rỗng, lý do ghi log. Hàm đọc nhiều file: gọi ngoài luồng UI.
+- `ac_project_delete(dir, delete_owned_media)` — xoá thư mục dự án đã đóng, rồi (với `1`) xoá đúng danh sách trên. Media không xoá được vẫn trả `AC_OK` và ghi log. Chỉ xoá trong `media-store`, không đi theo symlink/junction. BLOCKING, có thể chờ tác vụ gói khác tối đa 30 s; hết hạn thì dự án vẫn bị xoá và media được giữ lại. Dự án đang mở → `AC_ERR_PROJECT_LOCKED`.
 
 ## 14. Âm lượng nhạc theo cảnh (F-071, M3) — SKETCH, thêm ở 0.3
 

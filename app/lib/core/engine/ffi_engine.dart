@@ -1044,6 +1044,126 @@ class FfiEngine implements EngineApi {
     if (rc != 0) throw _error(rc, msg);
   }
 
+  // ------------------------------------------------------------ packages
+
+  /// Null = this engine does not make packages. Older ones have the functions
+  /// but only answer NOT_IMPLEMENTED.
+  late final AcPackageBindings? _package = () {
+    if (abiVersion.$2 < 12) return null;
+    try {
+      return _optional<AcPackageBindings>(AcPackageBindings.new);
+    } on EngineException {
+      return null;
+    }
+  }();
+
+  AcPackageBindings get _pk =>
+      _package ??
+      (throw const EngineException(AcError.notImplemented, 'not_implemented'));
+
+  @override
+  bool get canPackage => _package != null;
+
+  /// Room left free on the drive after an import (F-073 6).
+  static const _reserveBytes = 1 << 30;
+
+  @override
+  EngineTask<PackageEstimate> estimatePackage(
+    String projectDir, {
+    String? destination,
+  }) => _startTask(
+    (out, a) => _pk.ac_package_export_estimate_start(
+      _e,
+      projectDir.toNativeUtf8(allocator: a),
+      jsonEncode({'destination': destination, 'includeStems': false})
+          .toNativeUtf8(allocator: a),
+      out,
+    ),
+    (json) => PackageEstimate.fromJson(json ?? const {}),
+  );
+
+  @override
+  EngineTask<PackageExportResult> exportPackage(
+    String projectDir,
+    PackageExportRequest request,
+  ) => _startTask(
+    (out, a) => _pk.ac_package_export_start(
+      _e,
+      projectDir.toNativeUtf8(allocator: a),
+      jsonEncode(request.toJson()).toNativeUtf8(allocator: a),
+      request.outputPath.toNativeUtf8(allocator: a),
+      out,
+    ),
+    (json) => PackageExportResult.fromJson(json ?? const {}),
+  );
+
+  @override
+  EngineTask<PackageInspection> inspectPackage(
+    String locator, {
+    required String projectsDir,
+  }) => _startTask(
+    (out, a) => _pk.ac_package_inspect_start(
+      _e,
+      locator.toNativeUtf8(allocator: a),
+      jsonEncode({
+        'projectsDir': projectsDir,
+        'reserveBytes': _reserveBytes,
+        'mediaStoreDir': null,
+      }).toNativeUtf8(allocator: a),
+      out,
+    ),
+    (json) => PackageInspection.fromJson(json ?? const {}),
+  );
+
+  @override
+  EngineTask<PackageImportResult> importPackage(
+    String locator, {
+    required String projectsDir,
+    String? name,
+  }) => _startTask(
+    (out, a) => _pk.ac_package_import_start(
+      _e,
+      locator.toNativeUtf8(allocator: a),
+      jsonEncode({
+        'projectsDir': projectsDir,
+        'name': name,
+        'reserveBytes': _reserveBytes,
+        'mediaStoreDir': null,
+        'onDamagedMedia': 'ask',
+      }).toNativeUtf8(allocator: a),
+      out,
+    ),
+    (json) => PackageImportResult.fromJson(json ?? const {}),
+  );
+
+  @override
+  Future<PackageImportResult> finishPackageImport(
+    String stagingId, {
+    required bool accept,
+  }) async {
+    _pk;
+    final lib = _libraryPath;
+    final engine = _e.address;
+    final (rc, text) = await Isolate.run(
+      () => _nativeFinishImport(lib, engine, stagingId, accept),
+    );
+    if (rc != 0) throw _error(rc, text);
+    return PackageImportResult.fromJson(_decode(text));
+  }
+
+  /// Reads every project here: off the UI isolate.
+  @override
+  Future<OwnedMedia> queryOwnedMedia(String dir) async {
+    _pk;
+    final lib = _libraryPath;
+    final engine = _e.address;
+    final (rc, text) = await Isolate.run(
+      () => _nativeOwnedMedia(lib, engine, dir),
+    );
+    if (rc != 0) throw _error(rc, text);
+    return OwnedMedia.fromJson(_decode(text));
+  }
+
   // ------------------------------------------------------------ editing
 
   @override
@@ -1288,6 +1408,50 @@ enum _ProjectCall { close, save }
       owned ? 1 : 0,
     );
     return (rc, rc == 0 ? '' : _lastError(b));
+  });
+}
+
+/// JSON on success, else the error message.
+(int, String) _nativeFinishImport(
+  String lib,
+  int engine,
+  String stagingId,
+  bool accept,
+) => _nativePackageJson(
+  lib,
+  (k, a, out) => k.ac_package_import_finish(
+    Pointer.fromAddress(engine),
+    stagingId.toNativeUtf8(allocator: a),
+    accept ? 1 : 0,
+    out,
+  ),
+);
+
+(int, String) _nativeOwnedMedia(String lib, int engine, String dir) =>
+    _nativePackageJson(
+      lib,
+      (k, a, out) => k.ac_project_query_owned_media(
+        Pointer.fromAddress(engine),
+        dir.toNativeUtf8(allocator: a),
+        out,
+      ),
+    );
+
+(int, String) _nativePackageJson(
+  String lib,
+  int Function(AcPackageBindings k, Arena a, Pointer<Pointer<Utf8>> out) call,
+) {
+  final b = _bindingsIn(lib);
+  final k = AcPackageBindings(DynamicLibrary.open(lib));
+  return using((a) {
+    final out = a<Pointer<Utf8>>()..value = nullptr;
+    final rc = call(k, a, out);
+    if (rc != 0) return (rc, _lastError(b));
+    final s = out.value;
+    if (s == nullptr) return (rc, '');
+    final text = s.toDartString();
+    b.ac_string_free(s);
+    return (rc, text);
   });
 }
 

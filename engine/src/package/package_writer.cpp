@@ -210,8 +210,11 @@ IoStatus PackageFile::create(const fs::path& final_path, WriterOptions options, 
   f->final_ = final_path;
   f->part_ = final_path;
   f->part_ += ".part";
-  IoStatus st = FileSink::create(f->part_, &f->sink_);
-  if (!st.ok()) return st;
+  IoStatus st = FileSink::create_new(f->part_, &f->sink_);
+  if (!st.ok()) {
+    f->done_ = true;  // not ours
+    return st;
+  }
   f->writer_ = std::make_unique<PackageWriter>(*f->sink_, options);
   *out = std::move(f);
   return {};
@@ -228,45 +231,57 @@ void PackageFile::abort() {
   done_ = true;
 }
 
-IoStatus PackageFile::commit(bool verify_full, const Progress& progress) {
-  if (done_ || !writer_->finished())
-    return IoStatus{AC_ERR_INVALID_STATE, "bad_state: finish() the package before commit()"};
-  IoStatus st = sink_->flush();
-  if (!st.ok()) {
-    abort();
-    return st;
-  }
+IoStatus PackageFile::seal() {
+  if (done_ || !writer_->finished()) return IoStatus{AC_ERR_INVALID_STATE, "bad_state: the package is not finished"};
+  const IoStatus st = sink_->flush();
   sink_->close();
-  {
-    std::unique_ptr<FileSource> src;
-    st = FileSource::open(part_, &src);
-    if (st.ok()) {
-      PackageReader reader(*src);
-      st = reader.open();  // structure check: end records, central directory, manifest
-      if (st.ok() && verify_full) {
-        for (const auto& e : reader.entries()) {
-          st = reader.verify_entry(e.name, progress);
-          if (!st.ok()) break;
-        }
-      }
-    }
-    if (!st.ok() && st.code != AC_ERR_CANCELLED) {
-      abort();
-      return IoStatus{AC_ERR_CORRUPT_FILE, "verify_mismatch: " + st.message};
-    }
-    if (!st.ok()) {
-      abort();
+  if (!st.ok()) return st;
+  std::unique_ptr<FileSource> src;
+  const IoStatus rs = FileSource::open(part_, &src);
+  if (!rs.ok()) return rs;
+  const IoStatus structure = PackageReader(*src).open();
+  return structure.code == AC_ERR_CORRUPT_FILE ? IoStatus{AC_ERR_CORRUPT_FILE, "verify_mismatch: " + structure.message}
+                                               : structure;
+}
+
+IoStatus PackageFile::verify(std::vector<std::string>* bad, const Progress& progress) {
+  drop_file_cache(part_);
+  std::unique_ptr<FileSource> src;
+  IoStatus st = FileSource::open(part_, &src);
+  if (!st.ok()) return st;
+  PackageReader reader(*src);
+  st = reader.open();
+  if (st.code == AC_ERR_CORRUPT_FILE) return IoStatus{AC_ERR_CORRUPT_FILE, "verify_mismatch: " + st.message};
+  if (!st.ok()) return st;
+  for (const auto& e : reader.entries()) {
+    st = reader.verify_entry(e.name, progress);
+    if (st.code == AC_ERR_CORRUPT_FILE) {
+      bad->push_back(e.name);
+    } else if (!st.ok()) {
       return st;
     }
   }
-  st = rename_no_replace(part_, final_);
-  if (!st.ok()) {
-    abort();
-    return st;
-  }
-  persist::sync_directory(final_.parent_path());
+  if (bad->empty()) return {};
+  return IoStatus{AC_ERR_CORRUPT_FILE, "verify_mismatch: " + std::to_string(bad->size()) + " entries differ, first '" +
+                                           bad->front() + "'"};
+}
+
+IoStatus PackageFile::publish(const fs::path& to) {
+  if (done_) return IoStatus{AC_ERR_INVALID_STATE, "bad_state: the package file is gone"};
+  const IoStatus st = rename_no_replace(part_, to);
+  if (!st.ok()) return st;
+  persist::sync_directory(to.parent_path());
   done_ = true;
   return {};
+}
+
+IoStatus PackageFile::commit(bool verify_full, const Progress& progress) {
+  std::vector<std::string> bad;
+  IoStatus st = seal();
+  if (st.ok() && verify_full) st = verify(&bad, progress);
+  if (st.ok()) st = publish(final_);
+  if (!st.ok() && !done_) abort();
+  return st;
 }
 
 // --- names ---------------------------------------------------------------------

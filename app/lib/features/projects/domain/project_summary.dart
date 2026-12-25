@@ -12,6 +12,7 @@ class ProjectSummary {
     required this.modifiedAt,
     this.creatorId,
     this.clipCount = 0,
+    this.importedFrom,
     this.error,
   });
 
@@ -24,6 +25,9 @@ class ProjectSummary {
   final DateTime modifiedAt;
   final String? creatorId;
   final int clipCount;
+
+  /// Set when the project came with a package (F-073).
+  final ImportedFrom? importedFrom;
 
   /// Set when the summary could not be read (e.g. VERSION_TOO_NEW,
   /// CORRUPT_FILE); the card shows a locked/error state.
@@ -43,5 +47,22 @@ class ProjectSummary {
             DateTime.fromMillisecondsSinceEpoch(0),
         creatorId: j['creatorId'] as String?,
         clipCount: (j['clipCount'] as int?) ?? 0,
+        importedFrom: switch (j['importedFrom']) {
+          final Map<Object?, Object?> m => ImportedFrom(
+            at: DateTime.tryParse('${m['importedAt']}')?.toLocal(),
+            partial: PackageKind.fromWire(m['kind']) == PackageKind.usedRanges,
+          ),
+          _ => null,
+        },
       );
+}
+
+/// The package a project came with.
+class ImportedFrom {
+  const ImportedFrom({this.at, this.partial = false});
+
+  final DateTime? at;
+
+  /// It held only parts of the media.
+  final bool partial;
 }

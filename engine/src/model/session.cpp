@@ -326,6 +326,13 @@ void Session::drop_redo_if(const std::function<bool(const Document&)>& needs) {
   if (std::any_of(redo_.begin(), redo_.end(), [&](const Step& s) { return needs(*s.after); })) redo_.clear();
 }
 
+bool Session::any_version(const std::function<bool(const Document&)>& matches) const {
+  std::lock_guard<std::mutex> lock(mutex_);
+  const auto step = [&](const Step& s) { return matches(*s.before) || matches(*s.after); };
+  return matches(*current_) || (tx_ && matches(*tx_->base)) || std::any_of(undo_.begin(), undo_.end(), step) ||
+         std::any_of(redo_.begin(), redo_.end(), step);
+}
+
 UiState Session::ui() const {
   std::lock_guard<std::mutex> lock(mutex_);
   return ui_;

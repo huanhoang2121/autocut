@@ -1,6 +1,6 @@
 # ADR-010: Định dạng gói dự án `.acpkg` (F-073 Xuất/nhập gói dự án)
 
-- Trạng thái: **Đề xuất**, các điểm ở mục 0 **Đã chốt 2026-12-07** (chưa cài đặt; số liệu hiệu năng là ước tính, đo ở spike S6 — mục 12)
+- Trạng thái: **Đề xuất**, các điểm ở mục 0 **Đã chốt 2026-12-07** ; loại "Đầy đủ" **đã cài đặt 2026-12-26** (thay đổi so với đề xuất: mục 14)
 - Ngày: 2026-12-05 · Người viết: Dev BE
 - Liên quan: F-073 (yêu cầu chính), F-001 (định dạng dự án, relink), F-002, F-051, F-056, F-062, F-063, F-066, F-071; overview §5 (file dự án), §7 (cache); `engine-api.md` §13 (API gói); ADR-002 (FFmpeg)
 
@@ -9,7 +9,7 @@
 | Điểm | Quyết định | Ảnh hưởng thiết kế / API (ABI 0.5) |
 |---|---|---|
 | Đuôi file | **`.acpkg`** (tên loại "Gói dự án Autocut") | Giữ nguyên mục 2 (UTI, MIME, liên kết đuôi file — DevOps) |
-| Kiểm sau khi xuất | **Không đọc lại toàn bộ gói** (mặc định); có tuỳ chọn **"Kiểm kỹ"** | `verify:"structure"` mặc định; `verify:"full"` = "Kiểm kỹ" (đọc lại + so XXH3, chậm ~2×, `phase:"verify"`, lỗi `AC_ERR_CORRUPT_FILE` `"verify_mismatch"`); kết quả có `verified` — `engine-api.md` §13.3 |
+| Kiểm sau khi xuất | **Không đọc lại toàn bộ gói** (mặc định); có tuỳ chọn **"Kiểm kỹ"** | `verify:"structure"` mặc định; `verify:"full"` = "Kiểm kỹ" (đọc lại + so XXH3, chậm ~2×, `phase:"verify"`, sai lệch → `AC_ERR_CORRUPT_FILE` `"verify_mismatch"`, gói đổi tên `_HONG` — mục 14); kết quả có `verified` — `engine-api.md` §13.3 |
 | Sau khi nhập trên điện thoại | **Gợi ý xoá file gói** để lấy lại dung lượng (FE lo UI) | Engine đảm bảo đã đóng mọi handle tới gói trước `TASK_COMPLETED` (cả `awaiting_confirmation`) và không đọc lại → kết quả `packageReleased:true`, `packageBytes`. Xoá do host/plugin (Inbox, security-scoped URL, SAF `deleteDocument`); **không thêm hàm xoá** trong engine — `engine-api.md` §13.4, mục 7 bước 9 |
 
 ## 1. Bối cảnh và ràng buộc
@@ -200,7 +200,7 @@ Chỉ cho media không stream copy được: không có RAP định kỳ (intra-
 
 1. **Kiểm tra** (`ac_package_inspect_start`, mục 5.2): hợp lệ?, phiên bản, tên, số media, `requiredBytes` = tổng kích thước media **chưa có** trên máy (khử trùng theo XXH3-128) + dữ liệu dự án/tài nguyên; `freeBytes` của volume chứa `app_data`; `fits = freeBytes ≥ requiredBytes + reserveBytes` (FE truyền `reserveBytes` = 1 GB theo đề xuất BA). Dự án cùng `lineageId` đã có → liệt kê để FE báo (F-073 mục 11).
 2. **Giải gói vào vùng tạm** `app_data/staging/<uuid>/` (**cùng volume** với dự án/media để bước cuối chỉ là đổi tên): chép từng mục, băm trong lúc chép, so manifest.
-3. **Kho media do app quản lý** `app_data/media-store/<xxh3-128>/<tên gốc đã làm sạch>`: định địa chỉ theo nội dung → hai lần nhập cùng media dùng chung một bản (F-073 mục 11 cho phép); chỉ mục tham chiếu `media-store/refs.json` (media ↔ dự án). Desktop cho chọn thư mục kho khác (tuỳ chọn `mediaStoreDir`).
+3. **Kho media do app quản lý** `app_data/media-store/<xxh3-128>/<tên gốc đã làm sạch>`: định địa chỉ theo nội dung → hai lần nhập cùng media dùng chung một bản (F-073 mục 11 cho phép); không có chỉ mục tham chiếu (mục 14). Desktop cho chọn thư mục kho khác (tuỳ chọn `mediaStoreDir`).
 4. **Viết lại dự án:** **luôn** sinh `id` dự án mới (Q-F073-2), giữ `lineageId` để nhận ra "cùng dự án", ghi `importedFrom {packageCreatedAt, writerPlatform, kind}`; locator `pkg:media/…` → đường dẫn trong kho; tên dự án lấy từ tuỳ chọn `name` (FE ghép `<tên> (nhập <dd-MM-yyyy HH:mm>)` khi trùng lineage).
 5. **Tài nguyên:** âm thay thế → thư viện âm F-051 (khử trùng theo nội dung); preset creator → **không ghi đè** bản trên máy; dự án giữ **bản nhúng** preset của gói để kết quả giống máy nguồn; kết quả task liệt kê `creatorConflicts` để FE hỏi "thay bằng preset trong gói" / "lưu thành bản riêng" (API hồ sơ creator thuộc F-063 — chưa có, xem `engine-api.md` §13).
 6. **Hoàn tất nguyên tử:** chuyển media vào kho → chuyển thư mục dự án vào `projects/` (bước **cuối cùng** — trước bước này danh sách dự án không thấy gì). Huỷ/lỗi/kill app → xoá `staging/<uuid>` (lúc huỷ, hoặc lần khởi động sau) → "không có dự án dở".
@@ -256,3 +256,30 @@ Engine **không** đóng gói: cache ASR mức ứng dụng, dữ liệu tự h�
 1. ~~Chấp nhận **không đọc lại toàn bộ gói để kiểm** sau khi xuất?~~ → **Đã chốt 2026-12-07:** có; tuỳ chọn "Kiểm kỹ" (`verify:"full"`).
 2. ~~Trên điện thoại có **đề xuất xoá file gói** sau khi nhập?~~ → **Đã chốt 2026-12-07:** có, FE lo UI; engine nhả file và trả `packageReleased`/`packageBytes`.
 3. ~~Đuôi `.acpkg` và tên loại "Gói dự án Autocut"?~~ → **Đã chốt 2026-12-07:** `.acpkg`.
+
+## 14. Thay đổi khi cài đặt loại "Đầy đủ" (2026-12-26)
+
+Hành vi chính thức: `engine-api.md` §13.
+
+1. **Bỏ `refs.json`.** Chỉ mục riêng có thể lệch với dự án thật (khôi phục `.prev`, chép tay thư mục dự án, bị tắt giữa chừng) và lệch thì mất media. Thay vào đó, lúc cần xoá engine đọc mọi dự án (kể cả `.tmp`, `.prev`) và gom mọi băm có dạng đường dẫn kho; có một dự án không đọc được thì không xoá media nào.
+2. **Một khoá chung** `<app_data>/jobs/package.lock` cho các bước ngắn: chọn media dùng lại, chuyển vào kho, xoá media, nhân bản dự án. Vùng tạm ghi trước (`state.json`) các băm nó cần, nên xoá dự án trong lúc đang nhập không lấy mất media đó. Việc chép media không giữ khoá.
+3. **Khoá sống:** mỗi vùng tạm và mỗi `.part` có khoá do tiến trình giữ. Lần dọn sau chỉ xoá cái không còn ai giữ, và chỉ `.part` có trong nhật ký.
+4. **"Kiểm kỹ":** đọc lại khi file còn là `.part`, bỏ bộ đệm của hệ điều hành trước khi đọc để thật sự đọc từ đĩa. Huỷ lúc này giữ gói; sai lệch thì giữ file với tên `_HONG` để xem lại, không xoá. Trên macOS/iOS việc bỏ bộ đệm chưa được kiểm trên máy thật.
+5. **Locator trong gói:** `{"relative":null,"absolute":"pkg:media/<id>/source.<đuôi>","platformRef":null,"name":"<tên gốc>"}`; media thiếu chỉ còn tên file. Đường dẫn trên máy nguồn (cả `probe.locator` và đường dẫn font) không vào gói.
+6. **Locator sau khi nhập** có cả đường tương đối tới kho và đường tuyệt đối: thư mục dữ liệu app trên iOS đổi chỗ sau khi cập nhật vẫn tìm được media.
+7. `projectsDir`, kho và vùng tạm phải cùng ổ đĩa; kiểm ngay lúc bắt đầu nhập.
+8. **Chưa làm:** loại "Chỉ đoạn được dùng", `fd:`, stem, chọn thư mục kho, bộ fixture gói `v1` (test hiện tự dựng gói).
+
+**Số đo** (Windows 11, SSD của máy phát triển, bản release, một tệp media 600 MB, trung vị 5 vòng xen kẽ, máy đang chạy việc khác):
+
+| Việc | Thời gian | So với chép tệp |
+|---|---|---|
+| Chép tệp + đẩy xuống đĩa | 1,13 s | 1,00 |
+| Xuất | 1,22 s | 1,08 |
+| Xuất + "Kiểm kỹ" | 1,72 s | 1,51 |
+| Kiểm tra gói | 0,02 s | |
+| Nhập | 0,92 s | 0,81 |
+| Nhập lại, media có sẵn trong kho | 0,05 s | |
+| Huỷ xuất | 0,05 s | |
+
+Bộ nhớ của cả tiến trình test cao nhất 21 MB, với tệp 600 MB cũng như 1,9 GB. **Tệp 1,9 GB chưa kết luận được** (3 lần đo): xuất 12–40 s, nhập 50–80 s, trong khi chính phép chép thường dao động 3–79 s (ổ đầy khoảng 94%, tụt tốc độ khi ghi liên tục nhiều GB). Cần đo lại trên ổ còn trống nhiều trước khi coi chỉ tiêu 1,5× là đạt. Đo lại: `AUTOCUT_PACKAGE_BENCH=<MB>,<số vòng>` với test `ProjectPackage.BenchSpeed`.

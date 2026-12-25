@@ -778,6 +778,89 @@ class AcExtractBindings {
   ac_audio_extract_start;
 }
 
+typedef AcPackageStartNative = Int32 Function(
+  AcEnginePtr,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Pointer<Uint64>,
+);
+typedef AcPackageStart = int Function(
+  AcEnginePtr,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Pointer<Uint64>,
+);
+
+/// Project packages (m3-project-package.md); work since ABI 0.12.
+class AcPackageBindings {
+  AcPackageBindings(DynamicLibrary lib)
+    : ac_package_export_estimate_start = lib
+          .lookupFunction<AcPackageStartNative, AcPackageStart>(
+            'ac_package_export_estimate_start',
+          ),
+      ac_package_export_start = lib
+          .lookupFunction<
+            Int32 Function(
+              AcEnginePtr,
+              Pointer<Utf8>,
+              Pointer<Utf8>,
+              Pointer<Utf8>,
+              Pointer<Uint64>,
+            ),
+            int Function(
+              AcEnginePtr,
+              Pointer<Utf8>,
+              Pointer<Utf8>,
+              Pointer<Utf8>,
+              Pointer<Uint64>,
+            )
+          >('ac_package_export_start'),
+      ac_package_inspect_start = lib
+          .lookupFunction<AcPackageStartNative, AcPackageStart>(
+            'ac_package_inspect_start',
+          ),
+      ac_package_import_start = lib
+          .lookupFunction<AcPackageStartNative, AcPackageStart>(
+            'ac_package_import_start',
+          ),
+      ac_package_import_finish = lib
+          .lookupFunction<
+            Int32 Function(
+              AcEnginePtr,
+              Pointer<Utf8>,
+              Int32,
+              Pointer<Pointer<Utf8>>,
+            ),
+            int Function(
+              AcEnginePtr,
+              Pointer<Utf8>,
+              int,
+              Pointer<Pointer<Utf8>>,
+            )
+          >('ac_package_import_finish'),
+      ac_project_query_owned_media = lib
+          .lookupFunction<
+            Int32 Function(AcEnginePtr, Pointer<Utf8>, Pointer<Pointer<Utf8>>),
+            int Function(AcEnginePtr, Pointer<Utf8>, Pointer<Pointer<Utf8>>)
+          >('ac_project_query_owned_media');
+
+  final AcPackageStart ac_package_export_estimate_start;
+  final int Function(
+    AcEnginePtr,
+    Pointer<Utf8>,
+    Pointer<Utf8>,
+    Pointer<Utf8>,
+    Pointer<Uint64>,
+  )
+  ac_package_export_start;
+  final AcPackageStart ac_package_inspect_start;
+  final AcPackageStart ac_package_import_start;
+  final int Function(AcEnginePtr, Pointer<Utf8>, int, Pointer<Pointer<Utf8>>)
+  ac_package_import_finish;
+  final int Function(AcEnginePtr, Pointer<Utf8>, Pointer<Pointer<Utf8>>)
+  ac_project_query_owned_media;
+}
+
 /// Microphone (m2-music-voice.md 4); missing in older engines.
 class AcRecorderBindings {
   AcRecorderBindings(DynamicLibrary lib)

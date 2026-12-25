@@ -16,6 +16,7 @@ import 'fake_clip_props.dart';
 import 'fake_layout.dart';
 import 'fake_motion.dart';
 import 'fake_overlay.dart';
+import 'fake_packages.dart';
 import 'fake_regions.dart' hide FakeMap;
 import 'fake_subclips.dart';
 import 'fake_text.dart';
@@ -93,6 +94,10 @@ class FakeEngine implements EngineApi {
   // ---------------------------------------------------------------- test API
 
   final FakeMic mic = FakeMic();
+  final FakePackages packages = FakePackages();
+
+  /// Error of every [saveProjectNow], e.g. a full disk.
+  AcError? saveError;
 
   /// Locator being listened to, null = none.
   String? audition;
@@ -220,6 +225,9 @@ class FakeEngine implements EngineApi {
 
   int _newTask() => _nextTaskId++;
 
+  /// Cleans up after a cancelled task; true = it ended in another way.
+  final Map<int, bool Function()> _onCancel = {};
+
   @override
   Future<void> cancelTask(int taskId) async {
     _check();
@@ -228,6 +236,9 @@ class FakeEngine implements EngineApi {
       throw const EngineException(AcError.notFound, 'unknown_task');
     }
     timer.cancel();
+    if (_onCancel.remove(taskId) case final f?) {
+      if (f()) return;
+    }
     if (_runningExport == taskId) _runningExport = null;
     if (_runningAsr == taskId) _runningAsr = null;
     scheduleMicrotask(
@@ -247,6 +258,7 @@ class FakeEngine implements EngineApi {
 
   void _completeTask(int id, Object? result) {
     _taskTimers.remove(id);
+    _onCancel.remove(id);
     _emit(
       EngineEvent(
         type: EngineEventType.taskCompleted,
@@ -259,6 +271,7 @@ class FakeEngine implements EngineApi {
 
   void _failTask(int id, AcError error, String message, [JsonMap? extra]) {
     _taskTimers.remove(id);
+    _onCancel.remove(id);
     _emit(
       EngineEvent(
         type: EngineEventType.taskFailed,
@@ -1021,6 +1034,7 @@ class FakeEngine implements EngineApi {
   @override
   Future<void> saveProjectNow(ProjectHandle project) async {
     final p = _get(project);
+    if (saveError case final e?) throw EngineException(e, 'save_failed');
     _save(project, p);
   }
 
@@ -1050,6 +1064,7 @@ class FakeEngine implements EngineApi {
       'clipCount': clipCount,
       'mediaCount': (doc['media'] as List).length,
       'modifiedAt': doc['modifiedAt'],
+      'importedFrom': ?doc['importedFrom'],
     };
   }
 
@@ -1071,6 +1086,9 @@ class FakeEngine implements EngineApi {
     _check();
     if (_open.values.any((p) => p.dir == dir)) {
       throw const EngineException(AcError.projectLocked, 'project_open');
+    }
+    if (deleteOwnedMedia && packages.supported) {
+      packages.deletedMedia.addAll(_ownedMedia(dir).map(_mediaFingerprint));
     }
     final known = _stored.remove(dir) != null;
     if (options.persistToDisk && Directory(dir).existsSync()) {
@@ -1104,8 +1122,335 @@ class FakeEngine implements EngineApi {
           'p_${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}'
           '$_runTag'
       ..['name'] = newName.trim()
-      ..['modifiedAt'] = DateTime.now().toUtc().toIso8601String();
+      ..['modifiedAt'] = DateTime.now().toUtc().toIso8601String()
+      // Another project from now on.
+      ..remove('lineageId');
     _store(newDir, copy);
+  }
+
+  // ---------------------------------------------------------------- packages
+
+  @override
+  bool get canPackage => packages.supported;
+
+  static String _mediaFingerprint(Map<Object?, Object?> m) =>
+      m['fingerprint'] as String? ?? '${m['id']}';
+
+  /// Media of the store (they came with a package) no other project uses.
+  List<Map<Object?, Object?>> _ownedMedia(String dir) {
+    final doc = _load(dir);
+    if (doc == null) {
+      throw const EngineException(AcError.notFound, 'project_not_found');
+    }
+    final used = {
+      for (final other in _siblings(Directory(dir).parent.path))
+        if (other.$1 != _slashes(dir))
+          for (final m in FakePackages.mediaOf(other.$2)) _mediaFingerprint(m),
+    };
+    return [
+      for (final m in FakePackages.mediaOf(doc))
+        if (m['inStore'] == true && !used.contains(_mediaFingerprint(m))) m,
+    ];
+  }
+
+  static String _slashes(String path) => path.replaceAll(r'\', '/');
+
+  /// Saved projects of a folder.
+  List<(String, JsonMap)> _siblings(String projectsDir) {
+    final root = _slashes(projectsDir);
+    final dirs = {
+      for (final d in _stored.keys)
+        if (_slashes(d).startsWith('$root/')) _slashes(d): d,
+      if (options.persistToDisk && Directory(projectsDir).existsSync())
+        for (final d in Directory(projectsDir).listSync())
+          if (d is Directory) _slashes(d.path): d.path,
+    };
+    return [
+      for (final MapEntry(:key, :value) in dirs.entries)
+        if (_load(value) case final doc?) (key, doc),
+    ];
+  }
+
+  @override
+  Future<OwnedMedia> queryOwnedMedia(String dir) async {
+    _check();
+    if (!packages.supported) throw _noPackages;
+    final items = packages.ownedIncomplete
+        ? const <Map<Object?, Object?>>[]
+        : _ownedMedia(dir);
+    return OwnedMedia(
+      bytes: items.length * packages.bytesPerMedia,
+      count: items.length,
+      complete: !packages.ownedIncomplete,
+    );
+  }
+
+  static const _noPackages = EngineException(
+    AcError.notImplemented,
+    'not_implemented',
+  );
+
+  /// A task that works out [run] after one step.
+  EngineTask<T> _packageTask<T>(
+    T Function(JsonMap json) parse,
+    void Function(int id) run,
+  ) {
+    _check();
+    final id = _newTask();
+    final task = _tracker.track<T>(id, (j) => parse(j!));
+    _taskTimers[id] = Timer(packages.step, () {
+      try {
+        if (!packages.supported) throw _noPackages;
+        run(id);
+      } on EngineException catch (e) {
+        _failTask(id, e.error, e.message ?? e.error.wireName, e.data);
+      }
+    });
+    return task;
+  }
+
+  /// Reports the steps of [phase], then goes on with [done].
+  void _packageSteps(
+    int id,
+    String phase,
+    int bytes,
+    void Function() done, {
+    int from = 0,
+    int? total,
+  }) {
+    var step = 0;
+    void next() {
+      try {
+        if (packages.failNext case final e?
+            when step == FakePackages.steps ~/ 2) {
+          packages.failNext = null;
+          _onCancel[id]?.call();
+          throw e;
+        }
+        if (step == FakePackages.steps) return done();
+      } on EngineException catch (e) {
+        return _failTask(id, e.error, e.message ?? e.error.wireName, e.data);
+      }
+      final all = total ?? bytes;
+      final at = from + bytes * step ~/ FakePackages.steps;
+      _emit(
+        EngineEvent(
+          type: EngineEventType.taskProgress,
+          taskId: id,
+          progress: all == 0 ? 0 : at / all,
+          etaMs:
+              packages.step.inMilliseconds *
+              (all == 0 ? 0 : (all - at) * FakePackages.steps ~/ all),
+          json: jsonEncode({
+            'phase': phase,
+            'bytesDone': at,
+            'bytesTotal': all,
+            'entry': 'media/m_01/source.mp4',
+          }),
+        ),
+      );
+      step++;
+      _taskTimers[id] = Timer(packages.step, next);
+    }
+
+    next();
+  }
+
+  /// Last saved state of a project.
+  JsonMap savedDoc(String dir) =>
+      _load(dir) ??
+      (throw const EngineException(AcError.notFound, 'project_not_found'));
+
+  @override
+  EngineTask<PackageEstimate> estimatePackage(
+    String projectDir, {
+    String? destination,
+  }) => _packageTask(
+    PackageEstimate.fromJson,
+    (id) =>
+        _completeTask(id, packages.estimate(savedDoc(projectDir), destination)),
+  );
+
+  @override
+  EngineTask<PackageExportResult> exportPackage(
+    String projectDir,
+    PackageExportRequest request,
+  ) {
+    packages.exports.add((projectDir, request));
+    return _packageTask(PackageExportResult.fromJson, (id) {
+      if (request.kind != PackageKind.full) throw _noPackages;
+      final doc = _deepCopy(savedDoc(projectDir));
+      if (packages.missingIn(doc).isNotEmpty && !request.acceptMissing) {
+        throw const EngineException(AcError.mediaOffline, 'media_offline');
+      }
+      final bytes = packages.sizeOf(doc);
+      final part = File('${request.outputPath}.part');
+      try {
+        part.writeAsStringSync(FakePackages.pack(doc, bytes));
+      } on FileSystemException {
+        throw const EngineException(AcError.io, 'open_failed');
+      }
+      _onCancel[id] = () {
+        part.deleteSync();
+        return false;
+      };
+      void finish(String verified) {
+        final path = FakePackages.freePath(request.outputPath);
+        part.renameSync(path);
+        _completeTask(id, {
+          'path': path,
+          'bytes': bytes,
+          'kind': 'full',
+          'partialMedia': false,
+          'verified': verified,
+        });
+      }
+
+      final total = request.thorough ? bytes * 2 : bytes;
+      _packageSteps(id, 'copy', bytes, total: total, () {
+        if (!request.thorough) return finish('structure');
+        // Cancelling only the check keeps the package.
+        _onCancel[id] = () {
+          scheduleMicrotask(() => finish('skipped'));
+          return true;
+        };
+        _packageSteps(id, 'verify', bytes, from: bytes, total: total, () {
+          if (!packages.verifyMismatch) return finish('full');
+          packages.verifyMismatch = false;
+          final dot = request.outputPath.lastIndexOf('.');
+          final bad = FakePackages.freePath(
+            '${request.outputPath.substring(0, dot)}_HONG'
+            '${request.outputPath.substring(dot)}',
+          );
+          part.renameSync(bad);
+          throw EngineException(AcError.corruptFile, 'verify_mismatch', null, {
+            'path': bad,
+            'entries': ['media/m_01/source.mp4'],
+          });
+        });
+      });
+    });
+  }
+
+  @override
+  EngineTask<PackageInspection> inspectPackage(
+    String locator, {
+    required String projectsDir,
+  }) => _packageTask(PackageInspection.fromJson, (id) {
+    if (packages.inspectError case final e?) {
+      packages.inspectError = null;
+      throw e;
+    }
+    final package = FakePackages.unpack(locator);
+    final doc = (package['project']! as Map).cast<String, Object?>();
+    final lineage = doc['lineageId'] ?? doc['id'];
+    final need = package['bytes']! as int;
+    _completeTask(id, {
+      'valid': true,
+      'formatVersion': 1,
+      'kind': 'full',
+      'partialMedia': false,
+      'writer': package['writer'],
+      'createdAt': package['createdAt'],
+      'project': {'name': doc['name'], 'lineageId': lineage},
+      'mediaCount': FakePackages.mediaOf(doc).length,
+      'packageBytes': need,
+      'requiredBytes': need,
+      'freeBytes': packages.freeBytes,
+      'fits': packages.freeBytes >= need + (1 << 30),
+      'existingProjects': [
+        for (final (dir, d) in _siblings(projectsDir))
+          if ((d['lineageId'] ?? d['id']) == lineage)
+            {'dir': dir, 'name': d['name']},
+      ],
+      'unsupportedFeatures': packages.unsupported,
+      'missingMedia': packages.missingIn(doc).length,
+      'integrity': packages.truncated ? 'truncated' : 'structure_ok',
+    });
+  });
+
+  @override
+  EngineTask<PackageImportResult> importPackage(
+    String locator, {
+    required String projectsDir,
+    String? name,
+  }) {
+    packages.imports.add((locator: locator, name: name));
+    return _packageTask(PackageImportResult.fromJson, (id) {
+      final package = FakePackages.unpack(locator);
+      final doc = (package['project']! as Map).cast<String, Object?>();
+      _packageSteps(id, 'copy', package['bytes']! as int, () {
+        final staging = FakeStaging(package, projectsDir, name);
+        final damaged = packages.damagedIn(doc);
+        if (damaged.isEmpty) {
+          return _completeTask(id, _importStaged(staging, const []));
+        }
+        final stagingId = _newId('st');
+        packages.staging[stagingId] = staging;
+        _completeTask(id, {
+          'state': 'awaiting_confirmation',
+          'stagingId': stagingId,
+          'damaged': damaged,
+          'packageReleased': true,
+        });
+      });
+    });
+  }
+
+  @override
+  Future<PackageImportResult> finishPackageImport(
+    String stagingId, {
+    required bool accept,
+  }) async {
+    _check();
+    final staging = packages.staging.remove(stagingId);
+    if (staging == null) {
+      throw const EngineException(AcError.notFound, 'staging_not_found');
+    }
+    packages.finished.add(accept);
+    if (!accept) return const PackageImportResult();
+    final doc = (staging.package['project']! as Map).cast<String, Object?>();
+    return PackageImportResult.fromJson(
+      _importStaged(staging, packages.damagedIn(doc)),
+    );
+  }
+
+  JsonMap _importStaged(FakeStaging s, List<JsonMap> damaged) {
+    final doc = _deepCopy(
+      (s.package['project']! as Map).cast<String, Object?>(),
+    );
+    final missing = packages.missingIn(doc);
+    final id =
+        'p_${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}'
+        '${_newId('i')}';
+    for (final m in FakePackages.mediaOf(doc)) {
+      m['inStore'] = true;
+    }
+    doc
+      ..['lineageId'] ??= doc['id']
+      ..['id'] = id
+      ..['name'] = s.name ?? doc['name']
+      ..['modifiedAt'] = DateTime.now().toUtc().toIso8601String()
+      ..['importedFrom'] = {
+        'packageCreatedAt': s.package['createdAt'],
+        'writerPlatform': (s.package['writer']! as Map)['platform'],
+        'kind': 'full',
+        'importedAt': DateTime.now().toUtc().toIso8601String(),
+      };
+    final dir = '${s.projectsDir}/$id';
+    _store(dir, doc);
+    return {
+      'state': 'done',
+      'projectDir': dir,
+      'projectId': id,
+      'name': doc['name'],
+      'importedBytes': s.package['bytes'],
+      'reusedMedia': <Object?>[],
+      'missingMedia': [...missing, ...damaged],
+      'missingFonts': packages.missingFonts,
+      'packageBytes': s.package['bytes'],
+      'packageReleased': true,
+    };
   }
 
   // ---------------------------------------------------------------- editing

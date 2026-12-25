@@ -8,10 +8,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'engine_audio.dart';
+import 'engine_package.dart';
 import 'engine_text.dart';
 import 'engine_types.dart';
 
 export 'engine_audio.dart';
+export 'engine_package.dart';
 export 'engine_text.dart';
 export 'engine_types.dart';
 
@@ -545,6 +547,53 @@ abstract interface class EngineApi {
   /// project folder; never the user's original media.
   Future<void> deleteProject(String dir, {bool deleteOwnedMedia = false});
 
+  /// `ac_project_query_owned_media`: what [deleteProject] with
+  /// `deleteOwnedMedia` would delete besides the project.
+  Future<OwnedMedia> queryOwnedMedia(String dir);
+
+  // --- Project packages (m3-project-package.md, F-073) ----------------------
+
+  /// This engine makes and reads packages (ABI 0.12).
+  bool get canPackage;
+
+  /// `ac_package_export_estimate_start`: size of the package of [projectDir]
+  /// and whether it can be written to the folder [destination].
+  EngineTask<PackageEstimate> estimatePackage(
+    String projectDir, {
+    String? destination,
+  });
+
+  /// `ac_package_export_start`: packs the last saved state of [projectDir].
+  /// Reasons: MEDIA_OFFLINE, DISK_FULL, FILE_TOO_LARGE, IO `source_changed`,
+  /// CORRUPT_FILE `verify_mismatch` (data: `path`, `entries`).
+  EngineTask<PackageExportResult> exportPackage(
+    String projectDir,
+    PackageExportRequest request,
+  );
+
+  /// `ac_package_inspect_start`: reads the table of contents only. Reasons:
+  /// UNSUPPORTED_FORMAT, VERSION_TOO_NEW (data: `writer`), CORRUPT_FILE.
+  EngineTask<PackageInspection> inspectPackage(
+    String locator, {
+    required String projectsDir,
+  });
+
+  /// `ac_package_import_start`: makes a NEW project in [projectsDir], called
+  /// [name] (null = as in the package). With damaged media the result is a
+  /// question for [finishPackageImport]. Leaves nothing behind when it fails
+  /// or is cancelled.
+  EngineTask<PackageImportResult> importPackage(
+    String locator, {
+    required String projectsDir,
+    String? name,
+  });
+
+  /// `ac_package_import_finish`: imports the rest, or drops everything.
+  Future<PackageImportResult> finishPackageImport(
+    String stagingId, {
+    required bool accept,
+  });
+
   // --- Project editing -----------------------------------------------------
 
   /// `ac_project_execute`. [command] = `{"cmd": "clip.split", ...}`; returns
@@ -631,7 +680,10 @@ class TaskTracker {
         }
       case EngineEventType.taskFailed:
         _finish(e.taskId);
-        p.fail(EngineException(e.error, e.data?['message'] as String?));
+        final data = e.data;
+        p.fail(
+          EngineException(e.error, data?['message'] as String?, null, data),
+        );
       case EngineEventType.taskCancelled:
         _finish(e.taskId);
         p.fail(TaskCancelledException(e.taskId));

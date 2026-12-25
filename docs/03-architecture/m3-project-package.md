@@ -51,3 +51,13 @@ Huỷ trước đó: xoá `.part`, `TASK_CANCELLED`. Đích trùng với một f
 
 ## 7. Tương thích và mục tiêu
 ABI **0.12** (không thêm hàm, nhưng các hàm package chạy thật và thêm trường JSON). Xuất và nhập ≤ 1,5 lần thời gian chép cùng tệp trên cùng ổ; phần không phải media ≤ 5 s; `inspect` ≤ 5 s; huỷ ≤ 2 s; bộ nhớ không tăng theo cỡ gói.
+
+## 8. Khác so với bản trên sau khi làm (2026-12-26)
+Bản chính thức là `engine-api.md` §13. Những chỗ đã đổi hoặc bổ sung:
+- `projectsDir` phải cùng ổ với `app_data` (bước cuối là đổi tên): khác ổ → `AC_ERR_INVALID_ARGUMENT` `"other_volume"`.
+- Xuất nhận thêm `appVersion`, ghi vào `writer.app`; app truyền phiên bản của mình.
+- Huỷ nhập khi chỉ còn các lần đổi tên cuối thì việc nhập vẫn hoàn tất (`TASK_COMPLETED`).
+- `ac_package_import_finish(…, 0)` trả `{"state":"discarded"}`; `accept=1` lỗi thì gọi lại được với cùng `stagingId`.
+- Đường dẫn font và đường dẫn media của máy nguồn không vào gói.
+- Xoá dự án chờ tác vụ gói khác tối đa 30 s; quá hạn thì vẫn xoá dự án, media được giữ.
+- App chưa có Trung tâm tác vụ: việc chạy nền hiện ở thanh dưới cùng. Chưa có nút "Liên kết lại…" trong hộp xuất và nút chia sẻ trên điện thoại.

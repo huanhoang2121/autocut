@@ -143,7 +143,7 @@ abstract final class Flicks {
 
 /// Error thrown by every [EngineApi] call that maps to a non-OK `ac_result`.
 class EngineException implements Exception {
-  const EngineException(this.error, [this.message, this.detail]);
+  const EngineException(this.error, [this.message, this.detail, this.data]);
 
   final AcError error;
 
@@ -154,6 +154,9 @@ class EngineException implements Exception {
 
   /// Full engine message for logs (not for end users).
   final String? detail;
+
+  /// JSON of the TASK_FAILED event, e.g. the damaged entries of a package.
+  final Map<String, Object?>? data;
 
   @override
   String toString() =>

@@ -6675,6 +6675,786 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Giá trị không hợp lệ'**
   String get errBadValue;
+
+  /// No description provided for @pkgExport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất gói dự án…'**
+  String get pkgExport;
+
+  /// No description provided for @pkgExportTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất gói dự án'**
+  String get pkgExportTitle;
+
+  /// No description provided for @pkgExportSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một tệp chứa dự án và media để mở trên máy khác'**
+  String get pkgExportSubtitle;
+
+  /// No description provided for @pkgImport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập gói dự án…'**
+  String get pkgImport;
+
+  /// No description provided for @pkgImportTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập gói dự án'**
+  String get pkgImportTitle;
+
+  /// No description provided for @pkgNeedUpdate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần cập nhật app để dùng gói dự án'**
+  String get pkgNeedUpdate;
+
+  /// No description provided for @pkgContents.
+  ///
+  /// In vi, this message translates to:
+  /// **'{clips} clip · {media} tệp media'**
+  String pkgContents(int clips, int media);
+
+  /// No description provided for @pkgKind.
+  ///
+  /// In vi, this message translates to:
+  /// **'Loại gói'**
+  String get pkgKind;
+
+  /// No description provided for @pkgFull.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đầy đủ'**
+  String get pkgFull;
+
+  /// No description provided for @pkgFullNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Media gốc nguyên vẹn. Ở máy kia sửa và xuất được như máy này.'**
+  String get pkgFullNote;
+
+  /// No description provided for @pkgUsed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đoạn được dùng'**
+  String get pkgUsed;
+
+  /// No description provided for @pkgUsedNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ phần timeline dùng, thêm 2 giây đệm mỗi bên.'**
+  String get pkgUsedNote;
+
+  /// No description provided for @pkgNotYet.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có ở bản này'**
+  String get pkgNotYet;
+
+  /// No description provided for @pkgAbout.
+  ///
+  /// In vi, this message translates to:
+  /// **'≈ {size}'**
+  String pkgAbout(String size);
+
+  /// No description provided for @pkgFolder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu vào'**
+  String get pkgFolder;
+
+  /// No description provided for @pkgPickFolder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn nơi lưu gói'**
+  String get pkgPickFolder;
+
+  /// No description provided for @pkgFree.
+  ///
+  /// In vi, this message translates to:
+  /// **'còn {size}'**
+  String pkgFree(String size);
+
+  /// No description provided for @pkgFileName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên tệp'**
+  String get pkgFileName;
+
+  /// No description provided for @pkgNameReplaced.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ký tự không dùng được trong tên tệp đã đổi thành “_”'**
+  String get pkgNameReplaced;
+
+  /// No description provided for @pkgNameEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy nhập tên tệp'**
+  String get pkgNameEmpty;
+
+  /// No description provided for @pkgThorough.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm kỹ gói sau khi xuất'**
+  String get pkgThorough;
+
+  /// No description provided for @pkgThoroughNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc lại toàn bộ gói để chắc không hỏng, lâu gần gấp đôi'**
+  String get pkgThoroughNote;
+
+  /// No description provided for @pkgChecks.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra trước khi xuất'**
+  String get pkgChecks;
+
+  /// No description provided for @pkgEstimating.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tính dung lượng…'**
+  String get pkgEstimating;
+
+  /// No description provided for @pkgMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy {count} tệp media ({clips} clip): {names}'**
+  String pkgMissing(int count, int clips, String names);
+
+  /// No description provided for @pkgMissingNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất tiếp thì gói ghi các clip này là “thiếu tệp”; máy nhận liên kết lại được.'**
+  String get pkgMissingNote;
+
+  /// No description provided for @pkgDiskOk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ chỗ: cần {need} (gồm 5% dự phòng), còn {free}'**
+  String pkgDiskOk(String need, String free);
+
+  /// No description provided for @pkgDiskLow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đủ chỗ ở nơi lưu này: cần {need} (gồm 5% dự phòng), còn {free}. Hãy chọn nơi khác.'**
+  String pkgDiskLow(String need, String free);
+
+  /// No description provided for @pkgTooLarge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ổ này chỉ chứa được tệp tối đa {max}, gói nặng {size}. App không chia gói thành nhiều tệp, hãy chọn nơi khác.'**
+  String pkgTooLarge(String max, String size);
+
+  /// No description provided for @pkgPartial.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án này chỉ có một phần media nên không xuất được gói Đầy đủ.'**
+  String get pkgPartial;
+
+  /// No description provided for @pkgFonts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án dùng {count} font trên máy ({names}). Font không đi kèm gói; máy nhận thiếu font sẽ hiển thị bằng font thay thế.'**
+  String pkgFonts(int count, String names);
+
+  /// No description provided for @pkgOpenNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án đang mở, sẽ được lưu trước khi đóng gói'**
+  String get pkgOpenNote;
+
+  /// No description provided for @pkgPrivacy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói chứa toàn bộ media và phụ đề của dự án, hãy cân nhắc nơi bạn gửi tệp. Gói không đặt mật khẩu.'**
+  String get pkgPrivacy;
+
+  /// No description provided for @pkgDoExport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất gói'**
+  String get pkgDoExport;
+
+  /// No description provided for @pkgErrPlace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không dùng được nơi lưu này. Hãy chọn thư mục khác.'**
+  String get pkgErrPlace;
+
+  /// No description provided for @pkgErrProject.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được dự án. Hãy mở dự án để kiểm tra rồi thử lại.'**
+  String get pkgErrProject;
+
+  /// No description provided for @pkgBusy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi lần chỉ chạy một việc xuất hoặc nhập gói. Hãy chờ xong hoặc huỷ rồi thử lại.'**
+  String get pkgBusy;
+
+  /// No description provided for @pkgStepSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu dự án'**
+  String get pkgStepSave;
+
+  /// No description provided for @pkgStepCopy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dữ liệu dự án và media'**
+  String get pkgStepCopy;
+
+  /// No description provided for @pkgStepFinalize.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra nhanh'**
+  String get pkgStepFinalize;
+
+  /// No description provided for @pkgStepVerify.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm kỹ gói'**
+  String get pkgStepVerify;
+
+  /// No description provided for @pkgSaving.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang lưu dự án…'**
+  String get pkgSaving;
+
+  /// No description provided for @pkgPacking.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đóng gói… {pct}%'**
+  String pkgPacking(int pct);
+
+  /// No description provided for @pkgVerifying.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang kiểm tra gói… {pct}%'**
+  String pkgVerifying(int pct);
+
+  /// No description provided for @pkgImporting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang nhập… {pct}%'**
+  String pkgImporting(int pct);
+
+  /// No description provided for @pkgCancelling.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang huỷ…'**
+  String get pkgCancelling;
+
+  /// No description provided for @pkgFinishing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang hoàn tất…'**
+  String get pkgFinishing;
+
+  /// No description provided for @pkgOf.
+  ///
+  /// In vi, this message translates to:
+  /// **'{done} / {total}'**
+  String pkgOf(String done, String total);
+
+  /// No description provided for @pkgSpeed.
+  ///
+  /// In vi, this message translates to:
+  /// **'{size}/giây'**
+  String pkgSpeed(String size);
+
+  /// No description provided for @pkgBackground.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạy nền'**
+  String get pkgBackground;
+
+  /// No description provided for @pkgKeepOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy giữ app mở cho đến khi xong.'**
+  String get pkgKeepOpen;
+
+  /// No description provided for @pkgCancelNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ sẽ xoá tệp đang ghi dở, dự án không đổi.'**
+  String get pkgCancelNote;
+
+  /// No description provided for @pkgCancelCheckNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói đã ghi xong. Huỷ bước kiểm tra vẫn giữ gói.'**
+  String get pkgCancelCheckNote;
+
+  /// No description provided for @pkgCancelImportNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ sẽ xoá mọi thứ đã ghi, không để lại dự án dở.'**
+  String get pkgCancelImportNote;
+
+  /// No description provided for @pkgCancelled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã huỷ, không để lại tệp dở'**
+  String get pkgCancelled;
+
+  /// No description provided for @pkgDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xuất gói · {size}'**
+  String pkgDone(String size);
+
+  /// No description provided for @pkgDoneRenamed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trùng tên nên đã lưu thành “{name}”.'**
+  String pkgDoneRenamed(String name);
+
+  /// No description provided for @pkgVerified.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói đã được kiểm tra đầy đủ.'**
+  String get pkgVerified;
+
+  /// No description provided for @pkgVerifySkipped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa kiểm tra kỹ gói vì bạn đã dừng bước kiểm tra.'**
+  String get pkgVerifySkipped;
+
+  /// No description provided for @pkgFinish.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xong'**
+  String get pkgFinish;
+
+  /// No description provided for @pkgExportFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xuất được gói'**
+  String get pkgExportFailed;
+
+  /// No description provided for @pkgImportFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nhập được gói'**
+  String get pkgImportFailed;
+
+  /// No description provided for @pkgExportAgain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất lại'**
+  String get pkgExportAgain;
+
+  /// No description provided for @pkgErrSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không lưu được dự án nên chưa đóng gói. Kiểm tra dung lượng trống rồi thử lại.'**
+  String get pkgErrSave;
+
+  /// No description provided for @pkgErrDisk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hết dung lượng giữa chừng. Đã dừng và xoá tệp dở, dự án không bị ảnh hưởng.'**
+  String get pkgErrDisk;
+
+  /// No description provided for @pkgErrTooLarge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ổ này không chứa được tệp lớn như gói. Đã xoá tệp dở, hãy chọn nơi lưu khác.'**
+  String get pkgErrTooLarge;
+
+  /// No description provided for @pkgErrChanged.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một tệp media bị thay đổi trong lúc đóng gói nên đã dừng. Chờ tệp đó ghi xong rồi xuất lại.'**
+  String get pkgErrChanged;
+
+  /// No description provided for @pkgErrWrite.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc hoặc ghi được tệp. Kiểm tra ổ đĩa và nơi lưu rồi thử lại.'**
+  String get pkgErrWrite;
+
+  /// No description provided for @pkgErrOffline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có tệp media vừa bị mất. Quay lại để xem tệp nào thiếu rồi quyết định.'**
+  String get pkgErrOffline;
+
+  /// No description provided for @pkgErrName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không lưu được với tên này vì trùng với một tệp media của dự án. Hãy đổi tên hoặc nơi lưu.'**
+  String get pkgErrName;
+
+  /// No description provided for @pkgErrVerify.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói vừa xuất bị lỗi khi đọc lại. Đã đổi tên thành “{name}” để không dùng nhầm, hãy xuất lại.'**
+  String pkgErrVerify(String name);
+
+  /// No description provided for @pkgErrVerifyParts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phần hỏng: {names}'**
+  String pkgErrVerifyParts(String names);
+
+  /// No description provided for @pkgErrOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có lỗi khi xử lý gói. Hãy thử lại.'**
+  String get pkgErrOther;
+
+  /// No description provided for @pkgInspecting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang kiểm tra gói…'**
+  String get pkgInspecting;
+
+  /// No description provided for @pkgNotPackage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp không phải gói dự án hợp lệ. Hãy chọn tệp gói được xuất từ Autocut.'**
+  String get pkgNotPackage;
+
+  /// No description provided for @pkgTooNew.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói được tạo bằng phiên bản app mới hơn, cần cập nhật app để mở.'**
+  String get pkgTooNew;
+
+  /// No description provided for @pkgTooNewFrom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói xuất từ Autocut {version}.'**
+  String pkgTooNewFrom(String version);
+
+  /// No description provided for @pkgDamaged.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói bị hỏng hoặc chưa chép xong. Không tạo dự án. Hãy chép lại tệp từ máy nguồn.'**
+  String get pkgDamaged;
+
+  /// No description provided for @pkgReadError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được tệp này. Kiểm tra ổ đĩa hoặc quyền đọc tệp rồi thử lại.'**
+  String get pkgReadError;
+
+  /// No description provided for @pkgFrom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất từ'**
+  String get pkgFrom;
+
+  /// No description provided for @pkgMediaLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Media'**
+  String get pkgMediaLabel;
+
+  /// No description provided for @pkgFiles.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tệp'**
+  String pkgFiles(int count);
+
+  /// No description provided for @pkgNeed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần sau khi nhập'**
+  String get pkgNeed;
+
+  /// No description provided for @pkgRoomOk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ chỗ: cần {need} và 1 GB dự phòng, máy còn {free}'**
+  String pkgRoomOk(String need, String free);
+
+  /// No description provided for @pkgRoomLow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần {need} (gồm 1 GB dự phòng), máy còn {free}. Hãy giải phóng bộ nhớ rồi thử lại.'**
+  String pkgRoomLow(String need, String free);
+
+  /// No description provided for @pkgExists.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này đã có dự án này. Sẽ tạo dự án mới “{name}”, dự án đang có giữ nguyên.'**
+  String pkgExists(String name);
+
+  /// No description provided for @pkgImportSuffix.
+  ///
+  /// In vi, this message translates to:
+  /// **'nhập {date}'**
+  String pkgImportSuffix(String date);
+
+  /// No description provided for @pkgSourceMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tệp media đã thiếu từ máy xuất, liên kết lại được sau khi nhập.'**
+  String pkgSourceMissing(int count);
+
+  /// No description provided for @pkgTruncated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói chưa chép xong nên có thể thiếu media. Nên chép lại tệp từ máy nguồn.'**
+  String get pkgTruncated;
+
+  /// No description provided for @pkgUnsupported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án có phần bản app này chưa dùng được. Dữ liệu đó được giữ nguyên.'**
+  String get pkgUnsupported;
+
+  /// No description provided for @pkgDoImport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập'**
+  String get pkgDoImport;
+
+  /// No description provided for @pkgOtherFile.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn tệp khác…'**
+  String get pkgOtherFile;
+
+  /// No description provided for @pkgAskTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tệp media trong gói bị hỏng'**
+  String pkgAskTitle(int count);
+
+  /// No description provided for @pkgAskNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'{clips} clip bị ảnh hưởng sẽ là “thiếu tệp”, liên kết lại sau được.'**
+  String pkgAskNote(int clips);
+
+  /// No description provided for @pkgAskCancel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ nhập'**
+  String get pkgAskCancel;
+
+  /// No description provided for @pkgAskRest.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập phần còn lại'**
+  String get pkgAskRest;
+
+  /// No description provided for @pkgImported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nhập “{name}”'**
+  String pkgImported(String name);
+
+  /// No description provided for @pkgSummaryMedia.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tệp media · {size}'**
+  String pkgSummaryMedia(int count, String size);
+
+  /// No description provided for @pkgReused.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tệp đã có sẵn trên máy, dùng lại'**
+  String pkgReused(int count);
+
+  /// No description provided for @pkgStillMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiếu {count} tệp media ({clips} clip): {names}'**
+  String pkgStillMissing(int count, int clips, String names);
+
+  /// No description provided for @pkgFontsMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này thiếu {count} font: {names}. Chữ hiển thị bằng font thay thế.'**
+  String pkgFontsMissing(int count, String names);
+
+  /// No description provided for @pkgOpenProject.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở dự án'**
+  String get pkgOpenProject;
+
+  /// No description provided for @pkgDeleteAsk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá tệp gói để giải phóng {size}?'**
+  String pkgDeleteAsk(String size);
+
+  /// No description provided for @pkgDeleteNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án đã có đủ dữ liệu trong app, tệp gói không còn cần trên máy này.'**
+  String get pkgDeleteNote;
+
+  /// No description provided for @pkgKeep.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ lại'**
+  String get pkgKeep;
+
+  /// No description provided for @pkgDelete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá tệp gói'**
+  String get pkgDelete;
+
+  /// No description provided for @pkgDeleted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá tệp gói, giải phóng {size}. Nếu bản gốc còn trong ứng dụng Tệp, hãy xoá ở đó.'**
+  String pkgDeleted(String size);
+
+  /// No description provided for @pkgDeleteFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không xoá được tệp gói. Hãy xoá bằng ứng dụng Tệp.'**
+  String get pkgDeleteFailed;
+
+  /// No description provided for @pkgErrImportDisk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hết dung lượng giữa chừng. Đã dừng và xoá phần đã ghi, không tạo dự án.'**
+  String get pkgErrImportDisk;
+
+  /// No description provided for @pkgErrImportRead.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mất kết nối tới tệp gói hoặc không ghi được. Đã xoá phần đã ghi, hãy thử lại.'**
+  String get pkgErrImportRead;
+
+  /// No description provided for @pkgBarExport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xuất gói “{name}” · {pct}%'**
+  String pkgBarExport(String name, int pct);
+
+  /// No description provided for @pkgBarImport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang nhập “{name}” · {pct}%'**
+  String pkgBarImport(String name, int pct);
+
+  /// No description provided for @pkgBarAsk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập “{name}”: có media hỏng, cần bạn chọn'**
+  String pkgBarAsk(String name);
+
+  /// No description provided for @pkgBarExported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xuất gói “{name}”'**
+  String pkgBarExported(String name);
+
+  /// No description provided for @pkgBarFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói “{name}” gặp lỗi'**
+  String pkgBarFailed(String name);
+
+  /// No description provided for @pkgView.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem'**
+  String get pkgView;
+
+  /// No description provided for @pkgOpenAsk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở “{name}”?'**
+  String pkgOpenAsk(String name);
+
+  /// No description provided for @pkgOpenAskNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án “{current}” đang mở sẽ được lưu và đóng.'**
+  String pkgOpenAskNote(String current);
+
+  /// No description provided for @pkgOpenExporting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xuất video của dự án đang mở. Chờ xong rồi mở dự án này từ danh sách.'**
+  String get pkgOpenExporting;
+
+  /// No description provided for @pkgDrop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thả để nhập gói dự án'**
+  String get pkgDrop;
+
+  /// No description provided for @pkgDropNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo dự án mới từ gói, không ghi đè dự án đang có'**
+  String get pkgDropNote;
+
+  /// No description provided for @pkgDropOnly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ở đây chỉ nhận tệp gói dự án (.acpkg)'**
+  String get pkgDropOnly;
+
+  /// No description provided for @pkgDropOne.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi lần nhập một gói, đang xem gói đầu tiên'**
+  String get pkgDropOne;
+
+  /// No description provided for @pkgDeleteMedia.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá luôn media đã nhập cùng gói'**
+  String get pkgDeleteMedia;
+
+  /// No description provided for @pkgDeleteMediaNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giải phóng {size}. Đây là bản sao app tạo khi nhập, không phải tệp gốc.'**
+  String pkgDeleteMediaNote(String size);
+
+  /// No description provided for @pkgDeleteChecking.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang kiểm tra media của dự án…'**
+  String get pkgDeleteChecking;
+
+  /// No description provided for @pkgDeletePacking.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xuất gói dự án này. Chờ xong hoặc huỷ rồi xoá.'**
+  String get pkgDeletePacking;
+
+  /// No description provided for @pkgFromPackage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ gói'**
+  String get pkgFromPackage;
+
+  /// No description provided for @pkgImportedAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập từ gói {time}'**
+  String pkgImportedAt(String time);
+
+  /// No description provided for @projectInfo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông tin dự án'**
+  String get projectInfo;
 }
 
 class _AppLocalizationsDelegate

@@ -90,7 +90,7 @@ ac_task_id ac_engine::start_task(const char* kind, ac::core::TaskPriority priori
       }
     }
     // A failure observed after a cancel request is reported as cancelled.
-    if (outcome.code != AC_OK && ctx.cancelled()) outcome.code = AC_ERR_CANCELLED;
+    if (outcome.code != AC_OK && !outcome.final_code && ctx.cancelled()) outcome.code = AC_ERR_CANCELLED;
 
     OwnedEvent ev = ac::api::make_task_event(AC_EVENT_TASK_COMPLETED, ctx.id(), outcome.code);
     if (outcome.code == AC_OK) {

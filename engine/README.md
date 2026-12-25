@@ -32,12 +32,12 @@ cũ cho test migrate: `tests/fixtures/projects/v<N>/`.
 
 ```
 engine/
-  include/autocut_engine.h   API C công khai (ABI 0.11)
+  include/autocut_engine.h   API C công khai (ABI 0.12)
   src/api/                   Lớp vỏ C: guard exception, lỗi thread-local, handle, hàng đợi sự kiện, stub
   src/core/                  flicks, task_queue + cancel, logger, json_util
   src/model/                 Tài liệu dự án, lệnh, giao dịch, undo/redo (BE-3)
   src/persist/               Lưu/mở thư mục dự án, ghi nguyên tử, khoá, summary, migrate (BE-4)
-  src/package/               Container gói .acpkg: ZIP64 STORE, XXH3-128 + CRC-32, manifest, .part (BE-11; chưa nối API C)
+  src/package/               Container gói .acpkg: ZIP64 STORE, XXH3-128 + CRC-32, manifest, .part (BE-11); xuất/nhập dự án, kho media, dọn dẹp (F-073)
   tests/fixtures/            File mẫu (dự án theo từng formatVersion)
   src/version.h.in           -> build/<preset>/generated/ac_version.h ("0.1.0+<git hash>")
   cmake/                     Tuỳ chọn trình biên dịch, tích hợp FFmpeg (BE-2)

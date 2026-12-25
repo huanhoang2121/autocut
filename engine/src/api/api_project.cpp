@@ -16,6 +16,7 @@
 #include "api/text_api.h"
 #include "autocut_engine.h"
 #include "model/json_io.h"
+#include "package/media_store.h"
 #include "persist/project_store.h"
 
 #if defined(_WIN32)
@@ -47,11 +48,6 @@ std::string dump(const Json& j) { return j.dump(-1, ' ', false, Json::error_hand
 uint64_t random_seed() {
   std::random_device rd;
   return (static_cast<uint64_t>(rd()) << 32) ^ rd();
-}
-
-std::string new_project_id() {
-  ac::model::IdGenerator ids(random_seed());
-  return ids.next("p") + ids.next("x").substr(2);
 }
 
 // Diagnostic content of .lock (who holds the project).
@@ -132,6 +128,22 @@ void add_text_layout(const ac_project* project, Json* result) {
 }
 
 }  // namespace
+
+std::string new_project_id() {
+  ac::model::IdGenerator ids(random_seed());
+  return ids.next("p") + ids.next("x").substr(2);
+}
+
+std::set<std::string> store_hashes_in_use() {
+  std::set<std::string> out;
+  std::lock_guard<std::mutex> lock(registry_mutex());
+  for (const auto& [project, engine] : registry())
+    project->session->any_version([&](const model::Document& doc) {
+      for (const auto& m : doc.media) package::collect_hashes(m->locator.dump(-1, ' ', false, Json::error_handler_t::replace), &out);
+      return false;
+    });
+  return out;
+}
 
 bool is_live_project(const ac_project* project) {
   if (project == nullptr) return false;
@@ -363,6 +375,14 @@ extern "C" AC_API ac_result ac_project_duplicate(ac_engine* engine, const char* 
       return set_error(e.code(), "%s", e.what());
     }
     std::string msg;
+    // Until the copy is there, nobody knows that it needs the imported media too.
+    std::unique_ptr<ac::package::StoreLock> guard_store;
+    try {
+      guard_store = std::make_unique<ac::package::StoreLock>(
+          ac::package::StorePaths{ac::persist::u8_path(engine->app_data_dir)});
+    } catch (const ac::package::PackageError& e) {
+      return set_error(e.code(), "%s", e.what());
+    }
     const ac_result rc = ac::persist::duplicate_project(ac::persist::u8_path(src_dir), ac::persist::u8_path(new_dir),
                                                         ac::api::new_project_id(), name, &msg);
     return rc == AC_OK ? AC_OK : set_error(rc, "%s", msg.c_str());
@@ -385,9 +405,27 @@ extern "C" AC_API ac_result ac_project_delete(ac_engine* engine, const char* pro
       const ac::persist::IoStatus ls = probe.acquire(dir / ac::persist::kLockFile, ac::api::lock_content());
       if (!ls.ok()) return set_error(ls.code, "%s", ls.message.c_str());
     }
-    (void)delete_owned_media;  // app-managed media store arrives with F-073 (package); nothing to delete yet
+    // Media of the store that only this project uses (F-073). Trouble with them
+    // never keeps the project from being deleted: they just stay.
+    const ac::package::StorePaths paths{ac::persist::u8_path(engine->app_data_dir)};
+    std::unique_ptr<ac::package::StoreLock> guard_store;
+    ac::package::OwnedResult owned;
+    if (delete_owned_media != 0) {
+      try {
+        guard_store = std::make_unique<ac::package::StoreLock>(paths);
+        owned = ac::package::owned_media(paths, dir, ac::api::store_hashes_in_use());
+        if (!owned.complete)
+          AC_LOGW(engine->logger, "project", "imported media kept: cannot read %s", owned.why.c_str());
+      } catch (const std::exception& e) {
+        owned.items.clear();
+        AC_LOGW(engine->logger, "project", "imported media kept: %s", e.what());
+      }
+    }
     fs::remove_all(dir, ec);
     if (ec) return set_error(AC_ERR_IO, "io_error: cannot delete %s: %s", project_dir, ac::persist::error_text(ec.value()).c_str());
+    for (const auto& m : owned.items)
+      if (!ac::package::remove_from_store(paths, m.hash))
+        AC_LOGW(engine->logger, "project", "imported media %s could not be deleted completely", m.hash.c_str());
     AC_LOGI(engine->logger, "project", "deleted project folder %s", project_dir);
     return AC_OK;
   });

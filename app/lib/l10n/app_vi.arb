@@ -2742,5 +2742,477 @@
   "errNotVisual": "Clip này không có hình",
   "errNotOverlay": "Chỉ áp được cho lớp chồng",
   "errNotImage": "Chỉ áp được cho ảnh",
-  "errBadValue": "Giá trị không hợp lệ"
+  "errBadValue": "Giá trị không hợp lệ",
+  "pkgExport": "Xuất gói dự án…",
+  "pkgExportTitle": "Xuất gói dự án",
+  "pkgExportSubtitle": "Một tệp chứa dự án và media để mở trên máy khác",
+  "pkgImport": "Nhập gói dự án…",
+  "pkgImportTitle": "Nhập gói dự án",
+  "pkgNeedUpdate": "Cần cập nhật app để dùng gói dự án",
+  "pkgContents": "{clips} clip · {media} tệp media",
+  "@pkgContents": {
+    "placeholders": {
+      "clips": {
+        "type": "int"
+      },
+      "media": {
+        "type": "int"
+      }
+    }
+  },
+  "pkgKind": "Loại gói",
+  "pkgFull": "Đầy đủ",
+  "pkgFullNote": "Media gốc nguyên vẹn. Ở máy kia sửa và xuất được như máy này.",
+  "pkgUsed": "Chỉ đoạn được dùng",
+  "pkgUsedNote": "Chỉ phần timeline dùng, thêm 2 giây đệm mỗi bên.",
+  "pkgNotYet": "Chưa có ở bản này",
+  "pkgAbout": "≈ {size}",
+  "@pkgAbout": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgFolder": "Lưu vào",
+  "pkgPickFolder": "Chọn nơi lưu gói",
+  "pkgFree": "còn {size}",
+  "@pkgFree": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgFileName": "Tên tệp",
+  "pkgNameReplaced": "Ký tự không dùng được trong tên tệp đã đổi thành “_”",
+  "pkgNameEmpty": "Hãy nhập tên tệp",
+  "pkgThorough": "Kiểm kỹ gói sau khi xuất",
+  "pkgThoroughNote": "Đọc lại toàn bộ gói để chắc không hỏng, lâu gần gấp đôi",
+  "pkgChecks": "Kiểm tra trước khi xuất",
+  "pkgEstimating": "Đang tính dung lượng…",
+  "pkgMissing": "Không tìm thấy {count} tệp media ({clips} clip): {names}",
+  "@pkgMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "clips": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgMissingNote": "Xuất tiếp thì gói ghi các clip này là “thiếu tệp”; máy nhận liên kết lại được.",
+  "pkgDiskOk": "Đủ chỗ: cần {need} (gồm 5% dự phòng), còn {free}",
+  "@pkgDiskOk": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgDiskLow": "Không đủ chỗ ở nơi lưu này: cần {need} (gồm 5% dự phòng), còn {free}. Hãy chọn nơi khác.",
+  "@pkgDiskLow": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgTooLarge": "Ổ này chỉ chứa được tệp tối đa {max}, gói nặng {size}. App không chia gói thành nhiều tệp, hãy chọn nơi khác.",
+  "@pkgTooLarge": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgPartial": "Dự án này chỉ có một phần media nên không xuất được gói Đầy đủ.",
+  "pkgFonts": "Dự án dùng {count} font trên máy ({names}). Font không đi kèm gói; máy nhận thiếu font sẽ hiển thị bằng font thay thế.",
+  "@pkgFonts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgOpenNote": "Dự án đang mở, sẽ được lưu trước khi đóng gói",
+  "pkgPrivacy": "Gói chứa toàn bộ media và phụ đề của dự án, hãy cân nhắc nơi bạn gửi tệp. Gói không đặt mật khẩu.",
+  "pkgDoExport": "Xuất gói",
+  "pkgErrPlace": "Không dùng được nơi lưu này. Hãy chọn thư mục khác.",
+  "pkgErrProject": "Không đọc được dự án. Hãy mở dự án để kiểm tra rồi thử lại.",
+  "pkgBusy": "Mỗi lần chỉ chạy một việc xuất hoặc nhập gói. Hãy chờ xong hoặc huỷ rồi thử lại.",
+  "pkgStepSave": "Lưu dự án",
+  "pkgStepCopy": "Dữ liệu dự án và media",
+  "pkgStepFinalize": "Kiểm tra nhanh",
+  "pkgStepVerify": "Kiểm kỹ gói",
+  "pkgSaving": "Đang lưu dự án…",
+  "pkgPacking": "Đang đóng gói… {pct}%",
+  "@pkgPacking": {
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "pkgVerifying": "Đang kiểm tra gói… {pct}%",
+  "@pkgVerifying": {
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "pkgImporting": "Đang nhập… {pct}%",
+  "@pkgImporting": {
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "pkgCancelling": "Đang huỷ…",
+  "pkgFinishing": "Đang hoàn tất…",
+  "pkgOf": "{done} / {total}",
+  "@pkgOf": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgSpeed": "{size}/giây",
+  "@pkgSpeed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgBackground": "Chạy nền",
+  "pkgKeepOpen": "Hãy giữ app mở cho đến khi xong.",
+  "pkgCancelNote": "Huỷ sẽ xoá tệp đang ghi dở, dự án không đổi.",
+  "pkgCancelCheckNote": "Gói đã ghi xong. Huỷ bước kiểm tra vẫn giữ gói.",
+  "pkgCancelImportNote": "Huỷ sẽ xoá mọi thứ đã ghi, không để lại dự án dở.",
+  "pkgCancelled": "Đã huỷ, không để lại tệp dở",
+  "pkgDone": "Đã xuất gói · {size}",
+  "@pkgDone": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgDoneRenamed": "Trùng tên nên đã lưu thành “{name}”.",
+  "@pkgDoneRenamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgVerified": "Gói đã được kiểm tra đầy đủ.",
+  "pkgVerifySkipped": "Chưa kiểm tra kỹ gói vì bạn đã dừng bước kiểm tra.",
+  "pkgFinish": "Xong",
+  "pkgExportFailed": "Chưa xuất được gói",
+  "pkgImportFailed": "Chưa nhập được gói",
+  "pkgExportAgain": "Xuất lại",
+  "pkgErrSave": "Không lưu được dự án nên chưa đóng gói. Kiểm tra dung lượng trống rồi thử lại.",
+  "pkgErrDisk": "Hết dung lượng giữa chừng. Đã dừng và xoá tệp dở, dự án không bị ảnh hưởng.",
+  "pkgErrTooLarge": "Ổ này không chứa được tệp lớn như gói. Đã xoá tệp dở, hãy chọn nơi lưu khác.",
+  "pkgErrChanged": "Một tệp media bị thay đổi trong lúc đóng gói nên đã dừng. Chờ tệp đó ghi xong rồi xuất lại.",
+  "pkgErrWrite": "Không đọc hoặc ghi được tệp. Kiểm tra ổ đĩa và nơi lưu rồi thử lại.",
+  "pkgErrOffline": "Có tệp media vừa bị mất. Quay lại để xem tệp nào thiếu rồi quyết định.",
+  "pkgErrName": "Không lưu được với tên này vì trùng với một tệp media của dự án. Hãy đổi tên hoặc nơi lưu.",
+  "pkgErrVerify": "Gói vừa xuất bị lỗi khi đọc lại. Đã đổi tên thành “{name}” để không dùng nhầm, hãy xuất lại.",
+  "@pkgErrVerify": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgErrVerifyParts": "Phần hỏng: {names}",
+  "@pkgErrVerifyParts": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgErrOther": "Có lỗi khi xử lý gói. Hãy thử lại.",
+  "pkgInspecting": "Đang kiểm tra gói…",
+  "pkgNotPackage": "Tệp không phải gói dự án hợp lệ. Hãy chọn tệp gói được xuất từ Autocut.",
+  "pkgTooNew": "Gói được tạo bằng phiên bản app mới hơn, cần cập nhật app để mở.",
+  "pkgTooNewFrom": "Gói xuất từ Autocut {version}.",
+  "@pkgTooNewFrom": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgDamaged": "Gói bị hỏng hoặc chưa chép xong. Không tạo dự án. Hãy chép lại tệp từ máy nguồn.",
+  "pkgReadError": "Không đọc được tệp này. Kiểm tra ổ đĩa hoặc quyền đọc tệp rồi thử lại.",
+  "pkgFrom": "Xuất từ",
+  "pkgMediaLabel": "Media",
+  "pkgFiles": "{count} tệp",
+  "@pkgFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pkgNeed": "Cần sau khi nhập",
+  "pkgRoomOk": "Đủ chỗ: cần {need} và 1 GB dự phòng, máy còn {free}",
+  "@pkgRoomOk": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgRoomLow": "Cần {need} (gồm 1 GB dự phòng), máy còn {free}. Hãy giải phóng bộ nhớ rồi thử lại.",
+  "@pkgRoomLow": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgExists": "Máy này đã có dự án này. Sẽ tạo dự án mới “{name}”, dự án đang có giữ nguyên.",
+  "@pkgExists": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgImportSuffix": "nhập {date}",
+  "@pkgImportSuffix": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgSourceMissing": "{count} tệp media đã thiếu từ máy xuất, liên kết lại được sau khi nhập.",
+  "@pkgSourceMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pkgTruncated": "Gói chưa chép xong nên có thể thiếu media. Nên chép lại tệp từ máy nguồn.",
+  "pkgUnsupported": "Dự án có phần bản app này chưa dùng được. Dữ liệu đó được giữ nguyên.",
+  "pkgDoImport": "Nhập",
+  "pkgOtherFile": "Chọn tệp khác…",
+  "pkgAskTitle": "{count} tệp media trong gói bị hỏng",
+  "@pkgAskTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pkgAskNote": "{clips} clip bị ảnh hưởng sẽ là “thiếu tệp”, liên kết lại sau được.",
+  "@pkgAskNote": {
+    "placeholders": {
+      "clips": {
+        "type": "int"
+      }
+    }
+  },
+  "pkgAskCancel": "Huỷ nhập",
+  "pkgAskRest": "Nhập phần còn lại",
+  "pkgImported": "Đã nhập “{name}”",
+  "@pkgImported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgSummaryMedia": "{count} tệp media · {size}",
+  "@pkgSummaryMedia": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgReused": "{count} tệp đã có sẵn trên máy, dùng lại",
+  "@pkgReused": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pkgStillMissing": "Thiếu {count} tệp media ({clips} clip): {names}",
+  "@pkgStillMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "clips": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgFontsMissing": "Máy này thiếu {count} font: {names}. Chữ hiển thị bằng font thay thế.",
+  "@pkgFontsMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgOpenProject": "Mở dự án",
+  "pkgDeleteAsk": "Xoá tệp gói để giải phóng {size}?",
+  "@pkgDeleteAsk": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgDeleteNote": "Dự án đã có đủ dữ liệu trong app, tệp gói không còn cần trên máy này.",
+  "pkgKeep": "Giữ lại",
+  "pkgDelete": "Xoá tệp gói",
+  "pkgDeleted": "Đã xoá tệp gói, giải phóng {size}. Nếu bản gốc còn trong ứng dụng Tệp, hãy xoá ở đó.",
+  "@pkgDeleted": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgDeleteFailed": "Không xoá được tệp gói. Hãy xoá bằng ứng dụng Tệp.",
+  "pkgErrImportDisk": "Hết dung lượng giữa chừng. Đã dừng và xoá phần đã ghi, không tạo dự án.",
+  "pkgErrImportRead": "Mất kết nối tới tệp gói hoặc không ghi được. Đã xoá phần đã ghi, hãy thử lại.",
+  "pkgBarExport": "Đang xuất gói “{name}” · {pct}%",
+  "@pkgBarExport": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "pkgBarImport": "Đang nhập “{name}” · {pct}%",
+  "@pkgBarImport": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "pkgBarAsk": "Nhập “{name}”: có media hỏng, cần bạn chọn",
+  "@pkgBarAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgBarExported": "Đã xuất gói “{name}”",
+  "@pkgBarExported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgBarFailed": "Gói “{name}” gặp lỗi",
+  "@pkgBarFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgView": "Xem",
+  "pkgOpenAsk": "Mở “{name}”?",
+  "@pkgOpenAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgOpenAskNote": "Dự án “{current}” đang mở sẽ được lưu và đóng.",
+  "@pkgOpenAskNote": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgOpenExporting": "Đang xuất video của dự án đang mở. Chờ xong rồi mở dự án này từ danh sách.",
+  "pkgDrop": "Thả để nhập gói dự án",
+  "pkgDropNote": "Tạo dự án mới từ gói, không ghi đè dự án đang có",
+  "pkgDropOnly": "Ở đây chỉ nhận tệp gói dự án (.acpkg)",
+  "pkgDropOne": "Mỗi lần nhập một gói, đang xem gói đầu tiên",
+  "pkgDeleteMedia": "Xoá luôn media đã nhập cùng gói",
+  "pkgDeleteMediaNote": "Giải phóng {size}. Đây là bản sao app tạo khi nhập, không phải tệp gốc.",
+  "@pkgDeleteMediaNote": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "pkgDeleteChecking": "Đang kiểm tra media của dự án…",
+  "pkgDeletePacking": "Đang xuất gói dự án này. Chờ xong hoặc huỷ rồi xoá.",
+  "pkgFromPackage": "Từ gói",
+  "pkgImportedAt": "Nhập từ gói {time}",
+  "@pkgImportedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "projectInfo": "Thông tin dự án"
 }

@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/ac_theme.dart';
@@ -32,6 +33,8 @@ import '../../music_region/presentation/region_panel.dart';
 import '../../profanity/application/profanity_controller.dart';
 import '../../profanity/presentation/profanity_actions.dart';
 import '../../profanity/presentation/profanity_panel.dart';
+import '../../project_package/application/package_job.dart';
+import '../../project_package/presentation/package_dialog.dart';
 import '../../projects/application/projects_controller.dart';
 import '../../region_layout/application/region_layout_controller.dart';
 import '../../region_layout/presentation/layout_actions.dart';
@@ -124,6 +127,20 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     // Typing in progress is kept, a font only being tried is not exported.
     await _ctrl.settleText();
     if (mounted) context.go(AppRoutes.export(widget.projectId));
+  }
+
+  Future<void> _exportPackage() async {
+    await _voice.close();
+    final name = ref
+        .read(editorControllerProvider(widget.projectId))
+        .value
+        ?.name;
+    if (!mounted || name == null) return;
+    await showPackageExport(
+      context,
+      folder: widget.projectId,
+      projectName: name,
+    );
   }
 
   /// The newest message replaces the one on screen instead of queueing.
@@ -510,6 +527,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                         compact: wc.isCompact,
                         onBack: _leave,
                         onExport: _openExport,
+                        projectId: widget.projectId,
+                        onExportPackage: _exportPackage,
                         onUndo: _ctrl.undo,
                         onRedo: _ctrl.redo,
                         onBackground: () => ref
@@ -993,8 +1012,12 @@ class _TitleBar extends StatelessWidget {
     required this.onUndo,
     required this.onRedo,
     required this.onBackground,
+    required this.projectId,
+    required this.onExportPackage,
   });
 
+  final String projectId;
+  final VoidCallback onExportPackage;
   final VoidCallback onBackground;
   final EditorState state;
   final bool compact;
@@ -1029,6 +1052,12 @@ class _TitleBar extends StatelessWidget {
                 style: t.text.titleS,
                 overflow: TextOverflow.ellipsis,
               ),
+            ),
+            _ProjectInfoMenu(
+              projectId: projectId,
+              state: state,
+              compact: compact,
+              onExportPackage: onExportPackage,
             ),
             if (!compact) ...[
               const SizedBox(width: AcSpace.s4),
@@ -1085,6 +1114,76 @@ class _TitleBar extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "Thông tin dự án" next to the name (project-package.html C11): where the
+/// project comes from, and the package export.
+class _ProjectInfoMenu extends ConsumerWidget {
+  const _ProjectInfoMenu({
+    required this.projectId,
+    required this.state,
+    required this.compact,
+    required this.onExportPackage,
+  });
+
+  final String projectId;
+  final EditorState state;
+  final bool compact;
+  final VoidCallback onExportPackage;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final t = context.ac;
+    final packages = ref.watch(packageSupportProvider);
+    return PopupMenuButton<void>(
+      key: const ValueKey('project-info'),
+      tooltip: l.projectInfo,
+      padding: EdgeInsets.zero,
+      icon: Icon(
+        compact ? Icons.info_outline : Icons.arrow_drop_down,
+        size: t.iconSize,
+        color: t.colors.text2,
+      ),
+      itemBuilder: (_) {
+        final from = ref
+            .read(projectsControllerProvider)
+            .value
+            ?.where((p) => p.folder == projectId)
+            .firstOrNull
+            ?.importedFrom;
+        return [
+          PopupMenuItem(
+            enabled: false,
+            child: Text(
+              [
+                state.name,
+                [
+                  ?state.creatorId,
+                  state.aspect.wire,
+                  '${state.timeline.fps.value.round()} fps',
+                ].join(' · '),
+                if (from?.at case final at?)
+                  l.pkgImportedAt(DateFormat('dd/MM/yyyy HH:mm').format(at)),
+              ].join('\n'),
+              style: t.text.bodyS.copyWith(color: t.colors.text2),
+            ),
+          ),
+          const PopupMenuDivider(),
+          PopupMenuItem(
+            key: const ValueKey('editor-export-package'),
+            enabled: packages ?? false,
+            onTap: onExportPackage,
+            child: Text(
+              packages == false
+                  ? '${l.pkgExport}\n${l.pkgNeedUpdate}'
+                  : l.pkgExport,
+            ),
+          ),
+        ];
+      },
     );
   }
 }

@@ -3862,4 +3862,514 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errBadValue => 'Invalid value';
+
+  @override
+  String get pkgExport => 'Export project package…';
+
+  @override
+  String get pkgExportTitle => 'Export project package';
+
+  @override
+  String get pkgExportSubtitle =>
+      'One file with the project and its media, to open on another device';
+
+  @override
+  String get pkgImport => 'Import project package…';
+
+  @override
+  String get pkgImportTitle => 'Import project package';
+
+  @override
+  String get pkgNeedUpdate => 'Update the app to use project packages';
+
+  @override
+  String pkgContents(int clips, int media) {
+    return '$clips clips · $media media files';
+  }
+
+  @override
+  String get pkgKind => 'Package type';
+
+  @override
+  String get pkgFull => 'Complete';
+
+  @override
+  String get pkgFullNote =>
+      'Original media, untouched. Edit and export on the other device as on this one.';
+
+  @override
+  String get pkgUsed => 'Used parts only';
+
+  @override
+  String get pkgUsedNote =>
+      'Only what the timeline uses, plus 2 seconds on each side.';
+
+  @override
+  String get pkgNotYet => 'Not in this version yet';
+
+  @override
+  String pkgAbout(String size) {
+    return '≈ $size';
+  }
+
+  @override
+  String get pkgFolder => 'Save to';
+
+  @override
+  String get pkgPickFolder => 'Choose where to save the package';
+
+  @override
+  String pkgFree(String size) {
+    return '$size free';
+  }
+
+  @override
+  String get pkgFileName => 'File name';
+
+  @override
+  String get pkgNameReplaced =>
+      'Characters a file name cannot have were changed to “_”';
+
+  @override
+  String get pkgNameEmpty => 'Enter a file name';
+
+  @override
+  String get pkgThorough => 'Check the whole package after export';
+
+  @override
+  String get pkgThoroughNote =>
+      'Reads the whole package again to be sure; takes almost twice as long';
+
+  @override
+  String get pkgChecks => 'Before you export';
+
+  @override
+  String get pkgEstimating => 'Working out the size…';
+
+  @override
+  String pkgMissing(int count, int clips, String names) {
+    return '$count media files not found ($clips clips): $names';
+  }
+
+  @override
+  String get pkgMissingNote =>
+      'If you go on, these clips are marked “missing file”; they can be relinked on the other device.';
+
+  @override
+  String pkgDiskOk(String need, String free) {
+    return 'Enough space: $need needed (with 5% to spare), $free free';
+  }
+
+  @override
+  String pkgDiskLow(String need, String free) {
+    return 'Not enough space here: $need needed (with 5% to spare), $free free. Choose another place.';
+  }
+
+  @override
+  String pkgTooLarge(String max, String size) {
+    return 'This drive holds files up to $max; the package is $size. The app does not split packages, choose another place.';
+  }
+
+  @override
+  String get pkgPartial =>
+      'This project has only parts of its media, so a complete package cannot be made.';
+
+  @override
+  String pkgFonts(int count, String names) {
+    return 'The project uses $count fonts of this computer ($names). Fonts are not in the package; a device without them shows a replacement.';
+  }
+
+  @override
+  String get pkgOpenNote => 'The project is open and will be saved first';
+
+  @override
+  String get pkgPrivacy =>
+      'The package holds all media and captions of the project; think about where you send it. It has no password.';
+
+  @override
+  String get pkgDoExport => 'Export';
+
+  @override
+  String get pkgErrPlace => 'This place cannot be used. Choose another folder.';
+
+  @override
+  String get pkgErrProject =>
+      'The project could not be read. Open it to check, then try again.';
+
+  @override
+  String get pkgBusy =>
+      'Only one package can be exported or imported at a time. Wait for it or cancel it, then try again.';
+
+  @override
+  String get pkgStepSave => 'Save the project';
+
+  @override
+  String get pkgStepCopy => 'Project data and media';
+
+  @override
+  String get pkgStepFinalize => 'Quick check';
+
+  @override
+  String get pkgStepVerify => 'Full check';
+
+  @override
+  String get pkgSaving => 'Saving the project…';
+
+  @override
+  String pkgPacking(int pct) {
+    return 'Packing… $pct%';
+  }
+
+  @override
+  String pkgVerifying(int pct) {
+    return 'Checking the package… $pct%';
+  }
+
+  @override
+  String pkgImporting(int pct) {
+    return 'Importing… $pct%';
+  }
+
+  @override
+  String get pkgCancelling => 'Cancelling…';
+
+  @override
+  String get pkgFinishing => 'Finishing…';
+
+  @override
+  String pkgOf(String done, String total) {
+    return '$done / $total';
+  }
+
+  @override
+  String pkgSpeed(String size) {
+    return '$size/s';
+  }
+
+  @override
+  String get pkgBackground => 'Run in background';
+
+  @override
+  String get pkgKeepOpen => 'Keep the app open until it is done.';
+
+  @override
+  String get pkgCancelNote =>
+      'Cancelling deletes the unfinished file; the project stays as it is.';
+
+  @override
+  String get pkgCancelCheckNote =>
+      'The package is written. Cancelling the check keeps it.';
+
+  @override
+  String get pkgCancelImportNote =>
+      'Cancelling deletes everything written; no unfinished project is left.';
+
+  @override
+  String get pkgCancelled => 'Cancelled, nothing unfinished was left behind';
+
+  @override
+  String pkgDone(String size) {
+    return 'Package exported · $size';
+  }
+
+  @override
+  String pkgDoneRenamed(String name) {
+    return 'The name was taken, so it was saved as “$name”.';
+  }
+
+  @override
+  String get pkgVerified => 'The whole package was checked.';
+
+  @override
+  String get pkgVerifySkipped =>
+      'The package was not fully checked because you stopped the check.';
+
+  @override
+  String get pkgFinish => 'Done';
+
+  @override
+  String get pkgExportFailed => 'The package was not exported';
+
+  @override
+  String get pkgImportFailed => 'The package was not imported';
+
+  @override
+  String get pkgExportAgain => 'Export again';
+
+  @override
+  String get pkgErrSave =>
+      'The project could not be saved, so no package was made. Check the free space and try again.';
+
+  @override
+  String get pkgErrDisk =>
+      'The drive ran out of space. The unfinished file was deleted; the project is not affected.';
+
+  @override
+  String get pkgErrTooLarge =>
+      'This drive cannot hold a file this large. The unfinished file was deleted; choose another place.';
+
+  @override
+  String get pkgErrChanged =>
+      'A media file changed while it was being packed, so the export stopped. Wait until that file is finished, then export again.';
+
+  @override
+  String get pkgErrWrite =>
+      'A file could not be read or written. Check the drive and the place, then try again.';
+
+  @override
+  String get pkgErrOffline =>
+      'A media file has just gone missing. Go back to see which one.';
+
+  @override
+  String get pkgErrName =>
+      'This name belongs to a media file of the project. Choose another name or place.';
+
+  @override
+  String pkgErrVerify(String name) {
+    return 'The package was damaged when read again. It was renamed “$name” so nobody uses it; export again.';
+  }
+
+  @override
+  String pkgErrVerifyParts(String names) {
+    return 'Damaged: $names';
+  }
+
+  @override
+  String get pkgErrOther => 'Something went wrong with the package. Try again.';
+
+  @override
+  String get pkgInspecting => 'Checking the package…';
+
+  @override
+  String get pkgNotPackage =>
+      'This is not a valid project package. Choose one exported from Autocut.';
+
+  @override
+  String get pkgTooNew =>
+      'The package was made by a newer version of the app. Update the app to open it.';
+
+  @override
+  String pkgTooNewFrom(String version) {
+    return 'Exported from Autocut $version.';
+  }
+
+  @override
+  String get pkgDamaged =>
+      'The package is damaged or was not fully copied. No project was made. Copy the file again.';
+
+  @override
+  String get pkgReadError =>
+      'This file could not be read. Check the drive or the permission, then try again.';
+
+  @override
+  String get pkgFrom => 'Exported from';
+
+  @override
+  String get pkgMediaLabel => 'Media';
+
+  @override
+  String pkgFiles(int count) {
+    return '$count files';
+  }
+
+  @override
+  String get pkgNeed => 'Needed after import';
+
+  @override
+  String pkgRoomOk(String need, String free) {
+    return 'Enough space: $need and 1 GB to spare needed, $free free';
+  }
+
+  @override
+  String pkgRoomLow(String need, String free) {
+    return '$need needed (with 1 GB to spare), $free free. Free up some space and try again.';
+  }
+
+  @override
+  String pkgExists(String name) {
+    return 'This project is already here. A new project “$name” will be made; the one you have stays as it is.';
+  }
+
+  @override
+  String pkgImportSuffix(String date) {
+    return 'imported $date';
+  }
+
+  @override
+  String pkgSourceMissing(int count) {
+    return '$count media files were already missing on the other device; they can be relinked after the import.';
+  }
+
+  @override
+  String get pkgTruncated =>
+      'The package was not fully copied, media may be missing. It is better to copy the file again.';
+
+  @override
+  String get pkgUnsupported =>
+      'Parts of the project cannot be used in this version of the app. Their data is kept.';
+
+  @override
+  String get pkgDoImport => 'Import';
+
+  @override
+  String get pkgOtherFile => 'Choose another file…';
+
+  @override
+  String pkgAskTitle(int count) {
+    return '$count media files in the package are damaged';
+  }
+
+  @override
+  String pkgAskNote(int clips) {
+    return '$clips clips will show “missing file” and can be relinked later.';
+  }
+
+  @override
+  String get pkgAskCancel => 'Cancel the import';
+
+  @override
+  String get pkgAskRest => 'Import the rest';
+
+  @override
+  String pkgImported(String name) {
+    return 'Imported “$name”';
+  }
+
+  @override
+  String pkgSummaryMedia(int count, String size) {
+    return '$count media files · $size';
+  }
+
+  @override
+  String pkgReused(int count) {
+    return '$count files were already here and are used again';
+  }
+
+  @override
+  String pkgStillMissing(int count, int clips, String names) {
+    return '$count media files missing ($clips clips): $names';
+  }
+
+  @override
+  String pkgFontsMissing(int count, String names) {
+    return '$count fonts are not on this device: $names. Texts use a replacement.';
+  }
+
+  @override
+  String get pkgOpenProject => 'Open project';
+
+  @override
+  String pkgDeleteAsk(String size) {
+    return 'Delete the package file to free up $size?';
+  }
+
+  @override
+  String get pkgDeleteNote =>
+      'The app has everything it needs; the package file is no longer needed on this device.';
+
+  @override
+  String get pkgKeep => 'Keep';
+
+  @override
+  String get pkgDelete => 'Delete the package';
+
+  @override
+  String pkgDeleted(String size) {
+    return 'Package deleted, $size freed. If the original is still in the Files app, delete it there.';
+  }
+
+  @override
+  String get pkgDeleteFailed =>
+      'The package could not be deleted. Delete it in the Files app.';
+
+  @override
+  String get pkgErrImportDisk =>
+      'The device ran out of space. What was written was deleted; no project was made.';
+
+  @override
+  String get pkgErrImportRead =>
+      'The package could not be read or the copy not written. What was written was deleted; try again.';
+
+  @override
+  String pkgBarExport(String name, int pct) {
+    return 'Exporting “$name” · $pct%';
+  }
+
+  @override
+  String pkgBarImport(String name, int pct) {
+    return 'Importing “$name” · $pct%';
+  }
+
+  @override
+  String pkgBarAsk(String name) {
+    return 'Import of “$name”: damaged media, your choice is needed';
+  }
+
+  @override
+  String pkgBarExported(String name) {
+    return 'Exported “$name”';
+  }
+
+  @override
+  String pkgBarFailed(String name) {
+    return 'Problem with the package “$name”';
+  }
+
+  @override
+  String get pkgView => 'View';
+
+  @override
+  String pkgOpenAsk(String name) {
+    return 'Open “$name”?';
+  }
+
+  @override
+  String pkgOpenAskNote(String current) {
+    return 'The open project “$current” will be saved and closed.';
+  }
+
+  @override
+  String get pkgOpenExporting =>
+      'A video of the open project is being exported. Wait for it, then open this project from the list.';
+
+  @override
+  String get pkgDrop => 'Drop to import a project package';
+
+  @override
+  String get pkgDropNote =>
+      'Makes a new project; the ones you have stay as they are';
+
+  @override
+  String get pkgDropOnly =>
+      'Only project packages (.acpkg) can be dropped here';
+
+  @override
+  String get pkgDropOne => 'One package at a time; this is the first one';
+
+  @override
+  String get pkgDeleteMedia =>
+      'Also delete the media imported with the package';
+
+  @override
+  String pkgDeleteMediaNote(String size) {
+    return 'Frees up $size. These are copies the app made on import, not your originals.';
+  }
+
+  @override
+  String get pkgDeleteChecking => 'Checking the media of the project…';
+
+  @override
+  String get pkgDeletePacking =>
+      'This project is being packed. Wait for it or cancel it, then delete.';
+
+  @override
+  String get pkgFromPackage => 'From a package';
+
+  @override
+  String pkgImportedAt(String time) {
+    return 'Imported from a package $time';
+  }
+
+  @override
+  String get projectInfo => 'Project info';
 }

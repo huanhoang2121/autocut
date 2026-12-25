@@ -38,6 +38,11 @@ struct EntryInfo {
   std::string xxh3;  // empty when unknown (salvage without manifest)
 };
 
+// Parses JSON from a package or another place that is not trusted: nesting is
+// limited, because copying or writing a value goes one call deeper per level.
+inline constexpr int kMaxJsonDepth = 100;
+bool parse_json(const std::string& text, Json* out, std::string* why);
+
 // Roles this reader version understands (unknown + required -> VERSION_TOO_NEW).
 bool known_role(const std::string& role);
 
@@ -67,7 +72,9 @@ class PackageReader {
   // Streams an entry through the fixed buffer into `sink(data, len)`,
   // verifying CRC-32 and XXH3-128 at the end ("entry_hash_mismatch").
   using Sink = std::function<IoStatus(const void* data, size_t len)>;
-  IoStatus copy_entry(const std::string& name, const Sink& sink, const Progress& progress = {});
+  // `digest` (may be null) gets what was read, also on a mismatch.
+  IoStatus copy_entry(const std::string& name, const Sink& sink, const Progress& progress = {},
+                      Digest* digest = nullptr);
   IoStatus verify_entry(const std::string& name, const Progress& progress = {});
 
  private:

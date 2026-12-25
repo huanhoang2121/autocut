@@ -67,6 +67,14 @@ class FileSource final : public ByteSource {
   ~FileSource() override;
   uint64_t size() const override { return size_; }
   IoStatus read_at(uint64_t offset, void* buf, size_t len) override;
+  // Size and time of the last change as they are now, to notice that another
+  // program writes to the file while it is read.
+  struct Stamp {
+    uint64_t size = 0;
+    int64_t modified = 0;
+    bool operator==(const Stamp& o) const { return size == o.size && modified == o.modified; }
+  };
+  bool stamp(Stamp* out) const;
 
  private:
   FileSource() = default;
@@ -83,6 +91,8 @@ class FileSink final : public ByteSink {
  public:
   // Creates (or truncates) `path` for writing.
   static IoStatus create(const std::filesystem::path& path, std::unique_ptr<FileSink>* out);
+  // Fails with "target_exists" instead of touching a file that is there.
+  static IoStatus create_new(const std::filesystem::path& path, std::unique_ptr<FileSink>* out);
   ~FileSink() override;
   IoStatus write_at(uint64_t offset, const void* data, size_t len) override;
   IoStatus flush() override;
@@ -90,6 +100,7 @@ class FileSink final : public ByteSink {
 
  private:
   FileSink() = default;
+  static IoStatus open(const std::filesystem::path& path, bool must_be_new, std::unique_ptr<FileSink>* out);
   std::filesystem::path path_;
 #if defined(_WIN32)
   void* handle_ = nullptr;
@@ -97,6 +108,13 @@ class FileSink final : public ByteSink {
   int fd_ = -1;
 #endif
 };
+
+// Makes the next reader get the file from the disk, not from memory (best effort).
+void drop_file_cache(const std::filesystem::path& path);
+
+// Tests: writes of FileSink fail with `code` once `bytes` more were written;
+// a negative number switches that off.
+void set_write_limit_for_test(int64_t bytes, ac_result code = AC_ERR_DISK_FULL);
 
 // Renames `from` to `to` only if `to` does not exist (atomic where the file
 // system supports it). AC_ERR_INVALID_ARGUMENT "target_exists" otherwise.

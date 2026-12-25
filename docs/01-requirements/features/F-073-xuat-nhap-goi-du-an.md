@@ -1,6 +1,8 @@
 # F-073 Xuất/nhập gói dự án (chuyển dự án kèm media giữa các thiết bị)
 Ưu tiên: Must | Giai đoạn: **MVP (M3)** | Nền tảng: ~~**cả 4 (Windows, macOS, iOS, Android)**~~ **bắt buộc Windows, macOS, iOS; Android khi có bản Android** *(Đã chốt 2026-12-05 — Android là nền tảng phụ)* | Trạng thái: Ready
 
+> **Tình trạng 2026-12-26:** đã làm loại **"Đầy đủ"** (xuất, "Kiểm kỹ", nhập, nhập phần còn lại, xoá kèm media) trên Windows, qua test tự động và khứ hồi với engine thật. **Chưa:** "Chỉ đoạn được dùng" (7b, đợt 2), hồ sơ creator và âm thay thế tự import (app chưa có), chia sẻ tệp trên điện thoại, mở gói bằng nhấp đúp, bấm tay trên giao diện, chạy trên macOS/iPhone, ổ FAT32 và ổ mạng, gói trên 4 GB. Tốc độ: tệp 600 MB xuất 1,08 và nhập 0,81 lần thời gian chép; tệp 1,9 GB chưa kết luận được vì ổ thử gần đầy.
+>
 > **Cập nhật 2026-12-17:** F-015 cho đổi font (font kèm app + font trên máy). Gói **chỉ ghi tên** font kèm app; font trên máy **không** đóng gói (giấy phép có thể không cho phân phối lại) — **Đã chốt 2026-12-17, Q-F073-6** (mục 9). Máy nhận thiếu font → font thay thế + báo rõ, không làm hỏng dự án.
 >
 > **Cập nhật 2026-12-07 (Đã chốt 2026-12-07 — chủ dự án chốt theo đề xuất):**

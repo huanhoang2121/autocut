@@ -100,10 +100,9 @@ class PackageWriter {
   WrittenEntry current_;
 };
 
-// Package file on disk: writes "<final>.part", and on commit flushes,
-// re-reads the structure (and every hash with verify_full = "Kiểm kỹ"),
-// then renames to the final name without replacing an existing file.
-// Destroying an uncommitted PackageFile deletes the .part file.
+// Package file on disk: writes "<final>.part" (which must not exist yet). After
+// writer().finish(): seal(), verify() if wanted, publish(). Destroying a
+// PackageFile that was not published deletes the .part file.
 class PackageFile {
  public:
   static IoStatus create(const std::filesystem::path& final_path, WriterOptions options,
@@ -111,8 +110,19 @@ class PackageFile {
   ~PackageFile();
   PackageWriter& writer() { return *writer_; }
   const std::filesystem::path& part_path() const { return part_; }
-  // writer().finish() must have succeeded. AC_ERR_CORRUPT_FILE
-  // "verify_mismatch" when verification fails (the .part is deleted).
+  // Flushes what was written so far, which keeps the flush in seal() short.
+  void sync() {
+    if (sink_) sink_->flush();
+  }
+  // Writes everything out, closes the file and reads its structure again.
+  IoStatus seal();
+  // Reads the whole file back from the disk ("Kiểm kỹ"). AC_ERR_CORRUPT_FILE
+  // "verify_mismatch" with the names of the bad entries; AC_ERR_CANCELLED. The
+  // file stays in both cases.
+  IoStatus verify(std::vector<std::string>* bad, const Progress& progress = {});
+  // Renames the file; AC_ERR_INVALID_ARGUMENT "target_exists" leaves it as it is.
+  IoStatus publish(const std::filesystem::path& to);
+  // All three; the .part is deleted when one of them fails.
   IoStatus commit(bool verify_full, const Progress& progress = {});
   void abort();
 

@@ -15,6 +15,8 @@
 #include "persist/file_io.h"
 #include "api/project_impl.h"
 #include "autocut_engine.h"
+#include "package/media_store.h"
+#include "persist/project_store.h"
 #include "export/encoder.h"
 #include "core/json_util.h"
 
@@ -32,9 +34,7 @@ static_assert(static_cast<int>(ac::core::LogLevel::Trace) == AC_LOG_TRACE, "log 
 static_assert(static_cast<int>(ac::core::TaskPriority::Interactive) == AC_PRIORITY_INTERACTIVE, "");
 static_assert(static_cast<int>(ac::core::TaskPriority::Background) == AC_PRIORITY_BACKGROUND, "");
 
-namespace {
-
-constexpr const char* kTag = "engine";
+namespace ac::api {
 
 const char* platform_name() noexcept {
 #if defined(_WIN32)
@@ -49,6 +49,12 @@ const char* platform_name() noexcept {
   return "linux";
 #endif
 }
+
+}  // namespace ac::api
+
+namespace {
+
+constexpr const char* kTag = "engine";
 
 #define AC_CHECK_ENGINE(fn_name, engine)                                               \
   do {                                                                                 \
@@ -164,9 +170,16 @@ extern "C" AC_API ac_result ac_engine_create(const ac_engine_config* config, ac_
       cache->clear_tmp();
       cache->enforce_quota();
     });
+    // Leftovers of package exports and imports that were cut short (F-073).
+    engine->start_internal(ac::core::TaskPriority::Background,
+                           [raw = engine.get()](ac::core::TaskContext&) {
+                             ac::package::clean_up(
+                                 ac::package::StorePaths{ac::persist::u8_path(raw->app_data_dir)},
+                                 [raw](const std::string& line) { AC_LOGI(raw->logger, "package", "%s", line.c_str()); });
+                           });
 
     AC_LOGI(engine->logger, kTag, "Autocut engine %s (ABI %d.%d) started on %s, %d workers",
-            AC_ENGINE_VERSION_STRING, AC_ABI_VERSION_MAJOR, AC_ABI_VERSION_MINOR, platform_name(),
+            AC_ENGINE_VERSION_STRING, AC_ABI_VERSION_MAJOR, AC_ABI_VERSION_MINOR, ac::api::platform_name(),
             engine->tasks->worker_count());
 
     ac_engine* raw = engine.release();
@@ -198,7 +211,7 @@ extern "C" AC_API ac_result ac_engine_get_capabilities(ac_engine* engine, char**
     AC_CHECK_ENGINE("ac_engine_get_capabilities", engine);
     if (out_json == nullptr) return set_error(AC_ERR_INVALID_ARGUMENT, "ac_engine_get_capabilities: out_json is NULL");
 
-    const std::string platform = platform_name();
+    const std::string platform = ac::api::platform_name();
     const bool ios = platform == "ios";
 #if defined(AC_HAVE_FFMPEG)
     const char* flavor = AC_FFMPEG_FLAVOR;

@@ -81,10 +81,13 @@ class ProjectsController extends AsyncNotifier<List<ProjectSummary>> {
     return f;
   }
 
-  Future<void> delete(String folder) async {
-    await (await _repo).delete(folder);
+  Future<void> delete(String folder, {bool ownedMedia = false}) async {
+    await (await _repo).delete(folder, ownedMedia: ownedMedia);
     await refresh();
   }
+
+  Future<OwnedMedia?> ownedMedia(String folder) async =>
+      (await _repo).ownedMedia(folder);
 }
 
 final projectsControllerProvider =

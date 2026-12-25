@@ -34,7 +34,6 @@ ac_result engine_not_implemented(ac_engine* engine, const char* fn, const char* 
 }
 
 constexpr const char* kJobs = "export jobs (ADR-011)";
-constexpr const char* kPackage = "BE-11 project package (F-073)";
 constexpr const char* kSketch = "M2/M3 sketch";
 
 }  // namespace
@@ -122,37 +121,6 @@ AC_API ac_result ac_media_transcode_start(ac_engine* engine, const char* /*input
                                           const char* /*settings_json*/, const char* /*output_path*/,
                                           ac_task_id* out_task) {
   AC_ENGINE_STUB("ac_media_transcode_start", kSketch, clear_out(out_task));
-}
-
-// --- Project package .acpkg ---------------------------------------------------
-AC_API ac_result ac_package_export_estimate_start(ac_engine* engine, const char* /*project_dir*/,
-                                                  const char* /*options_json*/, ac_task_id* out_task) {
-  AC_ENGINE_STUB("ac_package_export_estimate_start", kPackage, clear_out(out_task));
-}
-
-AC_API ac_result ac_package_export_start(ac_engine* engine, const char* /*project_dir*/,
-                                         const char* /*options_json*/, const char* /*output_locator*/,
-                                         ac_task_id* out_task) {
-  AC_ENGINE_STUB("ac_package_export_start", kPackage, clear_out(out_task));
-}
-
-AC_API ac_result ac_package_inspect_start(ac_engine* engine, const char* /*package_locator*/,
-                                          const char* /*options_json*/, ac_task_id* out_task) {
-  AC_ENGINE_STUB("ac_package_inspect_start", kPackage, clear_out(out_task));
-}
-
-AC_API ac_result ac_package_import_start(ac_engine* engine, const char* /*package_locator*/,
-                                         const char* /*options_json*/, ac_task_id* out_task) {
-  AC_ENGINE_STUB("ac_package_import_start", kPackage, clear_out(out_task));
-}
-
-AC_API ac_result ac_package_import_finish(ac_engine* engine, const char* /*staging_id*/, int32_t /*accept*/,
-                                          char** out_json) {
-  AC_ENGINE_STUB("ac_package_import_finish", kPackage, clear_out(out_json));
-}
-
-AC_API ac_result ac_project_query_owned_media(ac_engine* engine, const char* /*project_dir*/, char** out_json) {
-  AC_ENGINE_STUB("ac_project_query_owned_media", kPackage, clear_out(out_json));
 }
 
 // --- F-071 volume keyframes / scenes -----------------------------------------

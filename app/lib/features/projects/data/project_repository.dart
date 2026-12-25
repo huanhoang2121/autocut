@@ -131,5 +131,18 @@ class ProjectRepository {
     return newFolder;
   }
 
-  Future<void> delete(String folder) => engine.deleteProject(dirOf(folder));
+  Future<void> delete(String folder, {bool ownedMedia = false}) =>
+      engine.deleteProject(dirOf(folder), deleteOwnedMedia: ownedMedia);
+
+  /// Imported media only this project uses; null when there is nothing that
+  /// may be deleted or it is not known.
+  Future<OwnedMedia?> ownedMedia(String folder) async {
+    if (!engine.canPackage) return null;
+    try {
+      final r = await engine.queryOwnedMedia(dirOf(folder));
+      return r.deletable ? r : null;
+    } on EngineException {
+      return null;
+    }
+  }
 }

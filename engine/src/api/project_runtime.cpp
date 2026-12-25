@@ -148,7 +148,6 @@ void ProjectRuntime::run() {
 }
 
 ProjectRuntime::MediaStatus ProjectRuntime::resolve(const Json& loc) const {
-  std::error_code ec;
   auto str = [&loc](const char* k) -> std::string {
     return loc.contains(k) && loc[k].is_string() ? loc[k].get<std::string>() : std::string();
   };
@@ -161,16 +160,8 @@ ProjectRuntime::MediaStatus ProjectRuntime::resolve(const Json& loc) const {
       return {"online", platform};
     }
   }
-  const std::string rel = str("relative");
-  if (!rel.empty()) {
-    const fs::path p = (dir_ / persist::u8_path(rel)).lexically_normal();
-    if (fs::is_regular_file(p, ec)) return {"online", persist::to_u8(p)};
-  }
-  const std::string abs = str("absolute");
-  if (!abs.empty()) {
-    const fs::path p = persist::u8_path(abs);
-    if (fs::is_regular_file(p, ec)) return {"online", abs};
-  }
+  const fs::path file = persist::find_media_file(dir_, loc);
+  if (!file.empty()) return {"online", persist::to_u8(file)};
   return {"offline", std::string()};
 }
 

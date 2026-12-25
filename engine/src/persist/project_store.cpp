@@ -57,9 +57,7 @@ Json with_relative_locators(Json doc, const fs::path& dir) {
     // and then kept: it is what still works when the folder has been moved
     // together with its media while the absolute path went stale.
     if (loc.contains("relative") && loc["relative"].is_string()) continue;
-    const fs::path abs = u8_path(loc["absolute"].get<std::string>());
-    const fs::path rel = abs.lexically_relative(dir);
-    loc["relative"] = rel.empty() ? Json(nullptr) : Json(generic_u8(rel));
+    loc["relative"] = relative_locator(u8_path(loc["absolute"].get<std::string>()), dir);
   }
   return doc;
 }
@@ -71,6 +69,27 @@ struct Candidate {
 
 }  // namespace
 
+Json relative_locator(const fs::path& file, const fs::path& dir) {
+  const fs::path rel = file.lexically_relative(dir);
+  return rel.empty() ? Json(nullptr) : Json(generic_u8(rel));
+}
+
+fs::path find_media_file(const fs::path& dir, const Json& locator) {
+  if (!locator.is_object()) return {};
+  std::error_code ec;
+  const Json rel = locator.value("relative", Json()), abs = locator.value("absolute", Json());
+  if (rel.is_string() && !rel.get_ref<const std::string&>().empty()) {
+    const fs::path p = (dir / u8_path(rel.get<std::string>())).lexically_normal();
+    if (fs::is_regular_file(p, ec)) return p;
+  }
+  if (abs.is_string()) {
+    // A bare name is what a package leaves of a file it did not contain.
+    const fs::path p = u8_path(abs.get<std::string>());
+    if (p.is_absolute() && fs::is_regular_file(p, ec)) return p;
+  }
+  return {};
+}
+
 std::string serialize_project(const model::Document& doc, const model::UiState& ui, const fs::path& dir) {
   Json j = with_relative_locators(model::to_json(doc), dir);
   j["writer"] = Json{{"engine", AC_ENGINE_VERSION_STRING}};
@@ -81,7 +100,7 @@ std::string serialize_project(const model::Document& doc, const model::UiState& 
 }
 
 Json make_summary(const model::Document& doc) {
-  return Json{{"format", "autocut.summary"},
+  Json j{{"format", "autocut.summary"},
               {"formatVersion", model::kFormatVersion},
               {"id", doc.id},
               {"name", doc.name},
@@ -93,6 +112,10 @@ Json make_summary(const model::Document& doc) {
               {"creatorId", doc.extra.value("creatorId", Json(nullptr))},
               {"modifiedAt", now_iso8601_utc()},
               {"thumbnail", nullptr}};  // thumbnail.jpg: written by the render path (BE-5/BE-6)
+  // Projects that came from a package (F-073).
+  for (const char* k : {"lineageId", "importedFrom"})
+    if (doc.extra.contains(k)) j[k] = doc.extra[k];
+  return j;
 }
 
 SaveResult save_project(const fs::path& dir, const model::Document& doc, const model::UiState& ui) {
@@ -118,8 +141,60 @@ SaveResult save_project(const fs::path& dir, const model::Document& doc, const m
   return r;
 }
 
-LoadResult load_project(const fs::path& dir, const std::map<int, MigrationStep>& migrations) {
-  LoadResult r;
+ac_result decode_project(Json j, const std::map<int, MigrationStep>& migrations, model::Document* doc,
+                         model::UiState* ui, int* migrated_from, std::string* message) {
+  if (migrated_from != nullptr) *migrated_from = -1;
+  try {
+    if (!j.is_object() || j.value("format", std::string()) != "autocut.project") {
+      *message = "not an Autocut project";
+      return AC_ERR_CORRUPT_FILE;
+    }
+    const int min_reader = j.value("minReaderVersion", 1);
+    if (min_reader > model::kFormatVersion) {
+      *message = "version_too_new: project needs reader version " + std::to_string(min_reader) +
+                 " (this engine reads " + std::to_string(model::kFormatVersion) + ")";
+      return AC_ERR_VERSION_TOO_NEW;
+    }
+    // Migrate older formats step by step.
+    const int from = j.value("formatVersion", 1);
+    for (int version = from; version < model::kFormatVersion; ++version) {
+      const auto step = migrations.find(version);
+      if (step == migrations.end()) {
+        *message = "no migration from v" + std::to_string(version);
+        return AC_ERR_CORRUPT_FILE;
+      }
+      j = step->second(j);
+      j["formatVersion"] = version + 1;
+    }
+    *doc = model::document_from_json(j);
+    if (j.contains("ui") && j["ui"].is_object()) {
+      ui->playhead_fl = std::max<int64_t>(0, j["ui"].value("playheadFl", int64_t{0}));
+      ui->zoom = j["ui"].value("timelineZoom", 1.0);
+    }
+    if (j.contains("subclipExports") && j["subclipExports"].is_object()) {
+      for (auto it = j["subclipExports"].begin(); it != j["subclipExports"].end(); ++it)
+        if (it->is_object()) ui->subclip_exports[it.key()] = *it;
+    }
+    if (migrated_from != nullptr && from < model::kFormatVersion) *migrated_from = from;
+    return AC_OK;
+  } catch (const std::exception& e) {
+    *message = e.what();
+    return AC_ERR_CORRUPT_FILE;
+  }
+}
+
+namespace {
+
+struct Loaded {
+  LoadResult result;
+  Json json;         // as stored
+  std::string text;
+  int migrated_from = -1;
+};
+
+Loaded load_newest(const fs::path& dir, const std::map<int, MigrationStep>& migrations) {
+  Loaded l;
+  LoadResult& r = l.result;
   // Order: main file; a complete .tmp (it is fsynced before the swap, so a
   // parseable one is newer than .prev); the .prev backup.
   const Candidate candidates[] = {{kProjectFile, nullptr},
@@ -128,85 +203,61 @@ LoadResult load_project(const fs::path& dir, const std::map<int, MigrationStep>&
   std::string errors;
   bool any_file = false;
   for (const Candidate& c : candidates) {
-    std::string text;
-    const IoStatus st = read_file(dir / c.file, &text);
+    const IoStatus st = read_file(dir / c.file, &l.text);
     if (st.code == AC_ERR_NOT_FOUND) continue;
     any_file = true;
     if (!st.ok()) {
       errors += st.message + "; ";
       continue;
     }
-    Json j;
-    try {
-      j = Json::parse(text);
-    } catch (const nlohmann::json::parse_error& e) {
-      errors += std::string(c.file) + ": " + e.what() + "; ";
+    l.json = Json::parse(l.text, nullptr, false);
+    if (l.json.is_discarded()) {
+      errors += std::string(c.file) + ": not valid JSON; ";
       continue;
     }
-    if (!j.is_object() || j.value("format", std::string()) != "autocut.project") {
-      errors += std::string(c.file) + ": not an Autocut project; ";
+    std::string why;
+    r.doc = model::Document();
+    r.ui = model::UiState();
+    r.code = decode_project(l.json, migrations, &r.doc, &r.ui, &l.migrated_from, &why);
+    if (r.code == AC_ERR_VERSION_TOO_NEW) {
+      r.message = why;
+      return l;
+    }
+    if (r.code != AC_OK) {
+      errors += std::string(c.file) + ": " + why + "; ";
       continue;
     }
-    const int min_reader = j.value("minReaderVersion", 1);
-    if (min_reader > model::kFormatVersion) {
-      r.code = AC_ERR_VERSION_TOO_NEW;
-      r.message = "version_too_new: project needs reader version " + std::to_string(min_reader) +
-                  " (this engine reads " + std::to_string(model::kFormatVersion) + ")";
-      return r;
-    }
-    // Migrate older formats step by step; keep the original file once.
-    int version = j.value("formatVersion", 1);
-    if (version < model::kFormatVersion) {
-      const int from = version;
-      bool migrated = true;
-      while (version < model::kFormatVersion) {
-        const auto step = migrations.find(version);
-        if (step == migrations.end()) {
-          migrated = false;
-          break;
-        }
-        j = step->second(j);
-        ++version;
-        j["formatVersion"] = version;
-      }
-      if (!migrated) {
-        errors += std::string(c.file) + ": no migration from v" + std::to_string(version) + "; ";
-        continue;
-      }
-      const fs::path bak = dir / (std::string(kProjectFile) + ".v" + std::to_string(from) + ".bak");
-      std::error_code ec;
-      if (!fs::exists(bak, ec)) write_file_durable(bak, text);
-      r.warnings.push_back(Json{{"code", "migrated"}, {"from", from}, {"to", model::kFormatVersion}});
-    }
-    try {
-      r.doc = model::document_from_json(j);
-    } catch (const std::exception& e) {
-      errors += std::string(c.file) + ": " + e.what() + "; ";
-      continue;
-    }
-    if (j.contains("ui") && j["ui"].is_object()) {
-      r.ui.playhead_fl = std::max<int64_t>(0, j["ui"].value("playheadFl", int64_t{0}));
-      r.ui.zoom = j["ui"].value("timelineZoom", 1.0);
-    }
-    if (j.contains("subclipExports") && j["subclipExports"].is_object()) {
-      for (auto it = j["subclipExports"].begin(); it != j["subclipExports"].end(); ++it)
-        if (it->is_object()) r.ui.subclip_exports[it.key()] = *it;
-    }
-    if (c.warning != nullptr) {
-      r.warnings.push_back(Json{{"code", c.warning}, {"detail", errors}});
-    }
-    r.code = AC_OK;
-    return r;
+    if (l.migrated_from >= 0)
+      r.warnings.push_back(Json{{"code", "migrated"}, {"from", l.migrated_from}, {"to", model::kFormatVersion}});
+    if (c.warning != nullptr) r.warnings.push_back(Json{{"code", c.warning}, {"detail", errors}});
+    return l;
   }
   r.code = any_file ? AC_ERR_CORRUPT_FILE : AC_ERR_NOT_FOUND;
   r.message = any_file ? "corrupt_file: no readable copy (" + errors + ")"
                        : "not_a_project: " + to_u8(dir / kProjectFile) + " does not exist";
-  return r;
+  return l;
+}
+
+}  // namespace
+
+LoadResult load_project(const fs::path& dir, const std::map<int, MigrationStep>& migrations) {
+  Loaded l = load_newest(dir, migrations);
+  if (l.result.code == AC_OK && l.migrated_from >= 0) {  // keep the original file once
+    const fs::path bak = dir / (std::string(kProjectFile) + ".v" + std::to_string(l.migrated_from) + ".bak");
+    std::error_code ec;
+    if (!fs::exists(bak, ec)) write_file_durable(bak, l.text);
+  }
+  return std::move(l.result);
+}
+
+StoredProject read_project(const fs::path& dir) {
+  Loaded l = load_newest(dir, default_migrations());
+  return {l.result.code, std::move(l.result.message), std::move(l.json), std::move(l.result.doc), std::move(l.result.ui)};
 }
 
 ac_result duplicate_project(const fs::path& src, const fs::path& dst, const std::string& new_id,
                             const std::string& new_name, std::string* message) {
-  LoadResult lr = load_project(src);
+  StoredProject lr = read_project(src);
   if (lr.code != AC_OK) {
     *message = lr.message;
     return lr.code;
@@ -214,14 +265,14 @@ ac_result duplicate_project(const fs::path& src, const fs::path& dst, const std:
   model::Document doc = lr.doc;
   doc.id = new_id;
   doc.name = new_name;
+  doc.extra.erase("lineageId");  // a project of its own, not another version (F-073)
   // Relative locators point from the source folder: re-anchor them on dst.
   for (auto& m : doc.media) {
     const Json& loc = m->locator;
     if (!loc.contains("relative") || !loc["relative"].is_string()) continue;
     model::MediaRef copy = *m;
     const fs::path target = (src / u8_path(loc["relative"].get<std::string>())).lexically_normal();
-    const fs::path rel = target.lexically_relative(dst);
-    copy.locator["relative"] = rel.empty() ? Json(nullptr) : Json(generic_u8(rel));
+    copy.locator["relative"] = relative_locator(target, dst);
     m = std::make_shared<const model::MediaRef>(std::move(copy));
   }
   std::error_code ec;
@@ -278,7 +329,7 @@ ac_result read_summary(const fs::path& dir, Json* out, std::string* message) {
     }
   }
   // Missing or damaged summary: derive it from the project (slower path).
-  LoadResult lr = load_project(dir);
+  StoredProject lr = read_project(dir);
   if (lr.code != AC_OK) {
     *message = lr.message;
     return lr.code;

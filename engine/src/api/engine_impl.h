@@ -13,6 +13,7 @@
 
 #include "api/asr_service.h"
 #include "api/event_queue.h"
+#include "api/package_service.h"
 #include "audio/audition.h"
 #include "autocut_engine.h"
 #include "core/logger.h"
@@ -27,6 +28,7 @@ struct TaskOutcome {
   ac_result code = AC_OK;
   std::string json;
   std::string message;
+  bool final_code = false;  // a failure stays one although the task was cancelled
 };
 
 // Throttled progress reporting for one task (<= ~10 events/s, engine-api §4.2).
@@ -70,6 +72,7 @@ struct ac_engine {
   std::shared_ptr<ac::media::WaveformRegistry> waveforms;
   std::shared_ptr<ac::text::FontLibrary> fonts;  // bundled + system fonts (BE-TEXT)
   std::shared_ptr<ac::api::AsrService> asr;      // speech recognition (F-036)
+  std::shared_ptr<ac::api::PackageService> packages = std::make_shared<ac::api::PackageService>();  // F-073
   std::unique_ptr<ac::core::TaskQueue> tasks;
   ac::audio::Audition audition;  // one file at a time (F-018)
   std::atomic<int32_t> app_state{AC_APP_STATE_FOREGROUND};
@@ -97,5 +100,6 @@ namespace ac::api {
 void register_engine(ac_engine* engine);
 void unregister_engine(ac_engine* engine);
 bool is_live_engine(const ac_engine* engine);
+const char* platform_name() noexcept;  // "windows", "macos", ... (api_engine.cpp)
 
 }  // namespace ac::api

@@ -17,6 +17,9 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../ai_control/application/ai_control.dart';
 import '../../ai_control/presentation/ai_settings.dart';
 import '../../music/presentation/music_log_dialogs.dart';
+import '../../project_package/application/package_job.dart';
+import '../../project_package/presentation/package_dialog.dart';
+import '../../project_package/presentation/package_drop.dart';
 import '../../projects/presentation/project_list.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -42,31 +45,33 @@ class HomeScreen extends ConsumerWidget {
         autofocus: true,
         child: Scaffold(
           backgroundColor: t.colors.bg,
-          body: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final wc = AcWindowClass.of(constraints.maxWidth);
-                final main = _HomeMain(
-                  windowClass: wc,
-                  onNewProject: (a) => createAndOpenProject(context, ref, a),
-                );
-                if (wc.isCompact) return main;
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(
-                      width: AcLayout.homeSidebar,
-                      child: _Sidebar(),
-                    ),
-                    Expanded(child: main),
-                    if (wc.isDesktopLayout)
+          body: PackageDropArea(
+            child: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final wc = AcWindowClass.of(constraints.maxWidth);
+                  final main = _HomeMain(
+                    windowClass: wc,
+                    onNewProject: (a) => createAndOpenProject(context, ref, a),
+                  );
+                  if (wc.isCompact) return main;
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       const SizedBox(
-                        width: AcLayout.homeDownloads,
-                        child: _DownloadsColumn(),
+                        width: AcLayout.homeSidebar,
+                        child: _Sidebar(),
                       ),
-                  ],
-                );
-              },
+                      Expanded(child: main),
+                      if (wc.isDesktopLayout)
+                        const SizedBox(
+                          width: AcLayout.homeDownloads,
+                          child: _DownloadsColumn(),
+                        ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -207,6 +212,8 @@ class _HomeMain extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = context.ac;
     final pad = windowClass.isCompact ? AcSpace.s5 : AcSpace.s7;
+    final packages = ref.watch(packageSupportProvider);
+    final updateNeeded = packages == false ? l.pkgNeedUpdate : '';
     final startCards = [
       _NewProjectCard(onNewProject: onNewProject),
       const _LinkImportCard(),
@@ -239,10 +246,16 @@ class _HomeMain extends ConsumerWidget {
                 else
                   const Spacer(),
                 if (!windowClass.isCompact) ...[
-                  OutlinedButton.icon(
-                    onPressed: null, // TODO(F-073): package import (M3).
-                    icon: const Icon(Icons.unarchive_outlined, size: 16),
-                    label: Text(l.importPackage),
+                  Tooltip(
+                    message: updateNeeded,
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('import-package'),
+                      onPressed: packages ?? false
+                          ? () => showPackageImport(context)
+                          : null,
+                      icon: const Icon(Icons.unarchive_outlined, size: 16),
+                      label: Text(l.importPackage),
+                    ),
                   ),
                   const SizedBox(width: AcSpace.s3),
                 ],
@@ -254,6 +267,27 @@ class _HomeMain extends ConsumerWidget {
                   onPressed: () =>
                       ref.read(themeModeProvider.notifier).toggle(),
                 ),
+                if (windowClass.isCompact)
+                  PopupMenuButton<void>(
+                    key: const ValueKey('home-menu'),
+                    icon: Icon(
+                      Icons.more_horiz,
+                      size: t.iconSize,
+                      color: t.colors.text2,
+                    ),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        key: const ValueKey('import-package'),
+                        enabled: packages ?? false,
+                        onTap: () => showPackageImport(context),
+                        child: Text(
+                          packages == false
+                              ? '${l.pkgImport}\n$updateNeeded'
+                              : l.pkgImport,
+                        ),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),

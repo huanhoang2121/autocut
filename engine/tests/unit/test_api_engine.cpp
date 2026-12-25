@@ -102,7 +102,7 @@ class EngineTest : public ::testing::Test {
 
 TEST(ApiVersion, AbiAndVersionString) {
   EXPECT_EQ(ac_get_abi_version(), (uint32_t{AC_ABI_VERSION_MAJOR} << 16) | AC_ABI_VERSION_MINOR);
-  EXPECT_EQ(ac_get_abi_version(), 11u);  // 0.11
+  EXPECT_EQ(ac_get_abi_version(), 12u);  // 0.12
   const char* v = ac_get_version_string();
   ASSERT_NE(v, nullptr);
   EXPECT_EQ(std::string(v).rfind("0.1.0+", 0), 0u) << v;
@@ -232,9 +232,6 @@ TEST_F(EngineTest, NotImplementedFunctionsReportCleanly) {
   EXPECT_NE(std::string(ac_last_error_message()).find("ADR-011"), std::string::npos);
 
   char* json = reinterpret_cast<char*>(0x1);
-  EXPECT_EQ(ac_project_query_owned_media(engine_, "C:/p", &json), AC_ERR_NOT_IMPLEMENTED);
-  EXPECT_EQ(json, nullptr);
-  json = reinterpret_cast<char*>(0x1);
   EXPECT_EQ(ac_export_job_list(engine_, &json), AC_ERR_NOT_IMPLEMENTED);
   EXPECT_EQ(json, nullptr);
   EXPECT_EQ(ac_project_get_revision(nullptr), -1);

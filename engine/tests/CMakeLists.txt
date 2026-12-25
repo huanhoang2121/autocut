@@ -43,6 +43,7 @@ add_executable(ac_engine_unit_tests
   unit/test_motion_overlay_render.cpp
   unit/test_persist.cpp
   unit/test_package.cpp
+  unit/test_project_package.cpp
   unit/test_media.cpp
   unit/test_media_cache.cpp
   unit/test_render_layout.cpp

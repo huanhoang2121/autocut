@@ -54,7 +54,7 @@ extern "C" {
 /* ------------------------------------------------------------------------- */
 /* ABI major changes break binary compatibility; minor changes only add. */
 #define AC_ABI_VERSION_MAJOR 0
-#define AC_ABI_VERSION_MINOR 11
+#define AC_ABI_VERSION_MINOR 12
 
 #define AC_FLICKS_PER_SECOND 705600000LL
 
@@ -794,107 +794,111 @@ AC_API ac_result ac_media_transcode_start(ac_engine* engine, const char* input_l
                                           ac_task_id* out_task);
 
 /* ------------------------------------------------------------------------- */
-/* Project package .acpkg (F-073, ADR-010) [DRAFT, added in 0.3]             */
+/* Project package .acpkg (F-073, ADR-010) [kind "full" works since 0.12]    */
 /* ------------------------------------------------------------------------- */
 /* All package functions work on a project DIRECTORY (closed, or open - then the
  * last SAVED state is used, like ac_project_duplicate). If the project is open
  * with unsaved changes, call ac_project_save_now first (F-073 item 1).
  * Package tasks are pure I/O: they keep running when the app state is
  * BACKGROUND (mobile keep-alive is the platform plugin's job, ADR-010 sec. 9).
- * Locators: absolute path, or "fd:<n>" (Android SAF ParcelFileDescriptor; the
- * engine dup()s it; the caller owns naming/deleting the SAF document).
- * JSON schemas: engine-api.md sec. 13. */
+ * Wrong arguments are returned at once; everything else ends in TASK_FAILED
+ * with json {"message":"<reason>: ..."}. Not there yet (AC_ERR_NOT_IMPLEMENTED):
+ * kind "used_ranges", includeStems, "fd:" and "content://" locators, mediaStoreDir.
+ * Full description: engine-api.md sec. 13. */
 
-/* Estimates both package kinds and checks the destination.
- * options_json: {"destination":"<dir or fd: locator>"|null, "paddingFl":1411200000,
- *                "includeStems":false}
- * May build packet indexes for "used_ranges" (progress events).
- * Result: {"project":{..,"missingMedia":[..]},"partialMedia":false,
- *          "kinds":{"full":{"bytes":..,"confidence":"high"},
- *                   "used_ranges":{"bytes":..,"confidence":"high|medium","reencodeMedia":[..]}},
- *          "destination":{"freeBytes":..,"fsType":"ntfs|exfat|fat32|apfs|..|unknown",
+/* Estimates the package and checks the destination.
+ * options_json: {"destination":"<dir>"|null}
+ * Result: {"project":{"name":..,"mediaCount":..,"clipCount":..,"mediaBytes":..,
+ *                     "missingMedia":[{"mediaId":..,"name":..,"clipCount":..}],
+ *                     "systemFonts":["<family>",..]},
+ *          "partialMedia":false,
+ *          "kinds":{"full":{"bytes":..,"confidence":"high"}},   (no "used_ranges" key yet)
+ *          "destination":{"freeBytes":..|null,"fsType":"ntfs|exfat|fat32|apfs|..|unknown",
  *                         "maxFileBytes":4294967295|null,"seekable":true,
- *                         "fits":{"full":true,"used_ranges":true},
- *                         "fileTooLarge":{"full":true,"used_ranges":false}},
+ *                         "fits":{"full":true},"fileTooLarge":{"full":false}}|null,
  *          "defaultFileName":"Talkshow 01-12_20261205-1030.acpkg"} */
 AC_API ac_result ac_package_export_estimate_start(ac_engine* engine, const char* project_dir,
                                                   const char* options_json, ac_task_id* out_task);
 
 /* Writes the package. options_json:
- *   {"kind":"full"|"used_ranges", "paddingFl":1411200000, "includeStems":false,
- *    "missingMedia":"fail"|"mark_missing",   (default "fail" -> AC_ERR_MEDIA_OFFLINE)
- *    "uniqueName":true,                       (path output: add " (2)", " (3)"... atomically)
- *    "verify":"structure"|"full"}             (default "structure" - decided 2026-12-07: no full
- *                                             re-read; "full" = user option "thorough check", re-reads
- *                                             the whole package and compares hashes, ~2x slower)
- * Path output: writes "<output>.part", fsync, renames on success; deleted on
- * cancel/failure. fd output: written from offset 0, must be seekable
- * (else AC_ERR_UNSUPPORTED_ON_DEVICE "output_not_seekable"); truncated to 0 on
- * cancel/failure.
- * Progress json: {"phase":"copy|remux|reencode|finalize|verify","bytesDone":..,"bytesTotal":..,"entry":".."}
- *   ("verify" only with verify:"full"; bytesTotal then counts the re-read too)
- * Result: {"path":..,"bytes":..,"kind":..,"partialMedia":..,"entries":..,"elapsedMs":..,
- *          "reencodedMedia":[..],"missingMedia":[..],"verified":"structure"|"full"}
- * verify:"full" mismatch -> AC_ERR_CORRUPT_FILE "verify_mismatch" (json lists
- * entries), the output is deleted like any failure.
- * Failures: AC_ERR_DISK_FULL, AC_ERR_FILE_TOO_LARGE (json {"bytesWritten":..}),
- * AC_ERR_MEDIA_OFFLINE, AC_ERR_IO, AC_ERR_BUSY (another package task writes the
- * same output). */
+ *   {"kind":"full",
+ *    "missingMedia":"fail"|"mark_missing",   (default "fail" -> AC_ERR_MEDIA_OFFLINE, json.missingMedia)
+ *    "uniqueName":true,                       (add " (2)", " (3)"...; false: "target_exists")
+ *    "verify":"structure"|"full",             (default "structure"; "full" = thorough check: reads
+ *                                             the whole package back from the disk)
+ *    "appVersion":".."}                       (kept as writer.app)
+ * Writes "<output>.part", flushes, renames on success; never replaces a file.
+ * Progress json: {"phase":"copy|finalize|verify","bytesDone":..,"bytesTotal":..,"entry":".."}
+ *   (bytesTotal counts the second reading, too)
+ * Result: {"path":..,"bytes":..,"kind":"full","partialMedia":false,"entries":..,"elapsedMs":..,
+ *          "reencodedMedia":[],"missingMedia":["<id>"],"verified":"structure"|"full"|"skipped"}
+ * Cancel: the .part is deleted -> TASK_CANCELLED. Cancel during "verify": the
+ * package is kept -> TASK_COMPLETED with verified "skipped".
+ * verify:"full" mismatch: renamed to "<name>_HONG.acpkg", AC_ERR_CORRUPT_FILE
+ * "verify_mismatch", json {"path":..,"entries":[..]}.
+ * Failures: AC_ERR_DISK_FULL, AC_ERR_FILE_TOO_LARGE, AC_ERR_MEDIA_OFFLINE,
+ * AC_ERR_IO ("source_changed": a media file changed meanwhile),
+ * AC_ERR_INVALID_ARGUMENT ("output_is_media", "target_exists"),
+ * AC_ERR_BUSY (uniqueName false and "<output>.part" exists). */
 AC_API ac_result ac_package_export_start(ac_engine* engine, const char* project_dir,
                                          const char* options_json, const char* output_locator,
                                          ac_task_id* out_task);
 
-/* Reads header/manifest only (target <= 5 s, no media hashing).
- * options_json: {"reserveBytes":1073741824, "mediaStoreDir":null}
+/* Reads the tables and the project of a package, no media.
+ * options_json: {"projectsDir":"<dir>" (required), "reserveBytes":1073741824}
  * Result: {"valid":true,"formatVersion":1,"minReaderVersion":1,"kind":"full",
  *          "partialMedia":false,"writer":{"app":..,"engine":..,"platform":..},
  *          "createdAt":..,"project":{"name":..,"lineageId":..,"formatVersion":1},
  *          "mediaCount":..,"packageBytes":..,"requiredBytes":..,"dedupBytes":..,
- *          "freeBytes":..,"fits":true,"existingProjects":[{"dir":..,"name":..}],
- *          "unsupportedFeatures":["f063"],"missingMedia":..,
+ *          "freeBytes":..,"reserveBytes":..,"fits":true,
+ *          "existingProjects":[{"dir":..,"name":..}],   (same lineage, in projectsDir)
+ *          "unsupportedFeatures":[..],"missingMedia":<count>,
  *          "integrity":"structure_ok"|"truncated"}
  * Failures: AC_ERR_UNSUPPORTED_FORMAT "not_a_package", AC_ERR_VERSION_TOO_NEW
- * (json carries writer.app), AC_ERR_CORRUPT_FILE "truncated"|"bad_manifest"
- * (json lists intact/damaged entries when the project part is readable). */
+ * (json.writer.app; also packages with parts of media), AC_ERR_CORRUPT_FILE
+ * "truncated"|"bad_manifest"|"project_damaged". */
 AC_API ac_result ac_package_inspect_start(ac_engine* engine, const char* package_locator,
                                           const char* options_json, ac_task_id* out_task);
 
-/* Imports into a NEW project (never overwrites - Q-F073-2).
- * options_json: {"name":"<name> (imported 05-12-2026 10:30)"|null, "reserveBytes":1073741824,
- *                "mediaStoreDir":null, "onDamagedMedia":"ask"|"import_rest"|"fail"}
- * Result: {"state":"done","projectDir":..,"projectId":..,"importedBytes":..,
- *          "reusedMedia":[..],"warnings":[..],"creatorConflicts":[{"creator":..}],
- *          "unsupportedFeatures":[..],
- *          "packageBytes":..,"packageReleased":true}          [0.5]
- * [0.5] Before TASK_COMPLETED (also for "awaiting_confirmation") the engine has
- * closed every handle to the package and never reads it again (finish works
- * from staging), so the host may delete the package file right away - the FE
- * offers this on phones after a successful import (decided 2026-12-07);
- * packageBytes = space it frees. Deleting is done by the host (Files/SAF/Inbox
- * ownership), not by the engine.
- *   or, with "ask" and damaged media:
+/* Imports into a NEW project "<projectsDir>/<new id>" (never overwrites).
+ * options_json: {"projectsDir":"<dir>" (required, same drive as app_data),
+ *                "name":".."|null, "reserveBytes":1073741824,
+ *                "onDamagedMedia":"ask"|"import_rest"|"fail"}
+ * Result: {"state":"done","projectDir":..,"projectId":..,"name":..,"importedBytes":..,
+ *          "reusedMedia":["<id>"],"missingMedia":[{"mediaId":..,"name":..,"clipCount":..}],
+ *          "missingFonts":["<family>"],"warnings":[],"creatorConflicts":[],
+ *          "unsupportedFeatures":[..],"packageBytes":..,"packageReleased":true}
+ *   or, with "ask" and damaged media (a cut-off package counts, too):
  *         {"state":"awaiting_confirmation","stagingId":"..","damaged":[{"mediaId":..,
- *          "name":..,"clipCount":..}]}  -> call ac_package_import_finish.
- * Cancel/failure removes everything written (staging is in app_data).
- * Failures: AC_ERR_DISK_FULL, AC_ERR_CORRUPT_FILE (project part damaged),
- * AC_ERR_VERSION_TOO_NEW, AC_ERR_IO (source drive disconnected). */
+ *          "name":..,"clipCount":..}],"packageBytes":..,"packageReleased":true}
+ *         -> call ac_package_import_finish.
+ * Before TASK_COMPLETED the engine has closed the package and never reads it
+ * again, so the host may delete the file (the engine never does).
+ * Cancel/failure removes everything written; the project folder appears with
+ * the last rename. A cancel that comes during the final renames is too late:
+ * TASK_COMPLETED.
+ * Failures: AC_ERR_DISK_FULL, AC_ERR_CORRUPT_FILE ("project_damaged",
+ * "media_damaged"), AC_ERR_VERSION_TOO_NEW, AC_ERR_IO, and those of inspect. */
 AC_API ac_result ac_package_import_start(ac_engine* engine, const char* package_locator,
                                          const char* options_json, ac_task_id* out_task);
 
 /* Completes (accept=1: import the rest, damaged media become "missing file")
  * or discards (accept=0) an import waiting for confirmation. Fast (renames).
- * out_json (may be NULL) = the "done" result above. Staging areas not finished
- * are discarded at the next ac_engine_create. */
+ * out_json (may be NULL) = the "done" result above, or {"state":"discarded"}.
+ * After a failure it can be called again. What is still waiting when the engine
+ * is destroyed is discarded. */
 AC_API ac_result ac_package_import_finish(ac_engine* engine, const char* staging_id, int32_t accept,
                                           char** out_json);
 
 /* F-073 item 12: media in the app-managed store used ONLY by this project.
- * {"exclusiveBytes":..,"items":[{"mediaId":..,"name":..,"bytes":..}]} */
+ * {"complete":true,"exclusiveBytes":..,"items":[{"mediaId":..,"name":..,"bytes":..}]}
+ * complete=false: some project cannot be read, so nobody knows; items is empty.
+ * Reads every project: not for the UI thread. */
 AC_API ac_result ac_project_query_owned_media(ac_engine* engine, const char* project_dir,
                                               char** out_json);
 /* Deletes a CLOSED project directory (AC_ERR_PROJECT_LOCKED if open) and, when
- * delete_owned_media=1, the store media no other project references. BLOCKING
- * (bounded; file deletions only). */
+ * delete_owned_media=1, exactly the media listed by ac_project_query_owned_media.
+ * Media that cannot be deleted are logged; the result is AC_OK. BLOCKING. */
 AC_API ac_result ac_project_delete(ac_engine* engine, const char* project_dir, int32_t delete_owned_media);
 
 /* ------------------------------------------------------------------------- */

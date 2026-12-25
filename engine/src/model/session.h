@@ -74,6 +74,8 @@ class Session {
   // Empties the redo history when one of its versions matches: used before a
   // file those versions need is deleted (F-020).
   void drop_redo_if(const std::function<bool(const Document&)>& needs);
+  // Whether any version undo and redo can go to, or the current one, matches.
+  bool any_version(const std::function<bool(const Document&)>& matches) const;
   UiState ui() const;
   void set_ui(const UiState& ui);  // restore after open; does not bump ui_sequence
   // What autosave persists. Inside an open transaction this is the document

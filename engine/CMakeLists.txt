@@ -99,6 +99,8 @@ set(AC_ENGINE_SOURCES
   src/package/zip64.cpp
   src/package/package_writer.cpp
   src/package/package_reader.cpp
+  src/package/media_store.cpp
+  src/package/project_package.cpp
   src/model/types.cpp
   src/model/json_io.cpp
   src/model/editor.cpp
@@ -133,6 +135,7 @@ set(AC_ENGINE_SOURCES
   src/audio/recording_store.cpp
   src/audio/recorder.cpp
   src/api/api_audio.cpp
+  src/api/api_package.cpp
 )
 
 add_library(autocut_engine_obj OBJECT ${AC_ENGINE_SOURCES})

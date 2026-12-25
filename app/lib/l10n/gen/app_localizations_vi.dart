@@ -3814,4 +3814,510 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errBadValue => 'Giá trị không hợp lệ';
+
+  @override
+  String get pkgExport => 'Xuất gói dự án…';
+
+  @override
+  String get pkgExportTitle => 'Xuất gói dự án';
+
+  @override
+  String get pkgExportSubtitle =>
+      'Một tệp chứa dự án và media để mở trên máy khác';
+
+  @override
+  String get pkgImport => 'Nhập gói dự án…';
+
+  @override
+  String get pkgImportTitle => 'Nhập gói dự án';
+
+  @override
+  String get pkgNeedUpdate => 'Cần cập nhật app để dùng gói dự án';
+
+  @override
+  String pkgContents(int clips, int media) {
+    return '$clips clip · $media tệp media';
+  }
+
+  @override
+  String get pkgKind => 'Loại gói';
+
+  @override
+  String get pkgFull => 'Đầy đủ';
+
+  @override
+  String get pkgFullNote =>
+      'Media gốc nguyên vẹn. Ở máy kia sửa và xuất được như máy này.';
+
+  @override
+  String get pkgUsed => 'Chỉ đoạn được dùng';
+
+  @override
+  String get pkgUsedNote => 'Chỉ phần timeline dùng, thêm 2 giây đệm mỗi bên.';
+
+  @override
+  String get pkgNotYet => 'Chưa có ở bản này';
+
+  @override
+  String pkgAbout(String size) {
+    return '≈ $size';
+  }
+
+  @override
+  String get pkgFolder => 'Lưu vào';
+
+  @override
+  String get pkgPickFolder => 'Chọn nơi lưu gói';
+
+  @override
+  String pkgFree(String size) {
+    return 'còn $size';
+  }
+
+  @override
+  String get pkgFileName => 'Tên tệp';
+
+  @override
+  String get pkgNameReplaced =>
+      'Ký tự không dùng được trong tên tệp đã đổi thành “_”';
+
+  @override
+  String get pkgNameEmpty => 'Hãy nhập tên tệp';
+
+  @override
+  String get pkgThorough => 'Kiểm kỹ gói sau khi xuất';
+
+  @override
+  String get pkgThoroughNote =>
+      'Đọc lại toàn bộ gói để chắc không hỏng, lâu gần gấp đôi';
+
+  @override
+  String get pkgChecks => 'Kiểm tra trước khi xuất';
+
+  @override
+  String get pkgEstimating => 'Đang tính dung lượng…';
+
+  @override
+  String pkgMissing(int count, int clips, String names) {
+    return 'Không tìm thấy $count tệp media ($clips clip): $names';
+  }
+
+  @override
+  String get pkgMissingNote =>
+      'Xuất tiếp thì gói ghi các clip này là “thiếu tệp”; máy nhận liên kết lại được.';
+
+  @override
+  String pkgDiskOk(String need, String free) {
+    return 'Đủ chỗ: cần $need (gồm 5% dự phòng), còn $free';
+  }
+
+  @override
+  String pkgDiskLow(String need, String free) {
+    return 'Không đủ chỗ ở nơi lưu này: cần $need (gồm 5% dự phòng), còn $free. Hãy chọn nơi khác.';
+  }
+
+  @override
+  String pkgTooLarge(String max, String size) {
+    return 'Ổ này chỉ chứa được tệp tối đa $max, gói nặng $size. App không chia gói thành nhiều tệp, hãy chọn nơi khác.';
+  }
+
+  @override
+  String get pkgPartial =>
+      'Dự án này chỉ có một phần media nên không xuất được gói Đầy đủ.';
+
+  @override
+  String pkgFonts(int count, String names) {
+    return 'Dự án dùng $count font trên máy ($names). Font không đi kèm gói; máy nhận thiếu font sẽ hiển thị bằng font thay thế.';
+  }
+
+  @override
+  String get pkgOpenNote => 'Dự án đang mở, sẽ được lưu trước khi đóng gói';
+
+  @override
+  String get pkgPrivacy =>
+      'Gói chứa toàn bộ media và phụ đề của dự án, hãy cân nhắc nơi bạn gửi tệp. Gói không đặt mật khẩu.';
+
+  @override
+  String get pkgDoExport => 'Xuất gói';
+
+  @override
+  String get pkgErrPlace =>
+      'Không dùng được nơi lưu này. Hãy chọn thư mục khác.';
+
+  @override
+  String get pkgErrProject =>
+      'Không đọc được dự án. Hãy mở dự án để kiểm tra rồi thử lại.';
+
+  @override
+  String get pkgBusy =>
+      'Mỗi lần chỉ chạy một việc xuất hoặc nhập gói. Hãy chờ xong hoặc huỷ rồi thử lại.';
+
+  @override
+  String get pkgStepSave => 'Lưu dự án';
+
+  @override
+  String get pkgStepCopy => 'Dữ liệu dự án và media';
+
+  @override
+  String get pkgStepFinalize => 'Kiểm tra nhanh';
+
+  @override
+  String get pkgStepVerify => 'Kiểm kỹ gói';
+
+  @override
+  String get pkgSaving => 'Đang lưu dự án…';
+
+  @override
+  String pkgPacking(int pct) {
+    return 'Đang đóng gói… $pct%';
+  }
+
+  @override
+  String pkgVerifying(int pct) {
+    return 'Đang kiểm tra gói… $pct%';
+  }
+
+  @override
+  String pkgImporting(int pct) {
+    return 'Đang nhập… $pct%';
+  }
+
+  @override
+  String get pkgCancelling => 'Đang huỷ…';
+
+  @override
+  String get pkgFinishing => 'Đang hoàn tất…';
+
+  @override
+  String pkgOf(String done, String total) {
+    return '$done / $total';
+  }
+
+  @override
+  String pkgSpeed(String size) {
+    return '$size/giây';
+  }
+
+  @override
+  String get pkgBackground => 'Chạy nền';
+
+  @override
+  String get pkgKeepOpen => 'Hãy giữ app mở cho đến khi xong.';
+
+  @override
+  String get pkgCancelNote => 'Huỷ sẽ xoá tệp đang ghi dở, dự án không đổi.';
+
+  @override
+  String get pkgCancelCheckNote =>
+      'Gói đã ghi xong. Huỷ bước kiểm tra vẫn giữ gói.';
+
+  @override
+  String get pkgCancelImportNote =>
+      'Huỷ sẽ xoá mọi thứ đã ghi, không để lại dự án dở.';
+
+  @override
+  String get pkgCancelled => 'Đã huỷ, không để lại tệp dở';
+
+  @override
+  String pkgDone(String size) {
+    return 'Đã xuất gói · $size';
+  }
+
+  @override
+  String pkgDoneRenamed(String name) {
+    return 'Trùng tên nên đã lưu thành “$name”.';
+  }
+
+  @override
+  String get pkgVerified => 'Gói đã được kiểm tra đầy đủ.';
+
+  @override
+  String get pkgVerifySkipped =>
+      'Chưa kiểm tra kỹ gói vì bạn đã dừng bước kiểm tra.';
+
+  @override
+  String get pkgFinish => 'Xong';
+
+  @override
+  String get pkgExportFailed => 'Chưa xuất được gói';
+
+  @override
+  String get pkgImportFailed => 'Chưa nhập được gói';
+
+  @override
+  String get pkgExportAgain => 'Xuất lại';
+
+  @override
+  String get pkgErrSave =>
+      'Không lưu được dự án nên chưa đóng gói. Kiểm tra dung lượng trống rồi thử lại.';
+
+  @override
+  String get pkgErrDisk =>
+      'Hết dung lượng giữa chừng. Đã dừng và xoá tệp dở, dự án không bị ảnh hưởng.';
+
+  @override
+  String get pkgErrTooLarge =>
+      'Ổ này không chứa được tệp lớn như gói. Đã xoá tệp dở, hãy chọn nơi lưu khác.';
+
+  @override
+  String get pkgErrChanged =>
+      'Một tệp media bị thay đổi trong lúc đóng gói nên đã dừng. Chờ tệp đó ghi xong rồi xuất lại.';
+
+  @override
+  String get pkgErrWrite =>
+      'Không đọc hoặc ghi được tệp. Kiểm tra ổ đĩa và nơi lưu rồi thử lại.';
+
+  @override
+  String get pkgErrOffline =>
+      'Có tệp media vừa bị mất. Quay lại để xem tệp nào thiếu rồi quyết định.';
+
+  @override
+  String get pkgErrName =>
+      'Không lưu được với tên này vì trùng với một tệp media của dự án. Hãy đổi tên hoặc nơi lưu.';
+
+  @override
+  String pkgErrVerify(String name) {
+    return 'Gói vừa xuất bị lỗi khi đọc lại. Đã đổi tên thành “$name” để không dùng nhầm, hãy xuất lại.';
+  }
+
+  @override
+  String pkgErrVerifyParts(String names) {
+    return 'Phần hỏng: $names';
+  }
+
+  @override
+  String get pkgErrOther => 'Có lỗi khi xử lý gói. Hãy thử lại.';
+
+  @override
+  String get pkgInspecting => 'Đang kiểm tra gói…';
+
+  @override
+  String get pkgNotPackage =>
+      'Tệp không phải gói dự án hợp lệ. Hãy chọn tệp gói được xuất từ Autocut.';
+
+  @override
+  String get pkgTooNew =>
+      'Gói được tạo bằng phiên bản app mới hơn, cần cập nhật app để mở.';
+
+  @override
+  String pkgTooNewFrom(String version) {
+    return 'Gói xuất từ Autocut $version.';
+  }
+
+  @override
+  String get pkgDamaged =>
+      'Gói bị hỏng hoặc chưa chép xong. Không tạo dự án. Hãy chép lại tệp từ máy nguồn.';
+
+  @override
+  String get pkgReadError =>
+      'Không đọc được tệp này. Kiểm tra ổ đĩa hoặc quyền đọc tệp rồi thử lại.';
+
+  @override
+  String get pkgFrom => 'Xuất từ';
+
+  @override
+  String get pkgMediaLabel => 'Media';
+
+  @override
+  String pkgFiles(int count) {
+    return '$count tệp';
+  }
+
+  @override
+  String get pkgNeed => 'Cần sau khi nhập';
+
+  @override
+  String pkgRoomOk(String need, String free) {
+    return 'Đủ chỗ: cần $need và 1 GB dự phòng, máy còn $free';
+  }
+
+  @override
+  String pkgRoomLow(String need, String free) {
+    return 'Cần $need (gồm 1 GB dự phòng), máy còn $free. Hãy giải phóng bộ nhớ rồi thử lại.';
+  }
+
+  @override
+  String pkgExists(String name) {
+    return 'Máy này đã có dự án này. Sẽ tạo dự án mới “$name”, dự án đang có giữ nguyên.';
+  }
+
+  @override
+  String pkgImportSuffix(String date) {
+    return 'nhập $date';
+  }
+
+  @override
+  String pkgSourceMissing(int count) {
+    return '$count tệp media đã thiếu từ máy xuất, liên kết lại được sau khi nhập.';
+  }
+
+  @override
+  String get pkgTruncated =>
+      'Gói chưa chép xong nên có thể thiếu media. Nên chép lại tệp từ máy nguồn.';
+
+  @override
+  String get pkgUnsupported =>
+      'Dự án có phần bản app này chưa dùng được. Dữ liệu đó được giữ nguyên.';
+
+  @override
+  String get pkgDoImport => 'Nhập';
+
+  @override
+  String get pkgOtherFile => 'Chọn tệp khác…';
+
+  @override
+  String pkgAskTitle(int count) {
+    return '$count tệp media trong gói bị hỏng';
+  }
+
+  @override
+  String pkgAskNote(int clips) {
+    return '$clips clip bị ảnh hưởng sẽ là “thiếu tệp”, liên kết lại sau được.';
+  }
+
+  @override
+  String get pkgAskCancel => 'Huỷ nhập';
+
+  @override
+  String get pkgAskRest => 'Nhập phần còn lại';
+
+  @override
+  String pkgImported(String name) {
+    return 'Đã nhập “$name”';
+  }
+
+  @override
+  String pkgSummaryMedia(int count, String size) {
+    return '$count tệp media · $size';
+  }
+
+  @override
+  String pkgReused(int count) {
+    return '$count tệp đã có sẵn trên máy, dùng lại';
+  }
+
+  @override
+  String pkgStillMissing(int count, int clips, String names) {
+    return 'Thiếu $count tệp media ($clips clip): $names';
+  }
+
+  @override
+  String pkgFontsMissing(int count, String names) {
+    return 'Máy này thiếu $count font: $names. Chữ hiển thị bằng font thay thế.';
+  }
+
+  @override
+  String get pkgOpenProject => 'Mở dự án';
+
+  @override
+  String pkgDeleteAsk(String size) {
+    return 'Xoá tệp gói để giải phóng $size?';
+  }
+
+  @override
+  String get pkgDeleteNote =>
+      'Dự án đã có đủ dữ liệu trong app, tệp gói không còn cần trên máy này.';
+
+  @override
+  String get pkgKeep => 'Giữ lại';
+
+  @override
+  String get pkgDelete => 'Xoá tệp gói';
+
+  @override
+  String pkgDeleted(String size) {
+    return 'Đã xoá tệp gói, giải phóng $size. Nếu bản gốc còn trong ứng dụng Tệp, hãy xoá ở đó.';
+  }
+
+  @override
+  String get pkgDeleteFailed =>
+      'Không xoá được tệp gói. Hãy xoá bằng ứng dụng Tệp.';
+
+  @override
+  String get pkgErrImportDisk =>
+      'Hết dung lượng giữa chừng. Đã dừng và xoá phần đã ghi, không tạo dự án.';
+
+  @override
+  String get pkgErrImportRead =>
+      'Mất kết nối tới tệp gói hoặc không ghi được. Đã xoá phần đã ghi, hãy thử lại.';
+
+  @override
+  String pkgBarExport(String name, int pct) {
+    return 'Đang xuất gói “$name” · $pct%';
+  }
+
+  @override
+  String pkgBarImport(String name, int pct) {
+    return 'Đang nhập “$name” · $pct%';
+  }
+
+  @override
+  String pkgBarAsk(String name) {
+    return 'Nhập “$name”: có media hỏng, cần bạn chọn';
+  }
+
+  @override
+  String pkgBarExported(String name) {
+    return 'Đã xuất gói “$name”';
+  }
+
+  @override
+  String pkgBarFailed(String name) {
+    return 'Gói “$name” gặp lỗi';
+  }
+
+  @override
+  String get pkgView => 'Xem';
+
+  @override
+  String pkgOpenAsk(String name) {
+    return 'Mở “$name”?';
+  }
+
+  @override
+  String pkgOpenAskNote(String current) {
+    return 'Dự án “$current” đang mở sẽ được lưu và đóng.';
+  }
+
+  @override
+  String get pkgOpenExporting =>
+      'Đang xuất video của dự án đang mở. Chờ xong rồi mở dự án này từ danh sách.';
+
+  @override
+  String get pkgDrop => 'Thả để nhập gói dự án';
+
+  @override
+  String get pkgDropNote => 'Tạo dự án mới từ gói, không ghi đè dự án đang có';
+
+  @override
+  String get pkgDropOnly => 'Ở đây chỉ nhận tệp gói dự án (.acpkg)';
+
+  @override
+  String get pkgDropOne => 'Mỗi lần nhập một gói, đang xem gói đầu tiên';
+
+  @override
+  String get pkgDeleteMedia => 'Xoá luôn media đã nhập cùng gói';
+
+  @override
+  String pkgDeleteMediaNote(String size) {
+    return 'Giải phóng $size. Đây là bản sao app tạo khi nhập, không phải tệp gốc.';
+  }
+
+  @override
+  String get pkgDeleteChecking => 'Đang kiểm tra media của dự án…';
+
+  @override
+  String get pkgDeletePacking =>
+      'Đang xuất gói dự án này. Chờ xong hoặc huỷ rồi xoá.';
+
+  @override
+  String get pkgFromPackage => 'Từ gói';
+
+  @override
+  String pkgImportedAt(String time) {
+    return 'Nhập từ gói $time';
+  }
+
+  @override
+  String get projectInfo => 'Thông tin dự án';
 }

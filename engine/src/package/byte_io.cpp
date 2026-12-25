@@ -1,6 +1,7 @@
 #include "package/byte_io.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <cstring>
 #include <system_error>
@@ -69,6 +70,33 @@ IoStatus MemorySink::write_at(uint64_t offset, const void* data, size_t len) {
 }
 
 // --- files --------------------------------------------------------------------
+namespace {
+
+std::atomic<int64_t> g_write_limit{-1};
+std::atomic<int32_t> g_write_limit_code{AC_ERR_DISK_FULL};
+
+IoStatus test_limit(size_t len) {
+  if (g_write_limit.load(std::memory_order_relaxed) < 0) return {};
+  if (g_write_limit.fetch_sub(static_cast<int64_t>(len)) >= static_cast<int64_t>(len)) return {};
+  g_write_limit = 0;
+  const auto code = static_cast<ac_result>(g_write_limit_code.load());
+  return IoStatus{code, std::string(reason_of(code)) + ": simulated"};
+}
+
+IoStatus exists_already(const fs::path& path) {
+  return IoStatus{AC_ERR_INVALID_ARGUMENT, "target_exists: '" + to_u8(path) + "' already exists"};
+}
+
+}  // namespace
+
+void set_write_limit_for_test(int64_t bytes, ac_result code) {
+  g_write_limit_code = code;
+  g_write_limit = bytes;
+}
+
+IoStatus FileSink::create(const fs::path& path, std::unique_ptr<FileSink>* out) { return open(path, false, out); }
+IoStatus FileSink::create_new(const fs::path& path, std::unique_ptr<FileSink>* out) { return open(path, true, out); }
+
 #if defined(_WIN32)
 
 IoStatus FileSource::open(const fs::path& path, std::unique_ptr<FileSource>* out) {
@@ -118,11 +146,28 @@ IoStatus FileSource::read_at(uint64_t offset, void* buf, size_t len) {
   return {};
 }
 
-IoStatus FileSink::create(const fs::path& path, std::unique_ptr<FileSink>* out) {
-  HANDLE h = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
-                         FILE_ATTRIBUTE_NORMAL, nullptr);
+bool FileSource::stamp(Stamp* out) const {
+  BY_HANDLE_FILE_INFORMATION i;
+  if (!GetFileInformationByHandle(static_cast<HANDLE>(handle_), &i)) return false;
+  out->size = (static_cast<uint64_t>(i.nFileSizeHigh) << 32) | i.nFileSizeLow;
+  out->modified = static_cast<int64_t>((static_cast<uint64_t>(i.ftLastWriteTime.dwHighDateTime) << 32) |
+                                       i.ftLastWriteTime.dwLowDateTime);
+  return true;
+}
+
+void drop_file_cache(const fs::path& path) {
+  // Opening a file for unbuffered access writes out and forgets its cached pages.
+  HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                         OPEN_EXISTING, FILE_FLAG_NO_BUFFERING, nullptr);
+  if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+}
+
+IoStatus FileSink::open(const fs::path& path, bool must_be_new, std::unique_ptr<FileSink>* out) {
+  HANDLE h = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, nullptr,
+                         must_be_new ? CREATE_NEW : CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
   if (h == INVALID_HANDLE_VALUE) {
     const DWORD e = GetLastError();
+    if (must_be_new && (e == ERROR_FILE_EXISTS || e == ERROR_ALREADY_EXISTS)) return exists_already(path);
     return fail(write_error_code(e), reason_of(write_error_code(e)), "cannot create", path, static_cast<int>(e));
   }
   std::unique_ptr<FileSink> s(new FileSink());
@@ -143,6 +188,7 @@ void FileSink::close() {
 
 IoStatus FileSink::write_at(uint64_t offset, const void* data, size_t len) {
   if (handle_ == nullptr) return IoStatus{AC_ERR_INVALID_STATE, "io_error: sink closed"};
+  if (const IoStatus st = test_limit(len); !st.ok()) return st;
   const auto* p = static_cast<const uint8_t*>(data);
   while (len > 0) {
     const DWORD n = static_cast<DWORD>(std::min(len, kMaxIo));
@@ -226,10 +272,34 @@ IoStatus FileSource::read_at(uint64_t offset, void* buf, size_t len) {
   return {};
 }
 
-IoStatus FileSink::create(const fs::path& path, std::unique_ptr<FileSink>* out) {
-  const int fd = ::open(path.c_str(), O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+bool FileSource::stamp(Stamp* out) const {
+  struct stat st {};
+  if (::fstat(fd_, &st) != 0) return false;
+  out->size = static_cast<uint64_t>(st.st_size);
+#if defined(__APPLE__)
+  out->modified = static_cast<int64_t>(st.st_mtimespec.tv_sec) * 1000000000 + st.st_mtimespec.tv_nsec;
+#else
+  out->modified = static_cast<int64_t>(st.st_mtim.tv_sec) * 1000000000 + st.st_mtim.tv_nsec;
+#endif
+  return true;
+}
+
+void drop_file_cache(const fs::path& path) {
+#if defined(__linux__) || defined(__ANDROID__)
+  const int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
+  if (fd < 0) return;
+  ::posix_fadvise(fd, 0, 0, POSIX_FADV_DONTNEED);
+  ::close(fd);
+#else
+  (void)path;  // macOS, iOS: FileSink writes past the cache
+#endif
+}
+
+IoStatus FileSink::open(const fs::path& path, bool must_be_new, std::unique_ptr<FileSink>* out) {
+  const int fd = ::open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC | (must_be_new ? O_EXCL : O_TRUNC), 0644);
   if (fd < 0) {
     const int e = errno;
+    if (must_be_new && e == EEXIST) return exists_already(path);
     return fail(write_error_code(e), reason_of(write_error_code(e)), "cannot create", path, e);
   }
 #if defined(__APPLE__)
@@ -253,6 +323,7 @@ void FileSink::close() {
 
 IoStatus FileSink::write_at(uint64_t offset, const void* data, size_t len) {
   if (fd_ < 0) return IoStatus{AC_ERR_INVALID_STATE, "io_error: sink closed"};
+  if (const IoStatus st = test_limit(len); !st.ok()) return st;
   const auto* p = static_cast<const uint8_t*>(data);
   while (len > 0) {
     const ssize_t put = ::pwrite(fd_, p, std::min(len, kMaxIo), static_cast<off_t>(offset));

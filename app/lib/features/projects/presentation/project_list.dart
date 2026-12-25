@@ -18,6 +18,9 @@ import '../../../core/engine/engine_api.dart';
 import '../../../core/router/app_router.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../editor/domain/timeline_geometry.dart';
+import '../../export/presentation/export_fields.dart' show bytesText;
+import '../../project_package/application/package_job.dart';
+import '../../project_package/presentation/package_dialog.dart';
 import '../application/projects_controller.dart';
 import '../domain/project_summary.dart';
 
@@ -168,7 +171,7 @@ class ProjectsSliver extends ConsumerWidget {
   }
 }
 
-enum _Action { open, rename, duplicate, delete }
+enum _Action { open, rename, duplicate, package, delete }
 
 class ProjectCard extends ConsumerStatefulWidget {
   const ProjectCard({super.key, required this.project});
@@ -212,9 +215,28 @@ class _ProjectCardState extends ConsumerState<ProjectCard> {
           }
         case _Action.duplicate:
           await ctrl.duplicate(p.folder, _duplicateName(l, p.name));
+        case _Action.package:
+          await showPackageExport(
+            context,
+            folder: p.folder,
+            projectName: p.name,
+          );
         case _Action.delete:
-          if (await confirmDeleteProject(context, p.name)) {
-            await ctrl.delete(p.folder);
+          final jobs = ref.read(packageJobProvider.notifier);
+          bool packing() {
+            if (!jobs.packing(p.folder)) return false;
+            messenger.showSnackBar(SnackBar(content: Text(l.pkgDeletePacking)));
+            return true;
+          }
+
+          if (packing()) return;
+          final choice = await confirmDeleteProject(
+            context,
+            p.name,
+            ownedMedia: ctrl.ownedMedia(p.folder),
+          );
+          if (choice != null && !packing()) {
+            await ctrl.delete(p.folder, ownedMedia: choice.ownedMedia);
           }
       }
     } on EngineException catch (e) {
@@ -259,6 +281,17 @@ class _ProjectCardState extends ConsumerState<ProjectCard> {
       value: _Action.duplicate,
       enabled: !_locked,
       child: _MenuRow(l.menuDuplicate, 'Mod+D'),
+    ),
+    PopupMenuItem(
+      key: const ValueKey('menu-export-package'),
+      value: _Action.package,
+      enabled: !_locked && (ref.read(packageSupportProvider) ?? false),
+      child: _MenuRow(
+        ref.read(packageSupportProvider) == false
+            ? '${l.pkgExport}\n${l.pkgNeedUpdate}'
+            : l.pkgExport,
+        null,
+      ),
     ),
     const PopupMenuDivider(),
     PopupMenuItem(
@@ -384,6 +417,24 @@ class _ProjectCardState extends ConsumerState<ProjectCard> {
                                       ? l.projectNeedsUpdate
                                       : l.projectUnreadable,
                                 ),
+                              )
+                            else if (p.importedFrom case final from?)
+                              Positioned(
+                                left: AcSpace.s3,
+                                top: AcSpace.s3,
+                                child: Tooltip(
+                                  message: from.at == null
+                                      ? ''
+                                      : l.pkgImportedAt(
+                                          DateFormat('dd/MM/yyyy HH:mm')
+                                              .format(from.at!),
+                                        ),
+                                  child: AcChip(
+                                    '${from.partial ? '◐ ' : ''}'
+                                    '${l.pkgFromPackage}',
+                                    key: ValueKey('from-package-${p.folder}'),
+                                  ),
+                                ),
                               ),
                           ],
                         ),
@@ -451,7 +502,7 @@ class _MenuRow extends StatelessWidget {
   const _MenuRow(this.label, this.keys, {this.danger = false});
 
   final String label;
-  final String keys;
+  final String? keys;
   final bool danger;
 
   @override
@@ -467,8 +518,10 @@ class _MenuRow extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: AcSpace.s5),
-        AcKbd(keys),
+        if (keys case final k?) ...[
+          const SizedBox(width: AcSpace.s5),
+          AcKbd(k),
+        ],
       ],
     );
   }
@@ -567,20 +620,95 @@ class _RenameDialogState extends State<_RenameDialog> {
   }
 }
 
+/// What to delete with a project.
+typedef DeleteChoice = ({bool ownedMedia});
+
 /// Delete confirmation; the danger button is never the Enter default
-/// (design-system.md 8.1 AcDialog).
-Future<bool> confirmDeleteProject(BuildContext context, String name) async {
-  final l = AppLocalizations.of(context);
-  final t = context.ac;
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
+/// (design-system.md 8.1 AcDialog). Null = cancelled. [ownedMedia] = imported
+/// media that could go too (F-073 12), null when there is none.
+Future<DeleteChoice?> confirmDeleteProject(
+  BuildContext context,
+  String name, {
+  required Future<OwnedMedia?> ownedMedia,
+}) => showDialog<DeleteChoice>(
+  context: context,
+  builder: (_) => _DeleteDialog(name: name, ownedMedia: ownedMedia),
+);
+
+class _DeleteDialog extends StatefulWidget {
+  const _DeleteDialog({required this.name, required this.ownedMedia});
+
+  final String name;
+  final Future<OwnedMedia?> ownedMedia;
+
+  @override
+  State<_DeleteDialog> createState() => _DeleteDialogState();
+}
+
+class _DeleteDialogState extends State<_DeleteDialog> {
+  bool _checking = true;
+  OwnedMedia? _media;
+  bool _withMedia = true;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_check());
+  }
+
+  Future<void> _check() async {
+    OwnedMedia? media;
+    try {
+      media = await widget.ownedMedia;
+    } on Object {
+      // Not known: the media stay.
+    }
+    if (!mounted) return;
+    setState(() {
+      _media = media;
+      _checking = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.ac;
+    final caption = t.text.caption.copyWith(color: t.colors.text2);
+    return AlertDialog(
       title: Text(l.deleteTitle),
-      content: Text(l.deleteMessage(name)),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.deleteMessage(widget.name)),
+            if (_checking)
+              Padding(
+                padding: const EdgeInsets.only(top: AcSpace.s4),
+                child: Text(l.pkgDeleteChecking, style: caption),
+              )
+            else if (_media case final media?)
+              CheckboxListTile(
+                key: const ValueKey('delete-media'),
+                value: _withMedia,
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.pkgDeleteMedia, style: t.text.body),
+                subtitle: Text(
+                  l.pkgDeleteMediaNote(bytesText(context, media.bytes)),
+                  style: caption,
+                ),
+                onChanged: (v) => setState(() => _withMedia = v ?? false),
+              ),
+          ],
+        ),
+      ),
       actions: [
         OutlinedButton(
           autofocus: true,
-          onPressed: () => Navigator.of(context).pop(false),
+          onPressed: () => Navigator.of(context).pop(),
           child: Text(l.cancel),
         ),
         FilledButton(
@@ -589,11 +717,14 @@ Future<bool> confirmDeleteProject(BuildContext context, String name) async {
             backgroundColor: t.colors.danger,
             foregroundColor: Colors.white,
           ),
-          onPressed: () => Navigator.of(context).pop(true),
+          onPressed: _checking
+              ? null
+              : () =>
+                    Navigator.of(context)
+                        .pop((ownedMedia: _media != null && _withMedia)),
           child: Text(l.delete),
         ),
       ],
-    ),
-  );
-  return ok ?? false;
+    );
+  }
 }

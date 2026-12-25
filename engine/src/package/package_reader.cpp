@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstring>
 #include <map>
+#include <set>
 
 namespace ac::package {
 
@@ -18,6 +19,34 @@ bool is_hex(const std::string& s, size_t len) {
 }
 
 }  // namespace
+
+bool parse_json(const std::string& text, Json* out, std::string* why) {
+  int depth = 0;
+  bool quoted = false;
+  for (size_t i = 0; i < text.size(); ++i) {
+    const char c = text[i];
+    if (quoted) {
+      if (c == '\\') ++i;
+      if (c == '"') quoted = false;
+    } else if (c == '"') {
+      quoted = true;
+    } else if (c == '{' || c == '[') {
+      if (++depth > kMaxJsonDepth) {
+        *why = "nested too deeply";
+        return false;
+      }
+    } else if (c == '}' || c == ']') {
+      --depth;
+    }
+  }
+  try {
+    *out = Json::parse(text);
+    return true;
+  } catch (const nlohmann::json::exception& e) {
+    *why = e.what();
+    return false;
+  }
+}
 
 bool known_role(const std::string& role) {
   return std::any_of(std::begin(kKnownRoles), std::end(kKnownRoles), [&](const char* r) { return role == r; });
@@ -177,6 +206,7 @@ IoStatus PackageReader::open() {
     if (entries_.size() < 3 || entries_[0].name != kMagicEntry || entries_[0].header_offset != 0 ||
         entries_[1].name != kHeaderEntry || entries_.back().name != kManifestEntry)
       return corrupt("not_a_package: entry order must be magic, header.json, ..., manifest.json");
+    for (size_t i = 0; i < entries_.size(); ++i) by_name[entries_[i].name] = i;
     entries_[0].role = "magic";
     entries_[1].role = "header";
     entries_.back().role = "manifest";
@@ -188,7 +218,8 @@ IoStatus PackageReader::open() {
 
     st = read_small(kHeaderEntry, lim_.max_header_bytes, &text);
     if (!st.ok()) return st;
-    header_ = Json::parse(text);
+    std::string why_json;
+    if (!parse_json(text, &header_, &why_json)) return corrupt("header.json: " + why_json);
     if (!header_.is_object() || header_.value("format", std::string()) != "autocut.package")
       return corrupt("header.json is not an Autocut package header");
     st = check_versions(header_, "package");
@@ -196,23 +227,24 @@ IoStatus PackageReader::open() {
 
     st = read_small(kManifestEntry, lim_.max_manifest_bytes, &text);
     if (!st.ok()) return st;
-    manifest_ = Json::parse(text);
+    if (!parse_json(text, &manifest_, &why_json)) return corrupt("bad_manifest: " + why_json);
     if (!manifest_.is_object() || manifest_.value("format", std::string()) != "autocut.package.manifest")
-      return corrupt("manifest.json has the wrong format");
+      return corrupt("bad_manifest: manifest.json has the wrong format");
     st = check_versions(manifest_, "manifest");
     if (!st.ok()) return st;
     if (manifest_["formatVersion"] != header_["formatVersion"])
       return corrupt("header.json and manifest.json disagree on formatVersion");
-    if (manifest_.value("hash", std::string()) != "xxh3-128") return corrupt("unsupported hash");
-    if (!manifest_.contains("entries") || !manifest_["entries"].is_array()) return corrupt("manifest without entries");
+    if (manifest_.value("hash", std::string()) != "xxh3-128") return corrupt("bad_manifest: unsupported hash");
+    if (!manifest_.contains("entries") || !manifest_["entries"].is_array()) return corrupt("bad_manifest: manifest without entries");
 
     // Every entry except the manifest itself is described exactly once.
     std::map<std::string, bool> listed;
     for (const auto& r : manifest_["entries"]) {
-      if (!r.is_object() || !r.contains("name") || !r["name"].is_string()) return corrupt("bad manifest record");
+      if (!r.is_object() || !r.contains("name") || !r["name"].is_string()) return corrupt("bad_manifest: bad manifest record");
       const std::string name = r["name"].get<std::string>();
-      auto it = std::find_if(entries_.begin(), entries_.end(), [&](const EntryInfo& e) { return e.name == name; });
-      if (it == entries_.end() || name == kManifestEntry) return corrupt("manifest lists unknown entry '" + name + "'");
+      const auto known = by_name.find(name);
+      const auto it = entries_.begin() + static_cast<std::ptrdiff_t>(known == by_name.end() ? 0 : known->second);
+      if (known == by_name.end() || name == kManifestEntry) return corrupt("manifest lists unknown entry '" + name + "'");
       if (listed.count(name) != 0) return corrupt("manifest lists '" + name + "' twice");
       listed[name] = true;
       const uint64_t off = r.value("offset", uint64_t{0});
@@ -244,7 +276,8 @@ IoStatus PackageReader::salvage() {
   manifest_ = Json::object();
   const uint64_t size = src_.size();
   uint64_t pos = 0;
-  while (size - pos >= zip::kLocalFixed) {
+  std::set<std::string> names;
+  while (size - pos >= zip::kLocalFixed && entries_.size() < lim_.max_entries) {
     uint8_t fixed[zip::kLocalFixed];
     IoStatus st = src_.read_at(pos, fixed, sizeof(fixed));
     if (!st.ok()) return st;
@@ -261,7 +294,7 @@ IoStatus PackageReader::salvage() {
       break;
     const uint64_t data = pos + l->header_size;
     if (l->size > size - data) break;  // cut inside this entry: it and everything after are missing
-    if (find(l->name) != nullptr) break;
+    if (!names.insert(l->name).second) break;
     EntryInfo info;
     info.name = l->name;
     info.header_offset = pos;
@@ -277,11 +310,8 @@ IoStatus PackageReader::salvage() {
   std::string text;
   if (read_small(kMagicEntry, 16, &text).ok() && text != kMagicContent) return corrupt("not_a_package: bad magic");
   if (find(kHeaderEntry) != nullptr && read_small(kHeaderEntry, lim_.max_header_bytes, &text).ok()) {
-    try {
-      Json h = Json::parse(text);
-      if (h.is_object()) header_ = std::move(h);
-    } catch (const nlohmann::json::exception&) {
-    }
+    Json h;
+    if (parse_json(text, &h, &text) && h.is_object()) header_ = std::move(h);
   }
   return {};
 }
@@ -300,7 +330,8 @@ IoStatus PackageReader::read_small(const std::string& name, uint64_t max_bytes, 
   return {};
 }
 
-IoStatus PackageReader::copy_entry(const std::string& name, const Sink& sink, const Progress& progress) {
+IoStatus PackageReader::copy_entry(const std::string& name, const Sink& sink, const Progress& progress,
+                                   Digest* digest) {
   const EntryInfo* e = find(name);
   if (e == nullptr) return IoStatus{AC_ERR_NOT_FOUND, "entry_not_found: '" + name + "'"};
   if (buffer_.size() != lim_.buffer_bytes) buffer_.assign(lim_.buffer_bytes, 0);
@@ -320,6 +351,7 @@ IoStatus PackageReader::copy_entry(const std::string& name, const Sink& sink, co
     if (progress && !progress(bytes_done_)) return IoStatus{AC_ERR_CANCELLED, "cancelled: package reading cancelled"};
   }
   const Digest d = hasher.digest();
+  if (digest != nullptr) *digest = d;
   if (d.crc32 != e->crc32 || (!e->xxh3.empty() && d.xxh3 != e->xxh3))
     return IoStatus{AC_ERR_CORRUPT_FILE, "entry_hash_mismatch: '" + name + "'"};
   return {};

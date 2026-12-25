@@ -4,6 +4,7 @@
 
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:ffi/ffi.dart';
 import 'package:file_picker/file_picker.dart';
@@ -23,7 +24,8 @@ abstract interface class SystemShell {
   /// Free bytes on the volume of [dir]; null when unknown.
   int? freeBytes(String dir);
 
-  /// Keeps the computer from sleeping while [on] (desktop).
+  /// Keeps the computer from sleeping while [on] (desktop). Every `true` is
+  /// paired with one `false`: it may sleep when the last holder has let go.
   void keepAwake(bool on);
 
   /// Default export folder (user's Videos, else home).
@@ -84,14 +86,17 @@ class PlatformSystemShell implements SystemShell {
     }
   }
 
+  static int _awakeHolders = 0;
+
   @override
   void keepAwake(bool on) {
+    _awakeHolders = on ? _awakeHolders + 1 : max(0, _awakeHolders - 1);
     if (!Platform.isWindows) return;
     // ES_CONTINUOUS | ES_SYSTEM_REQUIRED while exporting.
     const esContinuous = 0x80000000, esSystemRequired = 0x00000001;
     try {
       _setThreadExecutionState(
-        on ? esContinuous | esSystemRequired : esContinuous,
+        _awakeHolders > 0 ? esContinuous | esSystemRequired : esContinuous,
       );
     } on Object {
       // Not fatal: the export still runs.

@@ -6,6 +6,7 @@ import 'core/design_system/ac_theme.dart';
 import 'core/router/app_router.dart';
 import 'core/settings/app_settings.dart';
 import 'features/ai_control/presentation/ai_overlay.dart';
+import 'features/project_package/presentation/package_bar.dart';
 import 'l10n/gen/app_localizations.dart';
 
 class AutocutApp extends ConsumerWidget {
@@ -19,8 +20,9 @@ class AutocutApp extends ConsumerWidget {
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
       routerConfig: router,
-      builder: (context, child) =>
-          AiControlOverlay(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => PackageBarArea(
+        child: AiControlOverlay(child: child ?? const SizedBox.shrink()),
+      ),
       themeMode: ref.watch(themeModeProvider),
       theme: buildAcTheme(brightness: Brightness.light, platform: platform),
       darkTheme: buildAcTheme(brightness: Brightness.dark, platform: platform),

@@ -57,6 +57,30 @@ SaveResult save_project(const std::filesystem::path& dir, const model::Document&
 LoadResult load_project(const std::filesystem::path& dir,
                         const std::map<int, MigrationStep>& migrations = default_migrations());
 
+// The project as it is stored, for readers that must not write to the folder
+// (load_project keeps a .bak when it migrates). `json` is untouched: not
+// migrated, unknown fields included; `doc` and `ui` are what the engine makes of it.
+struct StoredProject {
+  ac_result code = AC_OK;
+  std::string message;
+  model::Json json;
+  model::Document doc;
+  model::UiState ui;
+};
+StoredProject read_project(const std::filesystem::path& dir);
+
+// Checks the version, migrates in memory and builds the document. AC_OK,
+// AC_ERR_VERSION_TOO_NEW or AC_ERR_CORRUPT_FILE with *message. Never throws.
+// `migrated_from` (may be null) = the version of the file when it was older, else -1.
+ac_result decode_project(model::Json j, const std::map<int, MigrationStep>& migrations, model::Document* doc,
+                         model::UiState* ui, int* migrated_from, std::string* message);
+
+// File a media locator points to now (relative to the project folder first,
+// then absolute); empty when there is none. platformRef is not looked at.
+std::filesystem::path find_media_file(const std::filesystem::path& dir, const model::Json& locator);
+// "relative" of a locator for `file`: null on another drive.
+model::Json relative_locator(const std::filesystem::path& file, const std::filesystem::path& dir);
+
 // Copies the last SAVED state of `src` into the new folder `dst` (must not
 // exist) under a new id and name. Media files are shared, not copied.
 ac_result duplicate_project(const std::filesystem::path& src, const std::filesystem::path& dst,
