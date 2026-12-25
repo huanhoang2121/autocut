@@ -495,6 +495,64 @@ TEST_F(ExportTest, TextLayersReachTheFileFrameExact) {
   EXPECT_GT(b15, 170.0);  // white at frame 15
 }
 
+// F-016 AC 2 in a real file: a title at half way.
+TEST_F(ExportTest, TextMotionReachesTheFile) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  const Json init = {{"name", "p"}, {"aspect", "9:16"}, {"fps", {{"num", 30}, {"den", 1}}}};
+  ASSERT_EQ(ac_project_create(engine_, (root_ / "proj").u8string().c_str(), init.dump().c_str(), &project_), AC_OK);
+  const Json m = exec({{"cmd", "media.add"}, {"locator", v}, {"probe", probe(v)}});
+  const std::string main = exec({{"cmd", "clip.insert"}, {"mediaId", m["mediaId"]}})["clipId"];
+  exec({{"cmd", "clip.trim"}, {"clipId", main}, {"edge", "end"}, {"deltaFl", -S}});
+  const std::string out = (root_ / "motion.mp4").u8string();
+  const std::string content = "Tiêu đề";
+  const std::string title = exec({{"cmd", "text.add"}, {"content", content}, {"atFl", 0}, {"durationFl", S}})["clipId"];
+  exec({{"cmd", "text.set_motion"}, {"clipIds", {title}}, {"in", {{"kind", "fade"}, {"durationFl", S * 2 / 5}}}});
+  const Json settings{{"shortSide", 1080}, {"quality", "high"}};
+  ASSERT_EQ(export_to(out, settings).type, AC_EVENT_TASK_COMPLETED);
+
+  ac::text::FontLibrary lib(AC_ASSETS_DIR);
+  const ac::text::TextSpec spec = ac::text::TextSpec::from_json(Json{{"preset", ac::text::kPresetTitle}, {"content", content}});
+  const ac::text::TextStyle& st = *ac::text::find_style(spec.preset);
+  const ac::text::FontPtr f = lib.resolve(spec.font, ac::text::font_chain(st)).font;
+  const auto b = ac::text::render_text(ac::text::layout_text(spec, st, *f), spec, st, *f, ac::text::default_anchor(1080, 1920), -1);
+  const auto core = [&](int64_t t) {  // mean over the white of the letters
+    const auto img = frame_rgba(out, t, 1080, 1920);
+    double sum = 0, n = 0;
+    for (int y = 0; y < b.h; ++y)
+      for (int x = 0; x < b.w; ++x) {
+        const uint8_t* s = &b.rgba[(static_cast<size_t>(y) * b.w + x) * 4];
+        if (s[0] != 255 || s[2] != 255 || s[3] != 255) continue;
+        sum += img[(static_cast<size_t>(b.y + y) * 1080 + b.x + x) * 4 + 1];
+        ++n;
+      }
+    return sum / n;
+  };
+  EXPECT_NEAR(core(6 * (S / 30)), 128, 8);
+  EXPECT_NEAR(core(12 * (S / 30)), 255, 4);
+  EXPECT_NEAR(core(25 * (S / 30)), 255, 4);
+}
+
+// F-031 AC 4: at opacity 0 the overlay is not seen, its sound is heard.
+TEST_F(ExportTest, InvisibleOverlayIsStillHeard) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  const Json init = {{"name", "p"}, {"aspect", "9:16"}, {"fps", {{"num", 30}, {"den", 1}}}};
+  ASSERT_EQ(ac_project_create(engine_, (root_ / "proj").u8string().c_str(), init.dump().c_str(), &project_), AC_OK);
+  const Json m = exec({{"cmd", "media.add"}, {"locator", v}, {"probe", probe(v)}});
+  const std::string main = exec({{"cmd", "clip.insert"}, {"mediaId", m["mediaId"]}})["clipId"];
+  exec({{"cmd", "clip.set_muted"}, {"clipIds", {main}}, {"muted", true}});
+  const std::string bare = (root_ / "bare.mp4").u8string(), out = (root_ / "over.mp4").u8string();
+  ASSERT_EQ(export_to(bare, kSmall).type, AC_EVENT_TASK_COMPLETED);
+  const std::string over = exec({{"cmd", "overlay.add"}, {"mediaId", m["mediaId"]}, {"atFl", 0}})["clipId"];
+  exec({{"cmd", "clip.set_opacity"}, {"clipIds", {over}}, {"opacity", 0}});
+  ASSERT_EQ(export_to(out, kSmall).type, AC_EVENT_TASK_COMPLETED);
+  const auto with = frame_rgba(out, S, 360, 640), without = frame_rgba(bare, S, 360, 640);
+  int diff = 0;
+  for (size_t i = 0; i < with.size(); ++i) diff = std::max(diff, std::abs(int{with[i]} - int{without[i]}));
+  EXPECT_LE(diff, 3);
+  EXPECT_LT(audio_rms(bare, 48000, 9600), 1e-3);
+  EXPECT_GT(audio_rms(out, 48000, 9600), 0.01);
+}
+
 TEST_F(ExportTest, VolumeAndMuteReachTheFile) {
   const std::string clip = make_project();
   exec({{"cmd", "clip.set_volume"}, {"clipIds", {clip}}, {"volume", 0.0}});

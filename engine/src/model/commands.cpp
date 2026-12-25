@@ -12,8 +12,10 @@
 #include "model/captions.h"
 #include "model/clip_timing.h"
 #include "model/json_io.h"
+#include "model/motion.h"
 #include "model/music.h"
 #include "model/mutes.h"
+#include "model/overlay.h"
 #include "model/region_layout.h"
 #include "model/subclips.h"
 #include "text/text_layer.h"
@@ -599,6 +601,8 @@ void cmd_clip_split(Ctx& x) {
   right.id = x.ed.new_id("c");
   left.audio.fade_out_fl = 0;  // nothing is heard at the cut (F-021 item 7)
   right.audio.fade_in_fl = 0;
+  drop_motion(left, "out");  // nor does the text move there (F-016 item 8)
+  drop_motion(right, "in");
   if (original.has_source_time()) {
     left.src_out_fl = original.src_in_fl + to_source(original, offset);
     right.src_in_fl = left.src_out_fl;
@@ -1059,6 +1063,7 @@ void cmd_subclip_autocut(Ctx& x) {
   if (const Clip* t = title_clip(x.ed.doc(), start, end)) {
     Clip c = x.ed.remove_clip(Id(t->id));
     if (has_content && !keep) c.text = checked_text(text_fields(Json{{"content", *content}}, c.text));
+    drop_motion(c);  // titles of the format stand still (F-016 item 7)
     c.start_fl = start;
     set_duration(c, end - start);
     title_id = c.id;
@@ -1211,6 +1216,14 @@ const std::unordered_map<std::string, Handler>& handlers() {
       {"background.set", [](Ctx& x) { cmd_set_background(x.ed, x.cmd, x.result); }},
       {"text.add", cmd_text_add},
       {"text.update", cmd_text_update},
+      {"text.set_motion", [](Ctx& x) { cmd_set_motion(x.ed, x.cmd, x.result); }},
+      {"text.apply_motion_to_track", [](Ctx& x) { cmd_apply_motion_to_track(x.ed, x.cmd, x.result); }},
+      {"clip.set_opacity", [](Ctx& x) { cmd_set_opacity(x.ed, x.cmd, x.result); }},
+      {"clip.set_frame", [](Ctx& x) { cmd_set_frame(x.ed, x.cmd, x.result); }},
+      {"overlay.add", [](Ctx& x) { cmd_overlay_add(x.ed, x.cmd, x.result); }},
+      {"overlay.place", [](Ctx& x) { cmd_overlay_place(x.ed, x.cmd, x.result); }},
+      {"overlay.reorder", [](Ctx& x) { cmd_overlay_reorder(x.ed, x.cmd, x.result); }},
+      {"overlay.cover", [](Ctx& x) { cmd_overlay_cover(x.ed, x.cmd, x.result); }},
       {"track.set_muted", [](Ctx& x) { cmd_track_set_flag(x, true); }},
       {"track.set_hidden", [](Ctx& x) { cmd_track_set_flag(x, false); }},
   };
@@ -1233,6 +1246,11 @@ std::string coalesce_key(const Json& command) {
       key += '=';
       key += command[k].dump();
     }
+  }
+  // Commands that keep what they do not name: another field is another change.
+  if (key.rfind("text.set_motion", 0) == 0 || key.rfind("clip.set_frame", 0) == 0) {
+    for (const char* k : {"in", "out", "radius", "border", "borderColor"})
+      if (command.contains(k)) key += std::string("|") + k;
   }
   return key;
 }

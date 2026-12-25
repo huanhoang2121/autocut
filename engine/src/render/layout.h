@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "model/region_layout.h"
@@ -28,14 +29,18 @@ struct Quad {
 Quad layout_quad(const model::Transform& t, int32_t canvas_w, int32_t canvas_h, double tex_w, double tex_h,
                  int stream_rotation);
 
-// Rounded corners and border of a quad, in canvas pixels. The quad must not be
-// rotated. half_w 0 = plain quad.
+// Rounded corners and border of a quad, in canvas pixels. half_w 0 = plain quad.
 struct QuadShape {
   double half_w = 0, half_h = 0;
   double radius = 0;
   double border = 0;  // inside the edge
   std::array<float, 4> border_color{1, 1, 1, 1};
+  bool solid_border = false;  // also over see-through parts of the picture (F-031)
 };
+
+// Corners and border of a whole picture (F-031): canvas pixels, whatever the
+// size, crop or angle of the clip.
+QuadShape frame_shape(const Quad& q, double radius, double border, const std::string& color);
 
 // Where one region of a clip lands on the canvas (F-064).
 Quad region_quad(const model::RegionLayer& r, int32_t canvas_w, int32_t canvas_h, double tex_w, double tex_h,

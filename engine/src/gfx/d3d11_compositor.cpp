@@ -30,7 +30,8 @@ cbuffer Layer : register(b0) {
   float4 m2;
   int mode;
   float opacity;
-  float2 pad;
+  float frame;    // border and corners of a picture that may be see-through
+  float pad;
   float4 shape;   // half width, half height, corner radius, border (canvas px)
   float4 border;  // rgba
   float4 blur;    // mode 4: texel step x, y, radius
@@ -47,6 +48,31 @@ Texture2D t0 : register(t0);
 Texture2D t1 : register(t1);
 Texture2D t2 : register(t2);
 SamplerState s0 : register(s0);
+float4 texel(int2 p, int2 size) {
+  float4 c = t0.Load(int3(clamp(p, int2(0, 0), size - 1), 0));
+  return float4(c.rgb * c.a, c.a);
+}
+float4 bilinear(float2 at, int2 size) {
+  at -= 0.5;
+  float2 f = frac(at);
+  int2 p = (int2)floor(at);
+  return lerp(lerp(texel(p, size), texel(p + int2(1, 0), size), f.x),
+              lerp(texel(p + int2(0, 1), size), texel(p + int2(1, 1), size), f.x), f.y);
+}
+float4 soft_alpha(float2 uv) {
+  uint w, h;
+  t0.GetDimensions(w, h);
+  int2 size = int2(w, h);
+  float2 at = uv * size;
+  float2 dx = ddx(at), dy = ddy(at);
+  float span = max(length(dx), length(dy));  // source pixels per output pixel
+  int n = span > 1.3 ? (int)min(ceil(span), 8) : 1;
+  float4 c = float4(0, 0, 0, 0);
+  [loop] for (int y = 0; y < n; ++y)
+    [loop] for (int x = 0; x < n; ++x)
+      c += bilinear(at + dx * ((x + 0.5) / n - 0.5) + dy * ((y + 0.5) / n - 0.5), size);
+  return c.a > 0 ? float4(c.rgb / c.a, c.a / (n * n)) : float4(0, 0, 0, 0);
+}
 float4 ps_main(VSOut v) : SV_Target {
   float2 uv = v.uv.xy;
   float4 c;
@@ -61,6 +87,11 @@ float4 ps_main(VSOut v) : SV_Target {
     }
   } else if (mode == 2) {
     c = t0.Sample(s0, uv);
+  } else if (mode == 5) {
+    c = soft_alpha(uv);
+  } else if (mode == 6) {
+    c = t0.SampleLevel(s0, uv, 0);  // premultiplied layer
+    c.rgb = c.a > 0 ? c.rgb / c.a : c.rgb;
   } else {
     float y = t0.Sample(s0, uv).r;
     float2 cbcr = mode == 1 ? t1.Sample(s0, uv).rg : float2(t1.Sample(s0, uv).r, t2.Sample(s0, uv).r);
@@ -73,7 +104,12 @@ float4 ps_main(VSOut v) : SV_Target {
     float px = max(fwidth(v.uv.z), 1e-4);
     float2 d = abs(v.uv.zw) - (shape.xy - shape.z);
     float dist = length(max(d, 0)) + min(max(d.x, d.y), 0) - shape.z;
-    if (shape.w > 0) c.rgb = lerp(c.rgb, border.rgb, saturate((dist + shape.w) / px + 0.5));
+    if (shape.w > 0 && frame > 0) {  // the border is solid whatever is under it
+      float k = saturate((dist + shape.w) / px + 0.5);
+      float a = lerp(c.a, 1, k);
+      c.rgb = a > 0 ? lerp(c.rgb * c.a, border.rgb, k) / a : c.rgb;
+      c.a = a;
+    } else if (shape.w > 0) c.rgb = lerp(c.rgb, border.rgb, saturate((dist + shape.w) / px + 0.5));
     if (shape.z > 0 && d.x > 0 && d.y > 0) c.a *= saturate(0.5 - dist / px);
   }
   c.a *= opacity;
@@ -87,7 +123,8 @@ struct LayerConstants {
   float m[3][4];
   int32_t mode;
   float opacity;
-  float pad[2];
+  float frame;
+  float pad;
   float shape[4];
   float border[4];
   float blur[4];
@@ -261,6 +298,11 @@ bool FrameUploader::ensure(D3D11Context& ctx, int plane, DXGI_FORMAT fmt, int w,
 }
 
 bool FrameUploader::upload(D3D11Context& ctx, const AVFrame* f, FrameTexture* out, std::string* message) {
+  if (last_ && f->buf[0] != nullptr && f->buf[0]->data == last_->data && f->data[0] == last_data_) {
+    *out = last_out_;
+    return true;
+  }
+  last_.reset();
   *out = FrameTexture{};
   double sar = 1.0;
   if (f->sample_aspect_ratio.num > 0 && f->sample_aspect_ratio.den > 0) sar = av_q2d(f->sample_aspect_ratio);
@@ -365,9 +407,23 @@ bool FrameUploader::upload(D3D11Context& ctx, const AVFrame* f, FrameTexture* ou
   uint8_t* planes[4] = {static_cast<uint8_t*>(m.pData), nullptr, nullptr, nullptr};
   const int strides[4] = {static_cast<int>(m.RowPitch), 0, 0, 0};
   sws_scale(sws_, f->data, f->linesize, 0, f->height, planes, strides);
+  const AVPixFmtDescriptor* fmt = av_pix_fmt_desc_get(static_cast<AVPixelFormat>(f->format));
+  if (fmt != nullptr && ((fmt->flags & AV_PIX_FMT_FLAG_ALPHA) != 0 || f->format == AV_PIX_FMT_PAL8)) {
+    for (int y = 0; y < f->height && !out->has_alpha; ++y) {
+      const uint8_t* row = planes[0] + static_cast<size_t>(y) * m.RowPitch;
+      uint8_t all = 255;
+      for (int x = 0; x < f->width; ++x) all &= row[4 * x + 3];
+      out->has_alpha = all != 255;
+    }
+  }
   dc->Unmap(tex_[0].Get(), 0);
   out->mode = 2;
   out->srv[0] = srv_[0].Get();
+  if (f->buf[0] != nullptr) {
+    last_.reset(av_buffer_ref(f->buf[0]));  // holding it keeps the address from being reused
+    last_data_ = f->data[0];
+    last_out_ = *out;
+  }
   return true;
 }
 
@@ -492,7 +548,10 @@ void Compositor::bind_canvas() {
 
 bool Compositor::bind_surface(size_t index, int32_t w, int32_t h) {
   if (surfaces_.size() <= index) surfaces_.resize(index + 1);
-  Surface& s = surfaces_[index];
+  return bind(surfaces_[index], w, h, 1);
+}
+
+bool Compositor::bind(Surface& s, int32_t w, int32_t h, float clear_alpha) {
   if (s.w != w || s.h != h) {
     s = Surface{};
     D3D11_TEXTURE2D_DESC d{};
@@ -514,13 +573,31 @@ bool Compositor::bind_surface(size_t index, int32_t w, int32_t h) {
     s.w = w;
     s.h = h;
   }
-  const float black[4] = {0, 0, 0, 1};
+  const float black[4] = {0, 0, 0, clear_alpha};
   ID3D11RenderTargetView* rtv = s.rtv.Get();
   ctx_->context()->ClearRenderTargetView(rtv, black);
   ctx_->context()->OMSetRenderTargets(1, &rtv, nullptr);
   const D3D11_VIEWPORT vp{0, 0, static_cast<float>(w), static_cast<float>(h), 0, 1};
   ctx_->context()->RSSetViewports(1, &vp);
   return true;
+}
+
+bool Compositor::begin_group() {
+  if (bind(group_, static_cast<int32_t>(canvas_.Width), static_cast<int32_t>(canvas_.Height), 0)) return true;
+  bind_canvas();
+  return false;
+}
+
+void Compositor::end_group(float opacity) {
+  bind_canvas();
+  FrameTexture t;
+  t.mode = 6;
+  t.srv[0] = group_.srv.Get();
+  const auto w = static_cast<double>(cw_), h = static_cast<double>(ch_);
+  ac::render::Quad q;
+  q.pos = {ac::render::Vec2{0, 0}, {w, 0}, {0, h}, {w, h}};
+  q.uv = {ac::render::Vec2{0, 0}, {1, 0}, {0, 1}, {1, 1}};
+  draw(t, q, opacity);
 }
 
 void Compositor::draw_blurred(const FrameTexture& tex, const ac::render::Quad& quad, double sigma) {
@@ -593,6 +670,7 @@ void Compositor::draw_layer(const FrameTexture& tex, const ac::render::Quad& q, 
     k.shape[1] = static_cast<float>(shape->half_h);
     k.shape[2] = static_cast<float>(shape->radius);
     k.shape[3] = static_cast<float>(shape->border);
+    k.frame = shape->solid_border ? 1.0f : 0.0f;
     std::copy(shape->border_color.begin(), shape->border_color.end(), k.border);
     for (int i = 0; i < 4; ++i) {  // TL, TR, BL, BR
       k.uv[i][2] = (i & 1) != 0 ? k.shape[0] : -k.shape[0];

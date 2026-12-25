@@ -99,11 +99,6 @@ AC_API ac_result ac_export_job_set_observer(ac_engine* engine, ac_job_observer_f
 }
 
 // --- M2/M3 sketches -----------------------------------------------------------
-AC_API ac_result ac_preview_play_range(ac_preview* /*preview*/, int64_t /*start*/, int64_t /*end*/,
-                                       int32_t /*bypass*/) {
-  AC_STUB("ac_preview_play_range", kSketch, (void)0);
-}
-
 AC_API ac_result ac_sound_import(ac_engine* engine, const char* /*locator*/, const char* /*name*/,
                                  char** out_json) {
   AC_ENGINE_STUB("ac_sound_import", kSketch, clear_out(out_json));

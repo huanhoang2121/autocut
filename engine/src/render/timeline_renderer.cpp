@@ -6,11 +6,13 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <utility>
 
 #include "model/background.h"
+#include "model/motion.h"
 #include "model/mutes.h"
+#include "model/overlay.h"
 #include "render/layout.h"
-#include "text/text_layer.h"
 
 namespace ac::render {
 
@@ -88,13 +90,30 @@ void TimelineRenderer::draw_texts(const model::Document& doc, int64_t t, int32_t
       auto& slot = texts_[c->id];
       if (!slot) slot = std::make_unique<TextEntry>();
       TextEntry& e = *slot;
-      if (e.key != key) {
-        e.key = key;
-        e.empty = true;
-        const text::ResolvedFont rf = fonts_->resolve(spec.font, text::font_chain(*st));
-        if (!rf.font) continue;
-        const text::TextLayout layout = text::layout_text(spec, *st, *rf.font);
-        text::TextBitmap bmp = text::render_text(layout, spec, *st, *rf.font, an, active);
+      // Motion (F-016) places the finished bitmap; only typing needs a new one.
+      const model::MotionState move =
+          track->type == model::TrackType::Text ? model::motion_state(*c, t) : model::MotionState{};
+      const auto shown_now = [&] {
+        const int n = move.typed < 1 ? model::typed_count(move.typed, e.letters) : e.letters;
+        return n < e.letters ? n : -1;
+      };
+      if (e.key != key || e.shown != shown_now()) {
+        if (e.key == key && !e.empty && !e.bitmap.empty()) {  // one more letter
+          const int before = std::exchange(e.shown, shown_now());
+          text::retype_text(e.layout, spec, *st, *e.font, an, active, before, e.shown, &e.bitmap);
+        } else {
+          e.key = key;
+          e.empty = true;
+          e.bitmap = {};
+          const text::ResolvedFont rf = fonts_->resolve(spec.font, text::font_chain(*st));
+          if (!rf.font) continue;
+          e.font = rf.font;
+          e.layout = text::layout_text(spec, *st, *rf.font);
+          e.letters = e.layout.letters();
+          e.shown = shown_now();
+          e.bitmap = text::render_text(e.layout, spec, *st, *rf.font, an, active, e.shown);
+        }
+        text::TextBitmap& bmp = e.bitmap;
         if (bmp.empty()) continue;
         ac::media::FramePtr f(av_frame_alloc());
         f->format = AV_PIX_FMT_RGBA;
@@ -109,15 +128,23 @@ void TimelineRenderer::draw_texts(const model::Document& doc, int64_t t, int32_t
         e.w = bmp.w;
         e.h = bmp.h;
         e.empty = false;
+        const model::Motion m = model::motion_of(*c);
+        if (m.in.kind != model::MotionKind::Type && m.out.kind != model::MotionKind::Type) e.bitmap = {};
       }
-      if (e.empty) continue;
+      if (e.empty || move.opacity <= 0) continue;
       // Output pixels -> canvas units; the bitmap lands 1:1 on the pixel grid.
       const double x0 = e.x / static_cast<double>(sx), x1 = (e.x + e.w) / static_cast<double>(sx);
       const double y0 = e.y / static_cast<double>(sy), y1 = (e.y + e.h) / static_cast<double>(sy);
       Quad q;
       q.pos = {Vec2{x0, y0}, Vec2{x1, y0}, Vec2{x0, y1}, Vec2{x1, y1}};
       q.uv = {Vec2{0, 0}, Vec2{1, 0}, Vec2{0, 1}, Vec2{1, 1}};
-      comp_.draw(e.tex, q);
+      gfx::FrameTexture tex = e.tex;
+      if (move.moved()) {
+        tex.mode = gfx::kSoftAlpha;  // no longer on the pixel grid
+        const double mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+        for (Vec2& p : q.pos) p = {mx + (p.x - mx) * move.scale + move.dx, my + (p.y - my) * move.scale + move.dy};
+      }
+      comp_.draw(tex, q, static_cast<float>(move.opacity));
     }
   }
   for (auto it = texts_.begin(); it != texts_.end();) {
@@ -145,6 +172,9 @@ void TimelineRenderer::render(const model::Document& doc, int64_t t, gfx::Render
   float frame_rows[3] = {0, 0, 0};
   bool have_frame = false;
   for (const Layer& l : layers_at(doc, t)) {
+    // The main picture is needed even when it does not show: text goes by its place.
+    const auto opacity = static_cast<float>(model::opacity_of(*l.clip));
+    if (opacity <= 0 && l.track_index != 0) continue;
     std::string msg;
     auto it = sources_.find(l.media->id);
     if (it == sources_.end()) {
@@ -178,7 +208,12 @@ void TimelineRenderer::render(const model::Document& doc, int64_t t, gfx::Render
     std::vector<Part> parts;
     const std::vector<model::RegionLayer> regions = model::regions_of(*l.clip);
     if (regions.empty()) {
-      parts.push_back({layout_quad(l.clip->transform, cw, ch, tex.width, tex.height, src.rotation()), {}});
+      Part whole{layout_quad(l.clip->transform, cw, ch, tex.width, tex.height, src.rotation()), {}};
+      if (l.track_index != 0) {
+        const model::ClipFrame f = model::frame_of(*l.clip);
+        whole.shape = frame_shape(whole.quad, f.radius, f.border, f.border_color);
+      }
+      parts.push_back(whole);
     } else {
       for (const auto& r : regions) {
         if (r.hidden) continue;
@@ -212,7 +247,12 @@ void TimelineRenderer::render(const model::Document& doc, int64_t t, gfx::Render
       // the canvas leaves no room there: use the usual places.
       have_frame = regions.empty() || (top > ch * 0.12 && bottom < ch * 0.9);
     }
-    for (const Part& p : parts) comp_.draw(tex, p.quad, 1.0f, &p.shape);
+    if (opacity <= 0) continue;
+    if (tex.has_alpha) tex.mode = gfx::kSoftAlpha;
+    // Regions fade as one picture, not each over the other.
+    const bool group = opacity < 1 && parts.size() > 1 && comp_.begin_group();
+    for (const Part& p : parts) comp_.draw(tex, p.quad, group ? 1.0f : opacity, &p.shape);
+    if (group) comp_.end_group(opacity);
   }
   draw_texts(doc, t, rw, rh, have_frame ? frame_rows : nullptr);
   comp_.finish();

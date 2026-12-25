@@ -17,6 +17,7 @@
 #include "media/decoder.h"
 #include "model/types.h"
 #include "text/font.h"
+#include "text/text_layer.h"
 
 namespace ac::render {
 
@@ -157,7 +158,12 @@ class TimelineRenderer {
   // Text clips: one bitmap/texture per clip, rebuilt when its key changes.
   struct TextEntry {
     std::string key;
+    int letters = 0;  // characters of the text
+    int shown = -1;   // of them in the bitmap; -1 = all
     int32_t x = 0, y = 0, w = 0, h = 0;  // output pixels inside the canvas rect
+    text::FontPtr font;                  // this and the next two: to type on from here
+    text::TextLayout layout;
+    text::TextBitmap bitmap;
     bool empty = true;
     gfx::FrameUploader uploader;
     gfx::FrameTexture tex;

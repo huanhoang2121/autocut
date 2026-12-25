@@ -134,6 +134,12 @@ struct ac_preview {
   int64_t record_origin = 0;  // steady clock, ns; 0 = not known yet
   uint64_t record_gen = 0;
   double rate_before = 1.0;
+  // Try-out of a range (ac_preview_play_range), guarded by m. `position` stays
+  // where the host left it until the range is over.
+  bool ranging = false;
+  bool range_mute = false;
+  int64_t range_end = 0;
+  int64_t range_return = 0;
   std::vector<double> av_offsets;
   std::string audio_backend;
   std::unique_ptr<ac::audio::AudioOutput> audio;  // null: wall clock
@@ -199,11 +205,18 @@ struct ac_preview {
     ev.value2_i64 = position.load();
     project->engine->events.push(std::move(ev));
   }
+  // m held; the caller has set `position` where the preview goes on.
+  void end_range_locked() {
+    if (!ranging) return;
+    ranging = range_mute = false;
+    rate = rate_before;
+  }
   // m held. Returns true if it was playing.
   bool pause_locked() {
     if (!playing) return false;
     note_origin_locked(true);
     position.store(clock_locked());
+    end_range_locked();
     playing = false;
     clock_running = false;
     ++play_gen;
@@ -398,23 +411,25 @@ void ac_preview::run() {
     if (is_playing) {
       doc = project->session->snapshot();
       const int64_t frame = doc->frame_fl();
-      const int64_t end = doc->duration_fl();
+      int64_t end = doc->duration_fl();
       bool ended = false;
       {
         std::lock_guard<std::mutex> lock(m);
         if (!playing || play_gen != gen) continue;  // paused / re-anchored meanwhile
         t = clock_locked();
+        if (ranging) end = range_end;
         if (t >= end) {  // end of timeline: stop on the end position
-          t = end;
+          t = ranging ? range_return : end;
           note_origin_locked(true);
-          position.store(end);
+          position.store(t);
+          end_range_locked();
           playing = false;
           clock_running = false;
           ++play_gen;
           state = AC_PLAYBACK_PAUSED;
           emit_state_locked();
           ended = true;
-        } else {
+        } else if (!ranging) {
           position.store(t);
         }
       }
@@ -500,8 +515,8 @@ void ac_preview::audio_run() {
       }
       // Publish the clock here too: the render thread may be busy (first
       // frame: device + decoder creation) and get_position must keep moving.
-      if (active && play_gen == gen && clock_running) position.store(clock_locked());
-      no_sound = silent;
+      if (active && play_gen == gen && clock_running && !ranging) position.store(clock_locked());
+      no_sound = silent || range_mute;
       if (!active || play_gen != gen) {
         gen = play_gen;
         feed = static_cast<double>(anchor_fl) / ac::audio::kFlicksPerSample;
@@ -850,6 +865,7 @@ AC_API ac_result ac_preview_seek(ac_preview* preview, int64_t timeline_time, int
     }
     std::lock_guard<std::mutex> lock(preview->m);
     const int64_t t = std::max<int64_t>(0, timeline_time);
+    if (preview->ranging) preview->pause_locked();
     preview->position.store(t);
     if (preview->playing) {
       preview->reanchor_locked(t);
@@ -894,6 +910,7 @@ AC_API ac_result ac_preview_play(ac_preview* preview) {
     AC_CHECK_PREVIEW("ac_preview_play", preview);
     const ac::model::DocumentPtr doc = preview->project->session->snapshot();
     std::lock_guard<std::mutex> lock(preview->m);
+    if (preview->ranging) preview->pause_locked();
     if (preview->playing) return AC_OK;
     // At (or within a frame of) the end: start over from 0.
     if (preview->position.load() >= doc->duration_fl() - doc->frame_fl()) preview->position.store(0);
@@ -915,6 +932,41 @@ AC_API ac_result ac_preview_pause(ac_preview* preview) {
   });
 }
 
+AC_API ac_result ac_preview_play_range(ac_preview* preview, int64_t start, int64_t end, int64_t return_to,
+                                       int32_t mute) {
+  return guard(__func__, [&]() -> ac_result {
+    AC_CHECK_PREVIEW("ac_preview_play_range", preview);
+    const ac::model::DocumentPtr doc = preview->project->session->snapshot();
+    int64_t last = 0;
+    for (const auto& t : doc->tracks) last = std::max(last, t->end_fl());
+    if (start < 0 || end <= start || start >= last || return_to < 0) {
+      return set_error(AC_ERR_INVALID_ARGUMENT, "ac_preview_play_range: need 0 <= start < end inside the project");
+    }
+    std::lock_guard<std::mutex> lock(preview->m);
+    if (preview->recording) {
+      return set_error(AC_ERR_INVALID_STATE, "ac_preview_play_range: a recording is running");
+    }
+    if (preview->ranging) {  // the playhead has not moved yet
+      preview->end_range_locked();
+    } else {
+      preview->pause_locked();
+    }
+    preview->ranging = true;
+    preview->range_mute = mute != 0;
+    preview->range_end = std::min(end, last);
+    preview->range_return = return_to;
+    preview->rate_before = preview->rate;
+    preview->rate = 1.0;
+    preview->scrub_pending = false;
+    preview->playing = true;
+    preview->reanchor_locked(start);
+    preview->state = preview->audio ? AC_PLAYBACK_BUFFERING : AC_PLAYBACK_PLAYING;
+    preview->emit_state_locked();
+    preview->request_render();
+    return AC_OK;
+  });
+}
+
 AC_API ac_result ac_preview_set_rate(ac_preview* preview, double rate) {
   return guard(__func__, [&]() -> ac_result {
     AC_CHECK_PREVIEW("ac_preview_set_rate", preview);
@@ -922,6 +974,10 @@ AC_API ac_result ac_preview_set_rate(ac_preview* preview, double rate) {
       return set_error(AC_ERR_INVALID_ARGUMENT, "ac_preview_set_rate: rate must be in [0.25, 4.0]");
     }
     std::lock_guard<std::mutex> lock(preview->m);
+    if (preview->ranging) {  // from the next playback on
+      preview->rate_before = rate;
+      return AC_OK;
+    }
     if (preview->rate == rate) return AC_OK;
     if (preview->playing) {
       const int64_t t = preview->clock_locked();
@@ -1028,6 +1084,9 @@ AC_API ac_result ac_preview_play(ac_preview*) { AC_PREVIEW_UNAVAILABLE("ac_previ
 AC_API ac_result ac_preview_pause(ac_preview*) { AC_PREVIEW_UNAVAILABLE("ac_preview_pause"); }
 AC_API ac_result ac_preview_seek(ac_preview*, int64_t, int32_t) { AC_PREVIEW_UNAVAILABLE("ac_preview_seek"); }
 AC_API ac_result ac_preview_step(ac_preview*, int32_t) { AC_PREVIEW_UNAVAILABLE("ac_preview_step"); }
+AC_API ac_result ac_preview_play_range(ac_preview*, int64_t, int64_t, int64_t, int32_t) {
+  AC_PREVIEW_UNAVAILABLE("ac_preview_play_range");
+}
 AC_API int64_t ac_preview_get_position(ac_preview*) {
   set_error(AC_ERR_NOT_IMPLEMENTED, "ac_preview_get_position: %s", kNotHere);
   return 0;

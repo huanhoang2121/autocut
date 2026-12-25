@@ -140,6 +140,36 @@ std::string nfc(std::string_view s) {
   return utf8_encode(out);
 }
 
+std::vector<size_t> grapheme_starts(std::string_view s) {
+  hb_unicode_funcs_t* uf = hb_unicode_funcs_get_default();
+  constexpr uint32_t kZwj = 0x200D;
+  const auto extends = [uf](uint32_t cp) {
+    if (cp == 0x200C || cp == kZwj || (cp >= 0x1F3FB && cp <= 0x1F3FF) || (cp >= 0xE0020 && cp <= 0xE007F)) return true;
+    if ((cp >= 0x1160 && cp <= 0x11FF) || (cp >= 0xD7B0 && cp <= 0xD7FB)) return true;  // Hangul vowels and finals
+    const hb_unicode_general_category_t g = hb_unicode_general_category(uf, cp);
+    return g == HB_UNICODE_GENERAL_CATEGORY_NON_SPACING_MARK || g == HB_UNICODE_GENERAL_CATEGORY_ENCLOSING_MARK ||
+           g == HB_UNICODE_GENERAL_CATEGORY_SPACING_MARK;
+  };
+  const auto is_symbol = [](uint32_t cp) { return cp >= 0x1F000 || (cp >= 0x2190 && cp < 0x2C00); };
+  std::vector<size_t> out;
+  uint32_t before = 0;
+  int flags = 0;  // regional indicators in a row
+  for (size_t i = 0; i < s.size();) {
+    size_t next = i + 1;
+    while (next < s.size() && (static_cast<unsigned char>(s[next]) & 0xC0) == 0x80) ++next;
+    const std::vector<uint32_t> cps = utf8_decode(s.substr(i, next - i));
+    const uint32_t cp = cps.empty() ? 0xFFFD : cps.front();
+    const bool flag = cp >= 0x1F1E6 && cp <= 0x1F1FF;
+    const bool joins = extends(cp) || (before == kZwj && is_symbol(cp)) || (flag && flags % 2 == 1) ||
+                       (before == '\r' && cp == '\n');
+    if (out.empty() || !joins) out.push_back(i);
+    flags = flag ? flags + 1 : 0;
+    before = cp;
+    i = next;
+  }
+  return out;
+}
+
 const std::vector<uint32_t>& vietnamese_letters() {
   // Built through nfc(): letters such as U+1EB7 (a + breve + dot below)
   // compose the dot below first, so pairwise composition is not enough.

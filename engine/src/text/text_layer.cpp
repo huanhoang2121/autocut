@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 
 #include <hb.h>
@@ -211,6 +212,8 @@ LaidLine shape_line(const std::string& text, const TextStyle& st, const FontInst
   unsigned int n = 0;
   const hb_glyph_info_t* info = hb_buffer_get_glyph_infos(buf, &n);
   const hb_glyph_position_t* pos = hb_buffer_get_glyph_positions(buf, &n);
+  const std::vector<size_t> letters = grapheme_starts(text);
+  l.letters = static_cast<int>(letters.size());
   const float scale = st.size_px / static_cast<float>(font.units_per_em());
   int64_t pen = 0;
   bool any_ink = false;
@@ -220,6 +223,7 @@ LaidLine shape_line(const std::string& text, const TextStyle& st, const FontInst
     g.gid = info[i].codepoint;
     g.x = static_cast<float>(pen + pos[i].x_offset) * scale;
     g.y = static_cast<float>(pos[i].y_offset) * scale;
+    g.letter = static_cast<int>(std::upper_bound(letters.begin(), letters.end(), size_t{info[i].cluster}) - letters.begin()) - 1;
     if (!word_starts.empty()) {
       const size_t c = info[i].cluster;
       for (size_t w = 0; w < word_starts.size(); ++w)
@@ -352,6 +356,12 @@ TextLayout layout_text(const TextSpec& spec, const TextStyle& st, const FontInst
   if (wide && std::find(out.flags.begin(), out.flags.end(), st.overflow_flag) == out.flags.end())
     out.flags.push_back(st.overflow_flag);
   return out;
+}
+
+int TextLayout::letters() const {
+  int n = 0;
+  for (const auto& l : lines) n += l.letters;
+  return n;
 }
 
 Json TextLayout::to_json() const {
@@ -565,12 +575,39 @@ struct Canvas {
   }
 };
 
-}  // namespace
+struct Area {
+  int32_t x0, y0, x1, y1;  // x1, y1 exclusive
+  Area grown(int32_t by, int32_t w, int32_t h) const {
+    return {std::max(0, x0 - by), std::max(0, y0 - by), std::min(w, x1 + by), std::min(h, y1 + by)};
+  }
+};
 
-TextBitmap render_text(const TextLayout& layout, const TextSpec& spec, const TextStyle& st, const FontInstance& font,
-                       const Anchor& an, int active_word) {
-  TextBitmap out;
-  if (layout.lines.empty()) return out;
+// The contours that can touch `a` with a margin of `reach`.
+PathSet near_area(const PathSet& p, const Area& a, float reach) {
+  PathSet out;
+  for (const auto& c : p.contours) {
+    float x0 = std::numeric_limits<float>::max(), y0 = x0, x1 = -x0, y1 = -x0;
+    for (const Pt& q : c) {
+      x0 = std::min(x0, q.x);
+      x1 = std::max(x1, q.x);
+      y0 = std::min(y0, q.y);
+      y1 = std::max(y1, q.y);
+    }
+    if (x1 + reach >= static_cast<float>(a.x0) && x0 - reach <= static_cast<float>(a.x1) &&
+        y1 + reach >= static_cast<float>(a.y0) && y0 - reach <= static_cast<float>(a.y1))
+      out.contours.push_back(c);
+  }
+  return out;
+}
+
+// `shown` != nullptr: `out` already holds that many letters, only the
+// surroundings of the others are drawn again.
+void draw_text(const TextLayout& layout, const TextSpec& spec, const TextStyle& st, const FontInstance& font,
+               const Anchor& an, int active_word, int letters, const int* shown, TextBitmap* bitmap) {
+  TextBitmap& out = *bitmap;
+  if (layout.lines.empty()) return;
+  const auto count = [](int v) { return v < 0 ? std::numeric_limits<int>::max() : v; };
+  const int upto = count(letters), before = shown != nullptr ? count(*shown) : upto;
   const float k = std::min(an.canvas_w, an.canvas_h) / kRefCanvasWidth;  // short side = 1080 ref
   const float em = st.size_px * k;
   const float stroke = st.stroke_px() * k;
@@ -603,7 +640,8 @@ TextBitmap render_text(const TextLayout& layout, const TextSpec& spec, const Tex
     }
   }
 
-  PathSet bands, glyphs, active;
+  PathSet bands, glyphs, active, unseen, changed;
+  int first_letter = 0;  // of the line
   for (size_t i = 0; i < n; ++i) {
     const LaidLine& l = layout.lines[i];
     const float ox = an.center_x - (l.ink_x0 + l.ink_x1) * 0.5f * k;  // pen origin
@@ -624,15 +662,23 @@ TextBitmap render_text(const TextLayout& layout, const TextSpec& spec, const Tex
     for (const auto& g : l.glyphs) {
       PathSet p;
       font.glyph_outline(g.gid, em, ox + g.x * k, baseline[i] - g.y * k, &p);
+      const int letter = first_letter + g.letter;
+      if (letter >= std::min(upto, before) && letter < std::max(upto, before)) changed.append(p);
+      if (letter >= upto) {
+        unseen.append(p);
+        continue;
+      }
       glyphs.append(p);
       if (active_word >= 0 && g.word == active_word) active.append(p);
     }
+    first_letter += l.letters;
   }
 
   float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
   PathSet all = bands;
   all.append(glyphs);
-  if (!all.bounds(&x0, &y0, &x1, &y1)) return out;
+  all.append(unseen);
+  if (!all.bounds(&x0, &y0, &x1, &y1)) return;
   const float pad = stroke + static_cast<float>(std::max({std::abs(sdx), std::abs(sdy), std::abs(gdx), std::abs(gdy)}) + 3 * glow_r) + 3.0f;
   const int32_t lx = static_cast<int32_t>(std::floor(x0 - pad));
   const int32_t ly = static_cast<int32_t>(std::floor(y0 - pad));
@@ -642,35 +688,63 @@ TextBitmap render_text(const TextLayout& layout, const TextSpec& spec, const Tex
   glyphs.translate(static_cast<float>(-lx), static_cast<float>(-ly));
   active.translate(static_cast<float>(-lx), static_cast<float>(-ly));
 
-  Canvas cv(lw, lh);
+  Area dirty{0, 0, lw, lh}, work = dirty;  // work: dirty and all that reaches into it
+  if (shown != nullptr) {
+    if (out.x != lx || out.y != ly || out.w != lw || out.h != lh) return;
+    if (!changed.bounds(&x0, &y0, &x1, &y1)) return;  // only spaces
+    const int32_t reach = static_cast<int32_t>(std::ceil(pad));
+    dirty = Area{static_cast<int32_t>(std::floor(x0)) - lx, static_cast<int32_t>(std::floor(y0)) - ly,
+                 static_cast<int32_t>(std::ceil(x1)) - lx, static_cast<int32_t>(std::ceil(y1)) - ly}
+                .grown(reach, lw, lh);
+    work = dirty.grown(reach, lw, lh);
+    for (PathSet* p : {&glyphs, &active}) *p = near_area(*p, work, pad);
+    for (PathSet* p : {&bands, &glyphs, &active}) p->translate(static_cast<float>(-work.x0), static_cast<float>(-work.y0));
+  }
+  const int32_t ww = work.x1 - work.x0, wh = work.y1 - work.y0;
+
+  Canvas cv(ww, wh);
   // Tiers (§13.8): bands, glow, shadow, stroke, fill, karaoke word.
-  if (st.band) cv.over(fill_paths(bands, lw, lh), st.band_color);
-  const Mask fill = fill_paths(glyphs, lw, lh);
+  if (st.band) cv.over(fill_paths(bands, ww, wh), st.band_color);
+  const Mask fill = fill_paths(glyphs, ww, wh);
   const Mask outline = st.stroke ? stroke_outer(glyphs, fill, stroke) : fill;
   if (st.glow) cv.over(blur(outline, glow_r), st.glow_color, st.glow_opacity, gdx, gdy);
   if (st.shadow) cv.over(outline, st.shadow_color, 1.0f, sdx, sdy);
   if (st.stroke) cv.over(outline, st.stroke_color);
   cv.over(fill, st.fill);
-  if (st.karaoke && !active.empty()) cv.over(fill_paths(active, lw, lh), st.active_fill);
+  if (st.karaoke && !active.empty()) cv.over(fill_paths(active, ww, wh), st.active_fill);
 
   out.x = lx;
   out.y = ly;
   out.w = lw;
   out.h = lh;
   out.rgba.resize(static_cast<size_t>(lw) * lh * 4);
-  for (size_t i = 0; i < static_cast<size_t>(lw) * lh; ++i) {
-    const float* p = &cv.px[i * 4];
-    const float a = std::clamp(p[3], 0.0f, 1.0f);
-    uint8_t* q = &out.rgba[i * 4];
-    if (a <= 0.0f) {
-      q[0] = q[1] = q[2] = q[3] = 0;
-      continue;
+  for (int32_t y = dirty.y0; y < dirty.y1; ++y)
+    for (int32_t x = dirty.x0; x < dirty.x1; ++x) {
+      const float* p = &cv.px[(static_cast<size_t>(y - work.y0) * ww + (x - work.x0)) * 4];
+      const float a = std::clamp(p[3], 0.0f, 1.0f);
+      uint8_t* q = &out.rgba[(static_cast<size_t>(y) * lw + x) * 4];
+      if (a <= 0.0f) {
+        q[0] = q[1] = q[2] = q[3] = 0;
+        continue;
+      }
+      for (int c = 0; c < 3; ++c)
+        q[c] = static_cast<uint8_t>(std::lround(std::clamp(p[c] / a, 0.0f, 1.0f) * 255.0f));
+      q[3] = static_cast<uint8_t>(std::lround(a * 255.0f));
     }
-    for (int c = 0; c < 3; ++c)
-      q[c] = static_cast<uint8_t>(std::lround(std::clamp(p[c] / a, 0.0f, 1.0f) * 255.0f));
-    q[3] = static_cast<uint8_t>(std::lround(a * 255.0f));
-  }
+}
+
+}  // namespace
+
+TextBitmap render_text(const TextLayout& layout, const TextSpec& spec, const TextStyle& st, const FontInstance& font,
+                       const Anchor& an, int active_word, int letters) {
+  TextBitmap out;
+  draw_text(layout, spec, st, font, an, active_word, letters, nullptr, &out);
   return out;
+}
+
+void retype_text(const TextLayout& layout, const TextSpec& spec, const TextStyle& st, const FontInstance& font,
+                 const Anchor& an, int active_word, int shown, int letters, TextBitmap* bitmap) {
+  draw_text(layout, spec, st, font, an, active_word, letters, &shown, bitmap);
 }
 
 }  // namespace ac::text

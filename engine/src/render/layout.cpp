@@ -115,6 +115,21 @@ Quad region_quad(const model::RegionLayer& r, int32_t cw, int32_t ch, double tex
   return q;
 }
 
+QuadShape frame_shape(const Quad& q, double radius, double border, const std::string& color) {
+  QuadShape s;
+  if (radius <= 0 && border <= 0) return s;
+  const double w = std::hypot(q.pos[1].x - q.pos[0].x, q.pos[1].y - q.pos[0].y);
+  const double h = std::hypot(q.pos[2].x - q.pos[0].x, q.pos[2].y - q.pos[0].y);
+  const double most = std::min(w, h) / 2;
+  s.half_w = w / 2;
+  s.half_h = h / 2;
+  s.radius = std::min(radius, most);
+  s.border = std::min(border, most);
+  s.border_color = parse_rgba(color);
+  s.solid_border = true;
+  return s;
+}
+
 int64_t source_time(const model::Clip& c, int64_t t) {
   const int64_t rel = std::max<int64_t>(0, t - c.start_fl);
   int64_t s = c.src_in_fl + rel * c.speed.num / std::max<int64_t>(1, c.speed.den);

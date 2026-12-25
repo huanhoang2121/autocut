@@ -58,13 +58,19 @@ class D3D11Context {
 
 // Shader input for one decoded frame.
 struct FrameTexture {
-  int32_t mode = 0;  // 0 = Y,U,V planes; 1 = NV12/P010 (Y, UV); 2 = RGBA
+  int32_t mode = 0;  // 0 = Y,U,V planes; 1 = NV12/P010 (Y, UV); 2 = RGBA; 5 = RGBA, kSoftAlpha
   ID3D11ShaderResourceView* srv[3] = {nullptr, nullptr, nullptr};
   std::array<float, 12> yuv_to_rgb{};  // 3 rows of (y, u, v, 1) weights
   double width = 0;   // frame size with the sample aspect ratio applied
   double height = 0;
   bool hardware = false;
+  bool has_alpha = false;  // RGBA picture with see-through pixels
 };
+
+// Mode for see-through RGBA that is not drawn 1:1. Colours are weighted by their
+// alpha, so whatever colour a transparent pixel hides never shows at the edges,
+// and shrinking averages every source pixel.
+inline constexpr int32_t kSoftAlpha = 5;
 
 // Rows of the YUV -> RGB matrix for a frame (BT.601/709, limited/full range).
 std::array<float, 12> yuv_matrix(const AVFrame* f);
@@ -87,6 +93,10 @@ class FrameUploader {
   ComPtr<ID3D11ShaderResourceView> hw_srv_[2];
   D3D11_TEXTURE2D_DESC hw_desc_{};
   SwsContext* sws_ = nullptr;
+  // What the textures hold: a still picture is converted and uploaded once.
+  ac::media::BufferPtr last_;
+  const uint8_t* last_data_ = nullptr;
+  FrameTexture last_out_;
 };
 
 struct RenderTarget {
@@ -112,6 +122,10 @@ class Compositor {
   // pixels. Works at a size that depends on the canvas and sigma only, so
   // preview and export look the same.
   void draw_blurred(const FrameTexture& tex, const ac::render::Quad& quad, double sigma);
+  // Draws until end_group() go to a transparent layer that then lands on the
+  // canvas as one picture. False: no layer (draw directly).
+  bool begin_group();
+  void end_group(float opacity);
   // Submits and waits until the GPU finished (the frame can then be shared).
   void finish();
   // Copies the target into dst as RGBA8.
@@ -130,6 +144,7 @@ class Compositor {
   };
   void bind_canvas();
   bool bind_surface(size_t index, int32_t w, int32_t h);  // clears it black
+  bool bind(Surface& s, int32_t w, int32_t h, float clear_alpha);
   void draw_layer(const FrameTexture& tex, const ac::render::Quad& quad, float opacity,
                   const ac::render::QuadShape* shape, const BlurPass* blur);
 
@@ -137,6 +152,7 @@ class Compositor {
   ID3D11RenderTargetView* target_ = nullptr;  // between begin() and finish()
   D3D11_VIEWPORT canvas_{};
   std::vector<Surface> surfaces_;  // blur steps, reused between frames
+  Surface group_;
   ComPtr<ID3D11VertexShader> vs_;
   ComPtr<ID3D11PixelShader> ps_;
   ComPtr<ID3D11Buffer> cb_;

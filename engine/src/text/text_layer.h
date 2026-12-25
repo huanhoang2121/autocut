@@ -130,11 +130,13 @@ struct ShapedGlyph {
   uint32_t gid = 0;
   float x = 0, y = 0;   // px at size_px relative to the line pen origin (y up)
   int word = -1;        // index into TextSpec::words (karaoke), else -1
+  int letter = 0;       // which character of the line, as the reader counts them
 };
 
 struct LaidLine {
   std::string text;
   std::vector<ShapedGlyph> glyphs;
+  int letters = 0;            // characters, spaces included
   float advance = 0;          // pen advance, px
   float ink_x0 = 0, ink_x1 = 0;  // horizontal ink extent, px from the pen origin
   float width = 0;            // measured width: ink + stroke both sides + shadow
@@ -149,6 +151,7 @@ struct TextLayout {
   std::string font_reason;
 
   Json to_json() const;
+  int letters() const;  // of all lines
 };
 
 // Shapes and breaks `spec` with `font` at the reference width.
@@ -171,9 +174,16 @@ struct TextBitmap {
 };
 
 // Renders the laid-out text for the given output anchor; active_word selects
-// the karaoke colour (-1 = none).
+// the karaoke colour (-1 = none). `letters` >= 0 shows only that many
+// characters, in reading order: the rest leaves its place empty and the bands
+// and the size of the bitmap stay those of the whole text (F-016 "type").
 TextBitmap render_text(const TextLayout& layout, const TextSpec& spec, const TextStyle& style,
-                       const FontInstance& font, const Anchor& anchor, int active_word);
+                       const FontInstance& font, const Anchor& anchor, int active_word, int letters = -1);
+
+// Takes a bitmap made by render_text() with the same arguments from `shown`
+// characters to `letters` (-1 = all), drawing only around the ones that differ (the same picture up to rounding).
+void retype_text(const TextLayout& layout, const TextSpec& spec, const TextStyle& style, const FontInstance& font,
+                 const Anchor& anchor, int active_word, int shown, int letters, TextBitmap* bitmap);
 
 // Brush band polygon (clockwise, y down) around the rectangle, §13.5.
 // Closed outline of one band around the rectangle [x0,x1]x[y0,y1]; `em` is

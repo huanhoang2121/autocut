@@ -39,6 +39,8 @@ add_executable(ac_engine_unit_tests
   unit/test_region_layout.cpp
   unit/test_clip_timing.cpp
   unit/test_background.cpp
+  unit/test_motion_overlay_model.cpp
+  unit/test_motion_overlay_render.cpp
   unit/test_persist.cpp
   unit/test_package.cpp
   unit/test_media.cpp
@@ -68,6 +70,8 @@ set(AC_SERIAL_UNIT_TESTS
   RecorderTest.MicrophoneLostKeepsWhatWasSaid)
 set(AC_SERIAL_UNIT_TESTS_WINDOWS_FFMPEG  # exist only in the Windows FFmpeg build
   PreviewTest.AudioClockOnNullDevice
+  PreviewTest.PlayRangeGoesBackAndLeavesThePlayhead
+  PreviewTest.PlayRangeEndsWithAnyOtherOrder
   RecorderApi.LinedUpWithThePreview)
 if(AC_WITH_FFMPEG AND WIN32)
   list(APPEND AC_SERIAL_UNIT_TESTS ${AC_SERIAL_UNIT_TESTS_WINDOWS_FFMPEG})

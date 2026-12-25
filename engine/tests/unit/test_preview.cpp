@@ -2,6 +2,7 @@
 // DXGI shared-handle interop as Flutter would open it.
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -837,6 +838,116 @@ TEST_F(PreviewTest, TextLayerMatchesCpuRenderAndKaraokeSwitchesOnFrames) {
   EXPECT_EQ(mismatches(f15, k1, &n), 0);
   EXPECT_GT(mismatches(f15, k0, &n), 200);  // word 0 is white again at frame 15
   EXPECT_EQ(mismatches(f15, tb, &n), 0);    // the title does not change
+}
+
+// F-016 AC 10: a range plays once, the playhead stays, the old frame comes back.
+struct FrameLog {
+  std::mutex m;
+  std::vector<std::pair<std::chrono::steady_clock::time_point, int64_t>> frames;
+  static void on(void* ud, int64_t t) {
+    auto* s = static_cast<FrameLog*>(ud);
+    std::lock_guard<std::mutex> lock(s->m);
+    s->frames.emplace_back(std::chrono::steady_clock::now(), t);
+  }
+  std::vector<int64_t> times() {
+    std::lock_guard<std::mutex> lock(m);
+    std::vector<int64_t> out;
+    for (const auto& f : frames) out.push_back(f.second);
+    return out;
+  }
+};
+
+TEST_F(PreviewTest, PlayRangeGoesBackAndLeavesThePlayhead) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  make_project("16:9", v, probe(v));
+  const int64_t F = S / 30, home = S + 10 * F;
+  FrameLog log;
+  for (const int audio : {0, 1}) {
+    SCOPED_TRACE(audio);
+    ac::api::preview_use_null_audio_device(true);
+    ac_preview* p = make_preview_cfg(project_, audio);
+    ac::api::preview_use_null_audio_device(false);
+    FrameSignal& sig = new_signal();
+    ASSERT_EQ(ac_preview_set_frame_ready_callback(p, &on_frame, &sig), AC_OK);
+    ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 160, 90));
+    const auto before = render_at(p, &sig, home, 160, 90);
+    ASSERT_EQ(ac_preview_set_rate(p, 2.0), AC_OK);
+    { std::lock_guard<std::mutex> lock(log.m); log.frames.clear(); }
+    ASSERT_EQ(ac_preview_set_frame_ready_callback(p, &FrameLog::on, &log), AC_OK);
+    drain_playback_events(engine_);
+    const auto t0 = std::chrono::steady_clock::now();
+    ASSERT_EQ(ac_preview_play_range(p, 5 * F, 17 * F, home, audio), AC_OK) << ac_last_error_message();
+    while (ac_preview_get_state(p) != AC_PLAYBACK_PAUSED && std::chrono::steady_clock::now() - t0 < 5s) {
+      EXPECT_EQ(ac_preview_get_position(p), home);
+      std::this_thread::sleep_for(3ms);
+    }
+    const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    std::this_thread::sleep_for(200ms);
+    EXPECT_EQ(ac_preview_get_position(p), home);
+    const std::vector<int64_t> seen = log.times();
+    ASSERT_GE(seen.size(), 3u);
+    EXPECT_EQ(seen.back(), home);
+    for (size_t i = 0; i + 1 < seen.size(); ++i) {
+      if (seen[i] == home) continue;  // a repaint asked for before the range
+      EXPECT_GE(seen[i], 5 * F);
+      EXPECT_LT(seen[i], 17 * F);
+    }
+    const auto first = std::find_if(log.frames.begin(), log.frames.end(), [&](const auto& f) { return f.second != home; });
+    ASSERT_NE(first, log.frames.end());
+    const double first_ms = std::chrono::duration<double, std::milli>(first->first - t0).count();
+    std::printf("[ info ] try-out, audio %d: first frame %.0f ms, 0.4 s range took %.2f s, %zu frames\n", audio, first_ms, took, seen.size());
+    EXPECT_LE(first_ms, 300);
+    EXPECT_GE(took, 0.35);  // 1x although the preview is at 2x
+    std::vector<uint8_t> after(before.size());
+    ASSERT_EQ(ac_preview_read_pixels(p, after.data(), 160 * 4, 160, 90), AC_OK);
+    EXPECT_LT(mad(after, before, 160, 0, 90), 1.0);
+    const auto evs = drain_playback_events(engine_);
+    ASSERT_FALSE(evs.empty());
+    EXPECT_EQ(evs.back(), (std::pair<int64_t, int64_t>{AC_PLAYBACK_PAUSED, home}));
+    ac_preview_destroy(p);
+  }
+}
+
+TEST_F(PreviewTest, PlayRangeEndsWithAnyOtherOrder) {
+  const std::string v = fixture("h264_aac_320x180_2s.mp4");
+  make_project("16:9", v, probe(v));
+  ac_preview* p = make_preview_cfg(project_, 0);
+  previews_.push_back(p);
+  ASSERT_TRUE(set_output(p, AC_OUTPUT_CPU_RGBA, 160, 90));
+  const int64_t home = S * 18 / 10;
+  const auto start = [&] {
+    ASSERT_EQ(ac_preview_seek(p, home, AC_SEEK_EXACT), AC_OK);
+    ASSERT_EQ(ac_preview_play_range(p, 0, S, home, 1), AC_OK) << ac_last_error_message();
+    std::this_thread::sleep_for(200ms);
+    EXPECT_EQ(ac_preview_get_position(p), home);
+  };
+  start();
+  ASSERT_EQ(ac_preview_pause(p), AC_OK);
+  EXPECT_EQ(ac_preview_get_state(p), AC_PLAYBACK_PAUSED);
+  EXPECT_GT(ac_preview_get_position(p), S / 10);
+  EXPECT_LT(ac_preview_get_position(p), S);
+  start();
+  ASSERT_EQ(ac_preview_seek(p, S / 2, AC_SEEK_EXACT), AC_OK);
+  EXPECT_EQ(ac_preview_get_state(p), AC_PLAYBACK_PAUSED);
+  std::this_thread::sleep_for(1000ms);
+  EXPECT_EQ(ac_preview_get_position(p), S / 2);  // nothing jumps back later
+  start();
+  ASSERT_EQ(ac_preview_play(p), AC_OK);
+  EXPECT_EQ(ac_preview_get_state(p), AC_PLAYBACK_PLAYING);
+  std::this_thread::sleep_for(100ms);
+  EXPECT_LT(ac_preview_get_position(p), S);
+  ASSERT_EQ(ac_preview_pause(p), AC_OK);
+  start();
+  ASSERT_EQ(ac_preview_play_range(p, S, S + S / 5, home, 1), AC_OK);  // another try-out
+  EXPECT_EQ(ac_preview_get_position(p), home);
+  ASSERT_TRUE(wait_state(p, AC_PLAYBACK_PAUSED, 2000ms));
+  EXPECT_EQ(ac_preview_get_position(p), home);
+
+  EXPECT_EQ(ac_preview_play_range(p, S, S, home, 0), AC_ERR_INVALID_ARGUMENT);
+  EXPECT_EQ(ac_preview_play_range(p, -1, S, home, 0), AC_ERR_INVALID_ARGUMENT);
+  EXPECT_EQ(ac_preview_play_range(p, 0, S, -1, 0), AC_ERR_INVALID_ARGUMENT);
+  EXPECT_EQ(ac_preview_play_range(p, 3 * S, 4 * S, home, 0), AC_ERR_INVALID_ARGUMENT);
+  EXPECT_EQ(ac_preview_play_range(nullptr, 0, S, 0, 0), AC_ERR_INVALID_ARGUMENT);
 }
 
 #endif

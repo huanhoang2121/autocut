@@ -18,6 +18,10 @@ void utf8_append(std::string& out, uint32_t cp);
 // Unicode Normalization Form C.
 std::string nfc(std::string_view s);
 
+// Byte offset of every character as the reader sees it (grapheme cluster):
+// a letter with its marks, an emoji with its modifiers, a flag, ...
+std::vector<size_t> grapheme_starts(std::string_view s);
+
 // Every letter Vietnamese text needs: a-z, A-Z, đ/Đ and all precomposed
 // vowels (a ă â e ê i o ô ơ u ư y, both cases) with the 5 tone marks.
 const std::vector<uint32_t>& vietnamese_letters();

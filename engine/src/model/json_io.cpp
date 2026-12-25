@@ -4,6 +4,7 @@
 #include <set>
 
 #include "model/background.h"
+#include "model/motion.h"
 #include "model/subclips.h"
 
 namespace ac::model {
@@ -137,6 +138,7 @@ Clip clip_from_json(const Json& j) {
   if (c.src_out_fl < c.src_in_fl) throw SchemaError("srcOutFl < srcInFl in " + c.id);
   c.extra = strip(j, {"id", "type", "mediaId", "startFl", "srcInFl", "srcOutFl", "durationFl", "speed",
                       "transform", "audio", "detachedFrom", "text", "shownText"});
+  strip_active_motion(&c.extra);
   return c;
 }
 

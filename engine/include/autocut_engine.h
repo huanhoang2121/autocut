@@ -54,7 +54,7 @@ extern "C" {
 /* ------------------------------------------------------------------------- */
 /* ABI major changes break binary compatibility; minor changes only add. */
 #define AC_ABI_VERSION_MAJOR 0
-#define AC_ABI_VERSION_MINOR 9
+#define AC_ABI_VERSION_MINOR 10
 
 #define AC_FLICKS_PER_SECOND 705600000LL
 
@@ -720,8 +720,15 @@ AC_API ac_result ac_audio_find_word_bounds_start(ac_project* project, const char
                                                  int64_t timeline_time, const char* params_json,
                                                  ac_task_id* out_task);
 
-/* F-051 preview listen: play [start,end) once; bypass=1 plays unprocessed audio. */
-AC_API ac_result ac_preview_play_range(ac_preview* preview, int64_t start, int64_t end, int32_t bypass);
+/* Try-out (F-016), ABI 0.10: plays [start, end) once at 1x, then stops and shows the
+ * frame at `return_to` again. mute != 0: no sound. ac_preview_get_position keeps its
+ * value meanwhile and is `return_to` afterwards. play, pause, step and seek end the
+ * try-out without going back: the preview then is where it had come to. Another
+ * play_range replaces a running one. Not blocking.
+ * Errors: AC_ERR_INVALID_ARGUMENT (empty or negative range, or start past the end of the
+ * project), AC_ERR_INVALID_STATE (a voice recording is running). */
+AC_API ac_result ac_preview_play_range(ac_preview* preview, int64_t start, int64_t end, int64_t return_to,
+                                       int32_t mute);
 
 /* Replacement sound library (F-051 4a): import a short sound (copied into app data). */
 AC_API ac_result ac_sound_import(ac_engine* engine, const char* locator, const char* name, char** out_json);

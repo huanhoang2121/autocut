@@ -7,6 +7,7 @@
 
 #include "model/editor.h"
 #include "model/json_io.h"
+#include "model/motion.h"
 #include "model/mutes.h"
 #include "model/subclips.h"
 
@@ -374,6 +375,8 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
   };
   if (q == "project") {
     Json j = to_json(*doc);
+    for (size_t ti = 0; ti < doc->tracks.size(); ++ti)
+      if (doc->tracks[ti]->type == TrackType::Text) add_active_motions(*doc->tracks[ti], &j["tracks"][ti]);
     // Captions as shown, where the sound under them is muted (F-036 item 7).
     for (size_t ti = 0; ti < doc->tracks.size(); ++ti) {
       if (doc->tracks[ti]->type != TrackType::Subtitle) continue;
@@ -428,6 +431,7 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
     const int ti = doc->find_track_index(q.substr(6));
     if (ti < 0) return fail(AC_ERR_NOT_FOUND, "track_not_found: " + q.substr(6));
     *out = to_json(*doc->tracks[static_cast<size_t>(ti)]);
+    add_active_motions(*doc->tracks[static_cast<size_t>(ti)], out);
     return true;
   }
   if (q.rfind("object:", 0) == 0) {
@@ -439,7 +443,9 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
     }
     int ti = 0, ii = 0;
     if (doc->find_clip(id, &ti, &ii)) {
-      Json j = to_json(*doc->tracks[static_cast<size_t>(ti)]->items[static_cast<size_t>(ii)]);
+      const Clip& c = *doc->tracks[static_cast<size_t>(ti)]->items[static_cast<size_t>(ii)];
+      Json j = to_json(c);
+      add_active_motion(c, &j);
       j["trackId"] = doc->tracks[static_cast<size_t>(ti)]->id;
       *out = std::move(j);
       return true;
@@ -447,6 +453,7 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
     ti = doc->find_track_index(id);
     if (ti >= 0) {
       *out = to_json(*doc->tracks[static_cast<size_t>(ti)]);
+      add_active_motions(*doc->tracks[static_cast<size_t>(ti)], out);
       return true;
     }
     if (const MediaRef* m = doc->find_media(id)) {

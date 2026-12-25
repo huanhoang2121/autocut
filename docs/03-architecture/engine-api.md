@@ -1,7 +1,7 @@
 # Đặc tả API engine (hợp đồng Dev BE ↔ Dev FE)
 
-> Phiên bản: **0.9 — BẢN NHÁP** · Ngày: 2026-12-24 · Người viết: Dev BE
-> Header: `engine/include/autocut_engine.h` (ABI 0.9 — thêm nghe thử file và thu âm F-018, F-020, §6.13). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu; BE-3: sửa tài liệu, giao dịch, undo/redo; BE-4: tạo/mở/lưu/autosave/đóng, tóm tắt, nhân bản, xoá dự án (§6.6). Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
+> Phiên bản: **0.10 — BẢN NHÁP** · Ngày: 2026-12-24 · Người viết: Dev BE
+> Header: `engine/include/autocut_engine.h` (ABI 0.10 — thêm diễn thử một đoạn `ac_preview_play_range`, §5.3). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu; BE-3: sửa tài liệu, giao dịch, undo/redo; BE-4: tạo/mở/lưu/autosave/đóng, tóm tắt, nhân bản, xoá dự án (§6.6). Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
 > Mọi thay đổi API phải cập nhật tài liệu này (mục 12 "Nhật ký thay đổi") và báo trong báo cáo cho PM/Dev FE.
 
 ## 1. Mức ổn định
@@ -138,7 +138,7 @@ Thứ tự huỷ bắt buộc: output (plugin) → preview → project → engin
 
 ### 5.1 Đã cài đặt — spike S2 phía Windows (BE-6, 2026-12-10)
 
-**Phạm vi:** `ac_preview_create/destroy`, `set_output` (`AC_OUTPUT_WIN_DXGI_SHARED`, `AC_OUTPUT_CPU_RGBA`, `AC_OUTPUT_NONE`), `set_frame_ready_callback`, `acquire_frame/release_frame`, `read_pixels`, `seek` (EXACT; SCRUB — xem §5.3), `step`, `get_position`, `get_state`, `play/pause/set_rate` và audio (BE-7, §5.3), `get_stats/reset_stats`. **Chưa có:** `play_range` (M2). macOS/iOS/Android và engine không kèm FFmpeg: mọi hàm preview trả `AC_ERR_NOT_IMPLEMENTED`.
+**Phạm vi:** `ac_preview_create/destroy`, `set_output` (`AC_OUTPUT_WIN_DXGI_SHARED`, `AC_OUTPUT_CPU_RGBA`, `AC_OUTPUT_NONE`), `set_frame_ready_callback`, `acquire_frame/release_frame`, `read_pixels`, `seek` (EXACT; SCRUB — xem §5.3), `step`, `get_position`, `get_state`, `play/pause/set_rate` và audio (BE-7, §5.3), `get_stats/reset_stats`. macOS/iOS/Android và engine không kèm FFmpeg: mọi hàm preview trả `AC_ERR_NOT_IMPLEMENTED`.
 
 **Hành vi:**
 - Mỗi preview có **một luồng render riêng**; `seek`/`step` chỉ ghi vị trí rồi trả ngay, luồng render dựng khung tại vị trí **mới nhất** (yêu cầu cũ bị gộp) rồi gọi `frame_ready(user_data, frame_time)` trên luồng render.
@@ -177,6 +177,12 @@ So với ảnh tham chiếu (giải mã SW + swscale): sai khác trung bình 2,7
 - `pause`, `step(n)` (luôn dừng phát trước), đổi trạng thái → `AC_EVENT_PLAYBACK_STATE` (`value_i64` = trạng thái, `value2_i64` = vị trí, `object_id` = id dự án). Không bắn sự kiện cho vị trí — FE đọc `get_position` mỗi vsync (vị trí cập nhật mỗi ~4 ms khi phát).
 - `seek` khi đang phát: neo lại đồng hồ tại vị trí mới, phát tiếp (có audio thì qua BUFFERING ngắn).
 - `get_state`: `PLAYING`/`PAUSED`/`BUFFERING`; project đã đóng → `STOPPED`.
+
+**`ac_preview_play_range(start, end, return_to, mute)`** (ABI 0.10, F-016): phát `[start, end)` một lần ở 1x rồi dừng và hiện lại khung `return_to`. Trả về ngay.
+- `get_position` giữ nguyên trong lúc diễn thử, xong thì bằng `return_to`. Trạng thái và sự kiện `PLAYBACK_STATE` như phát thường (`BUFFERING`/`PLAYING` → `PAUSED`).
+- `pause`, `step`, `seek`, `play` kết thúc diễn thử và không nhảy về: `pause` dừng tại chỗ đang phát; `play` phát tiếp từ chỗ đó; `seek` dừng ở vị trí mới. Muốn phát từ playhead thì `seek` về playhead rồi `play`. Gọi `play_range` lần nữa thì thay lần trước.
+- `set_rate` trong lúc diễn thử có hiệu lực từ lần phát sau. `mute` chỉ tắt tiếng lần diễn thử này.
+- `end` vượt cuối dự án thì dừng ở cuối track dài nhất. Đoạn rỗng, số âm, `start` ngoài dự án → `AC_ERR_INVALID_ARGUMENT`; đang thu âm → `AC_ERR_INVALID_STATE`.
 
 **`set_rate(rate)`:** nhận `[0,25; 4,0]` (FE dùng 0,5/1/1,5/2 theo Q-F007-2), ngoài khoảng → `AC_ERR_INVALID_ARGUMENT`. Áp cho cả lần phát sau; đang phát thì neo lại tại vị trí hiện tại. Audio ở rate ≠ 1 được nội suy tuyến tính → **cao độ đổi theo tốc độ** (tốc độ của **clip** thì giữ cao độ được — §6.11).
 
@@ -267,7 +273,7 @@ Kết quả (`out_result_json`): `{"ok":true,"revision":57,"changed":true,...}` 
 | `text.add` | `content` **hoặc** `words[]` (`{text,startFl,endFl}`, mốc tính từ đầu clip), `preset?` (`hl_yellow_v1` mặc định / `hl_sub_karaoke_v1`), `font?`, `atFl?` (0), `durationFl?` (3,0 s; karaoke: hết từ cuối), `trackId?` | F-015, F-074 4a, F-036 | **BE-TEXT (0.6).** Tạo clip `text` trên track text (chưa có thì tạo; chồng → track text khác). Kết quả: `clipId`, `trackId`, `startFl`, `created`, **`textLayout`** (§6.7). Lỗi: `empty_text`, `text_too_long` (> 1000 ký tự), `unknown_preset`, `bad_words`, `bad_text` |
 | `text.update` | `clipId`, các trường như `text.add` (giá trị `null` = bỏ trường, ví dụ `"font":null` về font của preset) | F-015 | Gộp vào `text` hiện có rồi kiểm lại; kết quả có `textLayout`. Clip không phải text → `not_text` |
 
-Lệnh tốc độ, fade, nền canvas: §6.11. Lệnh M2 (phác thảo): `region.add|update|delete|set_kind|set_scope|set_sound|set_syllables|add_batch` (F-051/F-053/F-054/F-055), `text.*` (F-015). M3: `subtitle.*` (F-036), `stem.set` (F-056), `clip.volume_kf.*`, `scene.*`, `music.auto_volume.apply` (F-071 — §6.5).
+Lệnh tốc độ, fade, nền canvas: §6.11. Chữ động, độ đục, hình chồng: §6.14. Lệnh M2 (phác thảo): `region.add|update|delete|set_kind|set_scope|set_sound|set_syllables|add_batch` (F-051/F-053/F-054/F-055), `text.*` (F-015). M3: `subtitle.*` (F-036), `stem.set` (F-056), `clip.volume_kf.*`, `scene.*`, `music.auto_volume.apply` (F-071 — §6.5).
 
 Lỗi chung khi clip dùng **media một phần** (dự án nhập từ gói "Chỉ đoạn được dùng" — F-073 7b): `clip.trim` kéo vượt phần media có trong gói → engine **kẹp** tại giới hạn (như kẹp theo đầu/cuối nguồn), trả `AC_OK` với `out_result_json` có `"clamped":"partial_media_range"` → FE hiện *"Gói chỉ chứa một phần media — cần media gốc để làm thao tác này"*. Lệnh không thể kẹp (`clip.insert` từ phần nguồn không có) → `AC_ERR_MEDIA_OFFLINE` + `"partial_media_range"`. Đọc `media` (`ac_project_get_json(.., "media")`) có thêm `"storage":{"mode":"whole|segments","availableFl":[[s,e],..]}` để FE vẽ giới hạn và hiển thị trạng thái "media một phần".
 
@@ -410,6 +416,49 @@ Mỗi lệnh là một bước undo; có lỗi thì không đổi gì.
 **File.** `<dự án>/recordings/<recordingId>.wav`, 48 kHz mono 16-bit. Header cập nhật và ghi xuống đĩa khoảng 1,5 s một lần; app tắt đột ngột thì lần đọc sau tự sửa header theo cỡ file. Truy vấn `"recordings"` trả bản thu ≥ 0,5 s chưa có trong tài liệu và không đang thu. `ac_recording_discard` xoá hẳn file, trả `recording_in_use` nếu tài liệu còn dùng; đồng thời bỏ các bước redo cần file đó. Nhân bản dự án chép các bản thu đang dùng. `project.import_range` chưa chép: dự án mới trỏ về file ở dự án gốc.
 
 **Kiểm thử.** Đặt biến môi trường `AUTOCUT_MIC=null` thì engine dùng thiết bị thu giả của miniaudio (im lặng) và không chạm tới micro nào của máy. Test của FE và CI phải đặt biến này.
+
+### 6.14 Chữ động, độ đục, khung và hình chồng — F-016, F-031 (ABI 0.10, 2026-12-24)
+Mỗi lệnh là một bước undo; có lỗi thì không đổi gì. Trường không dùng tới thì không có trong tài liệu, nên dự án cũ lưu ra như trước.
+
+**Lưu trong clip**
+
+| Trường | Giá trị |
+|---|---|
+| `motion` | `{"in": M, "out": M}`, `M = {"kind", "dir"?, "durationFl"}`; thiếu bên nào = bên đó không động. `kind`: `fade`, `slide`, `zoom`, `type`. `dir` chỉ có ở `slide`: `up`, `down`, `left`, `right`, là hướng chữ đi |
+| `opacity` | 0–1, bước 0,01; thiếu = 1. Mọi clip hình |
+| `frame` | `{"radius", "border", "borderColor"}`; thiếu = 0, 0, `#FFFFFF`. Chỉ vẽ khi clip ở track overlay và không có bố cục F-064 |
+
+`get_json` (`project`, `track:<id>`, `object:<id>`) thêm `activeFl` trong mỗi `M`: thời lượng đang chạy sau khi co vì clip ngắn. Trường này không lưu; gửi lại qua `project.import_range` thì engine bỏ đi.
+
+| Lệnh | Kết quả | Ghi chú |
+|---|---|---|
+| `text.set_motion {clipIds, in?, out?}` | `count`, `skipped`, `limited[]` | Thiếu bên nào = giữ nguyên bên đó, `null` = bỏ. `durationFl` 0,1–2,0 s, làm tròn 0,05 s; thiếu = giữ số cũ nếu cùng `kind`, không thì 0,3 s (`type` 1,0 s). `slide` thiếu `dir` = `up`. Bên vừa đặt được phần còn lại của clip sau khi trừ số **đã đặt** của bên kia; bị giới hạn thì ghi `{clipId, side, durationFl}` vào `limited`. Đặt cả hai mà không đủ chỗ: vào trước, chừa cho ra ít nhất 0,1 s |
+| `text.apply_motion_to_track {fromClipId}` | `count`, `limited[]` | Chép cả hai bên, kể cả "không". `count` = số clip khác trên track |
+| `clip.set_opacity {clipIds, opacity}` | `count`, `skipped` | Bỏ qua clip chữ và âm thanh |
+| `clip.set_frame {clipIds, radius?, border?, borderColor?}` | `count`, `skipped` | 0–200 px, 0–20 px, `#RRGGBB`; px canvas 1080p. Thiếu = giữ nguyên |
+| `overlay.add {mediaId, atFl, trackId?, durationFl?}` | `clipId`, `trackId`, `startFl` | `scale` 0,35, góc phải trên, cách mép 40 px. `durationFl` với video chỉ rút ngắn được |
+| `overlay.place {clipIds, anchor}` | `count`, `skipped` | `tl t tr l c r bl b br`, theo khung bao sau crop và xoay. Bỏ qua clip ngoài track overlay hoặc có bố cục F-064 |
+| `overlay.reorder {clipId, to}` | `clipId`, `trackId`, `layer`, `layers` | `up`, `down`, `top`, `bottom`. Đã ở cuối đường: `changed:false` |
+| `overlay.cover {clipId}` | `clipId`, `trackId`, `durationFl` | Chỉ ảnh |
+
+Mã lỗi: `not_text`, `clip_too_short`, `bad_value` (giá trị sai kiểu hoặc ngoài khoảng), `bad_command` (thiếu trường), `not_visual`, `not_overlay`, `not_image`, `no_main_clip` và `track_limit` (`AC_ERR_INVALID_STATE`), `media_no_video`, `track_type_mismatch` (`trackId` không phải track overlay); `clip_not_found`, `media_not_found`, `track_not_found` (`AC_ERR_NOT_FOUND`).
+
+**Chữ động.**
+- Áp cho clip trên track `text`. Clip ngắn hơn tổng hai bên: cả hai co cùng tỉ lệ, số lưu không đổi.
+- `kind` lạ: giữ nguyên dữ liệu, chữ đứng yên, `activeFl` = 0.
+- Split: phần đầu giữ `in`, phần sau giữ `out`. Trim, nhân bản, `project.import_range` giữ nguyên. `subclip.autocut` làm lại tiêu đề thì bỏ `motion`.
+- Chữ, viền, bóng, dải nền là một ảnh; `fade`, `slide`, `zoom` chỉ đặt lại ảnh đó. `type` chỉ vẽ lại vùng quanh ký tự vừa đổi (gõ xong có thể lệch 1/255 so với chữ đứng yên do làm tròn); ký tự đếm theo cụm người đọc thấy (chữ có dấu, emoji ghép là một), dấu cách cũng tính, chỗ xuống dòng thì không.
+
+- Tốc độ (bản release, máy Windows dùng để viết code, chưa phải máy tham chiếu, 1080×1920, 5 chữ 2 dòng cùng động trên video; trung vị mỗi khung): đứng yên khoảng 2 ms, `fade`/`slide`/`zoom` 2–3 ms, `type` 4–6 ms. Đo lại: `MotionPicture.BenchFiveMovingTexts` với `AC_BENCH_MOTION=1`.
+
+**Lớp.** Lớp của một clip là các clip overlay chồng thời gian với nó, tính cả nó, đánh số từ 1 ở dưới cùng. Hai clip nằm cùng một track thì được vượt cùng lúc (số lớp vì thế có thể tăng hơn 1). Engine dùng track trống sẵn có giữa hai lớp nếu track đó cùng trạng thái ẩn/tắt tiếng; không có thì chuyển cả track (khi clip đứng một mình) hoặc chèn track mới.
+
+**Vẽ.**
+- Độ đục 0: không thấy, tiếng vẫn phát; tiêu đề và phụ đề vẫn neo theo chỗ của clip chính. Clip có bố cục F-064 mờ như một hình. Nền canvas không mờ theo.
+- Viền của `frame` luôn đặc, kể cả trên phần trong suốt của ảnh. Bo góc và viền giữ số px khi đổi cỡ, crop, xoay.
+- Ảnh có điểm trong suốt: màu được tính theo độ đục nên không còn viền đen/trắng quanh hình. Việc này áp cả cho ảnh trong suốt đã có trong dự án cũ (chỉ đổi điểm ảnh ở mép và khi thu nhỏ).
+
+**Diễn thử:** `ac_preview_play_range`, xem §5.3.
 
 ### 6.7 Lớp chữ (text layer) và font — BE-TEXT (ABI 0.6, 2026-12-17)
 
@@ -615,7 +664,7 @@ Mỗi ảnh một `AC_EVENT_THUMBNAIL_READY` (buffer RGBA/BGRA, `json` có `widt
 | Nhóm | Hàm | Tính năng | Ghi chú |
 |---|---|---|---|
 | Biên từ | `ac_audio_find_word_bounds_start(project, clipId, t, params)` | F-054 | Ưu tiên INTERACTIVE, mục tiêu ≤ 300 ms; kết quả ở thời gian nguồn; FE tạo vùng bằng `region.add` |
-| Nghe thử | `ac_preview_play_range(start, end, bypass)` | F-051 mục 6 | `bypass=1` = nghe bản gốc |
+| Nghe thử | `ac_preview_play_range(start, end, return_to, mute)` | F-016, F-051 mục 6 | **Đã cài đặt (0.10)** — §5.3. Nghe bản gốc (`bypass`) chưa có |
 | Âm thay thế | `ac_sound_import`, (sau) `ac_sound_list/delete` | F-051 4a | Sao chép vào app data, 0,05–2,0 s |
 | Mô hình AI | `ac_model_verify(locator, manifest)` | F-036, F-056 | **Mô hình đóng gói sẵn trong app** (không tải). Dart/plugin định vị file trong gói và gọi lúc khởi động/khi cần: locator là đường dẫn tuyệt đối (Windows/macOS/iOS) hoặc `fd:<fd>?offset=<o>&length=<n>` (Android asset không nén; engine `dup` fd và mmap đoạn đó). `manifest_json` = mục tương ứng trong `models/manifest.json` + `"verify":"quick"\|"full"` (`quick`: kích thước + header; `full`: SHA-256, **BLOCKING** — FE gọi từ isolate nền; dùng lần đầu sau cài/cập nhật trên Windows và ở bản QA) |
 | Tách nguồn | `ac_separation_start(scope)` | F-056, F-051 4b | Engine cũng tự tách vùng "Chỉ giọng" ở nền, báo `AC_EVENT_STEM_READY` |
@@ -666,6 +715,7 @@ app/lib/core/engine/
 | 0.5 (cài đặt BE-8) | 2026-12-10 | Không đổi ABI/chữ ký. **Đã cài đặt** `ac_export_estimate`, `ac_export_start` (Windows), `capabilities.encode`, sự kiện `EXPORT_ENCODER_FALLBACK` (§7.2 "Đã cài đặt"). **Hành vi cần FE biết:** encoder phần mềm của bản LGPL trên Windows là MFT phần mềm của Windows (`used:"h264_mf_software"`), HEVC không có phần mềm dự phòng; kết quả có thêm `frames/width/height`; estimate có thêm `frames/durationFl/videoBitrate`; lý do lỗi cài đặt nằm trong `ac_last_error_message` (dạng `"<mã>: <lý do>"`); lần đầu gọi `ac_engine_get_capabilities` chậm ~100–300 ms (thử mở encoder) — gọi ngoài luồng UI; xuất ghi đè file trùng tên |
 | 0.5 (sửa BUG-001) | 2026-12-16 | Không đổi ABI/chữ ký, chỉ đổi hành vi. Nguồn audio **mono** (kể cả layout không khai báo) được đưa ra **cả hai kênh L/R ở đúng mức gốc (0 dB)** thay cho mặc định −3 dB của swresample; áp chung cho phát preview và export (cùng bộ đọc audio). Nguồn ≥ 2 kênh không đổi |
 | 0.7 (F-036) | 2026-12-23 | ABI 0.7 (chỉ thêm). `ac_asr_start` có cài đặt thật (Windows, cần FFmpeg và bộ mô hình), thêm `ac_asr_info`; lệnh `captions.*`, truy vấn `captions`, `captions.srt` (§6.9). |
+| 0.10 (F-016, F-031) | 2026-12-24 | ABI 0.10. **Đã cài đặt** `ac_preview_play_range`, **đổi chữ ký** so với bản phác thảo: `(start, end, return_to, mute)` thay `(start, end, bypass)`; DLL cũ có symbol này nhưng chỉ trả `NOT_IMPLEMENTED`, nên kiểm `ac_get_abi_version` ≥ 0.10 trước khi gọi (§5.3). **Thêm** lệnh `text.set_motion`, `text.apply_motion_to_track`, `clip.set_opacity`, `clip.set_frame`, `overlay.*`; trường `clip.motion`, `clip.opacity`, `clip.frame` (§6.14). **Đổi hành vi:** ảnh có phần trong suốt không còn viền tối/sáng ở mép. |
 | 0.9 (F-018, F-020) | 2026-12-24 | ABI 0.9 (chỉ thêm). **Thêm** `ac_audition_*`, `ac_audio_inputs`, `ac_recorder_*`, `ac_recording_discard`, struct `ac_recorder_status` (§6.13); lệnh `clip.set_role`, `music.*`, `voice.add`, trường `clip.role` (§6.12); truy vấn `recordings`. **Đổi hành vi:** `ac_asr_start` không có `clipIds` nay nhận mọi clip âm thanh trừ `music` (trước đây chỉ clip tiếng đã tách). |
 | 0.8 (F-051…F-054) | 2026-12-24 | ABI 0.8 (chỉ thêm). `ac_profanity_match`, `ac_audio_find_word_bounds_start` có cài đặt thật; `ac_asr_start` nhận `profanity`; lệnh `regions.*`, truy vấn `regions`; `shownText` cho phụ đề bị che (§6.10). |
 | 0.8 (F-004, F-009, F-021) | 2026-12-24 | Không đổi ABI/chữ ký. **Thêm** lệnh `clip.set_speed`, `clip.fit_duration`, `clip.set_fade`, `background.set`; trường `clip.audio.fadeInFl/fadeOutFl`, `clip.background`, `clip.speedSrc`, `settings.background.color` (§6.11). **Đổi hành vi:** clip khác 1x có `keepPitch` (mặc định bật) nay giữ cao độ trong 0,5x–2x. |
