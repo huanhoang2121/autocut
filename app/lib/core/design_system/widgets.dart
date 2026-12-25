@@ -222,6 +222,44 @@ class AcEmptyState extends StatelessWidget {
   }
 }
 
+/// A note inside a dialog or panel; [color] says how serious it is, the icon
+/// says it without colour.
+class AcNoteBox extends StatelessWidget {
+  const AcNoteBox(this.text, {super.key, required this.color, this.action});
+
+  final String text;
+  final Color color;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.ac;
+    return Container(
+      padding: const EdgeInsets.all(AcSpace.s3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+        borderRadius: BorderRadius.circular(AcRadius.sm),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            color == t.colors.info
+                ? Icons.info_outline
+                : Icons.warning_amber_rounded,
+            size: 16,
+            color: color,
+          ),
+          const SizedBox(width: AcSpace.s3),
+          Expanded(child: Text(text, style: t.text.bodyS)),
+          ?action,
+        ],
+      ),
+    );
+  }
+}
+
 /// Labelled placeholder for skeleton areas not implemented yet.
 class AcPlaceholder extends StatelessWidget {
   const AcPlaceholder({super.key, required this.label, this.color});

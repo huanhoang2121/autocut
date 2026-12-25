@@ -1,7 +1,7 @@
 # Đặc tả API engine (hợp đồng Dev BE ↔ Dev FE)
 
-> Phiên bản: **0.10 — BẢN NHÁP** · Ngày: 2026-12-24 · Người viết: Dev BE
-> Header: `engine/include/autocut_engine.h` (ABI 0.10 — thêm diễn thử một đoạn `ac_preview_play_range`, §5.3). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu; BE-3: sửa tài liệu, giao dịch, undo/redo; BE-4: tạo/mở/lưu/autosave/đóng, tóm tắt, nhân bản, xoá dự án (§6.6). Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
+> Phiên bản: **0.11 — BẢN NHÁP** · Ngày: 2026-12-25 · Người viết: Dev BE
+> Header: `engine/include/autocut_engine.h` (ABI 0.11 — thêm trích tiếng `ac_audio_extract_start`, §6.15). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu; BE-3: sửa tài liệu, giao dịch, undo/redo; BE-4: tạo/mở/lưu/autosave/đóng, tóm tắt, nhân bản, xoá dự án (§6.6). Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
 > Mọi thay đổi API phải cập nhật tài liệu này (mục 12 "Nhật ký thay đổi") và báo trong báo cáo cho PM/Dev FE.
 
 ## 1. Mức ổn định
@@ -351,6 +351,35 @@ Lệnh (mỗi lệnh một bước undo): `regions.add {regions:[{clipId, srcSta
 - `ac_audio_find_word_bounds_start(project, clipId, t, params|NULL, out)`: âm tiết tại `t`, hoặc nới vùng `{"extend":"left"|"right", srcStartFl, srcEndFl}`.
 - Truy vấn `regions`: vùng đang dùng, thêm `clipId, trackId, startFl, endFl`. Phụ đề có chữ bị che có thêm `shownText` (tính lúc đọc, không lưu).
 
+**Vùng nhạc — F-055 (ABI 0.11, 2026-12-25).** Vùng có thêm hai trường, chỉ ghi ra ở vùng nhạc (dự án cũ lưu ra y hệt):
+- `purpose`: `"word"` | `"music"`, thiếu = `word`.
+- `fadeFl`: 0–2,0 s, bội 50 ms, mặc định 0,3 s; thời gian timeline, nằm ngoài hai mép, dừng ở mép clip. Vùng `word` luôn fade 10 ms.
+- `musicClipId`: clip nhạc thay thế, có thể không còn tồn tại.
+
+| Lệnh | Tham số thêm | Kết quả thêm |
+|---|---|---|
+| `regions.add` | `purpose?`, `fadeFl?` | `widened` (số vùng đã nới), `merged` (số vùng **cũ** bị gộp) |
+| `regions.update` | `purpose?`, `fadeFl?` | `widened`, `merged`, `muted` (số vùng kiểu `sound` thành `mute` do đổi sang nhạc mà lệnh không nêu `mode`) |
+| `regions.remove` | `purpose?` (chỉ có nghĩa khi đi với `all`) | |
+| `regions.set_music` | `clipId`, `regionId`, `mediaId`, `loop?` | `musicClipId`, `trackId`, `startFl`, `durationFl`; `created` nếu là clip mới |
+| `regions.realign_music` | `clipId`, `regionId` | như trên |
+| `regions.clear_music` | `clipId`, `regionId` | `removed`: `[id clip nhạc]` |
+
+- `mode` chỉ `mute` (mặc định) hoặc `reduce` (`percent` 0–50, bội 5, mặc định 10); `scope` luôn `all`. `scope`, `count`, `syllables`, `sound`, `levelDb` gửi kèm thì bị bỏ qua.
+- Tối thiểu 0,5 s trên timeline: ngắn hơn thì nới đều hai bên, sát mép clip thì nới vào trong, clip ngắn hơn thì phủ cả clip.
+- Chỉ gộp với vùng cùng mục đích. Vùng mới giữ kiểu và fade của nó. Danh sách vẫn sắp theo thời điểm đầu, nhưng vùng `word` và `music` có thể chồng nhau. Chỗ chồng (kể cả phần fade) lấy mức nhỏ hơn; tiếng thay thế của vùng `word` vẫn phát.
+- **`all: true` chỉ tính vùng `word`** (cả `update` lẫn `remove`), để nút "tất cả" ở panel từ tục không đụng vùng nhạc. Xoá mọi vùng nhạc: `regions.remove {all: true, purpose: "music"}`.
+- Đổi `word` → `music`: `sound` thành `mute`, `scope` `all`, fade 0,3 s, nới 0,5 s. Đổi `music` → `word`: giữ kiểu, `scope` `voice`, bỏ `fadeFl` và `musicClipId` (clip nhạc vẫn còn).
+- Phụ đề: `shownText` chỉ tính vùng `word`.
+
+**Nhạc thay thế.** Là clip `audio` bình thường, vai trò `music`; sửa, dời, xoá tự do và không tự đi theo vùng. Clip không còn, hoặc đã đổi vai trò, thì coi như chưa có.
+- `set_music`: từ đầu bài, 1x, 100%, đúng khoảng vùng (tròn khung gần nhất), fade vào và ra bằng `fadeFl` của vùng. Bài ngắn hơn thì hết bài là dừng, trừ khi lặp (§6.12). Vùng đã có nhạc: thay bài trên chính clip đó, giữ âm lượng, đặt lại khoảng; thiếu `loop` thì giữ như cũ (bài mới dưới 1 s thì tắt lặp).
+- **Gộp vùng đang có nhạc thay thế:** không clip nhạc nào bị xoá, dời hay đổi độ dài. Vùng còn lại (vùng vừa tạo hoặc vừa kéo) giữ nhạc của chính nó; nếu chưa có thì **nhận liên kết** của vùng bị gộp sớm nhất trên clip mà nhạc còn tồn tại. Nhạc của các vùng bị gộp khác thành clip nhạc thường, không còn liên kết. Vùng dài ra thì `music.drift` = true cho tới khi gọi `realign_music`.
+- `realign_music`: đưa clip về khoảng vùng, giữ bài, điểm bắt đầu trong bài, tốc độ, âm lượng, lặp; đặt lại fade theo vùng. Vướng clip khác thì sang track trống.
+- Split clip nguồn: các mảnh cùng trỏ một clip nhạc, khoảng để so là hợp các mảnh. Nhân bản clip nguồn: bản sao bỏ liên kết. `project.import_range`: giữ liên kết nếu clip nhạc cũng nằm trong đoạn.
+- Truy vấn `regions` thêm `music: {clipId, mediaId, startFl, endFl, loop, short, drift}` khi vùng có nhạc. `short`: hết bài trước cuối vùng mà không lặp. `drift`: một mép lệch quá 1 khung mà không phải do `short`.
+- Mã lỗi: `bad_mode`, `track_limit`, `no_audio`, `media_not_found`, `too_short_to_loop`, `not_music_region` và `no_region_music` (`AC_ERR_INVALID_STATE`).
+
 ### 6.11 Tốc độ, fade âm thanh, nền canvas — F-009, F-021, F-004 (2026-12-24, không đổi ABI)
 Mỗi lệnh là một bước undo.
 
@@ -390,11 +419,21 @@ Mỗi lệnh là một bước undo; có lỗi thì không đổi gì.
 | `music.add` | `mediaIds[]`, `atFl` | `clipIds[]`, `trackId`, `skipped` (số bài bị bỏ), `trimmed` (số bài bị cắt). Nối liền trên một track audio trống; fade vào 0,6 s; fade ra 3,5 s nếu hết ở cuối video, còn lại 1,0 s |
 | `music.fit_end` | `clipId?` (thiếu = clip nhạc kết thúc muộn nhất) | `clipId`, `durationFl`, `missingFl` (> 0: bài không đủ dài, hoặc vướng clip sau) |
 | `music.replace` | `clipId`, `mediaId` | `clipId`, `durationFl`. Giữ điểm đầu, âm lượng, fade vào; về 1x, phát từ đầu bài, bỏ vùng tắt tiếng của bài cũ |
+| `music.set_loop` | `clipId`, `loop` | `clipId`, `durationFl`, `loop` (ABI 0.11, xem "Lặp bài") |
 | `voice.add` | `recordingId`, `atFl`, `name?` | `clipId`, `mediaId`, `trackId`. Bản thu đã có media thì dùng lại media đó |
 
 - `atFl` ≥ cuối track chính, track chính rỗng, hoặc còn dưới 0,1 s tới cuối: `music.add` giữ nguyên độ dài mọi bài.
 - `fit_end`: fade ra 3,5 s khi tới được cuối video, không tới thì 1,0 s.
 - Mã lỗi: `bad_role`, `not_audio`, `media_not_found` và `recording_not_found` (`AC_ERR_NOT_FOUND`), `no_audio`, `no_music`, `no_main_clip`, `clip_too_short` (nhạc bắt đầu từ cuối video trở đi, hoặc file dưới 0,1 s), `track_limit`.
+
+**Lặp bài (ABI 0.11, 2026-12-25).** `clip.loop: true` (thiếu = không), chỉ clip vai trò `music`.
+- **Trục nguồn trải dài.** Bài dài `D` mẫu (48 kHz), trộn `X` = 100 ms = 4800 mẫu, chu kỳ `P = D − X`. `srcInFl`/`srcOutFl` của clip lặp là vị trí `v` trên trục này và **được vượt thời lượng media**. Tại `v`: `k = floor(v / P)`, `u = v − kP`; khi `k ≥ 1` và `u < X` thì phát `bài[P + u]·cos(πu/2X) + bài[u]·sin(πu/2X)`, còn lại phát `bài[u]`. Preview và file xuất dùng chung lớp đọc này, ở mọi tốc độ.
+- Split, dời, tốc độ, fade, vùng che chạy như clip thường. Trim cuối không bị chặn ở cuối bài.
+- `music.set_loop` bật: kéo tới cuối track chính (nhạc thay thế: tới cuối vùng), dừng ở clip kế tiếp trên track, không bao giờ làm ngắn đi. Tắt: `srcInFl` về vị trí tương ứng trong lượt đầu, dài tối đa tới hết bài. Fade ra tính lại; nhạc thay thế giữ fade của vùng. Đặt đúng giá trị đang có thì không đổi gì.
+- `music.fit_end` trên clip lặp: `missingFl` = 0, trừ khi vướng clip sau. `music.replace`: giữ lặp và độ dài; bài mới dưới 1,0 s thì tắt lặp.
+- Relink sang bài dài khác: clip lặp giữ độ dài và đúng lượt; bài dưới 1,0 s thì tắt lặp.
+- Nhận dạng giọng khi gọi đích danh clip lặp: chỉ phần thuộc lượt đầu; clip nằm hẳn ở lượt sau thì bỏ qua.
+- Mã lỗi: `too_short_to_loop` (bài dưới 1,0 s), `loop_needs_music` (`AC_ERR_INVALID_STATE`: `clip.set_role` sang vai trò khác khi đang lặp), `no_music`.
 
 ### 6.13 Nghe thử file, thu âm — F-018, F-020 (ABI 0.9, 2026-12-24)
 **Nghe thử.** `ac_audition_play(engine, locator, start)` trả về ngay, thay file đang nghe; app tự tạm dừng preview trước. `ac_audition_get` → `{"playing","positionFl","durationFl"}`; file không phát được thì có thêm `"error"`: `no_audio` | `no_output`. `durationFl` = 0 tới khi mở xong file. Cần FFmpeg.
@@ -529,6 +568,17 @@ Số đo ở canvas tham chiếu 1080 (không phụ thuộc độ phân giải p
 | `scene.set_kind` | `startFl`, `endFl` (timeline), `kind` (`speech`,`broll`,`timelapse`,`teaser`,`montage`,`magic`,`film`) | Loại cảnh **đặt tay** (F-071 mục 8), lưu ở `project.sceneOverrides[]`; ưu tiên hơn tự nhận |
 | `scene.clear_kind` | `startFl`, `endFl` | |
 | `music.auto_volume.apply` | `musicClipIds[]`, `scenes` (kết quả `ac_music_scene_analyze_start`) hoặc `analysisRevision`, `levels`, `timing`, `userPoints` (`keep`\|`overwrite`) | Dựng keyframe `auto` theo quy tắc F-071 mục 3, 1 bước undo (§14) |
+
+### 6.15 Trích tiếng thành tệp — F-058 (ABI 0.11, 2026-12-25)
+`ac_audio_extract_start(engine, params_json, out_task)`; `params`: `{"locator","startFl","endFl","fadeInFl":0,"fadeOutFl":0,"outPath"}`, thời gian nguồn, `outPath` **không có đuôi**.
+Kết quả: `{"path","durationFl","sampleRate","channels","bytes","fingerprint","codec"}`. `durationFl` và `fingerprint` bằng đúng số `ac_media_probe_start` trả cho tệp đó.
+- Luồng tiếng mặc định của tệp (cùng luồng preview phát), 1x, không áp gì của dự án; giữ sample rate và số kênh.
+- **Định dạng: FLAC trong MP4, đuôi `.m4a`.** Bản FFmpeg của app có bộ mã hoá FLAC nhưng không có bộ ghi lẫn bộ đọc tệp `.flac` trần, nên tệp `.flac` sẽ không mở lại được trong chính app. Không có bộ mã hoá thì ghi `.wav`.
+- Nguồn 8/16-bit → 16-bit, nguồn 24-bit → 24-bit: từng mẫu y hệt. Bộ giải mã trả số thực hoặc 32-bit (AAC, MP3, Opus…) → làm tròn về 24-bit; mẫu vượt 0 dBFS bị cắt ở 0 dBFS.
+- Đoạn 1,0 s–60 phút, fade 0–5,0 s (tổng fade dài hơn đoạn thì co theo tỉ lệ). Quá cuối nguồn thì lấy tới hết; phần có tiếng dưới khoảng 1 s → `bad_range`.
+- Nhảy thẳng tới đoạn cần, mép đúng tới mẫu với nguồn có mốc thời gian chính xác. Có tiến độ, huỷ được. Ghi ra `<path>.part` rồi mới đổi tên; huỷ hoặc lỗi thì xoá.
+- Lỗi trả ngay: `bad_params`, `bad_range` (`AC_ERR_INVALID_ARGUMENT`); không kèm FFmpeg → `AC_ERR_NOT_IMPLEMENTED`. Lỗi của task (`json.message`): `no_audio` (`AC_ERR_INVALID_STATE`), `bad_range`, `target_exists` (`AC_ERR_INVALID_ARGUMENT`; không bao giờ ghi đè), `media_not_found` (`AC_ERR_NOT_FOUND`), `disk_full` (`AC_ERR_DISK_FULL`), `io_error`, `bad_media`, `cancelled`.
+- Số đo (bản release; nguồn 4 giờ AAC 48 kHz stereo kèm video, MP4 và MKV như nhau): 5 phút đầu 2,2–2,4 s; 5 phút cuối 2,2–2,3 s; 30 giây cuối 0,25–0,4 s. Khi CPU đang bận 100% vì việc khác: 5 phút mất 9–11 s. Tệp ra khoảng 6,5 MB mỗi phút.
 
 ## 7. Task: kết quả theo loại (DRAFT)
 
@@ -715,6 +765,7 @@ app/lib/core/engine/
 | 0.5 (cài đặt BE-8) | 2026-12-10 | Không đổi ABI/chữ ký. **Đã cài đặt** `ac_export_estimate`, `ac_export_start` (Windows), `capabilities.encode`, sự kiện `EXPORT_ENCODER_FALLBACK` (§7.2 "Đã cài đặt"). **Hành vi cần FE biết:** encoder phần mềm của bản LGPL trên Windows là MFT phần mềm của Windows (`used:"h264_mf_software"`), HEVC không có phần mềm dự phòng; kết quả có thêm `frames/width/height`; estimate có thêm `frames/durationFl/videoBitrate`; lý do lỗi cài đặt nằm trong `ac_last_error_message` (dạng `"<mã>: <lý do>"`); lần đầu gọi `ac_engine_get_capabilities` chậm ~100–300 ms (thử mở encoder) — gọi ngoài luồng UI; xuất ghi đè file trùng tên |
 | 0.5 (sửa BUG-001) | 2026-12-16 | Không đổi ABI/chữ ký, chỉ đổi hành vi. Nguồn audio **mono** (kể cả layout không khai báo) được đưa ra **cả hai kênh L/R ở đúng mức gốc (0 dB)** thay cho mặc định −3 dB của swresample; áp chung cho phát preview và export (cùng bộ đọc audio). Nguồn ≥ 2 kênh không đổi |
 | 0.7 (F-036) | 2026-12-23 | ABI 0.7 (chỉ thêm). `ac_asr_start` có cài đặt thật (Windows, cần FFmpeg và bộ mô hình), thêm `ac_asr_info`; lệnh `captions.*`, truy vấn `captions`, `captions.srt` (§6.9). |
+| 0.11 (F-018, F-055, F-058) | 2026-12-25 | ABI 0.11 (chỉ thêm). **Thêm** `ac_audio_extract_start` (§6.15); vùng nhạc `purpose`, `fadeFl`, `musicClipId` và lệnh `regions.set_music`, `regions.realign_music`, `regions.clear_music`; kết quả `widened`, `merged`, `muted`; trường `music` trong truy vấn `regions` (§6.10); lệnh `music.set_loop`, trường `clip.loop` (§6.12). **Hành vi cần FE biết:** `all: true` của `regions.*` chỉ tính vùng `word`; `srcOutFl` của clip lặp được lớn hơn thời lượng media. |
 | 0.10 (F-016, F-031) | 2026-12-24 | ABI 0.10. **Đã cài đặt** `ac_preview_play_range`, **đổi chữ ký** so với bản phác thảo: `(start, end, return_to, mute)` thay `(start, end, bypass)`; DLL cũ có symbol này nhưng chỉ trả `NOT_IMPLEMENTED`, nên kiểm `ac_get_abi_version` ≥ 0.10 trước khi gọi (§5.3). **Thêm** lệnh `text.set_motion`, `text.apply_motion_to_track`, `clip.set_opacity`, `clip.set_frame`, `overlay.*`; trường `clip.motion`, `clip.opacity`, `clip.frame` (§6.14). **Đổi hành vi:** ảnh có phần trong suốt không còn viền tối/sáng ở mép. |
 | 0.9 (F-018, F-020) | 2026-12-24 | ABI 0.9 (chỉ thêm). **Thêm** `ac_audition_*`, `ac_audio_inputs`, `ac_recorder_*`, `ac_recording_discard`, struct `ac_recorder_status` (§6.13); lệnh `clip.set_role`, `music.*`, `voice.add`, trường `clip.role` (§6.12); truy vấn `recordings`. **Đổi hành vi:** `ac_asr_start` không có `clipIds` nay nhận mọi clip âm thanh trừ `music` (trước đây chỉ clip tiếng đã tách). |
 | 0.8 (F-051…F-054) | 2026-12-24 | ABI 0.8 (chỉ thêm). `ac_profanity_match`, `ac_audio_find_word_bounds_start` có cài đặt thật; `ac_asr_start` nhận `profanity`; lệnh `regions.*`, truy vấn `regions`; `shownText` cho phụ đề bị che (§6.10). |

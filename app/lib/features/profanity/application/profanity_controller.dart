@@ -13,6 +13,9 @@ import '../../editor/application/editor_controller.dart';
 import '../../editor/application/playback_controller.dart';
 import '../../editor/domain/timeline_model.dart';
 import '../domain/mute_region.dart';
+import '../domain/timeline_mute.dart';
+
+export '../domain/timeline_mute.dart';
 
 const _styleKey = 'muteStyle';
 const _wordsKey = 'profanityWords';
@@ -320,7 +323,9 @@ class MuteEditor {
     final clip = s.timeline.audibleAt(at, s.selection);
     if (clip == null) return MuteOutcome.noClip;
     final src = clip.sourceAt(at);
-    if (clip.mutes.any((m) => m.srcStartFl <= src && src < m.srcEndFl)) {
+    if (clip.mutes.any(
+      (m) => !m.isMusic && m.srcStartFl <= src && src < m.srcEndFl,
+    )) {
       return MuteOutcome.already;
     }
     final b = await _bounds(clip.id, at);
@@ -426,29 +431,12 @@ final muteEditorProvider = Provider.autoDispose.family<MuteEditor, String>((
   return e;
 });
 
-/// A region with its place on the timeline.
-class TimelineMute {
-  const TimelineMute(this.clip, this.region, this.startFl, this.endFl);
-  final TimelineClip clip;
-  final MuteRegion region;
-  final int startFl;
-  final int endFl;
-}
-
 extension MuteTimeline on TimelineModel {
-  /// Regions in use, by time.
+  /// Muted words in use, by time; regions of music are not among them.
   List<TimelineMute> get mutes => [
-    for (final t in tracks)
-      for (final c in t.clips)
-        for (final m in c.mutes)
-          if (m.srcEndFl > c.srcInFl && m.srcStartFl < c.srcOutFl)
-            TimelineMute(
-              c,
-              m,
-              c.lineAt(m.srcStartFl).clamp(c.startFl, c.endFl),
-              c.lineAt(m.srcEndFl).clamp(c.startFl, c.endFl),
-            ),
-  ]..sort((a, b) => a.startFl.compareTo(b.startFl));
+    for (final m in allRegions)
+      if (!m.region.isMusic) m,
+  ];
 
   /// Words found that are still on the timeline and not muted yet.
   List<BadWord> pending(List<BadWord> found) => [
@@ -459,7 +447,7 @@ extension MuteTimeline on TimelineModel {
             m.srcEndFl <= c.srcOutFl &&
             !c.mutes.any((r) {
               final mid = (m.srcStartFl + m.srcEndFl) ~/ 2;
-              return r.srcStartFl <= mid && mid < r.srcEndFl;
+              return !r.isMusic && r.srcStartFl <= mid && mid < r.srcEndFl;
             }))
           m,
   ];

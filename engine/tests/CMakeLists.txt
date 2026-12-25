@@ -51,6 +51,8 @@ add_executable(ac_engine_unit_tests
   unit/test_export.cpp
   unit/test_text.cpp
   unit/test_music.cpp
+  unit/test_music_regions.cpp
+  unit/test_audio_extract.cpp
   unit/test_recorder.cpp
   $<TARGET_OBJECTS:autocut_engine_obj>)
 target_link_libraries(ac_engine_unit_tests PRIVATE autocut_engine_obj GTest::gtest_main)

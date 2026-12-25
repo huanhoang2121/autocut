@@ -141,3 +141,55 @@ class Recording {
   final double? peakDb;
   final RecordStop reason;
 }
+
+/// Part of a file whose sound is taken out (`ac_audio_extract_start`,
+/// m2-music-regions.md 3). Times are source time.
+class AudioExtractRequest {
+  const AudioExtractRequest({
+    required this.locator,
+    required this.startFl,
+    required this.endFl,
+    required this.outPath,
+    this.fadeInFl = 0,
+    this.fadeOutFl = 0,
+  });
+
+  final String locator;
+  final int startFl;
+  final int endFl;
+  final int fadeInFl;
+  final int fadeOutFl;
+
+  /// Without an extension: the engine picks the format and adds it.
+  final String outPath;
+
+  Map<String, Object?> toJson() => {
+    'locator': locator,
+    'startFl': startFl,
+    'endFl': endFl,
+    'fadeInFl': fadeInFl,
+    'fadeOutFl': fadeOutFl,
+    'outPath': outPath,
+  };
+}
+
+class ExtractedAudio {
+  const ExtractedAudio({
+    required this.path,
+    required this.durationFl,
+    required this.fingerprint,
+    this.bytes = 0,
+  });
+
+  factory ExtractedAudio.fromJson(Map<String, Object?> j) => ExtractedAudio(
+    path: j['path']! as String,
+    durationFl: (j['durationFl']! as num).toInt(),
+    fingerprint: j['fingerprint'] as String? ?? '',
+    bytes: (j['bytes'] as num?)?.toInt() ?? 0,
+  );
+
+  final String path;
+  final int durationFl;
+  final String fingerprint;
+  final int bytes;
+}

@@ -6,6 +6,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:autocut/core/engine/engine_api.dart';
 import 'package:autocut/core/engine/ffi_engine.dart';
@@ -19,6 +20,37 @@ int _sec(double s) => Flicks.fromSeconds(s);
 bool _nullMic(String dll) =>
     Platform.environment['AUTOCUT_MIC'] == 'null' &&
     latin1.decode(File(dll).readAsBytesSync()).contains('AUTOCUT_MIC');
+
+/// Mono 16-bit 48 kHz square wave.
+Uint8List _wav({required int seconds}) {
+  const rate = 48000;
+  final n = rate * seconds * 2;
+  final b = ByteData(44 + n);
+  void tag(int at, String s) {
+    for (var i = 0; i < 4; i++) {
+      b.setUint8(at + i, s.codeUnitAt(i));
+    }
+  }
+
+  tag(0, 'RIFF');
+  b.setUint32(4, 36 + n, Endian.little);
+  tag(8, 'WAVE');
+  tag(12, 'fmt ');
+  b
+    ..setUint32(16, 16, Endian.little)
+    ..setUint16(20, 1, Endian.little)
+    ..setUint16(22, 1, Endian.little)
+    ..setUint32(24, rate, Endian.little)
+    ..setUint32(28, rate * 2, Endian.little)
+    ..setUint16(32, 2, Endian.little)
+    ..setUint16(34, 16, Endian.little);
+  tag(36, 'data');
+  b.setUint32(40, n, Endian.little);
+  for (var i = 0; i < n ~/ 2; i++) {
+    b.setInt16(44 + i * 2, i ~/ 60 % 2 == 0 ? 8000 : -8000, Endian.little);
+  }
+  return b.buffer.asUint8List();
+}
 
 void main() {
   final dll = findEngineDll();
@@ -86,6 +118,36 @@ void main() {
       );
       expect(engine.auditionState().playing, isFalse);
       expect(await engine.listRecordings(h), isEmpty);
+    });
+
+    test('sound of a file as a song; an older engine says so', () async {
+      final src = p.join(root.path, 'tone.wav');
+      File(src).writeAsBytesSync(_wav(seconds: 3));
+      final out = p.join(root.path, 'tone_part');
+      final request = AudioExtractRequest(
+        locator: src,
+        startFl: _sec(0.5),
+        endFl: _sec(2),
+        outPath: out,
+      );
+      Matcher fails(AcError e, String m) => throwsA(
+        isA<EngineException>()
+            .having((x) => x.error, 'error', e)
+            .having((x) => x.message, 'message', startsWith(m)),
+      );
+      if (!engine.canExtractAudio) {
+        await expectLater(
+          engine.extractAudio(request).result,
+          fails(AcError.notImplemented, 'not_implemented'),
+        );
+        return;
+      }
+      if (!engineDllHasFfmpeg(dll!)) return markTestSkipped('needs FFmpeg');
+      final made = await engine.extractAudio(request).result;
+      expect(made.path, contains('tone_part.'));
+      expect(File(made.path).lengthSync(), made.bytes);
+      expect(made.durationFl, closeTo(_sec(1.5), _sec(0.05)));
+      expect(made.fingerprint, isNotEmpty);
     });
 
     test('record on the made-up microphone, place, undo, discard', () async {

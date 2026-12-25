@@ -4,10 +4,25 @@
 #include <cmath>
 #include <numeric>
 
+#include "audio/loop_reader.h"
 #include "audio/sounds.h"
+#include "model/music.h"
 #include "model/mutes.h"
 
 namespace ac::audio {
+namespace {
+
+constexpr int64_t kWordFade = kRate / 100;  // 10 ms outside each edge: nothing of the word is left inside
+
+int64_t region_fade(const model::MuteRegion& r) { return r.music ? fl_to_sample(r.fade_fl) : kWordFade; }
+
+// Of the original sound, `out` samples outside a region with `fade` (> out).
+float region_gain(const model::MuteRegion& r, int64_t out, int64_t fade) {
+  const float left = r.mode == model::MuteMode::Reduce ? static_cast<float>(r.percent / 100.0) : 0.0f;
+  return out == 0 ? left : left + (1.0f - left) * static_cast<float>(out) / static_cast<float>(fade);
+}
+
+}  // namespace
 
 float clip_gain(const model::Document& doc, const model::Track& track, const model::Clip& clip) {
   if (track.muted || clip.audio.muted) return 0.0f;
@@ -24,18 +39,18 @@ float clip_gain(const model::Document& doc, const model::Track& track, const mod
 
 void mute_source(const model::Clip& c, int64_t pos, int frames, float* x) {
   if (!c.extra.is_object() || !c.extra.contains("muteRegions")) return;
-  const int64_t fade = std::max<int64_t>(1, kRate / 100 * c.speed.num / std::max<int64_t>(1, c.speed.den));
   const int64_t end = pos + frames;
   std::vector<float> gain;
   for (const model::MuteRegion& r : model::mutes_of(c)) {
     const int64_t a = fl_to_sample(r.start_fl), b = std::max(a + 1, fl_to_sample(r.end_fl));
+    int64_t fade = region_fade(r) * c.speed.num / std::max<int64_t>(1, c.speed.den);
+    if (!r.music) fade = std::max<int64_t>(1, fade);
     if (r.end_fl <= c.src_in_fl || r.start_fl >= c.src_out_fl || b + fade <= pos || a - fade >= end) continue;
     if (gain.empty()) gain.assign(static_cast<size_t>(frames), 1.0f);
-    const float left = r.mode == model::MuteMode::Reduce ? static_cast<float>(r.percent / 100.0) : 0.0f;
     for (int64_t t = std::max(pos, a - fade); t < std::min(end, b + fade); ++t) {
       const int64_t out = t < a ? a - t : t >= b ? t - b + 1 : 0;
       float& now = gain[static_cast<size_t>(t - pos)];
-      now = std::min(now, left + (1.0f - left) * static_cast<float>(out) / static_cast<float>(fade));
+      now = std::min(now, region_gain(r, out, fade));
     }
   }
   for (size_t i = 0; i < gain.size(); ++i)
@@ -51,7 +66,6 @@ float fade_gain(int64_t t, int64_t start, int64_t end, int64_t fade_in, int64_t 
 
 void apply_mutes(const model::Clip& c, int64_t start, int frames, float* x, bool sounds_only) {
   if (!c.extra.is_object() || !c.extra.contains("muteRegions")) return;
-  constexpr int64_t kFade = kRate / 100;  // 10 ms outside each edge: nothing of the word is left inside
   const int64_t end = start + frames;
   std::vector<float> gain;  // of the original sound
   std::vector<float> add;   // replacement sounds, mono
@@ -59,14 +73,13 @@ void apply_mutes(const model::Clip& c, int64_t start, int frames, float* x, bool
     int64_t af = 0, bf = 0;
     if (!model::mute_on_timeline(c, r, &af, &bf)) continue;
     const int64_t a = fl_to_sample(af), b = std::max(a + 1, fl_to_sample(bf));
-    if (b + kFade <= start || a - kFade >= end) continue;
+    const int64_t fade = region_fade(r);
+    if (b + fade <= start || a - fade >= end) continue;
     if (gain.empty()) gain.assign(static_cast<size_t>(frames), 1.0f);
-    const float left = r.mode == model::MuteMode::Reduce ? static_cast<float>(r.percent / 100.0) : 0.0f;
-    for (int64_t t = std::max(start, a - kFade); !sounds_only && t < std::min(end, b + kFade); ++t) {
+    for (int64_t t = std::max(start, a - fade); !sounds_only && t < std::min(end, b + fade); ++t) {
       const int64_t out = t < a ? a - t : t >= b ? t - b + 1 : 0;
-      const float g = left + (1.0f - left) * static_cast<float>(out) / static_cast<float>(kFade);
       float& now = gain[static_cast<size_t>(t - start)];
-      now = std::min(now, g);
+      now = std::min(now, region_gain(r, out, fade));
     }
     if (r.mode != model::MuteMode::Sound) continue;
     if (add.empty()) add.assign(static_cast<size_t>(frames), 0.0f);
@@ -77,8 +90,8 @@ void apply_mutes(const model::Clip& c, int64_t start, int frames, float* x, bool
       const int64_t slot_end = std::min(b, fl_to_sample(s.end_fl));
       const int64_t q = std::min(slot_end, p + static_cast<int64_t>(snd.size()));
       for (int64_t t = std::max(start, p); t < std::min(end, q); ++t) {
-        const float fade = std::min(1.0f, static_cast<float>(slot_end - t) / static_cast<float>(kFade));
-        add[static_cast<size_t>(t - start)] += level * fade * snd[static_cast<size_t>(t - p)];
+        const float cut = std::min(1.0f, static_cast<float>(slot_end - t) / static_cast<float>(kWordFade));
+        add[static_cast<size_t>(t - start)] += level * cut * snd[static_cast<size_t>(t - p)];
       }
     }
   }
@@ -111,8 +124,12 @@ void Limiter::process(float* x, int frames) {
   }
 }
 
+Mixer::Mixer() = default;
+Mixer::~Mixer() = default;
+
 void Mixer::reset() {
   limiter_.reset();
+  loops_.clear();
   stretch_.clear();
 }
 
@@ -129,6 +146,7 @@ bool Mixer::read_clip(const model::Track& track, const model::Clip& c, int64_t a
     apply_mutes(c, at, n, clip_.data());
     return true;
   }
+  const bool looped = model::is_looped(c);
   const auto fetch = [&](int64_t pos, int frames, float* out) {
     if (!r.read(pos, frames, out)) return false;
     // The stretcher reads ahead, past a cut inside one take: each sample gets
@@ -137,7 +155,7 @@ bool Mixer::read_clip(const model::Track& track, const model::Clip& c, int64_t a
     const int64_t end = pos + frames;
     for (int64_t p = pos; p < end;) {
       const auto next = std::find_if(track.items.begin(), track.items.end(), [&](const auto& n) {
-        return n->start_fl == owner->end_fl() && n->src_in_fl == owner->src_out_fl && n->media_id == c.media_id &&
+        return n->start_fl == owner->end_fl() && n->src_in_fl == owner->src_out_fl && n->media_id == c.media_id && model::is_looped(*n) == looped &&
                n->speed.num * den == num * n->speed.den;
       });
       const int64_t to = next == track.items.end() ? end : std::clamp(fl_to_sample((*next)->src_in_fl), p, end);
@@ -149,7 +167,8 @@ bool Mixer::read_clip(const model::Track& track, const model::Clip& c, int64_t a
   };
   if (c.speed.keep_pitch && num <= 2 * den && den <= 2 * num) {
     const int64_t g = std::gcd(num, den);
-    const std::string key = track.id + '|' + c.media_id + '|' + std::to_string(num / g) + '/' + std::to_string(den / g);
+    const std::string key = track.id + '|' + c.media_id + '|' + std::to_string(num / g) + '/' +
+                            std::to_string(den / g) + (looped ? "|loop" : "");
     auto it = stretch_.find(key);
     if (it == stretch_.end()) {
       if (stretch_.size() >= 16) {
@@ -208,6 +227,12 @@ void Mixer::mix(const model::Document& doc, int64_t start, int frames, float* ou
       const model::MediaRef* m = doc.find_media(c.media_id);
       SourceReader* r = readers ? readers(*m) : nullptr;
       if (r == nullptr) continue;
+      const int64_t period = model::is_looped(c) ? loop_period(m->duration_fl) : 0;
+      if (period > 0) {
+        std::unique_ptr<LoopReader>& loop = loops_[m->id];
+        if (loop == nullptr || !loop->wraps(*r, period)) loop = std::make_unique<LoopReader>(*r, period);
+        r = loop.get();
+      }
       const int64_t a = std::max(start, cs);
       const int64_t b = std::min(end, ce);
       const int n = static_cast<int>(b - a);

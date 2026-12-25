@@ -14,6 +14,8 @@ import 'package:autocut/features/editor/application/inspector_ui.dart';
 import 'package:autocut/features/editor/domain/timeline_model.dart';
 import 'package:autocut/features/editor/presentation/editor_screen.dart';
 import 'package:autocut/features/music/application/music_library.dart';
+import 'package:autocut/features/music/application/music_log_io.dart';
+import 'package:autocut/features/music/domain/music_log.dart';
 import 'package:autocut/features/music/domain/song.dart';
 import 'package:autocut/features/voiceover/application/voice_controller.dart';
 import 'package:autocut/features/voiceover/presentation/voice_page.dart';
@@ -167,8 +169,10 @@ class Rig {
   Future<int> depth() async =>
       (await ctrl.engine.getHistory(state.handle))['depth']! as int;
 
+  FakeMusicLogIo get io => c.read(musicLogIoProvider) as FakeMusicLogIo;
   MusicLibraryController get library => c.read(musicLibraryProvider.notifier);
   List<Song> get songs => c.read(musicLibraryProvider).requireValue.songs;
+  MusicLog get log => c.read(musicLibraryProvider).requireValue.log;
 
   /// Puts songs of these lengths (seconds) into the library.
   Future<void> addSongs(Map<String, num> songs, {bool notice = false}) async {
@@ -179,7 +183,7 @@ class Rig {
       engine.registerMedia('/in/${e.key}.mp3', _probe(e));
     }
     final done = library.import([for (final k in songs.keys) '/in/$k.mp3']);
-    await run(1);
+    await run(songs.length); // Reading each one takes time.
     await done;
     await tester.pumpAndSettle();
     for (final s in this.songs) {

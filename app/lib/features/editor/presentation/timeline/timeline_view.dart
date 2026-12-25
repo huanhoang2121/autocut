@@ -20,9 +20,14 @@ import '../../../profanity/domain/mute_region.dart';
 import '../../../profanity/presentation/profanity_actions.dart';
 import '../../../music/application/music_edit.dart';
 import '../../../music/application/music_library.dart';
+import '../../../music/presentation/extract_dialog.dart';
 import '../../../music/presentation/music_actions.dart';
 import '../../../voiceover/presentation/voice_page.dart';
 import '../../../media/domain/media_item.dart';
+import '../../../music_region/application/region_edit.dart';
+import '../../../music_region/application/region_ui.dart';
+import '../../../music_region/domain/music_region.dart';
+import '../../../music_region/presentation/region_actions.dart';
 import '../../application/editor_controller.dart';
 import '../../application/inspector_ui.dart';
 import '../../application/media_visuals.dart';
@@ -47,6 +52,9 @@ enum _DragMode {
   marquee,
   mute,
   fade,
+
+  /// A music region being drawn, or a handle of the phone's one.
+  region,
 }
 
 class TimelineView extends ConsumerStatefulWidget {
@@ -333,25 +341,125 @@ class TimelineViewState extends ConsumerState<TimelineView> {
 
   void _onHover(Offset p, EditorState s) {
     if (_mobile || _mode != _DragMode.none) return;
-    final id = hitTestClip(
+    final hit = hitTestClip(
       layout: TrackLayout(s.timeline, _metrics),
       viewport: _vp!,
       point: p,
       edgeSlop: 0,
-    )?.clip.id;
-    if (id != _hovered) setState(() => _hovered = id);
+    );
+    final id = hit?.clip.id;
+    final cursor = !_regionUi.tool || hit == null
+        ? MouseCursor.defer
+        : _onWave(hit, p)
+        ? SystemMouseCursors.precise
+        : hit.clip.hasAudio
+        ? MouseCursor.defer
+        : SystemMouseCursors.forbidden;
+    if (id != _hovered || cursor != _cursor) {
+      setState(() {
+        _hovered = id;
+        _cursor = cursor;
+      });
+    }
+  }
+
+  // ------------------------------------------------------- music regions
+
+  MouseCursor _cursor = MouseCursor.defer;
+
+  RegionUi get _regionUi => ref.read(regionUiProvider(widget.projectFolder));
+  RegionUiController get _regions =>
+      ref.read(regionUiProvider(widget.projectFolder).notifier);
+  RegionActions get _regionActions =>
+      RegionActions(context, ref, widget.projectFolder);
+
+  bool _onWave(ClipHit hit, Offset p) {
+    final band = waveBand(hit.lane, hit.clip, _metrics, _vp!.scrollY);
+    return band != null && p.dy >= band.$1 && p.dy <= band.$2;
+  }
+
+  /// Which handle of the phone's draft is dragged; null = one is drawn.
+  bool? _handleAtStart;
+
+  /// Start of the drag when a region is drawn.
+  int _regionFrom = 0;
+
+  int _regionTime(double x, EditorState s) {
+    final fl = math.max(0, _vp!.flAt(x));
+    return _snap(fl, _snapPoints(s, const {})) ?? _ctrl.snapToFrame(fl);
+  }
+
+  /// The two handles of a phone: true = this drag moves one.
+  bool _beginHandle(RegionDraft d, EditorState s) {
+    final lane = TrackLayout(s.timeline, _metrics).laneOf(d.trackId);
+    final y = _start.dy + _vp!.scrollY;
+    if (lane == null || y < lane.top - 8 || y > lane.bottom + 8) return false;
+    // The bars lie outside of the region.
+    final a = (_start.dx - (_vp!.xOf(d.startFl) - 6)).abs();
+    final b = (_start.dx - (_vp!.xOf(d.endFl) + 6)).abs();
+    if (math.min(a, b) > 24) return false;
+    _handleAtStart = a <= b;
+    _mode = _DragMode.region;
+    return true;
+  }
+
+  void _updateRegion(Offset pos, EditorState s) {
+    final d = _regionUi.draft;
+    if (_handleAtStart case final atStart?) {
+      final c = s.timeline.clipById(d?.clipId ?? '');
+      if (d == null || c == null) return;
+      final edge = atStart ? d.startFl : d.endFl;
+      final moved = Flicks.fromSeconds((pos.dx - _start.dx) / _vp!.pxPerSecond);
+      _start = Offset(pos.dx, _start.dy);
+      final least = math.min(minMusicRegionFl, c.durationFl);
+      _regions.setDraft(
+        atStart
+            ? d.moved((edge + moved).clamp(c.startFl, d.endFl - least), d.endFl)
+            : d.moved(
+                d.startFl,
+                (edge + moved).clamp(d.startFl + least, c.endFl),
+              ),
+      );
+      return;
+    }
+    final to = _regionTime(pos.dx, s);
+    _regions.setDraft(
+      RegionDraft(
+        trackId: _hit!.lane.track.id,
+        startFl: math.min(_regionFrom, to),
+        endFl: math.max(_regionFrom, to),
+      ),
+    );
   }
 
   double _edgeSlop(PointerDeviceKind? kind) =>
       kind == PointerDeviceKind.touch ? 22 : 8;
 
   void _onTapUp(TapUpDetails d, EditorState s) {
+    // The two handles wait for their button.
+    if (_regionUi.draft?.handles ?? false) return;
     final hit = hitTestClip(
       layout: TrackLayout(s.timeline, _metrics),
       viewport: _vp!,
       point: d.localPosition,
       edgeSlop: 0,
     );
+    final region = hit == null
+        ? null
+        : hitTestRegion(
+            hit: hit,
+            metrics: _metrics,
+            viewport: _vp!,
+            point: d.localPosition,
+          );
+    if (region != null) {
+      final it = (clipId: hit!.clip.id, regionId: region.id);
+      if (!_ctrlDown && !_shiftDown) {
+        if (region.isMusic) return _regions.select({it});
+      } else if (_regionUi.selected.isNotEmpty) {
+        return _regions.toggle(it);
+      }
+    }
     if (hit != null) {
       if (_ctrlDown || _shiftDown) {
         _ctrl.toggleSelection(hit.clip.id);
@@ -360,6 +468,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       }
     } else {
       _ctrl.clearSelection();
+      _regions.clear();
       _ctrl.setPlayhead(_vp!.flAt(d.localPosition.dx));
       _ctrl.saveUiState();
     }
@@ -383,12 +492,28 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       edgeSlop: _edgeSlop(kind),
     );
     _hit = hit;
+    if (_regionUi.draft case final draft? when draft.handles) {
+      if (!_beginHandle(draft, s)) _mode = _DragMode.pan;
+      return;
+    }
+    if (_regionUi.tool && kind != PointerDeviceKind.touch) {
+      if (hit == null) return;
+      if (!hit.clip.hasAudio) return _regionActions.say(_noSoundText);
+      if (_onWave(hit, _start)) {
+        if (_beginMute(hit, 5)) return;
+        _mode = _DragMode.region;
+        _regionFrom = _regionTime(_start.dx, s);
+        _hold();
+        return;
+      }
+    }
     if (_beginFade(s, touch: kind == PointerDeviceKind.touch)) return;
     if (kind == PointerDeviceKind.touch) {
       // Touch: trim only on the handles of a selected clip; otherwise pan.
       // Moving a clip needs a 300 ms long press (screens/README.md).
       if (hit != null &&
-          s.selection.contains(hit.clip.id) &&
+          (s.selection.contains(hit.clip.id) ||
+              _regionUi.selected.any((r) => r.clipId == hit.clip.id)) &&
           _beginMute(hit, 16)) {
         return;
       }
@@ -441,27 +566,40 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     return true;
   }
 
-  void _updateMute(Offset pos) {
+  String get _noSoundText => AppLocalizations.of(context).mregNoSound;
+
+  void _updateMute(Offset pos, EditorState s) {
     final (m, edge) = _mute!;
     final c = _hit!.clip;
     final delta = c.toSource(
       Flicks.fromSeconds((pos.dx - _start.dx) / _vp!.pxPerSecond),
     );
-    final min = Flicks.fromSeconds(0.02); // the engine refuses shorter ones
+    // The engine refuses shorter ones, or makes them longer.
+    final min = m.isMusic
+        ? math.min(c.toSource(minMusicRegionFl), m.srcEndFl - m.srcStartFl)
+        : Flicks.fromSeconds(0.02);
+    // Music and words may lie over each other.
+    final others = c.mutes.where((o) => o.isMusic == m.isMusic && o.id != m.id);
+    int near(int src) {
+      if (!m.isMusic) return src;
+      final fl = _snap(c.lineAt(src), _snapPoints(s, const {}));
+      return fl == null ? src : c.sourceAt(fl);
+    }
+
     final gap = Flicks.fromSeconds(0.001); // touching regions would join
     var a = m.srcStartFl, b = m.srcEndFl;
     if (edge == ClipZone.startEdge) {
       var low = c.srcInFl;
-      for (final o in c.mutes) {
+      for (final o in others) {
         if (o.srcEndFl <= a) low = math.max(low, o.srcEndFl + gap);
       }
-      a = math.max(low, math.min(a + delta, b - min));
+      a = math.max(low, math.min(near(a + delta), b - min));
     } else {
       var high = c.srcOutFl;
-      for (final o in c.mutes) {
+      for (final o in others) {
         if (o.srcStartFl >= b) high = math.min(high, o.srcStartFl - gap);
       }
-      b = math.min(high, math.max(b + delta, a + min));
+      b = math.min(high, math.max(near(b + delta), a + min));
     }
     _muteResult = (a, b);
     setState(() => _preview = TimelinePreview(mute: (m.id, a, b)));
@@ -529,7 +667,9 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         _ctrl.select({..._baseSelection, ...hits});
         setState(() => _preview = TimelinePreview(marquee: rect));
       case _DragMode.mute:
-        _updateMute(d.localFocalPoint);
+        _updateMute(d.localFocalPoint, s);
+      case _DragMode.region:
+        _updateRegion(d.localFocalPoint, s);
       case _DragMode.fade:
         _updateFade(d.localFocalPoint, s);
       case _DragMode.none:
@@ -635,7 +775,8 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     final vp = _vp!;
     final minDur = Flicks.fromSeconds(0.1);
     var delta = Flicks.fromSeconds((pos.dx - _start.dx) / vp.pxPerSecond);
-    final srcMax = c.kind == 'image' || c.srcDurationFl == 0
+    // A song that repeats never ends (F-018 10).
+    final srcMax = c.kind == 'image' || c.srcDurationFl == 0 || c.loop
         ? 1 << 52
         : c.srcDurationFl;
     final points = _snapPoints(s, {c.id});
@@ -741,13 +882,16 @@ class TimelineViewState extends ConsumerState<TimelineView> {
             m != null &&
             hit != null &&
             r != (m.srcStartFl, m.srcEndFl)) {
-          await _ctrl.execute({
-            'cmd': 'regions.update',
-            'clipId': hit.clip.id,
-            'regionId': m.id,
-            'srcStartFl': r.$1,
-            'srcEndFl': r.$2,
-          });
+          final done = await ref
+              .read(regionEditorProvider(widget.projectFolder))
+              .setSource(hit.clip.id, m.id, r.$1, r.$2);
+          if (mounted && m.isMusic) _regionActions.report(done);
+        }
+      case _DragMode.region:
+        final d = _regionUi.draft;
+        if (_handleAtStart == null && d != null) {
+          await _regionActions.create(d.startFl, d.endFl, trackId: d.trackId);
+          if (mounted) _regions.setDraft(null);
         }
       case _DragMode.fade:
         final r = _fadeResult;
@@ -770,6 +914,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     _trimDelta = null;
     _mute = null;
     _muteResult = null;
+    _handleAtStart = null;
     _fade = null;
     _fadeResult = null;
     _hit = null;
@@ -821,6 +966,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       pxPerSecond: s.zoom > 1 ? s.zoom : defaultPxPerSecond,
     );
     final vp = _vp!;
+    final regionUi = ref.watch(regionUiProvider(widget.projectFolder));
     final palette = TimelinePalette(t.colors, t.brightness);
     final layout = TrackLayout(s.timeline, _metrics);
     final labelStyle = t.text.caption.copyWith(color: t.colors.text1);
@@ -848,6 +994,8 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                   onZoomOut: () => zoomBy(1 / 1.5),
                   onFit: zoomToFit,
                   onRecord: widget.onRecord,
+                  regionTool: regionUi.tool,
+                  onRegionTool: _regions.setTool,
                   onAddTitle: widget.onAddTitle,
                   onSplit: () => _split(s),
                   onDelete: _ctrl.deleteSelection,
@@ -1001,98 +1149,110 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                             onPointerSignal: (e) => _onPointerSignal(e, s),
                             onPointerDown: (e) => _downPos = e.localPosition,
                             onPointerHover: (e) => _onHover(e.localPosition, s),
-                            child: RawGestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              gestures: _gestures(s),
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  RepaintBoundary(
-                                    child: CustomPaint(
-                                      key: const ValueKey('timeline-canvas'),
-                                      painter: TimelineTracksPainter(
-                                        model: s.timeline,
-                                        layout: layout,
-                                        viewport: vp,
-                                        selection: s.selection,
-                                        aiTouched: ref.watch(
-                                          aiTouchedProvider(
-                                            widget.projectFolder,
-                                          ),
-                                        ),
-                                        playheadFl: s.playheadFl,
-                                        palette: palette,
-                                        metrics: _metrics,
-                                        labelStyle: labelStyle,
-                                        preview: _preview,
-                                        visuals: ref.watch(
-                                          mediaVisualsProvider(
-                                            widget.projectFolder,
-                                          ),
-                                        ),
-                                        mutedLabel: AppLocalizations.of(context)
-                                            .chipMuted,
-                                        longerLabel: (seconds) =>
-                                            AppLocalizations.of(context)
-                                                .musicChipLonger(seconds),
-                                        gapLabel: AppLocalizations.of(context)
-                                            .layerGapChip,
-                                        bannedLabel: AppLocalizations.of(
-                                          context,
-                                        ).musicChipBanned,
-                                        banned: ref.watch(bannedSongsProvider),
-                                        hovered: _hovered,
-                                        touchFades:
-                                            _mobile &&
-                                            ref.watch(
-                                              inspectorUiProvider(
-                                                widget.projectFolder,
-                                              ).select((u) => u.fadeDrag),
+                            child: MouseRegion(
+                              cursor: _cursor,
+                              child: RawGestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                gestures: _gestures(s),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    RepaintBoundary(
+                                      child: CustomPaint(
+                                        key: const ValueKey('timeline-canvas'),
+                                        painter: TimelineTracksPainter(
+                                          model: s.timeline,
+                                          layout: layout,
+                                          viewport: vp,
+                                          selection: s.selection,
+                                          aiTouched: ref.watch(
+                                            aiTouchedProvider(
+                                              widget.projectFolder,
                                             ),
-                                        decimalComma:
-                                            Localizations.localeOf(context)
-                                                .languageCode ==
-                                            'vi',
+                                          ),
+                                          playheadFl: s.playheadFl,
+                                          palette: palette,
+                                          metrics: _metrics,
+                                          labelStyle: labelStyle,
+                                          preview: _preview,
+                                          visuals: ref.watch(
+                                            mediaVisualsProvider(
+                                              widget.projectFolder,
+                                            ),
+                                          ),
+                                          mutedLabel: AppLocalizations.of(
+                                            context,
+                                          ).chipMuted,
+                                          longerLabel: (seconds) =>
+                                              AppLocalizations.of(context)
+                                                  .musicChipLonger(seconds),
+                                          gapLabel: AppLocalizations.of(context)
+                                              .layerGapChip,
+                                          bannedLabel: AppLocalizations.of(
+                                            context,
+                                          ).musicChipBanned,
+                                          banned: ref.watch(
+                                            bannedSongsProvider,
+                                          ),
+                                          hovered: _hovered,
+                                          regions: regionUi.selected,
+                                          draft: regionUi.draft,
+                                          touchFades:
+                                              _mobile &&
+                                              ref.watch(
+                                                inspectorUiProvider(
+                                                  widget.projectFolder,
+                                                ).select((u) => u.fadeDrag),
+                                              ),
+                                          decimalComma:
+                                              Localizations.localeOf(context)
+                                                  .languageCode ==
+                                              'vi',
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  VoiceGrowingClip(
-                                    projectId: widget.projectFolder,
-                                    timeline: s.timeline,
-                                    layout: layout,
-                                    viewport: vp,
-                                    height: _metrics.heightOf(TrackKind.audio),
-                                  ),
-                                  if (s.range case final r?)
-                                    RangeOverlay(viewport: vp, range: r),
-                                  if (_dropX != null)
-                                    Positioned(
-                                      left: _dropX! - 1,
-                                      top: 0,
-                                      bottom: 0,
-                                      width: 2,
-                                      child: ColoredBox(color: t.colors.accent),
+                                    VoiceGrowingClip(
+                                      projectId: widget.projectFolder,
+                                      timeline: s.timeline,
+                                      layout: layout,
+                                      viewport: vp,
+                                      height: _metrics.heightOf(
+                                        TrackKind.audio,
+                                      ),
                                     ),
-                                  if (_newLayer)
-                                    _NewLayerLine(
-                                      top:
-                                          layout.laneOf('t_main')!.top -
-                                          vp.scrollY,
-                                    ),
-                                  if (s.timeline.clipCount == 0)
-                                    widget.emptyState ??
-                                        IgnorePointer(
-                                          child: Center(
-                                            child: Text(
-                                              AppLocalizations.of(context)
-                                                  .timelineEmpty,
-                                              style: t.text.caption.copyWith(
-                                                color: t.colors.text3,
+                                    if (s.range case final r?)
+                                      RangeOverlay(viewport: vp, range: r),
+                                    if (_dropX != null)
+                                      Positioned(
+                                        left: _dropX! - 1,
+                                        top: 0,
+                                        bottom: 0,
+                                        width: 2,
+                                        child: ColoredBox(
+                                          color: t.colors.accent,
+                                        ),
+                                      ),
+                                    if (_newLayer)
+                                      _NewLayerLine(
+                                        top:
+                                            layout.laneOf('t_main')!.top -
+                                            vp.scrollY,
+                                      ),
+                                    if (s.timeline.clipCount == 0)
+                                      widget.emptyState ??
+                                          IgnorePointer(
+                                            child: Center(
+                                              child: Text(
+                                                AppLocalizations.of(context)
+                                                    .timelineEmpty,
+                                                style: t.text.caption.copyWith(
+                                                  color: t.colors.text3,
+                                                ),
                                               ),
                                             ),
                                           ),
-                                        ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -1265,6 +1425,15 @@ class TimelineViewState extends ConsumerState<TimelineView> {
           child: Text(text, key: ValueKey('clip-menu-$v')),
         );
     final position = RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx, pos.dy);
+    final region = hitTestRegion(
+      hit: hit,
+      metrics: _metrics,
+      viewport: _vp!,
+      point: d.localPosition,
+    );
+    if (region != null && region.isMusic) {
+      return _regionMenu(clip, region, position, (v, text) => item(v, text));
+    }
     final action = await showMenu<String>(
       context: context,
       position: position,
@@ -1283,8 +1452,15 @@ class TimelineViewState extends ConsumerState<TimelineView> {
           l.toolDetach,
           on: sel.length == 1 && clip.canDetachAudio,
         ),
+        item(
+          'extract',
+          l.musicExtract,
+          on: sel.length == 1 && clip.hasAudioTab && clip.sourceHasAudio,
+        ),
         item('volume', l.menuVolume, on: audible.isNotEmpty),
         item('speed', l.menuSpeed, on: clips.any((c) => c.hasSpeed)),
+        if (region != null) item('to-music', l.mregToMusic),
+        item('music-region', l.mregCreate, on: clip.hasAudio),
         item('captions', l.capAuto, on: audible.isNotEmpty),
         item('profanity', l.badScan, on: audible.isNotEmpty),
         if (clip.isText)
@@ -1343,6 +1519,29 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         await _ctrl.coverVideo(clip.id);
       case 'to-main':
         await _ctrl.moveClip(clip.id, 't_main', clip.startFl);
+      case 'to-music':
+        final it = (clipId: clip.id, regionId: region!.id);
+        _regions.select({it});
+        await _regionActions.update(s.timeline.regionsOf({it}), {
+          'purpose': 'music',
+        });
+      case 'music-region':
+        // The marked range when it is here, else 5 s around the click.
+        final range = s.range;
+        final (
+          from,
+          to,
+        ) = range != null && range.$1 < clip.endFl && range.$2 > clip.startFl
+            ? range
+            : () {
+                final length = math.min(5 * Flicks.perSecond, clip.durationFl);
+                final a = (_vp!.flAt(d.localPosition.dx) - length ~/ 2).clamp(
+                  clip.startFl,
+                  clip.endFl - length,
+                );
+                return (a, a + length);
+              }();
+        await _regionActions.create(from, to, trackId: clip.trackId);
       case 'layout':
         await openLayout(context, ref, widget.projectFolder, clip);
       case 'split':
@@ -1360,6 +1559,13 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       case 'detach':
         final id = await _ctrl.detachAudio(clip.id);
         if (id != null) _ctrl.select({id});
+      case 'extract':
+        await showExtractDialog(
+          context,
+          ref,
+          clipId: clip.id,
+          purpose: ExtractPurpose.library,
+        );
       case 'volume':
         ui.open(sel.length == 1 ? clip.kind : 'multi', InspectorTab.audio);
       case 'speed':
@@ -1382,6 +1588,69 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         ui.openFontPicker(clip.id);
       case 'picture':
         ui.open(clip.kind, InspectorTab.picture);
+    }
+  }
+
+  /// Right-click on a music region (F-055 2a).
+  Future<void> _regionMenu(
+    TimelineClip clip,
+    MuteRegion region,
+    RelativeRect position,
+    PopupMenuItem<String> Function(String value, String text) item,
+  ) async {
+    final it = (clipId: clip.id, regionId: region.id);
+    if (!_regionUi.selected.contains(it)) _regions.select({it});
+    final l = AppLocalizations.of(context);
+    List<TimelineMute> chosen() =>
+        ref.read(selectedRegionsProvider(widget.projectFolder));
+    final one = chosen().length == 1 ? chosen().single : null;
+    final music = one == null
+        ? null
+        : ref
+              .read(editorControllerProvider(widget.projectFolder))
+              .requireValue
+              .timeline
+              .musicOf(one);
+    final action = await showMenu<String>(
+      context: context,
+      position: position,
+      items: [
+        if (one != null) item('region-replace', l.mregReplace),
+        item('region-listen', l.mregListen),
+        if (music != null) ...[
+          if (music.drift) item('region-realign', l.mregRealign),
+          item('region-clear', l.mregClear),
+        ],
+        const PopupMenuDivider(),
+        item('region-to-word', l.mregToWord),
+        item(
+          'region-delete',
+          one != null ? l.mregDelete : l.mregDeleteMany('${chosen().length}'),
+        ),
+      ],
+    );
+    if (!mounted || action == null) return;
+    final act = _regionActions;
+    final edit = ref.read(regionEditorProvider(widget.projectFolder));
+    switch (action) {
+      case 'region-replace':
+        await act.replace();
+      case 'region-listen':
+        act.listen();
+      case 'region-realign':
+        await edit.realign(one!);
+      case 'region-clear':
+        await edit.clearMusic(one!);
+      case 'region-to-word':
+        await act.update(
+          [
+            for (final m in chosen())
+              if (m.region.isMusic) m,
+          ],
+          {'purpose': 'word'},
+        );
+      case 'region-delete':
+        act.remove();
     }
   }
 
@@ -1526,10 +1795,14 @@ class _TimelineToolbar extends StatelessWidget {
     required this.onSplit,
     required this.onDelete,
     required this.onDuplicate,
+    required this.regionTool,
+    required this.onRegionTool,
     this.onAddTitle,
     this.onRecord,
   });
 
+  final bool regionTool;
+  final ValueChanged<bool> onRegionTool;
   final VoidCallback? onRecord;
   final VoidCallback? onAddTitle;
 
@@ -1563,8 +1836,8 @@ class _TimelineToolbar extends StatelessWidget {
             icon: Icons.near_me_outlined,
             tooltip: l.toolSelect,
             shortcut: 'V',
-            selected: true,
-            onPressed: () {},
+            selected: !regionTool,
+            onPressed: () => onRegionTool(false),
           ),
           AcIconButton(
             icon: Icons.volume_off_outlined,
@@ -1572,9 +1845,14 @@ class _TimelineToolbar extends StatelessWidget {
             shortcut: 'B',
           ),
           AcIconButton(
+            key: const ValueKey('timeline-region-tool'),
             icon: Icons.music_note_outlined,
             tooltip: l.toolMusicRegion,
             shortcut: 'G',
+            selected: regionTool,
+            onPressed: state.timeline.clipCount > 0
+                ? () => onRegionTool(!regionTool)
+                : null,
           ),
           divider(),
           AcIconButton(

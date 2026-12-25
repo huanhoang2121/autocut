@@ -159,6 +159,22 @@ final Map<String, Json> muteStyleFields = {
   'percent': number('Volume left with reduce. Default 10.', min: 0, max: 50),
 };
 
+final Map<String, Json> _musicRegion = {
+  'purpose': str(
+    'word = something said (default); music = copyrighted music: at least '
+    '0.5 s, mode mute (default) or reduce, with fades.',
+    oneOf: ['word', 'music'],
+  ),
+  'fadeSec': number(
+    'Music only: fades of the clip before and after the region, in steps of '
+    '0.05. Default 0.3.',
+    min: 0,
+    max: 2,
+  ),
+};
+
+final _regionId = str('Region id from muteRegions.');
+
 final Map<String, Json> _muteStyle = {
   ...muteStyleFields,
   'count': integer(
@@ -637,6 +653,27 @@ final List<CommandSpec> controlCommands = [
     example: {},
   ),
   CommandSpec(
+    name: 'music.set_loop',
+    label: 'Lặp bài nhạc',
+    feature: 'F-018',
+    description:
+        'Repeat the song of a music clip, up to the end of the video (in a '
+        'music region: of the region), or stop repeating, which cuts the clip '
+        'to one pass. The song has to be 1 s or longer.',
+    params: object(
+      {'clipId': _clipId, 'loop': boolean('Repeat or not.')},
+      required: ['clipId', 'loop'],
+    ),
+    returns: 'clipId, durationSec, loop',
+    errors: [
+      'clip_not_found',
+      'not_audio',
+      'loop_needs_music',
+      'too_short_to_loop',
+    ],
+    example: {'clipId': 'c_4', 'loop': true},
+  ),
+  CommandSpec(
     name: 'music.replace',
     label: 'Thay bài nhạc',
     feature: 'F-018',
@@ -1003,23 +1040,32 @@ final List<CommandSpec> controlCommands = [
         'is replaced by "piu", silenced or lowered, and captions show "piu". '
         'Regions follow their clip; touching ones become one. Style fields '
         'next to "regions" apply to all of them. To find swear words use the '
-        'tool profanity_scan.',
+        'tool profanity_scan. With purpose music it silences copyrighted '
+        'music instead; put other music there with regions.set_music.',
     params: object(
       {
         'regions': listOf(
           object(
-            {'clipId': _clipId, ..._regionTimes, ..._muteStyle},
+            {
+              'clipId': _clipId,
+              ..._regionTimes,
+              ..._muteStyle,
+              ..._musicRegion,
+            },
             required: ['clipId', 'startSec', 'endSec'],
           ),
           'At least 20 ms each, inside the clip.',
           min: 1,
         ),
         ..._muteStyle,
+        ..._musicRegion,
       },
       required: ['regions'],
     ),
-    returns: 'count, regions',
-    errors: ['clip_not_found', 'no_audio', 'region_too_short'],
+    returns:
+        'count, regions, widened (made 0.5 s long), merged (older music '
+        'regions taken in)',
+    errors: ['clip_not_found', 'no_audio', 'region_too_short', 'bad_mode'],
     example: {
       'regions': [
         {'clipId': 'c_1', 'startSec': 0.2, 'endSec': 0.6, 'count': 2},
@@ -1033,18 +1079,89 @@ final List<CommandSpec> controlCommands = [
     feature: 'F-051',
     description:
         'Change how muted regions sound, or (with clipId and regionId) the '
-        'times of one region.',
+        'times of one region. "all" means every muted word; regions of '
+        'music are named one by one and cannot have mode sound.',
     params: object({
-      'all': boolean('Every region of the project.'),
+      'all': boolean('Every muted word of the project.'),
       'regions': _regionRefs,
       'clipId': _clipId,
       'regionId': str('One region.'),
       ..._regionTimes,
       ..._muteStyle,
+      ..._musicRegion,
     }),
-    returns: 'count',
-    errors: ['region_not_found', 'region_too_short', 'clip_not_found'],
+    returns: 'count, widened, merged, muted (mode sound became mute)',
+    errors: [
+      'region_not_found',
+      'region_too_short',
+      'clip_not_found',
+      'bad_mode',
+    ],
     example: {'all': true, 'mode': 'mute'},
+  ),
+  CommandSpec(
+    name: 'regions.set_music',
+    label: 'Thay nhạc vùng',
+    feature: 'F-055',
+    description:
+        'Put a song in the place of a music region: from its beginning, as '
+        'long as the region, with the fades of the region, as a clip on an '
+        'audio track. A region that has one gets the new song in the same '
+        'clip. Import the file first (media_import).',
+    params: object(
+      {
+        'clipId': _clipId,
+        'regionId': _regionId,
+        'mediaId': _mediaId,
+        'loop': boolean('Repeat a song shorter than the region.'),
+      },
+      required: ['clipId', 'regionId', 'mediaId'],
+    ),
+    returns: 'musicClipId, trackId, startSec, durationSec',
+    errors: [
+      'region_not_found',
+      'not_music_region',
+      'media_not_found',
+      'no_audio',
+      'track_limit',
+      'too_short_to_loop',
+      'music_banned',
+    ],
+    example: {'clipId': 'c_1', 'regionId': 'r_1', 'mediaId': 'm_3'},
+  ),
+  CommandSpec(
+    name: 'regions.realign_music',
+    label: 'Căn nhạc theo vùng',
+    feature: 'F-055',
+    description:
+        'Put the replacement of a music region back on the region after one '
+        'of them was moved or changed.',
+    params: object(
+      {'clipId': _clipId, 'regionId': _regionId},
+      required: ['clipId', 'regionId'],
+    ),
+    returns: 'musicClipId, trackId, startSec, durationSec',
+    errors: [
+      'region_not_found',
+      'not_music_region',
+      'no_region_music',
+      'track_limit',
+    ],
+    example: {'clipId': 'c_1', 'regionId': 'r_1'},
+  ),
+  CommandSpec(
+    name: 'regions.clear_music',
+    label: 'Gỡ nhạc thay thế',
+    feature: 'F-055',
+    description:
+        'Delete the replacement of a music region; the region stays muted.',
+    params: object(
+      {'clipId': _clipId, 'regionId': _regionId},
+      required: ['clipId', 'regionId'],
+    ),
+    returns: 'removed',
+    errors: ['region_not_found', 'not_music_region', 'no_region_music'],
+    example: {'clipId': 'c_1', 'regionId': 'r_1'},
   ),
   CommandSpec(
     name: 'regions.remove',
@@ -1052,7 +1169,11 @@ final List<CommandSpec> controlCommands = [
     feature: 'F-051',
     description: 'Give muted parts their sound back.',
     params: object({
-      'all': boolean('Every region of the project.'),
+      'all': boolean(
+        'Every muted word of the project, or with purpose music every music '
+        'region.',
+      ),
+      'purpose': _musicRegion['purpose']!,
       'regions': _regionRefs,
       'clipId': _clipId,
       'regionId': str('One region.'),

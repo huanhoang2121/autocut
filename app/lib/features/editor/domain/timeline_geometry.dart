@@ -233,6 +233,29 @@ ClipHit? hitTestClip({
   return bottom - waveTop > 8 ? (waveTop, bottom) : null;
 }
 
+/// Region of [hit]'s clip under [point], on the waveform; music lies below
+/// the words.
+MuteRegion? hitTestRegion({
+  required ClipHit hit,
+  required TrackMetrics metrics,
+  required TimelineViewport viewport,
+  required Offset point,
+}) {
+  final c = hit.clip;
+  if (c.mutes.isEmpty) return null;
+  final band = waveBand(hit.lane, c, metrics, viewport.scrollY);
+  if (band == null || point.dy < band.$1 || point.dy > band.$2) return null;
+  MuteRegion? best;
+  for (final m in c.mutes) {
+    if (point.dx < viewport.xOf(c.lineAt(m.srcStartFl)) ||
+        point.dx > viewport.xOf(c.lineAt(m.srcEndFl))) {
+      continue;
+    }
+    if (best == null || best.isMusic) best = m;
+  }
+  return best;
+}
+
 /// Muted region of [hit]'s clip whose edge is at [point], on the waveform.
 /// A region narrower than 6 px has no handles: zoom in first.
 (MuteRegion, ClipZone)? hitTestMuteEdge({

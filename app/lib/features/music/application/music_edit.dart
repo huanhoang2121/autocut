@@ -121,6 +121,69 @@ class MusicEdit {
     return MusicEditResult(clipIds: [clipId]);
   }
 
+  /// Puts [song] in place of the music of a region (F-055 5): the media and
+  /// its clip in one undo step.
+  Future<MusicEditResult> replaceRegion(
+    String clipId,
+    String regionId,
+    Song song, {
+    required bool loop,
+  }) async {
+    final (ok, checked) = await _check([song]);
+    if (ok.isEmpty) return checked;
+    final (s, probe) = ok.single;
+    final r = await _editor.transaction(
+      'Replace region music',
+      (run) => _setRegion(run, clipId, regionId, s, probe, loop),
+    );
+    if (r == null) return checked;
+    _library.markUsed([s.id]);
+    return MusicEditResult(clipIds: [r['musicClipId']! as String]);
+  }
+
+  Future<JsonMap> _setRegion(
+    Future<JsonMap> Function(JsonMap command) run,
+    String clipId,
+    String regionId,
+    Song s,
+    ProbeResult probe,
+    bool loop,
+  ) async {
+    final media = await run(_mediaAdd(s, probe));
+    return run({
+      'cmd': 'regions.set_music',
+      'clipId': clipId,
+      'regionId': regionId,
+      'mediaId': media['mediaId'],
+      'loop': loop,
+    });
+  }
+
+  /// The same only to listen: [EditorController.cancelGesture] takes it back.
+  /// False = the song cannot be used; nothing was changed.
+  Future<bool> tryRegion(
+    String clipId,
+    String regionId,
+    Song song, {
+    required bool loop,
+  }) async {
+    final (ok, _) = await _check([song]);
+    if (ok.isEmpty) return false;
+    final (s, probe) = ok.single;
+    await _editor.beginGesture('Try region music');
+    final done = await _setRegion(
+      (c) async => await _editor.execute(c) ?? const {},
+      clipId,
+      regionId,
+      s,
+      probe,
+      loop,
+    );
+    if (done['musicClipId'] != null) return true;
+    await _editor.cancelGesture();
+    return false;
+  }
+
   /// Returns the time still missing at the end of the video, null = failed.
   Future<int?> fitEnd(String clipId) async {
     final r = await _editor.execute({'cmd': 'music.fit_end', 'clipId': clipId});

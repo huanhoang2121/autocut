@@ -66,6 +66,7 @@ class PlaybackController extends Notifier<PlaybackUi> {
             _trying = _call((e, p) {
               if (!e.previewState(p).isActive) throw _ended;
             });
+            if (!_trying) _nextRange();
             return;
           }
           state = state.copyWith(state: PlaybackState.fromCode(e.valueI64));
@@ -111,11 +112,13 @@ class PlaybackController extends Notifier<PlaybackUi> {
     }
   }
 
-  /// Plays a piece once, silently, and shows the frame at the playhead again
-  /// (F-016). False = no engine preview, or an engine that cannot do it.
-  bool playRange(int startFl, int endFl) {
+  /// Plays a piece once, silently unless [mute] is off, and shows the frame
+  /// at the playhead again (F-016). [then] is played after it. False = no
+  /// engine preview, or an engine that cannot do it.
+  bool playRange(int startFl, int endFl, {bool mute = true, (int, int)? then}) {
     pause();
     final back = _playhead;
+    _then = null;
     if (back == null) return false;
     var done = false;
     _call((e, p) {
@@ -124,16 +127,29 @@ class PlaybackController extends Notifier<PlaybackUi> {
         startFl,
         endFl,
         returnToFl: back,
-        mute: true,
+        mute: mute,
       );
     });
+    if (done && then != null) _then = (then.$1, then.$2, mute, back);
     return _trying = done;
+  }
+
+  /// Second piece of [playRange]: start, end, mute, playhead back then.
+  (int, int, bool, int)? _then;
+
+  void _nextRange() {
+    final next = _then;
+    _then = null;
+    // The playhead was moved meanwhile: the user is done listening.
+    if (next == null || next.$4 != _playhead) return;
+    playRange(next.$1, next.$2, mute: next.$3);
   }
 
   int? get _playhead =>
       ref.read(editorControllerProvider(projectFolder)).value?.playheadFl;
 
   void play() {
+    _then = null;
     if (_trying) {
       // The engine is somewhere in the piece: play from the playhead.
       _trying = false;

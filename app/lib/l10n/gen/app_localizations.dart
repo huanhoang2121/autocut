@@ -3466,6 +3466,408 @@ abstract class AppLocalizations {
   /// **'Hiện che cả tiếng của clip (gồm nhạc/game trong đoạn đó). Tách riêng giọng sẽ có sau.'**
   String get muteWholeSound;
 
+  /// No description provided for @mregStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đầu'**
+  String get mregStart;
+
+  /// No description provided for @mregEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cuối'**
+  String get mregEnd;
+
+  /// No description provided for @mregMusic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc'**
+  String get mregMusic;
+
+  /// No description provided for @mregPurpose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mục đích'**
+  String get mregPurpose;
+
+  /// No description provided for @mregStyle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểu'**
+  String get mregStyle;
+
+  /// No description provided for @mregReduce.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giảm'**
+  String get mregReduce;
+
+  /// No description provided for @mregLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn lại'**
+  String get mregLeft;
+
+  /// No description provided for @mregFade.
+  ///
+  /// In vi, this message translates to:
+  /// **'Fade'**
+  String get mregFade;
+
+  /// No description provided for @mregFadeNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'0–2000 ms, nằm ngoài hai mép vùng'**
+  String get mregFadeNote;
+
+  /// No description provided for @mregReplace.
+  ///
+  /// In vi, this message translates to:
+  /// **'⇄ Thay nhạc'**
+  String get mregReplace;
+
+  /// No description provided for @mregListen.
+  ///
+  /// In vi, this message translates to:
+  /// **'▶ Nghe thử'**
+  String get mregListen;
+
+  /// No description provided for @mregListenHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe từ trước 2 giây đến sau 2 giây'**
+  String get mregListenHint;
+
+  /// No description provided for @mregOriginalHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'giữ để nghe gốc'**
+  String get mregOriginalHint;
+
+  /// No description provided for @mregDelete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá vùng'**
+  String get mregDelete;
+
+  /// No description provided for @mregDeleteMany.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá {n} vùng'**
+  String mregDeleteMany(String n);
+
+  /// No description provided for @mregMany.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} vùng nhạc'**
+  String mregMany(String n);
+
+  /// No description provided for @mregManyMixed.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} vùng'**
+  String mregManyMixed(String n);
+
+  /// No description provided for @mregMixed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chọn cả vùng nhạc và vùng từ cấm: chỉ đổi mục đích hoặc xoá được.'**
+  String get mregMixed;
+
+  /// No description provided for @mregWordNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểu che từ cấm chỉnh ở panel Từ cấm.'**
+  String get mregWordNote;
+
+  /// No description provided for @mregPickOne.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn 1 vùng để thay nhạc'**
+  String get mregPickOne;
+
+  /// No description provided for @mregOverlap.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có {n} vùng từ cấm nằm trong vùng này'**
+  String mregOverlap(String n);
+
+  /// No description provided for @mregVoice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vùng nhạc tắt cả giọng nói và tiếng game trong đoạn này. Cần giữ giọng?'**
+  String get mregVoice;
+
+  /// No description provided for @mregSplit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tách nhạc'**
+  String get mregSplit;
+
+  /// No description provided for @mregSoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp có'**
+  String get mregSoon;
+
+  /// No description provided for @mregReduceRisk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc giảm nhỏ vẫn có thể bị nền tảng nhận ra.'**
+  String get mregReduceRisk;
+
+  /// No description provided for @mregNoSound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip này không có âm thanh'**
+  String get mregNoSound;
+
+  /// No description provided for @mregWidened.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vùng nhạc tối thiểu 0,5 giây'**
+  String get mregWidened;
+
+  /// No description provided for @mregMerged.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gộp {n} vùng nhạc'**
+  String mregMerged(String n);
+
+  /// No description provided for @mregNowMuted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đổi sang Tắt hẳn: vùng nhạc không dùng âm thay thế'**
+  String get mregNowMuted;
+
+  /// No description provided for @mregNoSoundStyle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vùng nhạc không dùng âm thay thế'**
+  String get mregNoSoundStyle;
+
+  /// No description provided for @mregNeedRange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt điểm đầu bằng I và điểm cuối bằng O trước.'**
+  String get mregNeedRange;
+
+  /// No description provided for @mregCreate.
+  ///
+  /// In vi, this message translates to:
+  /// **'♫ Tạo vùng nhạc'**
+  String get mregCreate;
+
+  /// No description provided for @mregCreateNow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo'**
+  String get mregCreateNow;
+
+  /// No description provided for @mregToMusic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi thành vùng nhạc'**
+  String get mregToMusic;
+
+  /// No description provided for @mregToWord.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi thành vùng từ cấm'**
+  String get mregToWord;
+
+  /// No description provided for @mregChange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi…'**
+  String get mregChange;
+
+  /// No description provided for @mregClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gỡ'**
+  String get mregClear;
+
+  /// No description provided for @mregLoop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lặp lại cho đủ vùng'**
+  String get mregLoop;
+
+  /// No description provided for @mregDrift.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc thay thế lệch vùng'**
+  String get mregDrift;
+
+  /// No description provided for @mregRealign.
+  ///
+  /// In vi, this message translates to:
+  /// **'Căn lại theo vùng'**
+  String get mregRealign;
+
+  /// No description provided for @mregFilterAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get mregFilterAll;
+
+  /// No description provided for @mregEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có vùng nhạc. Bấm G rồi kéo trên sóng âm đoạn có nhạc.'**
+  String get mregEmpty;
+
+  /// No description provided for @mregReplaceTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay nhạc'**
+  String get mregReplaceTitle;
+
+  /// No description provided for @mregPickerRegion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vùng {seconds} s · fade {ms} ms'**
+  String mregPickerRegion(String seconds, String ms);
+
+  /// No description provided for @mregMySongs.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc của tôi'**
+  String get mregMySongs;
+
+  /// No description provided for @mregFromClip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trích từ clip…'**
+  String get mregFromClip;
+
+  /// No description provided for @mregOnline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Online · Sắp có'**
+  String get mregOnline;
+
+  /// No description provided for @mregImport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập tệp…'**
+  String get mregImport;
+
+  /// No description provided for @mregSourceNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở bằng nguồn dùng gần nhất.'**
+  String get mregSourceNote;
+
+  /// No description provided for @mregSongLonger.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dài hơn vùng'**
+  String get mregSongLonger;
+
+  /// No description provided for @mregSongShorter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngắn hơn vùng {seconds} s'**
+  String mregSongShorter(String seconds);
+
+  /// No description provided for @mregLoopFill.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lặp lại để lấp đủ vùng'**
+  String get mregLoopFill;
+
+  /// No description provided for @mregTryIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe thử với vùng'**
+  String get mregTryIn;
+
+  /// No description provided for @mregUseSong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng bài này'**
+  String get mregUseSong;
+
+  /// No description provided for @mregReplaced.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thay nhạc vùng {seconds} s'**
+  String mregReplaced(String seconds);
+
+  /// No description provided for @mregNoticeTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trước khi thay nhạc'**
+  String get mregNoticeTitle;
+
+  /// No description provided for @mregNoticeRisk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt hoặc thay nhạc giúp giảm khả năng video bị nền tảng nhận diện nhạc bản quyền, nhưng không đảm bảo video sẽ không bị đánh dấu. Phần nhạc còn sót (kể cả khi đã giảm nhỏ) vẫn có thể bị phát hiện.'**
+  String get mregNoticeRisk;
+
+  /// No description provided for @mregNoticeRights.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ dùng nhạc thay thế mà bạn có quyền sử dụng. Autocut không kiểm tra bản quyền của file nhạc bạn tự thêm hoặc trích từ clip.'**
+  String get mregNoticeRights;
+
+  /// No description provided for @mregNoticeHide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không hiện lại'**
+  String get mregNoticeHide;
+
+  /// No description provided for @mregNoticeOk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hiểu'**
+  String get mregNoticeOk;
+
+  /// No description provided for @musicLoop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lặp tới cuối video'**
+  String get musicLoop;
+
+  /// No description provided for @errTooShortToLoop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài dưới 1 giây không lặp được'**
+  String get errTooShortToLoop;
+
+  /// No description provided for @errLoopNeedsMusic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip đang lặp chỉ dùng được vai trò Nhạc. Tắt lặp trước khi đổi vai trò.'**
+  String get errLoopNeedsMusic;
+
+  /// No description provided for @errNoSoundMode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vùng nhạc chỉ tắt hẳn hoặc giảm được, không dùng âm thay thế.'**
+  String get errNoSoundMode;
+
+  /// No description provided for @errNotMusicRegion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đây không phải vùng nhạc'**
+  String get errNotMusicRegion;
+
+  /// No description provided for @errNoRegionMusic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vùng này chưa có nhạc thay thế'**
+  String get errNoRegionMusic;
+
+  /// No description provided for @errRegionGone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vùng này không còn nữa'**
+  String get errRegionGone;
+
   /// No description provided for @badList.
   ///
   /// In vi, this message translates to:
@@ -4333,7 +4735,7 @@ abstract class AppLocalizations {
   /// No description provided for @musicExtract.
   ///
   /// In vi, this message translates to:
-  /// **'Trích từ video · Sắp có'**
+  /// **'Trích từ clip'**
   String get musicExtract;
 
   /// No description provided for @musicNoMatch.
@@ -4371,12 +4773,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tất cả'**
   String get musicAll;
-
-  /// No description provided for @musicBannedList.
-  ///
-  /// In vi, this message translates to:
-  /// **'Bị cấm ({count})'**
-  String musicBannedList(String count);
 
   /// No description provided for @musicPlay.
   ///
@@ -4425,36 +4821,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đổi tên bài'**
   String get musicRenameTitle;
-
-  /// No description provided for @musicBan.
-  ///
-  /// In vi, this message translates to:
-  /// **'Đánh dấu bị cấm'**
-  String get musicBan;
-
-  /// No description provided for @musicUnban.
-  ///
-  /// In vi, this message translates to:
-  /// **'Gỡ cấm'**
-  String get musicUnban;
-
-  /// No description provided for @musicBanned.
-  ///
-  /// In vi, this message translates to:
-  /// **'Đã cấm “{name}” trên máy này.'**
-  String musicBanned(String name);
-
-  /// No description provided for @musicUnbanTitle.
-  ///
-  /// In vi, this message translates to:
-  /// **'Gỡ cấm “{name}”?'**
-  String musicUnbanTitle(String name);
-
-  /// No description provided for @musicUnbanBody.
-  ///
-  /// In vi, this message translates to:
-  /// **'Bài này đã từng bị đánh dấu cấm dùng. Gỡ cấm chỉ có hiệu lực trên máy này.'**
-  String get musicUnbanBody;
 
   /// No description provided for @musicDelete.
   ///
@@ -4555,7 +4921,7 @@ abstract class AppLocalizations {
   /// No description provided for @musicVideoFile.
   ///
   /// In vi, this message translates to:
-  /// **'Đây là video. Trích nhạc từ video sắp có.'**
+  /// **'Đây là video. Dùng nút Trích từ clip.'**
   String get musicVideoFile;
 
   /// No description provided for @musicCopyright.
@@ -4672,11 +5038,875 @@ abstract class AppLocalizations {
   /// **'Bài này đang bị cấm dùng. Thay bài khác trước khi xuất.'**
   String get musicClipBanned;
 
-  /// No description provided for @musicExportBanned.
+  /// No description provided for @extractTitle.
   ///
   /// In vi, this message translates to:
-  /// **'Dự án dùng nhạc bị cấm: {names}. Nên thay bài trước khi xuất.'**
-  String musicExportBanned(String names);
+  /// **'Trích nhạc từ clip'**
+  String get extractTitle;
+
+  /// No description provided for @extractIntro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lấy phần âm thanh của video làm một bài trong Nhạc của tôi'**
+  String get extractIntro;
+
+  /// No description provided for @extractSource.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn'**
+  String get extractSource;
+
+  /// No description provided for @extractFromProject.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip trong dự án'**
+  String get extractFromProject;
+
+  /// No description provided for @extractOtherFile.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp video khác…'**
+  String get extractOtherFile;
+
+  /// No description provided for @extractPickSource.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn clip trong dự án hoặc một tệp video.'**
+  String get extractPickSource;
+
+  /// No description provided for @extractNoClips.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án chưa có clip nào có âm thanh.'**
+  String get extractNoClips;
+
+  /// No description provided for @extractWholeFile.
+  ///
+  /// In vi, this message translates to:
+  /// **'cả tệp'**
+  String get extractWholeFile;
+
+  /// No description provided for @extractIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm vào'**
+  String get extractIn;
+
+  /// No description provided for @extractOut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm ra'**
+  String get extractOut;
+
+  /// No description provided for @extractSetIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt I'**
+  String get extractSetIn;
+
+  /// No description provided for @extractSetOut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt O'**
+  String get extractSetOut;
+
+  /// No description provided for @extractBadTime.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập dạng phút:giây.mili giây, ví dụ 01:05.000'**
+  String get extractBadTime;
+
+  /// No description provided for @extractLength.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dài {seconds} s'**
+  String extractLength(String seconds);
+
+  /// No description provided for @extractTooShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn trích tối thiểu 1 giây'**
+  String get extractTooShort;
+
+  /// No description provided for @extractTooLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn trích tối đa 60 phút'**
+  String get extractTooLong;
+
+  /// No description provided for @extractListen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe đoạn'**
+  String get extractListen;
+
+  /// No description provided for @extractListenEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'3 s cuối'**
+  String get extractListenEnd;
+
+  /// No description provided for @extractFadeIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Fade vào {ms} ms'**
+  String extractFadeIn(String ms);
+
+  /// No description provided for @extractFadeOut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Fade ra {ms} ms'**
+  String extractFadeOut(String ms);
+
+  /// No description provided for @extractName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên bài'**
+  String get extractName;
+
+  /// No description provided for @extractNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trích âm gốc ở tốc độ 1x, không gồm vùng tắt tiếng hay xử lý của dự án. Bài được lưu riêng, xoá video gốc không mất bài.'**
+  String get extractNote;
+
+  /// No description provided for @extractHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo trên sóng âm để chọn đoạn. Ctrl + cuộn để phóng.'**
+  String get extractHint;
+
+  /// No description provided for @extractHintTouch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo hai cờ để chọn đoạn, kéo chỗ khác để cuộn.'**
+  String get extractHintTouch;
+
+  /// No description provided for @extractZoomIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phóng to'**
+  String get extractZoomIn;
+
+  /// No description provided for @extractZoomOut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu nhỏ'**
+  String get extractZoomOut;
+
+  /// No description provided for @extractZoomFit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa'**
+  String get extractZoomFit;
+
+  /// No description provided for @extractHideNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không hiện lại'**
+  String get extractHideNotice;
+
+  /// No description provided for @extractSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu vào Nhạc của tôi'**
+  String get extractSave;
+
+  /// No description provided for @extractSaveProject.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu & thêm vào dự án'**
+  String get extractSaveProject;
+
+  /// No description provided for @extractSaveReplace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu & dùng làm nhạc thay thế'**
+  String get extractSaveReplace;
+
+  /// No description provided for @extractRunning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang trích… {percent}%'**
+  String extractRunning(String percent);
+
+  /// No description provided for @extractRunningEta.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang trích… {percent}% · còn khoảng {seconds} giây'**
+  String extractRunningEta(String percent, String seconds);
+
+  /// No description provided for @extractUpdate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần cập nhật app để trích nhạc'**
+  String get extractUpdate;
+
+  /// No description provided for @extractNoAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video này không có âm thanh. Hãy chọn nguồn khác.'**
+  String get extractNoAudio;
+
+  /// No description provided for @extractDisk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hết dung lượng nên đã dừng. Không tạo bài hỏng.'**
+  String get extractDisk;
+
+  /// No description provided for @extractFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không trích được: {reason}'**
+  String extractFailed(String reason);
+
+  /// No description provided for @extractSaved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu “{name}”'**
+  String extractSaved(String name);
+
+  /// No description provided for @extractSourceName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trích từ clip: {name}'**
+  String extractSourceName(String name);
+
+  /// No description provided for @musicTabMine.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc của tôi'**
+  String get musicTabMine;
+
+  /// No description provided for @musicTabLog.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhật ký & cấm'**
+  String get musicTabLog;
+
+  /// No description provided for @musicFilterFiles.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập tệp'**
+  String get musicFilterFiles;
+
+  /// No description provided for @musicFilterClips.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trích từ clip'**
+  String get musicFilterClips;
+
+  /// No description provided for @musicSort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp xếp'**
+  String get musicSort;
+
+  /// No description provided for @musicSortAdded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mới thêm'**
+  String get musicSortAdded;
+
+  /// No description provided for @musicSortTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên'**
+  String get musicSortTitle;
+
+  /// No description provided for @musicSortDuration.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời lượng'**
+  String get musicSortDuration;
+
+  /// No description provided for @musicTotal.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} bài · {size}'**
+  String musicTotal(String count, String size);
+
+  /// No description provided for @musicTotalKept.
+  ///
+  /// In vi, this message translates to:
+  /// **'{size} đang được dự án giữ lại'**
+  String musicTotalKept(String size);
+
+  /// No description provided for @musicLicense.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi chú giấy phép…'**
+  String get musicLicense;
+
+  /// No description provided for @musicLicenseTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi chú giấy phép'**
+  String get musicLicenseTitle;
+
+  /// No description provided for @musicLicenseHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ví dụ: đã mua, được dùng kiếm tiền'**
+  String get musicLicenseHint;
+
+  /// No description provided for @musicSource.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn và đường dẫn…'**
+  String get musicSource;
+
+  /// No description provided for @musicSourceTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn của bài'**
+  String get musicSourceTitle;
+
+  /// No description provided for @musicSourceName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên nguồn'**
+  String get musicSourceName;
+
+  /// No description provided for @musicSourceUrl.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đường dẫn trang bài'**
+  String get musicSourceUrl;
+
+  /// No description provided for @mlogTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc bị cấm & nhật ký nguồn'**
+  String get mlogTitle;
+
+  /// No description provided for @mlogTitleShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhật ký & nhạc cấm'**
+  String get mlogTitleShort;
+
+  /// No description provided for @mlogShared.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng chung cả team'**
+  String get mlogShared;
+
+  /// No description provided for @mlogYou.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn: {name} · {device}'**
+  String mlogYou(String name, String device);
+
+  /// No description provided for @mlogYouUnconfirmed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn: {name} (chưa xác nhận) · {device}'**
+  String mlogYouUnconfirmed(String name, String device);
+
+  /// No description provided for @mlogNoName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đặt tên'**
+  String get mlogNoName;
+
+  /// No description provided for @mlogImport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập tệp…'**
+  String get mlogImport;
+
+  /// No description provided for @mlogExport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất tệp…'**
+  String get mlogExport;
+
+  /// No description provided for @mlogLastImport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập tệp gần nhất: {time} (từ tệp của {name}). Dữ liệu có thể cũ, hãy nhập tệp mới nhất trước khi đăng video.'**
+  String mlogLastImport(String time, String name);
+
+  /// No description provided for @mlogLastImportShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập gần nhất {time}'**
+  String mlogLastImportShort(String time);
+
+  /// No description provided for @mlogNeverImported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nhập tệp nào của team.'**
+  String get mlogNeverImported;
+
+  /// No description provided for @mlogSearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm tên bài, nghệ sĩ, nguồn'**
+  String get mlogSearch;
+
+  /// No description provided for @mlogAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả {count}'**
+  String mlogAll(String count);
+
+  /// No description provided for @mlogFilter.
+  ///
+  /// In vi, this message translates to:
+  /// **'{status} {count}'**
+  String mlogFilter(String status, String count);
+
+  /// No description provided for @mlogBanned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cấm'**
+  String get mlogBanned;
+
+  /// No description provided for @mlogUnbanned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gỡ cấm'**
+  String get mlogUnbanned;
+
+  /// No description provided for @mlogNormal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bình thường'**
+  String get mlogNormal;
+
+  /// No description provided for @mlogColStatus.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trạng thái'**
+  String get mlogColStatus;
+
+  /// No description provided for @mlogColSong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài · nghệ sĩ'**
+  String get mlogColSong;
+
+  /// No description provided for @mlogColSource.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn'**
+  String get mlogColSource;
+
+  /// No description provided for @mlogColChange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay đổi gần nhất'**
+  String get mlogColChange;
+
+  /// No description provided for @mlogColHere.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên máy'**
+  String get mlogColHere;
+
+  /// No description provided for @mlogHasFile.
+  ///
+  /// In vi, this message translates to:
+  /// **'có tệp'**
+  String get mlogHasFile;
+
+  /// No description provided for @mlogNoMatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có bài khớp'**
+  String get mlogNoMatch;
+
+  /// No description provided for @mlogOpenFull.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở đầy đủ'**
+  String get mlogOpenFull;
+
+  /// No description provided for @mlogClaim.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khiếu nại'**
+  String get mlogClaim;
+
+  /// No description provided for @mlogNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi chú'**
+  String get mlogNote;
+
+  /// No description provided for @mlogDownloaded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày tải'**
+  String get mlogDownloaded;
+
+  /// No description provided for @mlogHere.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên máy này'**
+  String get mlogHere;
+
+  /// No description provided for @mlogFileHere.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có tệp'**
+  String get mlogFileHere;
+
+  /// No description provided for @mlogFileGone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có tệp'**
+  String get mlogFileGone;
+
+  /// No description provided for @mlogProjects.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án đang dùng'**
+  String get mlogProjects;
+
+  /// No description provided for @mlogNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có'**
+  String get mlogNone;
+
+  /// No description provided for @mlogBan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh dấu bị khiếu nại…'**
+  String get mlogBan;
+
+  /// No description provided for @mlogUnban.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gỡ cấm…'**
+  String get mlogUnban;
+
+  /// No description provided for @mlogEdit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa nguồn, ghi chú…'**
+  String get mlogEdit;
+
+  /// No description provided for @mlogOpenLog.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở nhật ký & nhạc cấm'**
+  String get mlogOpenLog;
+
+  /// No description provided for @mlogHistory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch sử thay đổi'**
+  String get mlogHistory;
+
+  /// No description provided for @mlogHistoryNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giờ Việt Nam. Lịch sử chỉ thêm, không sửa, không xoá.'**
+  String get mlogHistoryNote;
+
+  /// No description provided for @mlogHistoryEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có thay đổi trạng thái'**
+  String get mlogHistoryEmpty;
+
+  /// No description provided for @mlogLifted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gỡ cấm'**
+  String get mlogLifted;
+
+  /// No description provided for @mlogCheckClock.
+  ///
+  /// In vi, this message translates to:
+  /// **'kiểm tra giờ'**
+  String get mlogCheckClock;
+
+  /// No description provided for @mlogTeamNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gỡ cấm áp dụng cho cả team khi các máy nhập tệp.'**
+  String get mlogTeamNote;
+
+  /// No description provided for @mlogUnbanTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gỡ cấm “{name}”?'**
+  String mlogUnbanTitle(String name);
+
+  /// No description provided for @mlogUnbanWarning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gỡ cấm sẽ áp dụng cho cả team khi các máy nhập file/đồng bộ. Bài này đã từng bị khiếu nại.'**
+  String get mlogUnbanWarning;
+
+  /// No description provided for @mlogLastBan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cấm gần nhất: {who}'**
+  String mlogLastBan(String who);
+
+  /// No description provided for @mlogUnbanAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gỡ cấm'**
+  String get mlogUnbanAction;
+
+  /// No description provided for @mlogBanTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh dấu “{name}” bị khiếu nại'**
+  String mlogBanTitle(String name);
+
+  /// No description provided for @mlogPlatform.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nền tảng khiếu nại'**
+  String get mlogPlatform;
+
+  /// No description provided for @mlogBanDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày khiếu nại'**
+  String get mlogBanDate;
+
+  /// No description provided for @mlogBanWarning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài sẽ bị ẩn khỏi bộ chọn nhạc và tệp sẽ bị xoá khỏi Nhạc của tôi trên máy này. Dự án đang dùng vẫn giữ tệp.'**
+  String get mlogBanWarning;
+
+  /// No description provided for @mlogBanProjects.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} dự án đang dùng sẽ hiện cảnh báo.'**
+  String mlogBanProjects(String count);
+
+  /// No description provided for @mlogBanAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cấm bài này'**
+  String get mlogBanAction;
+
+  /// No description provided for @mlogReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lý do (không bắt buộc)'**
+  String get mlogReason;
+
+  /// No description provided for @mlogYourName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên của bạn'**
+  String get mlogYourName;
+
+  /// No description provided for @mlogYourNameFrom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lấy từ tài khoản máy, sửa được. Ghi vào lịch sử, cả team thấy.'**
+  String get mlogYourNameFrom;
+
+  /// No description provided for @mlogYourNameNeeded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần nhập tên một lần, 1–50 ký tự'**
+  String get mlogYourNameNeeded;
+
+  /// No description provided for @mlogDevice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên máy'**
+  String get mlogDevice;
+
+  /// No description provided for @mlogSignedBy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi vào lịch sử: {who}'**
+  String mlogSignedBy(String who);
+
+  /// No description provided for @mlogIdentityTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên của bạn và tên máy'**
+  String get mlogIdentityTitle;
+
+  /// No description provided for @mlogIdentityNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng cho các thay đổi từ nay về sau. Lịch sử đã ghi không đổi.'**
+  String get mlogIdentityNote;
+
+  /// No description provided for @mlogUnbanDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gỡ cấm “{name}”'**
+  String mlogUnbanDone(String name);
+
+  /// No description provided for @mlogBanDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã cấm “{name}”'**
+  String mlogBanDone(String name);
+
+  /// No description provided for @mlogBlockedTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài này đang bị cấm'**
+  String get mlogBlockedTitle;
+
+  /// No description provided for @mlogBlockedBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'“{file}” trùng bài trong danh sách cấm: {song} ({claim}).'**
+  String mlogBlockedBody(String file, String song, String claim);
+
+  /// No description provided for @mlogBlockedSame.
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm thanh giống hệt bài bị cấm nên không thêm được. Muốn dùng lại thì gỡ cấm trong danh sách.'**
+  String get mlogBlockedSame;
+
+  /// No description provided for @mlogBlockedName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ thêm khi đây là một bài khác trùng tên.'**
+  String get mlogBlockedName;
+
+  /// No description provided for @mlogShowHistory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lịch sử'**
+  String get mlogShowHistory;
+
+  /// No description provided for @mlogAddAnyway.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vẫn thêm'**
+  String get mlogAddAnyway;
+
+  /// No description provided for @mlogDoNotAdd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thêm'**
+  String get mlogDoNotAdd;
+
+  /// No description provided for @mlogSumTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nhập danh sách của team'**
+  String get mlogSumTitle;
+
+  /// No description provided for @mlogSumNothing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có thay đổi mới'**
+  String get mlogSumNothing;
+
+  /// No description provided for @mlogSumAdded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản ghi thêm mới'**
+  String get mlogSumAdded;
+
+  /// No description provided for @mlogSumUpdated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản ghi cập nhật'**
+  String get mlogSumUpdated;
+
+  /// No description provided for @mlogSumBanned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài mới bị cấm'**
+  String get mlogSumBanned;
+
+  /// No description provided for @mlogSumUnbanned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài được gỡ cấm'**
+  String get mlogSumUnbanned;
+
+  /// No description provided for @mlogSumConflicts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xung đột đã xử lý'**
+  String get mlogSumConflicts;
+
+  /// No description provided for @mlogSumBad.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dòng lỗi (bỏ qua)'**
+  String get mlogSumBad;
+
+  /// No description provided for @mlogSumLines.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} · dòng {lines}'**
+  String mlogSumLines(String count, String lines);
+
+  /// No description provided for @mlogSumOdd.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} bản ghi có thời điểm muộn hơn giờ máy này trên 24 giờ. Kiểm tra giờ của máy kia:'**
+  String mlogSumOdd(String count);
+
+  /// No description provided for @mlogSumDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xong'**
+  String get mlogSumDone;
+
+  /// No description provided for @mlogErrText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp không phải văn bản UTF-8. Dữ liệu không đổi.'**
+  String get mlogErrText;
+
+  /// No description provided for @mlogErrHeader.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đây không phải tệp danh sách nhạc của Autocut. Dữ liệu không đổi.'**
+  String get mlogErrHeader;
+
+  /// No description provided for @mlogErrNewer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp này của bản Autocut mới hơn. Cần cập nhật app. Dữ liệu không đổi.'**
+  String get mlogErrNewer;
+
+  /// No description provided for @mlogErrRead.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc hoặc không lưu được dữ liệu. Danh sách không đổi.'**
+  String get mlogErrRead;
+
+  /// No description provided for @mlogErrSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không ghi được tệp.'**
+  String get mlogErrSave;
+
+  /// No description provided for @mlogExported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xuất {name}'**
+  String mlogExported(String name);
+
+  /// No description provided for @bannedInProject.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án dùng nhạc đã bị khiếu nại: {names}'**
+  String bannedInProject(String names);
+
+  /// No description provided for @bannedReplace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay nhạc'**
+  String get bannedReplace;
 
   /// No description provided for @errNoMusic.
   ///

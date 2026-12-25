@@ -12,6 +12,7 @@ import '../../../../core/design_system/widgets.dart';
 import '../../../../core/engine/engine_api.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../media/presentation/media_panel.dart' show formatDuration;
+import '../../../music_region/presentation/region_actions.dart';
 import '../../application/editor_controller.dart';
 import '../../domain/subclip.dart';
 import 'subclip_actions.dart';
@@ -326,13 +327,26 @@ class SubclipInspector extends ConsumerWidget {
             child: Text(l.subclipAutocut),
           ),
           const SizedBox(height: AcSpace.s3),
-          if (clip == null)
+          if (clip == null) ...[
             OutlinedButton(
               key: const ValueKey('inspector-create'),
               onPressed: act.create,
               child: Text(l.subclipCreate),
-            )
-          else ...[
+            ),
+            const SizedBox(height: AcSpace.s3),
+            Tooltip(
+              message: 'Shift+G',
+              child: TextButton(
+                key: const ValueKey('inspector-music-region'),
+                onPressed: RegionActions(
+                  context,
+                  ref,
+                  projectId,
+                ).createFromRange,
+                child: Text(l.mregCreate),
+              ),
+            ),
+          ] else ...[
             OutlinedButton(
               onPressed: () => act.export(only: clip.id),
               child: Text(l.subclipExportOne),

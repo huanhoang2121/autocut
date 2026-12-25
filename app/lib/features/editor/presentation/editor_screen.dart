@@ -23,7 +23,12 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../media/application/media_import_controller.dart';
 import '../../media/presentation/media_actions.dart';
 import '../../media/presentation/media_panel.dart';
+import '../../music/presentation/banned_music_notice.dart';
 import '../../music/presentation/music_panel.dart';
+import '../../music_region/application/region_edit.dart';
+import '../../music_region/application/region_ui.dart';
+import '../../music_region/presentation/region_actions.dart';
+import '../../music_region/presentation/region_panel.dart';
 import '../../profanity/application/profanity_controller.dart';
 import '../../profanity/presentation/profanity_actions.dart';
 import '../../profanity/presentation/profanity_panel.dart';
@@ -193,17 +198,33 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     _mod(LogicalKeyboardKey.keyZ): _ctrl.undo,
     _mod(LogicalKeyboardKey.keyZ, shift: true): _ctrl.redo,
     _mod(LogicalKeyboardKey.keyY): _ctrl.redo,
-    const SingleActivator(LogicalKeyboardKey.delete): _ctrl.deleteSelection,
-    const SingleActivator(LogicalKeyboardKey.backspace): _ctrl.deleteSelection,
-    const SingleActivator(LogicalKeyboardKey.escape): _ctrl.clearSelection,
+    const SingleActivator(LogicalKeyboardKey.delete): _delete,
+    const SingleActivator(LogicalKeyboardKey.backspace): _delete,
+    const SingleActivator(LogicalKeyboardKey.escape): () {
+      if (!_regionUi.back()) _ctrl.clearSelection();
+    },
+    const SingleActivator(LogicalKeyboardKey.keyV): () =>
+        _regionUi.setTool(false),
+    const SingleActivator(LogicalKeyboardKey.keyG): _regionTool,
+    const SingleActivator(LogicalKeyboardKey.keyG, shift: true):
+        _regions.createFromRange,
+    const SingleActivator(LogicalKeyboardKey.keyR): _regions.replace,
+    for (final (i, k) in const [
+      LogicalKeyboardKey.digit1,
+      LogicalKeyboardKey.digit2,
+      LogicalKeyboardKey.digit3,
+    ].indexed)
+      SingleActivator(k): () => _regions.styleKey(i + 1),
     const SingleActivator(LogicalKeyboardKey.keyS): _ctrl.splitAtPlayhead,
 
     const SingleActivator(LogicalKeyboardKey.keyT, shift: true): () =>
         _openSpeed(s),
     const SingleActivator(LogicalKeyboardKey.keyM, shift: true): _openMusic,
     const SingleActivator(LogicalKeyboardKey.keyV, shift: true): _openVoice,
-    const SingleActivator(LogicalKeyboardKey.keyP): () =>
-        tryMotion(ref, widget.projectId),
+    // The region when one is selected, else the motion of a text (F-016).
+    const SingleActivator(LogicalKeyboardKey.keyP): () {
+      if (!_regions.listen()) tryMotion(ref, widget.projectId);
+    },
     const SingleActivator(LogicalKeyboardKey.keyP, shift: true): () =>
         addPickedLayer(
           context,
@@ -223,6 +244,41 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     const SingleActivator(LogicalKeyboardKey.keyZ, shift: true): () =>
         _timelineKey.currentState?.zoomToFit(),
   };
+
+  RegionActions get _regions => RegionActions(context, ref, widget.projectId);
+  RegionUiController get _regionUi =>
+      ref.read(regionUiProvider(widget.projectId).notifier);
+
+  void _delete() {
+    if (!_regions.remove()) _ctrl.deleteSelection();
+  }
+
+  /// G: draw on the waveform; on phones the two handles.
+  void _regionTool() {
+    if (AcWindowClass.of(MediaQuery.sizeOf(context).width).isCompact) {
+      return _regions.openHandles();
+    }
+    _regionUi.setTool(!ref.read(regionUiProvider(widget.projectId)).tool);
+  }
+
+  /// `Q` is held to hear the original (F-055 7).
+  KeyEventResult _onOriginalKey(KeyEvent e, {required bool typing}) {
+    if (e.logicalKey != LogicalKeyboardKey.keyQ) return KeyEventResult.ignored;
+    if (e is KeyUpEvent) {
+      _regions.stopOriginal();
+      return KeyEventResult.ignored;
+    }
+    final keys = HardwareKeyboard.instance;
+    if (typing ||
+        keys.isControlPressed ||
+        keys.isMetaPressed ||
+        keys.isAltPressed ||
+        ref.read(selectedRegionsProvider(widget.projectId)).isEmpty) {
+      return KeyEventResult.ignored;
+    }
+    if (e is KeyDownEvent) _regions.playOriginal();
+    return KeyEventResult.handled;
+  }
 
   /// Shift+T (F-009): the Speed tab with its number field focused.
   void _openSpeed(EditorState s) {
@@ -256,6 +312,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         e.logicalKey == LogicalKeyboardKey.escape &&
         ui.backgroundOpen) {
       ui.closeBackground();
+      return KeyEventResult.handled;
+    }
+    if (_onOriginalKey(e, typing: typing) == KeyEventResult.handled) {
       return KeyEventResult.handled;
     }
     final layout = ref.read(layoutEditProvider(widget.projectId).notifier);
@@ -369,6 +428,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     ref.watch(mediaImportProvider(widget.projectId).select((s) => s.running));
     // Used by keys and rows: must outlive the call that started it.
     ref.watch(muteEditorProvider(widget.projectId));
+    ref.watch(regionEditorProvider(widget.projectId));
+    ref.watch(selectedRegionsProvider(widget.projectId));
     // A recognition goes on while its panel is closed.
     ref.watch(captionJobProvider(widget.projectId).select((s) => s.running));
     ref.watch(scanProvider(widget.projectId).select((s) => s.job.running));
@@ -462,6 +523,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                         state: value,
                       ),
                       LostRecordingsNotice(projectId: widget.projectId),
+                      BannedMusicNotice(projectId: widget.projectId),
                     ],
                   ),
                 );
@@ -650,6 +712,9 @@ class _WideLayout extends ConsumerWidget {
     final layoutClip = layoutId == null
         ? null
         : state.timeline.clipById(layoutId);
+    final regions = ref.watch(
+      selectedRegionsProvider(projectId).select((r) => r.isNotEmpty),
+    );
     // The two pictures of the layout mode need the width.
     final showLeft = windowClass.isDesktopLayout && layoutClip == null;
     final large = windowClass == AcWindowClass.large;
@@ -748,6 +813,14 @@ class _WideLayout extends ConsumerWidget {
                     ),
                   ),
                 )
+              else if (regions)
+                SizedBox(
+                  width: rightWidth,
+                  child: AcPanel(
+                    border: const AcBorderSides(left: true),
+                    child: MusicRegionPanel(projectId: projectId),
+                  ),
+                )
               else if (state.selection.isNotEmpty)
                 SizedBox(
                   width: rightWidth,
@@ -802,6 +875,12 @@ class _CompactLayout extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ui = ref.watch(inspectorUiProvider(projectId));
     final sheet = ui.sheetOpen && state.selection.isNotEmpty;
+    final regions = ref.watch(
+      selectedRegionsProvider(projectId).select((r) => r.isNotEmpty),
+    );
+    final handles = ref.watch(
+      regionUiProvider(projectId).select((u) => u.draft?.handles ?? false),
+    );
     final layoutId = ref.watch(
       layoutEditProvider(projectId).select((s) => s.clipId),
     );
@@ -867,6 +946,19 @@ class _CompactLayout extends ConsumerWidget {
                     state: state,
                     clip: layoutClip,
                   ),
+                ),
+              )
+            else if (handles)
+              SizedBox(
+                height: AcLayout.mobileToolbar,
+                child: RegionHandlesBar(projectId: projectId),
+              )
+            else if (regions)
+              SizedBox(
+                height: sheetHeight,
+                child: AcPanel(
+                  border: const AcBorderSides(top: true),
+                  child: MusicRegionPanel(projectId: projectId, compact: true),
                 ),
               )
             else if (sheet)
@@ -1258,6 +1350,13 @@ class _MobileToolbar extends ConsumerWidget {
             () => ui.open('text', InspectorTab.text),
             key: const ValueKey('mobile-text'),
           ),
+        if (clips.any((c) => c.hasAudio))
+          tool(
+            Icons.music_note_outlined,
+            l.toolMusicRegion,
+            RegionActions(context, ref, projectId).openHandles,
+            key: const ValueKey('mobile-music-region'),
+          ),
         if (motionClips(state.timeline, clips).isNotEmpty)
           tool(
             Icons.animation,
@@ -1339,7 +1438,14 @@ class _MobileToolbar extends ConsumerWidget {
         ],
         tool(Icons.content_cut, l.actionSplit, ctrl.splitAtPlayhead),
         tool(Icons.volume_off_outlined, l.toolMuteWord, null),
-        tool(Icons.music_note_outlined, l.toolMusicRegion, null),
+        tool(
+          Icons.music_note_outlined,
+          l.toolMusicRegion,
+          state.timeline.clipCount == 0
+              ? null
+              : RegionActions(context, ref, projectId).openHandles,
+          key: const ValueKey('mobile-music-region'),
+        ),
         tool(
           Icons.video_library_outlined,
           l.toolMedia,

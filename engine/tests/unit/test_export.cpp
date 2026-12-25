@@ -19,10 +19,12 @@
 #include "text/text_layer.h"
 #include "core/flicks.h"
 #include "export/export_settings.h"
+#include "model/json_io.h"
 #include "model/types.h"
 
 #if defined(AC_HAVE_FFMPEG)
 #include "audio/audio_reader.h"
+#include "audio/mixer.h"
 #include "export/encoder.h"
 #include "media/decoder.h"
 extern "C" {
@@ -427,6 +429,80 @@ TEST_F(ExportTest, MonoSourceKeepsItsLevelOnBothChannels) {
     std::printf("[ info ] mono -12 dBFS source -> exported channel %d: %.2f dBFS\n", ch, dbfs);
     EXPECT_NEAR(dbfs, -12.0, 0.5) << "channel " << ch;
   }
+}
+
+// F-018 item 10, F-055 item 9: a looped song and a music region in the file are
+// what the preview plays (the same mixer on the same document), at the same time.
+TEST_F(ExportTest, LoopedMusicAndMusicRegionsMatchThePreview) {
+  const std::string first = make_project();
+  Json clips = Json::array({first});
+  for (int i = 0; i < 3; ++i) clips.push_back(exec({{"cmd", "clip.duplicate"}, {"clipId", first}})["created"][0]);
+  exec({{"cmd", "clip.set_volume"}, {"clipIds", clips}, {"volume", 0.0}});
+  const std::string tone = fixture("tone_mono_m12dbfs_2s.wav");
+  const Json m = exec({{"cmd", "media.add"}, {"locator", tone}, {"probe", probe(tone)}});
+  const std::string music = exec({{"cmd", "music.add"}, {"mediaIds", {m["mediaId"]}}, {"atFl", 0}})["clipIds"][0];
+  exec({{"cmd", "clip.set_fade"}, {"clipIds", {music}}, {"inFl", 0}});
+  const Json looped = exec({{"cmd", "music.set_loop"}, {"clipId", music}, {"loop", true}});
+  EXPECT_GT(looped["durationFl"].get<int64_t>(), 7 * S);
+  exec({{"cmd", "clip.set_fade"}, {"clipIds", {music}}, {"outFl", 0}});
+  exec({{"cmd", "regions.add"}, {"purpose", "music"}, {"regions", {{{"clipId", music}, {"startFl", 5 * S}, {"endFl", 6 * S}}}}});
+  const std::string out = (root_ / "loop.mp4").u8string();
+  ASSERT_EQ(export_to(out, kSmall).type, AC_EVENT_TASK_COMPLETED);
+
+  char* text = nullptr;
+  ASSERT_EQ(ac_project_get_json(project_, "project", &text), AC_OK);
+  const ac::model::Document doc = ac::model::document_from_json(Json::parse(text));
+  ac_string_free(text);
+  std::unique_ptr<ac::audio::FfmpegAudioReader> song, file;
+  std::string msg;
+  ASSERT_EQ(ac::audio::FfmpegAudioReader::open(tone, &song, &msg), AC_OK) << msg;
+  ASSERT_EQ(ac::audio::FfmpegAudioReader::open(out, &file, &msg), AC_OK) << msg;
+  const int n = 7 * 48000;
+  std::vector<float> want(static_cast<size_t>(n) * 2), got(want.size());
+  ac::audio::Mixer mixer;
+  for (int i = 0; i < n; i += 480)
+    mixer.mix(doc, i, 480, want.data() + static_cast<ptrdiff_t>(i) * 2, [&](const ac::model::MediaRef&) { return song.get(); });
+  ASSERT_TRUE(file->read(0, n, got.data()));
+  const auto level = [](const std::vector<float>& x, int from, int count) {
+    double s = 0;
+    for (int i = from; i < from + count; ++i) s += static_cast<double>(x[static_cast<size_t>(i) * 2]) * x[static_cast<size_t>(i) * 2];
+    return 10 * std::log10(s / count + 1e-10);
+  };
+  for (int i = 4800; i + 2400 <= n; i += 2400) {
+    const double a = level(want, i, 2400), b = level(got, i, 2400);
+    if (a > -50) EXPECT_NEAR(a, b, 0.7) << i;
+    else EXPECT_LT(b, -45) << i;
+  }
+  double err = 0, all = 0;  // sample by sample: nothing is shifted
+  for (int i = 4800; i < 4 * 48000; ++i) {
+    const double w = want[static_cast<size_t>(i) * 2], d = w - got[static_cast<size_t>(i) * 2];
+    err += d * d;
+    all += w * w;
+  }
+  std::printf("[ info ] looped music, file against preview: %.1f dB\n", 10 * std::log10(err / all));
+  EXPECT_LT(err, all * 0.01);
+}
+
+// Looking for a syllable in a looped song reads the lap that is heard there.
+TEST_F(ExportTest, WordBoundsInALoopedSong) {
+  const std::string v = make_project();
+  exec({{"cmd", "clip.set_speed"}, {"clipIds", {v}}, {"num", 1}, {"den", 4}});
+  const std::string tone = fixture("tone_mono_m12dbfs_2s.wav");
+  const Json m = exec({{"cmd", "media.add"}, {"locator", tone}, {"probe", probe(tone)}});
+  const std::string music = exec({{"cmd", "music.add"}, {"mediaIds", {m["mediaId"]}}, {"atFl", 0}})["clipIds"][0];
+  exec({{"cmd", "music.set_loop"}, {"clipId", music}, {"loop", true}});
+  const auto at = [&](int64_t t) {
+    ac_task_id task = 0;
+    EXPECT_EQ(ac_audio_find_word_bounds_start(project_, music.c_str(), t, nullptr, &task), AC_OK) << ac_last_error_message();
+    const Done d = wait(task);
+    EXPECT_EQ(d.type, AC_EVENT_TASK_COMPLETED) << d.json.dump();
+    return d.json;
+  };
+  const int64_t lap = 19 * S / 10;
+  const Json second = at(12 * S / 10 + lap), third = at(12 * S / 10 + 2 * lap);
+  EXPECT_EQ(third["noSpeech"], second["noSpeech"]);
+  EXPECT_EQ(third["srcStartFl"].get<int64_t>() - second["srcStartFl"].get<int64_t>(), lap);
+  EXPECT_EQ(third["srcEndFl"].get<int64_t>() - second["srcEndFl"].get<int64_t>(), lap);
 }
 
 // BE-TEXT: text layers reach the file at full resolution and karaoke words

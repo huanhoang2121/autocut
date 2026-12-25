@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -63,8 +64,12 @@ class Limiter {
   float release_;
 };
 
+class LoopReader;
+
 class Mixer {
  public:
+  Mixer();
+  ~Mixer();
   // Mixes timeline samples [start, start + frames) into `out` (overwritten).
   void mix(const model::Document& doc, int64_t start, int frames, float* out, const ReaderProvider& readers);
   Limiter& limiter() { return limiter_; }
@@ -79,6 +84,7 @@ class Mixer {
     uint64_t used = 0;
   };
   std::map<std::string, Stretch> stretch_;  // track, media and speed
+  std::map<model::Id, std::unique_ptr<LoopReader>> loops_;  // looped songs by media
   uint64_t passes_ = 0;
   std::vector<float> src_, clip_;
   Limiter limiter_;

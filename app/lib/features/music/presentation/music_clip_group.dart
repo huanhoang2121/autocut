@@ -12,8 +12,11 @@ import '../../editor/application/editor_controller.dart';
 import '../../editor/application/inspector_ui.dart';
 import '../../editor/domain/timeline_model.dart';
 import '../../editor/presentation/inspector/inspector_fields.dart';
+import '../../music_region/application/region_edit.dart';
+import '../../music_region/domain/music_region.dart';
 import '../application/music_edit.dart';
 import '../application/music_library.dart';
+import '../domain/song_loop.dart';
 import 'music_panel.dart';
 
 String roleName(AppLocalizations l, AudioRole r) => switch (r) {
@@ -237,7 +240,12 @@ class MusicClipGroup extends ConsumerWidget {
     final end = timeline.mainEndFl;
     final off = end == 0 ? 0 : clip.endFl - end;
     // Only the last song has to reach the end.
-    final short = off < -timeline.frameFl && timeline.lastMusic?.id == clip.id;
+    // Music put into a region ends with it (F-055), not with the video.
+    final region = timeline.musicById(clip.id);
+    final short =
+        region == null &&
+        off < -timeline.frameFl &&
+        timeline.lastMusic?.id == clip.id;
     final long = off > timeline.frameFl;
     final seconds = formatDecimal(context, Flicks.toSeconds(off.abs()), 1);
     final banned = ref.watch(
@@ -284,7 +292,31 @@ class MusicClipGroup extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: AcSpace.s2),
+        Material(
+          type: MaterialType.transparency,
+          child: SwitchListTile(
+            key: const ValueKey('music-loop'),
+            dense: !t.mobile,
+            contentPadding: EdgeInsets.zero,
+            value: clip.loop,
+            // Said by the engine too; here it is seen before trying.
+            onChanged: !clip.loop && clip.srcDurationFl < minLoopFl
+                ? null
+                : (v) => ref
+                      .read(regionEditorProvider(projectId))
+                      .setLoop(clip.id, loop: v),
+            title: Text(
+              region == null ? l.musicLoop : l.mregLoop,
+              style: t.text.bodyS,
+            ),
+            subtitle: !clip.loop && clip.srcDurationFl < minLoopFl
+                ? Text(
+                    l.errTooShortToLoop,
+                    style: t.text.caption.copyWith(color: t.colors.text3),
+                  )
+                : null,
+          ),
+        ),
         Row(
           children: [
             Expanded(

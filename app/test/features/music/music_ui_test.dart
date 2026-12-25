@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:autocut/core/engine/engine_api.dart';
 import 'package:autocut/features/editor/application/inspector_ui.dart';
 import 'package:autocut/features/editor/domain/timeline_model.dart';
+import 'package:autocut/features/music/domain/music_log.dart';
 import 'package:autocut/features/music/domain/song.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -26,7 +27,13 @@ void main() {
     );
     final lib = MusicLibrary(
       songs: [s('Mưa đêm', used: 1), s('Nắng', used: 5, fav: true), s('Gió')],
-      bans: const {'fGió': BanRecord(name: 'Gió', banned: true, changedAt: 1)},
+      log: MusicLog(const [
+        SongRecord(
+          title: 'Gió',
+          fingerprints: ['fGió'],
+          status: SongStatus.banned,
+        ),
+      ]),
     );
     List<String> names(SongFilter f, [String q = '']) => [
       for (final x in lib.list(f, q)) x.title,
@@ -34,7 +41,7 @@ void main() {
     expect(names(SongFilter.all), ['Mưa đêm', 'Nắng']);
     expect(names(SongFilter.recent), ['Nắng', 'Mưa đêm']);
     expect(names(SongFilter.favorites), ['Nắng']);
-    expect(names(SongFilter.banned), ['Gió']);
+    expect((lib.count, lib.freeTitle('Nắng')), (2, 'Nắng (2)'));
     expect(names(SongFilter.all, 'mua dem'), ['Mưa đêm']);
     final back = Song.fromJson(s('Nắng', used: 5, fav: true).toJson());
     expect((back.title, back.usedAt, back.favorite), ('Nắng', 5, true));
@@ -161,23 +168,52 @@ void main() {
     await r.tap('song-more-Cấm');
     await tester.tap(r.key('song-menu-ban'));
     await tester.pumpAndSettle();
+    await r.tap('platform-TikTok');
+    await r.tap('status-confirm');
     expect(r.key('song-Cấm'), findsNothing);
-    // The clip already in the project is flagged, and so is the export.
+    final banned = r.log.byFingerprint('song:Cấm')!;
+    expect((banned.status, banned.platform), (SongStatus.banned, 'TikTok'));
+    expect((banned.changedBy, banned.device), ('thu.nghiem', 'MAY-THU'));
+    // The clip already in the project is flagged, and so is the project.
     expect(r.key('music-banned'), findsOneWidget);
+    expect(find.text('Dự án dùng nhạc đã bị khiếu nại: Cấm'), findsOneWidget);
     // Neither a new import nor an edit brings it back.
     r.picker.next = ['/in/Cấm.mp3'];
     await tester.tap(r.key('music-import'));
     await r.run(1);
     await tester.pumpAndSettle();
+    // The same sound: no "Vẫn thêm".
+    expect(r.key('banned-song'), findsOneWidget);
+    expect(r.key('banned-add'), findsNothing);
+    await r.tap('banned-skip');
     expect(find.text('“Cấm” đang bị cấm dùng. Chưa nhập.'), findsOneWidget);
 
-    await r.tap('music-filter-banned');
-    await r.tap('song-more-Cấm');
-    await tester.tap(r.key('song-menu-unban'));
+    // Lifted where the notice leads to; the warnings go at once.
+    await r.tap('banned-show');
+    expect(r.key('music-log'), findsOneWidget);
+    await r.tap('record-unban');
+    expect(
+      find.text(
+        'Gỡ cấm sẽ áp dụng cho cả team khi các máy nhập file/đồng bộ. '
+        'Bài này đã từng bị khiếu nại.',
+      ),
+      findsOneWidget,
+    );
+    expect(r.key('status-name'), findsNothing, reason: 'confirmed before');
+    await r.tap('status-confirm');
+    expect(find.byKey(const ValueKey('history-entry')), findsNWidgets(2));
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    await r.tap('song-confirm');
-    expect(r.key('song-Cấm'), findsOneWidget);
     expect(r.key('music-banned'), findsNothing);
+    expect(r.key('banned-notice'), findsNothing);
+    // The file does not come back by itself; added again, it is the same
+    // record.
+    expect(r.key('song-Cấm'), findsNothing);
+    await tester.tap(r.key('music-import'));
+    await r.run(1);
+    await tester.pumpAndSettle();
+    expect(r.key('song-Cấm'), findsOneWidget);
+    expect(r.log.byFingerprint('song:Cấm')!.history, hasLength(2));
 
     await r.tap('song-more-Được');
     await tester.tap(r.key('song-menu-rename'));
@@ -207,6 +243,7 @@ void main() {
     await r.tap('music-add');
     r.library.setBanned(r.songs.single, banned: true);
     await tester.pumpAndSettle();
+    expect(r.key('banned-notice'), findsOneWidget);
     await r.press('editor-export');
     await r.run(1);
     expect(r.key('preflight-banned-music'), findsOneWidget);

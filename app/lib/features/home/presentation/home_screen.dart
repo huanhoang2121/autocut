@@ -16,6 +16,7 @@ import '../../../core/settings/app_settings.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../ai_control/application/ai_control.dart';
 import '../../ai_control/presentation/ai_settings.dart';
+import '../../music/presentation/music_log_dialogs.dart';
 import '../../projects/presentation/project_list.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -141,7 +142,12 @@ class _Sidebar extends ConsumerWidget {
           ),
           item(Icons.grid_view_outlined, l.navProjects, selected: true),
           item(Icons.download_outlined, l.navDownloads),
-          item(Icons.music_note_outlined, l.navMyMusic),
+          item(
+            Icons.music_note_outlined,
+            l.navMyMusic,
+            key: const ValueKey('home-music'),
+            onTap: () => openMusicLog(context),
+          ),
           item(Icons.flag_outlined, l.navBannedWords),
           item(Icons.view_sidebar_outlined, l.navTalkshowAuto),
           const Spacer(),

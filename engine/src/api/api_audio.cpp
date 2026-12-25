@@ -1,5 +1,6 @@
 // Sound outside the timeline: listening to a file (F-018) and the voice
 // recorder (F-020).
+#include <algorithm>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -21,6 +22,7 @@
 #include "audio/recording_store.h"
 #include "autocut_engine.h"
 #include "core/flicks.h"
+#include "media/audio_extract.h"
 
 using ac::api::guard;
 using ac::api::set_error;
@@ -175,6 +177,51 @@ AC_API ac_result ac_audition_get(ac_engine* engine, char** out_json) {
     Json j{{"playing", s.playing}, {"positionFl", s.position_fl}, {"durationFl", s.duration_fl}};
     if (!s.error.empty()) j["error"] = s.error;
     return store_json(j, out_json, "ac_audition_get");
+  });
+}
+
+// --- Sound of a file as a file (F-058) ------------------------------------------------
+
+AC_API ac_result ac_audio_extract_start(ac_engine* engine, const char* params_json, ac_task_id* out_task) {
+  return guard(__func__, [&]() -> ac_result {
+    if (out_task != nullptr) *out_task = 0;
+    if (!ac::api::is_live_engine(engine) || params_json == nullptr || out_task == nullptr)
+      return set_error(AC_ERR_INVALID_ARGUMENT, "ac_audio_extract_start: invalid engine, params or out_task");
+#if defined(AC_HAVE_FFMPEG)
+    const Json in = Json::parse(params_json, nullptr, false);
+    if (!in.is_object()) return set_error(AC_ERR_INVALID_ARGUMENT, "bad_params: not a JSON object");
+    ac::media::ExtractRequest req;
+    try {
+      req.locator = in.at("locator").get<std::string>();
+      req.start_fl = in.at("startFl").get<int64_t>();
+      req.end_fl = in.at("endFl").get<int64_t>();
+      req.fade_in_fl = in.value("fadeInFl", int64_t{0});
+      req.fade_out_fl = in.value("fadeOutFl", int64_t{0});
+      req.out_path = in.at("outPath").get<std::string>();
+    } catch (const nlohmann::json::exception& e) {
+      return set_error(AC_ERR_INVALID_ARGUMENT, "bad_params: %s", e.what());
+    }
+    if (req.locator.empty() || req.out_path.empty())
+      return set_error(AC_ERR_INVALID_ARGUMENT, "bad_params: empty locator or outPath");
+    if (req.start_fl < 0 || req.end_fl < req.start_fl || req.end_fl - req.start_fl < ac::media::kMinExtractFl ||
+        req.end_fl - req.start_fl > ac::media::kMaxExtractFl)
+      return set_error(AC_ERR_INVALID_ARGUMENT, "bad_range: 1 second to 60 minutes");
+    if (std::min(req.fade_in_fl, req.fade_out_fl) < 0 ||
+        std::max(req.fade_in_fl, req.fade_out_fl) > ac::media::kMaxExtractFadeFl)
+      return set_error(AC_ERR_INVALID_ARGUMENT, "bad_range: fades of 0 to 5 seconds");
+    const ac_task_id id = engine->start_task(
+        "audio.extract", ac::core::TaskPriority::User,
+        [req = std::move(req)](ac::core::TaskContext& ctx, ac::api::ProgressReporter& progress) {
+          ac::media::ExtractOutcome o =
+              ac::media::extract_audio(req, ctx.token(), [&](double p) { progress.report(p); });
+          return ac::api::TaskOutcome{o.code, std::move(o.json), std::move(o.message)};
+        });
+    if (id == 0) return set_error(AC_ERR_INVALID_STATE, "ac_audio_extract_start: engine is shutting down");
+    *out_task = id;
+    return AC_OK;
+#else
+    return set_error(AC_ERR_NOT_IMPLEMENTED, "ac_audio_extract_start: engine built without FFmpeg");
+#endif
   });
 }
 

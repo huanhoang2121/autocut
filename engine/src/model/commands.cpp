@@ -291,10 +291,26 @@ void cmd_media_relink(Ctx& x) {
   // are cut back to the new end and flagged for review (F-001 item 6).
   Json review = Json::array();
   if (old.kind != MediaKind::Image) {
+    // Looped music keeps its length and its lap; laps are a little longer or
+    // shorter now. A song that became too short stops looping.
+    std::vector<Clip> looped;
+    for (const auto& t : x.ed.doc().tracks)
+      for (const auto& c : t->items)
+        if (c->media_id == id && is_looped(*c)) looped.push_back(*c);
+    const int64_t lap_was = loop_period_fl(old), lap = loop_period_fl(x.ed.media(id));
+    for (Clip& c : looped) {
+      if (lap <= 0) {
+        c = first_pass(x.ed.doc(), old, c);
+      } else if (lap_was > 0) {
+        const int64_t k = c.src_in_fl / lap_was;
+        shift_source(c, k * lap + std::min(c.src_in_fl - k * lap_was, lap - 1) - c.src_in_fl);
+      }
+      x.ed.replace_clip(c);
+    }
     std::vector<Clip> fixes;
     for (const auto& t : x.ed.doc().tracks)
       for (const auto& c : t->items)
-        if (c->media_id == id && c->has_source_time() && c->src_out_fl > new_dur) fixes.push_back(*c);
+        if (c->media_id == id && c->has_source_time() && c->src_out_fl > new_dur && !is_looped(*c)) fixes.push_back(*c);
     for (Clip& c : fixes) {
       c.src_out_fl = new_dur;
       const int64_t min_src = std::max<int64_t>(1, core::mul_div_sat(x.ed.min_clip(), c.speed.num, c.speed.den, core::Rounding::Ceil));
@@ -533,7 +549,9 @@ void cmd_clip_trim(Ctx& x) {
     }
   } else {
     tighten_lo(min - dur, "min_duration");
-    if (c.has_source_time()) {
+    if (is_looped(c)) {  // the song never ends
+      tighten_hi(std::max(kMaxStillDurationFl, x.ed.doc().duration_fl()) - dur, "max_duration");
+    } else if (c.has_source_time()) {
       const MediaRef& m = x.ed.media(c.media_id);
       tighten_hi(x.ed.floor_frames(to_timeline(c, m.duration_fl - c.src_out_fl)), "source_end");
     } else {
@@ -640,6 +658,7 @@ void cmd_clip_duplicate(Ctx& x) {
   const int ti = x.ed.track_of(id);
   Clip copy = x.ed.clip(id);
   copy.id = x.ed.new_id("c");
+  drop_music_links(copy, nullptr);  // the replacement music stays with the original (F-055 item 5)
   const Id new_id = copy.id;
   if (ti == 0) {
     int idx = 0;
@@ -1161,6 +1180,15 @@ void cmd_project_import_range(Ctx& x) {
     copy->extra.erase("status");
     d.media.push_back(std::move(copy));
   }
+  // Clips keep their ids; replacement music outside the range did not come along.
+  for (TrackPtr& t : d.tracks) {
+    auto copy = std::make_shared<Track>(*t);
+    for (ClipPtr& c : copy->items) {
+      Clip n = *c;
+      if (drop_music_links(n, &d)) c = std::make_shared<const Clip>(std::move(n));
+    }
+    t = std::move(copy);
+  }
   x.ed.reset_tracks();
   x.ed.repack_main();
   refit_layouts(x.ed, src.settings.canvas_w, src.settings.canvas_h);
@@ -1212,6 +1240,7 @@ const std::unordered_map<std::string, Handler>& handlers() {
       {"music.add", [](Ctx& x) { cmd_music_add(x.ed, x.cmd, x.result); }},
       {"music.fit_end", [](Ctx& x) { cmd_music_fit_end(x.ed, x.cmd, x.result); }},
       {"music.replace", [](Ctx& x) { cmd_music_replace(x.ed, x.cmd, x.result); }},
+      {"music.set_loop", [](Ctx& x) { cmd_music_set_loop(x.ed, x.cmd, x.result); }},
       {"voice.add", [](Ctx& x) { cmd_voice_add(x.ed, x.cmd, x.result); }},
       {"background.set", [](Ctx& x) { cmd_set_background(x.ed, x.cmd, x.result); }},
       {"text.add", cmd_text_add},

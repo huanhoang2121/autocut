@@ -110,6 +110,13 @@
 - F-051 (cơ chế vùng — bắt buộc), F-005 (sóng âm, track audio), F-002 (import nhạc), F-014 (âm lượng), F-018 (nhạc nền — dùng chung cách đặt clip audio), F-021 (fade — dùng lại nếu có), F-058 (nhạc của tôi, trích từ clip), F-006, F-007, F-023, F-001.
 - Được dùng bởi: F-057 (áp dụng hàng loạt). Liên quan: F-056 (khi cần giữ giọng; dùng chung nút "thay nhạc"), F-059 (nguồn online, v2).
 
+## Tình trạng cài đặt (2026-12-25, Windows)
+**Đã có:** tạo vùng (công cụ `G`, `I`/`O` + `Shift+G`, menu chuột phải, hai tay nắm trên điện thoại), kéo mép, sửa nhiều vùng, tắt hẳn hoặc giảm, fade 0–2 giây, gộp vùng chạm nhau, đổi qua lại với vùng từ cấm; thay nhạc từ Nhạc của tôi hoặc trích mới, nghe thử với vùng, lặp, căn lại khi lệch; nghe vùng (`P`), nghe gốc (giữ `Q`); trợ lý AI dùng được trừ bài bị cấm. Chi tiết: `docs/03-architecture/m2-music-regions.md`.
+
+**Đo trên file xuất:** trong vùng tiếng gốc dưới −80 dB, ngoài vùng giữ nguyên, nhạc thay phủ đúng vùng; đổi tốc độ clip rồi căn lại vẫn đúng.
+
+**Chưa có / chưa kiểm:** chưa bấm tay trên app thật; mức fade mặc định chưa đổi được; giữ giọng khi tắt nhạc cần F-056; macOS/iOS chưa chạy.
+
 ## Câu hỏi mở
 - *(Đã trả lời 2026-12-04)* Q-17b: câu chữ lưu ý không cần pháp lý duyệt (app nội bộ). Q-F051-1: vùng chỉ tác động clip chứa nó.
 - Q-17a (chung, còn mở): nhận diện bài hát/kiểm tra bản quyền có xem xét cho v3 không.

@@ -57,6 +57,9 @@ class MuteRegion {
     this.label = '',
     this.auto = false,
     this.estimated = false,
+    this.isMusic = false,
+    this.fadeFl = 0,
+    this.musicClipId,
   });
 
   factory MuteRegion.fromJson(Map<Object?, Object?> j) => MuteRegion(
@@ -68,6 +71,9 @@ class MuteRegion {
     label: j['label'] as String? ?? '',
     auto: j['source'] == 'auto',
     estimated: j['estimated'] == true,
+    isMusic: j['purpose'] == 'music',
+    fadeFl: j['fadeFl'] as int? ?? 0,
+    musicClipId: j['musicClipId'] as String?,
   );
 
   static List<MuteRegion> listFrom(Object? json) => [
@@ -93,6 +99,16 @@ class MuteRegion {
 
   /// The bounds are not sure: worth a listen.
   final bool estimated;
+
+  /// Made because of the music there (F-055), not of a word.
+  final bool isMusic;
+
+  /// Music only: fades of the clip's sound, on the timeline, outside both
+  /// edges.
+  final int fadeFl;
+
+  /// The clip put in place of the music; it may be gone.
+  final String? musicClipId;
 }
 
 /// A forbidden word heard by a scan (F-053).

@@ -1961,6 +1961,231 @@ class AppLocalizationsVi extends AppLocalizations {
       'Hiện che cả tiếng của clip (gồm nhạc/game trong đoạn đó). Tách riêng giọng sẽ có sau.';
 
   @override
+  String get mregStart => 'Đầu';
+
+  @override
+  String get mregEnd => 'Cuối';
+
+  @override
+  String get mregMusic => 'Nhạc';
+
+  @override
+  String get mregPurpose => 'Mục đích';
+
+  @override
+  String get mregStyle => 'Kiểu';
+
+  @override
+  String get mregReduce => 'Giảm';
+
+  @override
+  String get mregLeft => 'Còn lại';
+
+  @override
+  String get mregFade => 'Fade';
+
+  @override
+  String get mregFadeNote => '0–2000 ms, nằm ngoài hai mép vùng';
+
+  @override
+  String get mregReplace => '⇄ Thay nhạc';
+
+  @override
+  String get mregListen => '▶ Nghe thử';
+
+  @override
+  String get mregListenHint => 'Nghe từ trước 2 giây đến sau 2 giây';
+
+  @override
+  String get mregOriginalHint => 'giữ để nghe gốc';
+
+  @override
+  String get mregDelete => 'Xoá vùng';
+
+  @override
+  String mregDeleteMany(String n) {
+    return 'Xoá $n vùng';
+  }
+
+  @override
+  String mregMany(String n) {
+    return '$n vùng nhạc';
+  }
+
+  @override
+  String mregManyMixed(String n) {
+    return '$n vùng';
+  }
+
+  @override
+  String get mregMixed =>
+      'Đang chọn cả vùng nhạc và vùng từ cấm: chỉ đổi mục đích hoặc xoá được.';
+
+  @override
+  String get mregWordNote => 'Kiểu che từ cấm chỉnh ở panel Từ cấm.';
+
+  @override
+  String get mregPickOne => 'Chọn 1 vùng để thay nhạc';
+
+  @override
+  String mregOverlap(String n) {
+    return 'Có $n vùng từ cấm nằm trong vùng này';
+  }
+
+  @override
+  String get mregVoice =>
+      'Vùng nhạc tắt cả giọng nói và tiếng game trong đoạn này. Cần giữ giọng?';
+
+  @override
+  String get mregSplit => 'Tách nhạc';
+
+  @override
+  String get mregSoon => 'Sắp có';
+
+  @override
+  String get mregReduceRisk => 'Nhạc giảm nhỏ vẫn có thể bị nền tảng nhận ra.';
+
+  @override
+  String get mregNoSound => 'Clip này không có âm thanh';
+
+  @override
+  String get mregWidened => 'Vùng nhạc tối thiểu 0,5 giây';
+
+  @override
+  String mregMerged(String n) {
+    return 'Đã gộp $n vùng nhạc';
+  }
+
+  @override
+  String get mregNowMuted =>
+      'Đã đổi sang Tắt hẳn: vùng nhạc không dùng âm thay thế';
+
+  @override
+  String get mregNoSoundStyle => 'Vùng nhạc không dùng âm thay thế';
+
+  @override
+  String get mregNeedRange => 'Đặt điểm đầu bằng I và điểm cuối bằng O trước.';
+
+  @override
+  String get mregCreate => '♫ Tạo vùng nhạc';
+
+  @override
+  String get mregCreateNow => 'Tạo';
+
+  @override
+  String get mregToMusic => 'Đổi thành vùng nhạc';
+
+  @override
+  String get mregToWord => 'Đổi thành vùng từ cấm';
+
+  @override
+  String get mregChange => 'Đổi…';
+
+  @override
+  String get mregClear => 'Gỡ';
+
+  @override
+  String get mregLoop => 'Lặp lại cho đủ vùng';
+
+  @override
+  String get mregDrift => 'Nhạc thay thế lệch vùng';
+
+  @override
+  String get mregRealign => 'Căn lại theo vùng';
+
+  @override
+  String get mregFilterAll => 'Tất cả';
+
+  @override
+  String get mregEmpty =>
+      'Chưa có vùng nhạc. Bấm G rồi kéo trên sóng âm đoạn có nhạc.';
+
+  @override
+  String get mregReplaceTitle => 'Thay nhạc';
+
+  @override
+  String mregPickerRegion(String seconds, String ms) {
+    return 'Vùng $seconds s · fade $ms ms';
+  }
+
+  @override
+  String get mregMySongs => 'Nhạc của tôi';
+
+  @override
+  String get mregFromClip => 'Trích từ clip…';
+
+  @override
+  String get mregOnline => 'Online · Sắp có';
+
+  @override
+  String get mregImport => 'Nhập tệp…';
+
+  @override
+  String get mregSourceNote => 'Mở bằng nguồn dùng gần nhất.';
+
+  @override
+  String get mregSongLonger => 'Dài hơn vùng';
+
+  @override
+  String mregSongShorter(String seconds) {
+    return 'Ngắn hơn vùng $seconds s';
+  }
+
+  @override
+  String get mregLoopFill => 'Lặp lại để lấp đủ vùng';
+
+  @override
+  String get mregTryIn => 'Nghe thử với vùng';
+
+  @override
+  String get mregUseSong => 'Dùng bài này';
+
+  @override
+  String mregReplaced(String seconds) {
+    return 'Đã thay nhạc vùng $seconds s';
+  }
+
+  @override
+  String get mregNoticeTitle => 'Trước khi thay nhạc';
+
+  @override
+  String get mregNoticeRisk =>
+      'Tắt hoặc thay nhạc giúp giảm khả năng video bị nền tảng nhận diện nhạc bản quyền, nhưng không đảm bảo video sẽ không bị đánh dấu. Phần nhạc còn sót (kể cả khi đã giảm nhỏ) vẫn có thể bị phát hiện.';
+
+  @override
+  String get mregNoticeRights =>
+      'Chỉ dùng nhạc thay thế mà bạn có quyền sử dụng. Autocut không kiểm tra bản quyền của file nhạc bạn tự thêm hoặc trích từ clip.';
+
+  @override
+  String get mregNoticeHide => 'Không hiện lại';
+
+  @override
+  String get mregNoticeOk => 'Đã hiểu';
+
+  @override
+  String get musicLoop => 'Lặp tới cuối video';
+
+  @override
+  String get errTooShortToLoop => 'Bài dưới 1 giây không lặp được';
+
+  @override
+  String get errLoopNeedsMusic =>
+      'Clip đang lặp chỉ dùng được vai trò Nhạc. Tắt lặp trước khi đổi vai trò.';
+
+  @override
+  String get errNoSoundMode =>
+      'Vùng nhạc chỉ tắt hẳn hoặc giảm được, không dùng âm thay thế.';
+
+  @override
+  String get errNotMusicRegion => 'Đây không phải vùng nhạc';
+
+  @override
+  String get errNoRegionMusic => 'Vùng này chưa có nhạc thay thế';
+
+  @override
+  String get errRegionGone => 'Vùng này không còn nữa';
+
+  @override
   String get badList => 'Danh sách từ cấm';
 
   @override
@@ -2467,7 +2692,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get musicEmpty => 'Chưa có nhạc. Nhập tệp hoặc trích từ một video.';
 
   @override
-  String get musicExtract => 'Trích từ video · Sắp có';
+  String get musicExtract => 'Trích từ clip';
 
   @override
   String musicNoMatch(String query) {
@@ -2488,11 +2713,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get musicAll => 'Tất cả';
-
-  @override
-  String musicBannedList(String count) {
-    return 'Bị cấm ($count)';
-  }
 
   @override
   String get musicPlay => 'Nghe thử';
@@ -2517,26 +2737,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get musicRenameTitle => 'Đổi tên bài';
-
-  @override
-  String get musicBan => 'Đánh dấu bị cấm';
-
-  @override
-  String get musicUnban => 'Gỡ cấm';
-
-  @override
-  String musicBanned(String name) {
-    return 'Đã cấm “$name” trên máy này.';
-  }
-
-  @override
-  String musicUnbanTitle(String name) {
-    return 'Gỡ cấm “$name”?';
-  }
-
-  @override
-  String get musicUnbanBody =>
-      'Bài này đã từng bị đánh dấu cấm dùng. Gỡ cấm chỉ có hiệu lực trên máy này.';
 
   @override
   String get musicDelete => 'Xoá khỏi Nhạc của tôi…';
@@ -2608,7 +2808,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get musicNoSound => 'Tệp không có tiếng';
 
   @override
-  String get musicVideoFile => 'Đây là video. Trích nhạc từ video sắp có.';
+  String get musicVideoFile => 'Đây là video. Dùng nút Trích từ clip.';
 
   @override
   String get musicCopyright =>
@@ -2687,9 +2887,509 @@ class AppLocalizationsVi extends AppLocalizations {
       'Bài này đang bị cấm dùng. Thay bài khác trước khi xuất.';
 
   @override
-  String musicExportBanned(String names) {
-    return 'Dự án dùng nhạc bị cấm: $names. Nên thay bài trước khi xuất.';
+  String get extractTitle => 'Trích nhạc từ clip';
+
+  @override
+  String get extractIntro =>
+      'Lấy phần âm thanh của video làm một bài trong Nhạc của tôi';
+
+  @override
+  String get extractSource => 'Nguồn';
+
+  @override
+  String get extractFromProject => 'Clip trong dự án';
+
+  @override
+  String get extractOtherFile => 'Tệp video khác…';
+
+  @override
+  String get extractPickSource => 'Chọn clip trong dự án hoặc một tệp video.';
+
+  @override
+  String get extractNoClips => 'Dự án chưa có clip nào có âm thanh.';
+
+  @override
+  String get extractWholeFile => 'cả tệp';
+
+  @override
+  String get extractIn => 'Điểm vào';
+
+  @override
+  String get extractOut => 'Điểm ra';
+
+  @override
+  String get extractSetIn => 'Đặt I';
+
+  @override
+  String get extractSetOut => 'Đặt O';
+
+  @override
+  String get extractBadTime => 'Nhập dạng phút:giây.mili giây, ví dụ 01:05.000';
+
+  @override
+  String extractLength(String seconds) {
+    return 'Dài $seconds s';
   }
+
+  @override
+  String get extractTooShort => 'Đoạn trích tối thiểu 1 giây';
+
+  @override
+  String get extractTooLong => 'Đoạn trích tối đa 60 phút';
+
+  @override
+  String get extractListen => 'Nghe đoạn';
+
+  @override
+  String get extractListenEnd => '3 s cuối';
+
+  @override
+  String extractFadeIn(String ms) {
+    return 'Fade vào $ms ms';
+  }
+
+  @override
+  String extractFadeOut(String ms) {
+    return 'Fade ra $ms ms';
+  }
+
+  @override
+  String get extractName => 'Tên bài';
+
+  @override
+  String get extractNote =>
+      'Trích âm gốc ở tốc độ 1x, không gồm vùng tắt tiếng hay xử lý của dự án. Bài được lưu riêng, xoá video gốc không mất bài.';
+
+  @override
+  String get extractHint =>
+      'Kéo trên sóng âm để chọn đoạn. Ctrl + cuộn để phóng.';
+
+  @override
+  String get extractHintTouch =>
+      'Kéo hai cờ để chọn đoạn, kéo chỗ khác để cuộn.';
+
+  @override
+  String get extractZoomIn => 'Phóng to';
+
+  @override
+  String get extractZoomOut => 'Thu nhỏ';
+
+  @override
+  String get extractZoomFit => 'Vừa';
+
+  @override
+  String get extractHideNotice => 'Không hiện lại';
+
+  @override
+  String get extractSave => 'Lưu vào Nhạc của tôi';
+
+  @override
+  String get extractSaveProject => 'Lưu & thêm vào dự án';
+
+  @override
+  String get extractSaveReplace => 'Lưu & dùng làm nhạc thay thế';
+
+  @override
+  String extractRunning(String percent) {
+    return 'Đang trích… $percent%';
+  }
+
+  @override
+  String extractRunningEta(String percent, String seconds) {
+    return 'Đang trích… $percent% · còn khoảng $seconds giây';
+  }
+
+  @override
+  String get extractUpdate => 'Cần cập nhật app để trích nhạc';
+
+  @override
+  String get extractNoAudio =>
+      'Video này không có âm thanh. Hãy chọn nguồn khác.';
+
+  @override
+  String get extractDisk => 'Hết dung lượng nên đã dừng. Không tạo bài hỏng.';
+
+  @override
+  String extractFailed(String reason) {
+    return 'Không trích được: $reason';
+  }
+
+  @override
+  String extractSaved(String name) {
+    return 'Đã lưu “$name”';
+  }
+
+  @override
+  String extractSourceName(String name) {
+    return 'Trích từ clip: $name';
+  }
+
+  @override
+  String get musicTabMine => 'Nhạc của tôi';
+
+  @override
+  String get musicTabLog => 'Nhật ký & cấm';
+
+  @override
+  String get musicFilterFiles => 'Nhập tệp';
+
+  @override
+  String get musicFilterClips => 'Trích từ clip';
+
+  @override
+  String get musicSort => 'Sắp xếp';
+
+  @override
+  String get musicSortAdded => 'Mới thêm';
+
+  @override
+  String get musicSortTitle => 'Tên';
+
+  @override
+  String get musicSortDuration => 'Thời lượng';
+
+  @override
+  String musicTotal(String count, String size) {
+    return '$count bài · $size';
+  }
+
+  @override
+  String musicTotalKept(String size) {
+    return '$size đang được dự án giữ lại';
+  }
+
+  @override
+  String get musicLicense => 'Ghi chú giấy phép…';
+
+  @override
+  String get musicLicenseTitle => 'Ghi chú giấy phép';
+
+  @override
+  String get musicLicenseHint => 'Ví dụ: đã mua, được dùng kiếm tiền';
+
+  @override
+  String get musicSource => 'Nguồn và đường dẫn…';
+
+  @override
+  String get musicSourceTitle => 'Nguồn của bài';
+
+  @override
+  String get musicSourceName => 'Tên nguồn';
+
+  @override
+  String get musicSourceUrl => 'Đường dẫn trang bài';
+
+  @override
+  String get mlogTitle => 'Nhạc bị cấm & nhật ký nguồn';
+
+  @override
+  String get mlogTitleShort => 'Nhật ký & nhạc cấm';
+
+  @override
+  String get mlogShared => 'Dùng chung cả team';
+
+  @override
+  String mlogYou(String name, String device) {
+    return 'Bạn: $name · $device';
+  }
+
+  @override
+  String mlogYouUnconfirmed(String name, String device) {
+    return 'Bạn: $name (chưa xác nhận) · $device';
+  }
+
+  @override
+  String get mlogNoName => 'Chưa đặt tên';
+
+  @override
+  String get mlogImport => 'Nhập tệp…';
+
+  @override
+  String get mlogExport => 'Xuất tệp…';
+
+  @override
+  String mlogLastImport(String time, String name) {
+    return 'Nhập tệp gần nhất: $time (từ tệp của $name). Dữ liệu có thể cũ, hãy nhập tệp mới nhất trước khi đăng video.';
+  }
+
+  @override
+  String mlogLastImportShort(String time) {
+    return 'Nhập gần nhất $time';
+  }
+
+  @override
+  String get mlogNeverImported => 'Chưa nhập tệp nào của team.';
+
+  @override
+  String get mlogSearch => 'Tìm tên bài, nghệ sĩ, nguồn';
+
+  @override
+  String mlogAll(String count) {
+    return 'Tất cả $count';
+  }
+
+  @override
+  String mlogFilter(String status, String count) {
+    return '$status $count';
+  }
+
+  @override
+  String get mlogBanned => 'Cấm';
+
+  @override
+  String get mlogUnbanned => 'Đã gỡ cấm';
+
+  @override
+  String get mlogNormal => 'Bình thường';
+
+  @override
+  String get mlogColStatus => 'Trạng thái';
+
+  @override
+  String get mlogColSong => 'Bài · nghệ sĩ';
+
+  @override
+  String get mlogColSource => 'Nguồn';
+
+  @override
+  String get mlogColChange => 'Thay đổi gần nhất';
+
+  @override
+  String get mlogColHere => 'Trên máy';
+
+  @override
+  String get mlogHasFile => 'có tệp';
+
+  @override
+  String get mlogNoMatch => 'Không có bài khớp';
+
+  @override
+  String get mlogOpenFull => 'Mở đầy đủ';
+
+  @override
+  String get mlogClaim => 'Khiếu nại';
+
+  @override
+  String get mlogNote => 'Ghi chú';
+
+  @override
+  String get mlogDownloaded => 'Ngày tải';
+
+  @override
+  String get mlogHere => 'Trên máy này';
+
+  @override
+  String get mlogFileHere => 'Có tệp';
+
+  @override
+  String get mlogFileGone => 'Không có tệp';
+
+  @override
+  String get mlogProjects => 'Dự án đang dùng';
+
+  @override
+  String get mlogNone => 'Không có';
+
+  @override
+  String get mlogBan => 'Đánh dấu bị khiếu nại…';
+
+  @override
+  String get mlogUnban => 'Gỡ cấm…';
+
+  @override
+  String get mlogEdit => 'Sửa nguồn, ghi chú…';
+
+  @override
+  String get mlogOpenLog => 'Mở nhật ký & nhạc cấm';
+
+  @override
+  String get mlogHistory => 'Lịch sử thay đổi';
+
+  @override
+  String get mlogHistoryNote =>
+      'Giờ Việt Nam. Lịch sử chỉ thêm, không sửa, không xoá.';
+
+  @override
+  String get mlogHistoryEmpty => 'Chưa có thay đổi trạng thái';
+
+  @override
+  String get mlogLifted => 'Gỡ cấm';
+
+  @override
+  String get mlogCheckClock => 'kiểm tra giờ';
+
+  @override
+  String get mlogTeamNote => 'Gỡ cấm áp dụng cho cả team khi các máy nhập tệp.';
+
+  @override
+  String mlogUnbanTitle(String name) {
+    return 'Gỡ cấm “$name”?';
+  }
+
+  @override
+  String get mlogUnbanWarning =>
+      'Gỡ cấm sẽ áp dụng cho cả team khi các máy nhập file/đồng bộ. Bài này đã từng bị khiếu nại.';
+
+  @override
+  String mlogLastBan(String who) {
+    return 'Cấm gần nhất: $who';
+  }
+
+  @override
+  String get mlogUnbanAction => 'Gỡ cấm';
+
+  @override
+  String mlogBanTitle(String name) {
+    return 'Đánh dấu “$name” bị khiếu nại';
+  }
+
+  @override
+  String get mlogPlatform => 'Nền tảng khiếu nại';
+
+  @override
+  String get mlogBanDate => 'Ngày khiếu nại';
+
+  @override
+  String get mlogBanWarning =>
+      'Bài sẽ bị ẩn khỏi bộ chọn nhạc và tệp sẽ bị xoá khỏi Nhạc của tôi trên máy này. Dự án đang dùng vẫn giữ tệp.';
+
+  @override
+  String mlogBanProjects(String count) {
+    return '$count dự án đang dùng sẽ hiện cảnh báo.';
+  }
+
+  @override
+  String get mlogBanAction => 'Cấm bài này';
+
+  @override
+  String get mlogReason => 'Lý do (không bắt buộc)';
+
+  @override
+  String get mlogYourName => 'Tên của bạn';
+
+  @override
+  String get mlogYourNameFrom =>
+      'Lấy từ tài khoản máy, sửa được. Ghi vào lịch sử, cả team thấy.';
+
+  @override
+  String get mlogYourNameNeeded => 'Cần nhập tên một lần, 1–50 ký tự';
+
+  @override
+  String get mlogDevice => 'Tên máy';
+
+  @override
+  String mlogSignedBy(String who) {
+    return 'Ghi vào lịch sử: $who';
+  }
+
+  @override
+  String get mlogIdentityTitle => 'Tên của bạn và tên máy';
+
+  @override
+  String get mlogIdentityNote =>
+      'Dùng cho các thay đổi từ nay về sau. Lịch sử đã ghi không đổi.';
+
+  @override
+  String mlogUnbanDone(String name) {
+    return 'Đã gỡ cấm “$name”';
+  }
+
+  @override
+  String mlogBanDone(String name) {
+    return 'Đã cấm “$name”';
+  }
+
+  @override
+  String get mlogBlockedTitle => 'Bài này đang bị cấm';
+
+  @override
+  String mlogBlockedBody(String file, String song, String claim) {
+    return '“$file” trùng bài trong danh sách cấm: $song ($claim).';
+  }
+
+  @override
+  String get mlogBlockedSame =>
+      'Âm thanh giống hệt bài bị cấm nên không thêm được. Muốn dùng lại thì gỡ cấm trong danh sách.';
+
+  @override
+  String get mlogBlockedName => 'Chỉ thêm khi đây là một bài khác trùng tên.';
+
+  @override
+  String get mlogShowHistory => 'Xem lịch sử';
+
+  @override
+  String get mlogAddAnyway => 'Vẫn thêm';
+
+  @override
+  String get mlogDoNotAdd => 'Không thêm';
+
+  @override
+  String get mlogSumTitle => 'Đã nhập danh sách của team';
+
+  @override
+  String get mlogSumNothing => 'Không có thay đổi mới';
+
+  @override
+  String get mlogSumAdded => 'Bản ghi thêm mới';
+
+  @override
+  String get mlogSumUpdated => 'Bản ghi cập nhật';
+
+  @override
+  String get mlogSumBanned => 'Bài mới bị cấm';
+
+  @override
+  String get mlogSumUnbanned => 'Bài được gỡ cấm';
+
+  @override
+  String get mlogSumConflicts => 'Xung đột đã xử lý';
+
+  @override
+  String get mlogSumBad => 'Dòng lỗi (bỏ qua)';
+
+  @override
+  String mlogSumLines(String count, String lines) {
+    return '$count · dòng $lines';
+  }
+
+  @override
+  String mlogSumOdd(String count) {
+    return '$count bản ghi có thời điểm muộn hơn giờ máy này trên 24 giờ. Kiểm tra giờ của máy kia:';
+  }
+
+  @override
+  String get mlogSumDone => 'Xong';
+
+  @override
+  String get mlogErrText => 'Tệp không phải văn bản UTF-8. Dữ liệu không đổi.';
+
+  @override
+  String get mlogErrHeader =>
+      'Đây không phải tệp danh sách nhạc của Autocut. Dữ liệu không đổi.';
+
+  @override
+  String get mlogErrNewer =>
+      'Tệp này của bản Autocut mới hơn. Cần cập nhật app. Dữ liệu không đổi.';
+
+  @override
+  String get mlogErrRead =>
+      'Không đọc hoặc không lưu được dữ liệu. Danh sách không đổi.';
+
+  @override
+  String get mlogErrSave => 'Không ghi được tệp.';
+
+  @override
+  String mlogExported(String name) {
+    return 'Đã xuất $name';
+  }
+
+  @override
+  String bannedInProject(String names) {
+    return 'Dự án dùng nhạc đã bị khiếu nại: $names';
+  }
+
+  @override
+  String get bannedReplace => 'Thay nhạc';
 
   @override
   String get errNoMusic => 'Chưa có clip nhạc nào để khớp.';

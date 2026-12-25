@@ -2,16 +2,23 @@
 // found, mute, and the muted places of the project.
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/ac_theme.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../core/design_system/widgets.dart';
+import '../../../core/engine/engine_api.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../captions/application/captions_controller.dart';
 import '../../captions/presentation/caption_actions.dart';
 import '../../editor/application/editor_controller.dart';
+import '../../editor/presentation/inspector/inspector_fields.dart';
+import '../../music_region/application/region_edit.dart';
+import '../../music_region/application/region_ui.dart';
+import '../../music_region/domain/music_region.dart';
+import '../../music_region/presentation/region_actions.dart';
 import '../application/profanity_controller.dart';
 import '../domain/mute_region.dart';
 import 'profanity_actions.dart';
@@ -29,6 +36,12 @@ String styleName(AppLocalizations l, MuteStyle s) => switch (s.mode) {
   'reduce' => l.mutePercent('${s.percent.round()}'),
   _ => soundName(l, s.sound),
 };
+
+/// A click adds to the selected regions.
+bool _adding() {
+  final keys = HardwareKeyboard.instance;
+  return keys.isControlPressed || keys.isMetaPressed || keys.isShiftPressed;
+}
 
 class ProfanityPanel extends ConsumerWidget {
   const ProfanityPanel({super.key, required this.projectId});
@@ -51,6 +64,19 @@ class ProfanityPanel extends ConsumerWidget {
     final found = timeline.pending(scan.found ?? const []);
     final chosen = found.where(scan.checked.contains).length;
     final mutes = timeline.mutes;
+    final filter = ref.watch(
+      regionUiProvider(projectId).select((u) => u.filter),
+    );
+    final regions = ref.read(regionUiProvider(projectId).notifier);
+    // Counts and the menu above stay those of the words.
+    final listed = switch (filter) {
+      RegionFilter.words => mutes,
+      RegionFilter.music => timeline.musicRegions,
+      RegionFilter.all => timeline.allRegions,
+    };
+    final selected = ref.watch(
+      regionUiProvider(projectId).select((u) => u.selected),
+    );
     final asr = asrProblem(l, ref.watch(asrInfoProvider).value);
     final hint = t.text.bodyS.copyWith(color: t.colors.text2);
     int line(BadWord m) {
@@ -214,45 +240,144 @@ class ProfanityPanel extends ConsumerWidget {
                 // Below what a scan found, which must be seen first.
                 const SizedBox(height: AcSpace.s3),
                 const _StyleEditor(),
-                _Header(l.mutesTitle('${mutes.length}')),
-                if (mutes.isEmpty)
-                  Text(l.badEmptyHint, style: hint)
-                else
-                  for (final m in mutes)
-                    _Row(
-                      key: ValueKey('mute-${m.region.id}'),
-                      time: m.startFl,
-                      note: m.region.estimated ? l.badEstimated : null,
-                      text: TextSpan(
-                        text:
-                            '${m.region.label.isEmpty ? l.muteByHand : m.region.label}'
-                            ' → ${styleName(l, m.region.style)}',
+                _Header(l.mutesTitle('${listed.length}')),
+                Wrap(
+                  spacing: AcSpace.s2,
+                  children: [
+                    for (final (f, label) in [
+                      (RegionFilter.all, l.mregFilterAll),
+                      (RegionFilter.words, l.railBannedWords),
+                      (RegionFilter.music, l.mregMusic),
+                    ])
+                      ChoiceChip(
+                        key: ValueKey('region-filter-${f.name}'),
+                        showCheckmark: false,
+                        label: Text(label),
+                        selected: filter == f,
+                        onSelected: (_) => regions.setFilter(f),
                       ),
-                      onTap: () => jump(m.startFl, m.clip.id),
-                      onListen: () => edit.listen(m.startFl, m.endFl),
-                      menu: [
-                        PopupMenuItem(
-                          key: const ValueKey('mute-left'),
-                          onTap: () => act.extend(m, right: false),
-                          child: Text(l.muteLeft),
+                  ],
+                ),
+                const SizedBox(height: AcSpace.s2),
+                if (listed.isEmpty)
+                  Text(
+                    filter == RegionFilter.music ? l.mregEmpty : l.badEmptyHint,
+                    style: hint,
+                  )
+                else
+                  for (final m in listed)
+                    if (m.region.isMusic)
+                      _MusicRow(
+                        key: ValueKey('music-region-${m.region.id}'),
+                        region: m,
+                        music: timeline.musicOf(m),
+                        selected: selected.contains(m.ref),
+                        onTap: () {
+                          if (_adding()) {
+                            regions.toggle(m.ref);
+                            return;
+                          }
+                          regions.select({m.ref});
+                          editor.setPlayhead(m.startFl);
+                        },
+                        onListen: () => ref
+                            .read(regionEditorProvider(projectId))
+                            .listen(m.startFl, m.endFl),
+                      )
+                    else
+                      _Row(
+                        key: ValueKey('mute-${m.region.id}'),
+                        time: m.startFl,
+                        note: m.region.estimated ? l.badEstimated : null,
+                        text: TextSpan(
+                          text:
+                              '${m.region.label.isEmpty ? l.muteByHand : m.region.label}'
+                              ' → ${styleName(l, m.region.style)}',
                         ),
-                        PopupMenuItem(
-                          key: const ValueKey('mute-right'),
-                          onTap: () => act.extend(m, right: true),
-                          child: Text(l.muteRight),
-                        ),
-                        PopupMenuItem(
-                          key: const ValueKey('mute-remove'),
-                          onTap: () => act.remove(m),
-                          child: Text(l.muteRemove),
-                        ),
-                      ],
-                    ),
+                        onTap: () => _adding()
+                            ? regions.toggle(m.ref)
+                            : jump(m.startFl, m.clip.id),
+                        onListen: () => edit.listen(m.startFl, m.endFl),
+                        menu: [
+                          PopupMenuItem(
+                            key: const ValueKey('mute-left'),
+                            onTap: () => act.extend(m, right: false),
+                            child: Text(l.muteLeft),
+                          ),
+                          PopupMenuItem(
+                            key: const ValueKey('mute-right'),
+                            onTap: () => act.extend(m, right: true),
+                            child: Text(l.muteRight),
+                          ),
+                          PopupMenuItem(
+                            key: const ValueKey('mute-to-music'),
+                            onTap: () {
+                              regions.select({m.ref});
+                              RegionActions(
+                                context,
+                                ref,
+                                projectId,
+                              ).update([m], {'purpose': 'music'});
+                            },
+                            child: Text(l.mregToMusic),
+                          ),
+                          PopupMenuItem(
+                            key: const ValueKey('mute-remove'),
+                            onTap: () => act.remove(m),
+                            child: Text(l.muteRemove),
+                          ),
+                        ],
+                      ),
                 const SizedBox(height: AcSpace.s4),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A music region in the list (F-055).
+class _MusicRow extends StatelessWidget {
+  const _MusicRow({
+    super.key,
+    required this.region,
+    required this.music,
+    required this.selected,
+    required this.onTap,
+    required this.onListen,
+  });
+
+  final TimelineMute region;
+  final RegionMusic? music;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback onListen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.ac;
+    final m = music;
+    return Material(
+      color: selected ? t.colors.accentSoft : Colors.transparent,
+      child: _Row(
+        leading: Padding(
+          padding: const EdgeInsets.only(right: AcSpace.s2),
+          child: Icon(Icons.music_note, size: 16, color: t.colors.regionMusic),
+        ),
+        time: region.startFl,
+        note: m?.drift ?? false ? l.mregDrift : null,
+        text: TextSpan(
+          text: [
+            '${formatDecimal(context, Flicks.toSeconds(region.durationFl), 1)} s',
+            styleName(l, region.region.style),
+            if (m != null) '⇄ ${m.clip.name}',
+          ].join(' · '),
+        ),
+        onTap: onTap,
+        onListen: onListen,
       ),
     );
   }

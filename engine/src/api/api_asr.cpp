@@ -26,6 +26,7 @@
 
 #if defined(AC_HAVE_FFMPEG)
 #include "audio/audio_reader.h"
+#include "audio/loop_reader.h"
 #endif
 
 using ac::api::guard;
@@ -57,7 +58,13 @@ struct Job {
 // 48 kHz stereo reader -> 16 kHz mono: windowed-sinc low-pass, then every 3rd sample.
 class MonoSource {
  public:
-  explicit MonoSource(std::unique_ptr<audio::FfmpegAudioReader> r) : reader_(std::move(r)) {
+  // loop_period > 0: positions on the endless axis of a looped song.
+  explicit MonoSource(std::unique_ptr<audio::FfmpegAudioReader> r, int64_t loop_period = 0)
+      : file_(std::move(r)), reader_(file_.get()) {
+    if (loop_period > 0) {
+      loop_ = std::make_unique<audio::LoopReader>(*file_, loop_period);
+      reader_ = loop_.get();
+    }
     double sum = 0;
     for (int i = 0; i < kTaps; ++i) {
       const double x = i - kHalf;
@@ -102,7 +109,9 @@ class MonoSource {
   static constexpr int kHalf = 32;
   static constexpr int kTaps = 2 * kHalf + 1;
   float taps_[kTaps]{};
-  std::unique_ptr<audio::FfmpegAudioReader> reader_;
+  std::unique_ptr<audio::FfmpegAudioReader> file_;
+  std::unique_ptr<audio::LoopReader> loop_;
+  audio::SourceReader* reader_;
 };
 
 constexpr int64_t kFlPer16k = core::kFlicksPerSecond / asr::kSampleRate;
@@ -408,6 +417,10 @@ AC_API ac_result ac_asr_start(ac_project* project, const char* scope_json, ac_ta
         p.clip = *c;
         p.from_fl = std::max(from, c->start_fl);
         p.to_fl = std::min(to, c->end_fl());
+        if (ac::model::is_looped(*c)) {  // the first lap only: the others say the same
+          const int64_t left = std::max<int64_t>(0, m->duration_fl - c->src_in_fl);
+          p.to_fl = std::min(p.to_fl, c->start_fl + ac::model::to_timeline(*c, left));
+        }
         if (p.to_fl <= p.from_fl) continue;
         const auto st = project->runtime->resolve(m->locator);
         if (st.status == "online") p.path = st.resolved_path;
@@ -498,6 +511,7 @@ AC_API ac_result ac_audio_find_word_bounds_start(ac_project* project, const char
     const auto st = project->runtime->resolve(m->locator);
     if (st.status != "online") return set_error(AC_ERR_MEDIA_OFFLINE, "media_offline: %s", clip_id);
     const ac::model::Clip c = *found;
+    const int64_t loop_period = ac::model::is_looped(c) ? ac::audio::loop_period(m->duration_fl) : 0;
     if (extend.empty()) {
       if (timeline_time < c.start_fl || timeline_time >= c.end_fl())
         return set_error(AC_ERR_INVALID_ARGUMENT, "outside_clip: the time is not inside the clip");
@@ -505,7 +519,7 @@ AC_API ac_result ac_audio_find_word_bounds_start(ac_project* project, const char
     }
     const ac_task_id id = project->engine->start_task(
         "word_bounds", ac::core::TaskPriority::Interactive,
-        [c, extend, from_fl, to_fl, path = st.resolved_path](ac::core::TaskContext& ctx,
+        [c, extend, from_fl, to_fl, loop_period, path = st.resolved_path](ac::core::TaskContext& ctx,
                                                              ac::api::ProgressReporter&) -> ac::api::TaskOutcome {
           std::unique_ptr<ac::audio::FfmpegAudioReader> reader;
           std::string message;
@@ -517,7 +531,7 @@ AC_API ac_result ac_audio_find_word_bounds_start(ac_project* project, const char
           const int64_t b = std::min(c.src_out_fl / k, to_fl / k + ac::asr::kSampleRate);
           const int64_t n = std::max<int64_t>(1, b - a);
           std::vector<float> pcm(static_cast<size_t>(n));
-          ac::api::MonoSource source(std::move(reader));
+          ac::api::MonoSource source(std::move(reader), loop_period);
           if (!source.read(a, n, pcm.data(), ctx.token())) return {AC_ERR_DECODER, std::string(), "cannot read the sound"};
           if (ctx.cancelled()) return {AC_ERR_CANCELLED, std::string(), "cancelled"};
           const ac::asr::Bounds r =

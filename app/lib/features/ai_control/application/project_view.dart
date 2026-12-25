@@ -68,8 +68,16 @@ List<Json> _mutes(Map<Object?, Object?> c) {
           'regionId': r['id'],
           'startSec': line(r['srcStartFl'] as int),
           'endSec': line(r['srcEndFl'] as int),
-          for (final k in ['mode', 'sound', 'count', 'label', 'source'])
-            k: ?r[k],
+          if (r['purpose'] == 'music') ...{
+            // One of music: it has no sound of its own (F-055).
+            'purpose': 'music',
+            'mode': r['mode'],
+            if (r['mode'] == 'reduce') 'percent': r['percent'],
+            'fadeSec': flicksToSeconds(r['fadeFl'] as int? ?? 0),
+            'musicClipId': ?r['musicClipId'],
+          } else
+            for (final k in ['mode', 'sound', 'count', 'label', 'source'])
+              k: ?r[k],
         },
   ];
 }
@@ -88,6 +96,7 @@ Json compactClip(Map<Object?, Object?> c, Map<Object?, Object?> track) {
     'endSec': flicksToSeconds(clipEndFl(c)),
     'durationSec': flicksToSeconds(_clipDuration(c)),
     if (c['type'] == 'audio') 'role': c['role'] ?? 'other',
+    if (c['loop'] == true) 'loop': true,
     if (hasSource) ...{
       'srcInSec': flicksToSeconds(c['srcInFl'] as int? ?? 0),
       'srcOutSec': flicksToSeconds(c['srcOutFl'] as int? ?? 0),

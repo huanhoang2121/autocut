@@ -14,13 +14,19 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../editor/application/editor_controller.dart';
 import '../../editor/application/inspector_ui.dart';
 import '../../editor/application/playback_controller.dart';
+import '../../editor/domain/timeline_model.dart';
 import '../../editor/presentation/engine_error_text.dart';
+import '../../export/presentation/export_fields.dart' show bytesText;
 import '../../media/presentation/media_panel.dart' show formatDuration;
 import '../application/audition_controller.dart';
 import '../application/music_edit.dart';
 import '../application/music_library.dart';
 import '../domain/song.dart';
+import '../domain/music_log.dart' show kNoteMax;
+import 'extract_dialog.dart';
 import 'music_actions.dart';
+import 'music_log_dialogs.dart';
+import 'music_log_screen.dart';
 
 /// Phone, and windows too narrow for the left panel.
 Future<void> showMusicSheet(BuildContext context, String projectId) =>
@@ -50,6 +56,10 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
   final _searchFocus = FocusNode();
   final _listFocus = FocusNode(debugLabel: 'songs');
   SongFilter _filter = SongFilter.all;
+  SongSort _sort = SongSort.added;
+
+  /// "Nhật ký & cấm" instead of the songs.
+  bool _log = false;
 
   /// Picked songs in the order they were picked.
   final List<String> _picked = [];
@@ -83,10 +93,10 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
   MusicLibraryController get _library =>
       ref.read(musicLibraryProvider.notifier);
 
-  List<Song> _shown(MusicLibrary lib) => lib.list(_filter, _search.text);
+  List<Song> _shown(MusicLibrary lib) =>
+      lib.list(_filter, _search.text, sort: _sort);
 
   void _pick(Song s) {
-    if (_filter == SongFilter.banned) return;
     final one =
         ref.read(inspectorUiProvider(widget.projectId)).replaceMusicId != null;
     setState(() {
@@ -136,6 +146,33 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
     if (widget.sheet) Navigator.of(context).pop();
   }
 
+  /// A new song out of a clip, used at once if the user says so.
+  Future<void> _extract(EditorState? s) async {
+    final replaceId = ref
+        .read(inspectorUiProvider(widget.projectId))
+        .replaceMusicId;
+    final clip = s == null || s.selection.length != 1
+        ? null
+        : s.timeline.clipById(s.selection.first);
+    final song = await showExtractDialog(
+      context,
+      ref,
+      clipId: clip != null && !clip.isMusic && clip.hasAudioTab
+          ? clip.id
+          : null,
+      purpose: replaceId == null
+          ? ExtractPurpose.project
+          : ExtractPurpose.replacement,
+    );
+    if (song == null || !mounted) return;
+    if (replaceId == null) {
+      addSongs(context, ref, widget.projectId, [song]);
+    } else {
+      replaceSong(context, ref, widget.projectId, replaceId, song);
+    }
+    if (widget.sheet) Navigator.of(context).pop();
+  }
+
   KeyEventResult _onListKey(KeyEvent e, MusicLibrary lib) {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
     final keys = HardwareKeyboard.instance;
@@ -168,7 +205,6 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
       _pick(list[_cursor]);
     } else if (k == LogicalKeyboardKey.enter ||
         k == LogicalKeyboardKey.numpadEnter) {
-      if (_filter == SongFilter.banned) return KeyEventResult.handled;
       _confirm(lib);
     } else {
       return KeyEventResult.ignored;
@@ -178,7 +214,6 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
 
   Future<void> _menu(Song s, String action) async {
     final l = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     final library = _library;
     Future<bool> ask(String title, String body, String yes) async =>
         await showDialog<bool>(
@@ -215,31 +250,32 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
           builder: (_) => _RenameDialog(title: s.title),
         );
         if (name != null) library.rename(s.id, name);
-      case 'ban':
-        stopIfPlaying();
-        setState(() => _picked.remove(s.id));
-        library.setBanned(s, banned: true);
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(l.musicBanned(s.title)),
-              action: SnackBarAction(
-                label: l.undoAction,
-                onPressed: () => library.setBanned(s, banned: false),
-              ),
+      case 'license':
+        final v = await editTexts(
+          context,
+          title: l.musicLicenseTitle,
+          fields: [
+            (
+              label: l.musicLicenseHint,
+              value: s.license,
+              max: kNoteMax,
+              lines: 4,
             ),
-          );
-      case 'unban':
-        if (!await ask(
-          l.musicUnbanTitle(s.title),
-          l.musicUnbanBody,
-          l.musicUnban,
-        )) {
-          return;
+          ],
+        );
+        if (v != null) library.setLicense(s.id, v.single);
+      case 'source':
+        await editSongSource(context, ref, library.recordOf(s));
+      case 'ban':
+        if (await changeSongStatus(
+              context,
+              ref,
+              library.recordOf(s),
+              ban: true,
+            ) &&
+            mounted) {
+          setState(() => _picked.remove(s.id));
         }
-        library.setBanned(s, banned: false);
-        if (mounted) setState(() => _filter = SongFilter.all);
       case 'delete':
         if (!await ask(
           l.musicDeleteTitle(s.title),
@@ -276,7 +312,7 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
         _ui.musicSearchFocused();
       });
     }
-    final lib = ref.watch(musicLibraryProvider).value ?? const MusicLibrary();
+    final lib = ref.watch(musicLibraryProvider).value ?? MusicLibrary();
     final replaced = ui.replaceMusicId == null
         ? null
         : ref
@@ -285,15 +321,7 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
               ?.timeline
               .clipById(ui.replaceMusicId!);
     final shown = _shown(lib);
-    final bannedCount = lib.songs.where((s) => lib.isBanned(s.fingerprint));
-    final note = t.text.caption.copyWith(color: t.colors.text3);
-    final filters = [
-      (SongFilter.recent, l.musicRecent),
-      (SongFilter.favorites, l.musicFavorites),
-      (SongFilter.all, l.musicAll),
-      if (bannedCount.isNotEmpty || _filter == SongFilter.banned)
-        (SongFilter.banned, l.musicBannedList('${bannedCount.length}')),
-    ];
+    final canExtract = ref.watch(canExtractProvider);
 
     return AcPanel(
       key: const ValueKey('music-panel'),
@@ -306,126 +334,246 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
         children: [
           Row(
             children: [
-              Expanded(child: Text(l.musicPanelTitle, style: t.text.titleM)),
-              OutlinedButton.icon(
-                key: const ValueKey('music-import'),
-                onPressed: lib.importing == null
-                    ? () => pickSongs(context, ref)
-                    : null,
-                icon: const Icon(Icons.add, size: 16),
-                label: Text(l.musicImport),
-              ),
+              for (final (log, text) in [
+                (false, l.musicTabMine),
+                (true, l.musicTabLog),
+              ])
+                Expanded(
+                  child: TextButton(
+                    key: ValueKey(log ? 'music-tab-log' : 'music-tab-mine'),
+                    onPressed: () => setState(() => _log = log),
+                    style: TextButton.styleFrom(
+                      minimumSize: Size.fromHeight(t.controlHeight),
+                      padding: EdgeInsets.zero,
+                      foregroundColor: _log == log
+                          ? t.colors.accent
+                          : t.colors.text2,
+                      shape: LinearBorder.bottom(
+                        side: BorderSide(
+                          width: 2,
+                          color: _log == log
+                              ? t.colors.accent
+                              : t.colors.border,
+                        ),
+                      ),
+                    ),
+                    child: Semantics(
+                      selected: _log == log,
+                      child: Text(
+                        text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
-          if (lib.importing case (final done, final total)) ...[
-            const SizedBox(height: AcSpace.s3),
-            Text(l.musicImporting('$done', '$total'), style: note),
-            const SizedBox(height: AcSpace.s2),
-            LinearProgressIndicator(value: total == 0 ? null : done / total),
-          ],
           const SizedBox(height: AcSpace.s3),
-          SizedBox(
-            height: t.controlHeight + 4,
-            child: Focus(
-              canRequestFocus: false,
-              skipTraversal: true,
-              onKeyEvent: (_, e) {
-                if (e is KeyDownEvent &&
-                    e.logicalKey == LogicalKeyboardKey.arrowDown) {
-                  _listFocus.requestFocus();
-                  return KeyEventResult.handled;
-                }
-                return KeyEventResult.ignored;
-              },
-              child: TextField(
-                key: const ValueKey('music-search'),
-                controller: _search,
-                focusNode: _searchFocus,
-                onChanged: (_) => setState(() => _cursor = 0),
-                onSubmitted: (_) => _listFocus.requestFocus(),
-                style: t.text.bodyS,
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: l.musicSearchHint,
-                  prefixIcon: const Icon(Icons.search, size: 16),
-                  prefixIconConstraints: const BoxConstraints(minWidth: 28),
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: AcSpace.s2,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: AcSpace.s3),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              spacing: AcSpace.s2,
-              children: [
-                for (final (f, label) in filters)
-                  ChoiceChip(
-                    key: ValueKey('music-filter-${f.name}'),
-                    showCheckmark: false,
-                    selected: _filter == f,
-                    label: Text(label),
-                    onSelected: (_) => setState(() {
-                      _filter = f;
-                      _cursor = 0;
-                    }),
-                  ),
-              ],
-            ),
-          ),
-          if (replaced != null)
-            Row(
-              key: const ValueKey('music-replacing'),
-              children: [
-                Expanded(
-                  child: Text(
-                    l.musicReplaceFor(replaced.name),
-                    style: t.text.caption.copyWith(color: t.colors.info),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    _ui.endMusicReplace();
-                    if (widget.sheet) Navigator.of(context).pop();
-                  },
-                  child: Text(l.cancel),
-                ),
-              ],
-            ),
-          const SizedBox(height: AcSpace.s2),
-          Expanded(
-            child: Focus(
-              focusNode: _listFocus,
-              onKeyEvent: (_, e) => _onListKey(e, lib),
-              child: _list(l, t, lib, shown, playing),
-            ),
-          ),
-          if (_filter != SongFilter.banned) ...[
-            const SizedBox(height: AcSpace.s3),
-            SizedBox(
-              height: widget.sheet ? 48 : null,
-              child: FilledButton(
-                key: const ValueKey('music-add'),
-                onPressed: _picked.isEmpty ? null : () => _confirm(lib),
-                child: Text(
-                  replaced != null
-                      ? l.musicReplaceNow
-                      : _picked.length > 1
-                      ? l.musicAddMany('${_picked.length}')
-                      : l.musicAdd,
-                ),
-              ),
-            ),
-          ],
+          if (_log)
+            const Expanded(child: MusicLogTab())
+          else
+            ..._mine(l, t, lib, ui, replaced, shown, playing, canExtract),
         ],
       ),
     );
   }
+
+  List<Widget> _mine(
+    AppLocalizations l,
+    AcTokens t,
+    MusicLibrary lib,
+    InspectorUi ui,
+    TimelineClip? replaced,
+    List<Song> shown,
+    String? playing,
+    bool? canExtract,
+  ) {
+    final note = t.text.caption.copyWith(color: t.colors.text3);
+    final filters = [
+      (SongFilter.recent, l.musicRecent),
+      (SongFilter.favorites, l.musicFavorites),
+      (SongFilter.all, l.musicAll),
+      (SongFilter.files, l.musicFilterFiles),
+      (SongFilter.clips, l.musicFilterClips),
+    ];
+    return [
+      Row(
+        spacing: AcSpace.s2,
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              key: const ValueKey('music-import'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: AcSpace.s2),
+              ),
+              onPressed: lib.importing == null
+                  ? () => pickSongs(context, ref)
+                  : null,
+              icon: const Icon(Icons.add, size: 16),
+              label: Text(l.musicImport, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+          Expanded(child: _extractButton(l, canExtract)),
+        ],
+      ),
+      if (lib.importing case (final done, final total)) ...[
+        const SizedBox(height: AcSpace.s3),
+        Text(l.musicImporting('$done', '$total'), style: note),
+        const SizedBox(height: AcSpace.s2),
+        LinearProgressIndicator(value: total == 0 ? null : done / total),
+      ],
+      const SizedBox(height: AcSpace.s3),
+      SizedBox(
+        height: t.controlHeight + 4,
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onKeyEvent: (_, e) {
+            if (e is KeyDownEvent &&
+                e.logicalKey == LogicalKeyboardKey.arrowDown) {
+              _listFocus.requestFocus();
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          },
+          child: TextField(
+            key: const ValueKey('music-search'),
+            controller: _search,
+            focusNode: _searchFocus,
+            onChanged: (_) => setState(() => _cursor = 0),
+            onSubmitted: (_) => _listFocus.requestFocus(),
+            style: t.text.bodyS,
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: l.musicSearchHint,
+              prefixIcon: const Icon(Icons.search, size: 16),
+              prefixIconConstraints: const BoxConstraints(minWidth: 28),
+              contentPadding: const EdgeInsets.symmetric(vertical: AcSpace.s2),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: AcSpace.s3),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          spacing: AcSpace.s2,
+          children: [
+            PopupMenuButton<SongSort>(
+              key: const ValueKey('music-sort'),
+              tooltip: l.musicSort,
+              initialValue: _sort,
+              onSelected: (v) => setState(() {
+                _sort = v;
+                _cursor = 0;
+              }),
+              itemBuilder: (_) => [
+                for (final (v, text) in [
+                  (SongSort.added, l.musicSortAdded),
+                  (SongSort.title, l.musicSortTitle),
+                  (SongSort.duration, l.musicSortDuration),
+                ])
+                  PopupMenuItem(
+                    key: ValueKey('music-sort-${v.name}'),
+                    value: v,
+                    child: Text(text),
+                  ),
+              ],
+              child: SizedBox.square(
+                dimension: t.iconButtonSize,
+                child: Icon(Icons.sort, size: 16, color: t.colors.text2),
+              ),
+            ),
+            for (final (f, label) in filters)
+              ChoiceChip(
+                key: ValueKey('music-filter-${f.name}'),
+                showCheckmark: false,
+                selected: _filter == f,
+                label: Text(label),
+                onSelected: (_) => setState(() {
+                  _filter = f;
+                  _cursor = 0;
+                }),
+              ),
+          ],
+        ),
+      ),
+      if (replaced != null)
+        Row(
+          key: const ValueKey('music-replacing'),
+          children: [
+            Expanded(
+              child: Text(
+                l.musicReplaceFor(replaced.name),
+                style: t.text.caption.copyWith(color: t.colors.info),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                _ui.endMusicReplace();
+                if (widget.sheet) Navigator.of(context).pop();
+              },
+              child: Text(l.cancel),
+            ),
+          ],
+        ),
+      const SizedBox(height: AcSpace.s2),
+      Expanded(
+        child: Focus(
+          focusNode: _listFocus,
+          onKeyEvent: (_, e) => _onListKey(e, lib),
+          child: _list(l, t, lib, shown, playing),
+        ),
+      ),
+      if (lib.songs.isNotEmpty || lib.keptBytes > 0) ...[
+        const SizedBox(height: AcSpace.s2),
+        Text(
+          [
+            l.musicTotal('${lib.count}', bytesText(context, lib.bytes)),
+            if (lib.keptBytes > 0)
+              l.musicTotalKept(bytesText(context, lib.keptBytes)),
+          ].join(' · '),
+          key: const ValueKey('music-total'),
+          style: note,
+        ),
+      ],
+      const SizedBox(height: AcSpace.s3),
+      SizedBox(
+        height: widget.sheet ? 48 : null,
+        child: FilledButton(
+          key: const ValueKey('music-add'),
+          onPressed: _picked.isEmpty ? null : () => _confirm(lib),
+          child: Text(
+            replaced != null
+                ? l.musicReplaceNow
+                : _picked.length > 1
+                ? l.musicAddMany('${_picked.length}')
+                : l.musicAdd,
+          ),
+        ),
+      ),
+    ];
+  }
+
+  Widget _extractButton(AppLocalizations l, bool? can) => Tooltip(
+    message: can == false ? l.extractUpdate : l.extractIntro,
+    child: OutlinedButton.icon(
+      key: const ValueKey('music-extract'),
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: AcSpace.s2),
+      ),
+      onPressed: can == true
+          ? () => _extract(
+              ref.read(editorControllerProvider(widget.projectId)).value,
+            )
+          : null,
+      icon: const Icon(Icons.graphic_eq, size: 16),
+      label: Text(l.musicExtract, overflow: TextOverflow.ellipsis),
+    ),
+  );
 
   Widget _list(
     AppLocalizations l,
@@ -474,7 +622,6 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
                     child: Text(l.musicImport),
                   ),
                 ),
-                OutlinedButton(onPressed: null, child: Text(l.musicExtract)),
               ],
             ),
           )
@@ -512,7 +659,6 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
                   playing: playing == s.id,
                   order: order < 0 ? null : order + 1,
                   cursor: _listFocus.hasFocus && i == _cursor,
-                  banned: _filter == SongFilter.banned,
                   sheet: widget.sheet,
                   onTap: () {
                     _cursor = i;
@@ -523,7 +669,7 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
                   onMenu: (a) => _menu(s, a),
                 ),
               );
-              if (widget.sheet || _filter == SongFilter.banned) return row;
+              if (widget.sheet) return row;
               return Draggable<MusicDragData>(
                 data: MusicDragData(
                   order < 0 ? [s] : [for (final id in _picked) ?lib.byId(id)],
@@ -548,7 +694,6 @@ class _SongRow extends StatelessWidget {
     required this.playing,
     required this.order,
     required this.cursor,
-    required this.banned,
     required this.sheet,
     required this.onTap,
     required this.onListen,
@@ -561,7 +706,6 @@ class _SongRow extends StatelessWidget {
   /// Place among the picked songs, from 1.
   final int? order;
   final bool cursor;
-  final bool banned;
   final bool sheet;
   final VoidCallback onTap;
   final VoidCallback onListen;
@@ -580,7 +724,7 @@ class _SongRow extends StatelessWidget {
     return InkWell(
       key: ValueKey('song-${song.title}'),
       canRequestFocus: false,
-      onTap: banned ? null : onTap,
+      onTap: onTap,
       child: Container(
         height: sheet ? 52 : 40,
         decoration: BoxDecoration(
@@ -612,6 +756,20 @@ class _SongRow extends StatelessWidget {
                 style: t.text.bodyS,
               ),
             ),
+            if (song.license.isNotEmpty)
+              Tooltip(
+                message: song.license,
+                child: Icon(
+                  Icons.sticky_note_2_outlined,
+                  size: 14,
+                  color: t.colors.text3,
+                ),
+              ),
+            if (song.origin == SongOrigin.clip)
+              Tooltip(
+                message: l.musicFilterClips,
+                child: Icon(Icons.graphic_eq, size: 14, color: t.colors.text3),
+              ),
             if (song.favorite)
               Icon(Icons.star, size: 14, color: t.colors.warning),
             const SizedBox(width: AcSpace.s2),
@@ -630,7 +788,9 @@ class _SongRow extends StatelessWidget {
                   song.favorite ? l.musicUnfavorite : l.musicFavorite,
                 ),
                 item('rename', l.musicRename),
-                banned ? item('unban', l.musicUnban) : item('ban', l.musicBan),
+                item('license', l.musicLicense),
+                item('source', l.musicSource),
+                item('ban', l.mlogBan),
                 item('delete', l.musicDelete),
               ],
               child: SizedBox.square(
@@ -638,44 +798,43 @@ class _SongRow extends StatelessWidget {
                 child: Icon(Icons.more_vert, size: 16, color: t.colors.text2),
               ),
             ),
-            if (!banned)
-              Semantics(
-                button: true,
-                checked: order != null,
-                label: l.musicPick,
-                child: InkWell(
-                  key: ValueKey('song-pick-${song.title}'),
-                  canRequestFocus: false,
-                  onTap: onTap,
-                  child: SizedBox.square(
-                    dimension: target,
-                    child: Center(
-                      child: Container(
-                        width: 20,
-                        height: 20,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: order == null ? null : t.colors.accent,
-                          borderRadius: BorderRadius.circular(AcRadius.sm),
-                          border: Border.all(
-                            color: order == null
-                                ? t.colors.borderStrong
-                                : t.colors.accent,
-                          ),
+            Semantics(
+              button: true,
+              checked: order != null,
+              label: l.musicPick,
+              child: InkWell(
+                key: ValueKey('song-pick-${song.title}'),
+                canRequestFocus: false,
+                onTap: onTap,
+                child: SizedBox.square(
+                  dimension: target,
+                  child: Center(
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: order == null ? null : t.colors.accent,
+                        borderRadius: BorderRadius.circular(AcRadius.sm),
+                        border: Border.all(
+                          color: order == null
+                              ? t.colors.borderStrong
+                              : t.colors.accent,
                         ),
-                        child: order == null
-                            ? null
-                            : Text(
-                                '$order',
-                                style: t.text.caption.copyWith(
-                                  color: t.colors.onAccent,
-                                ),
-                              ),
                       ),
+                      child: order == null
+                          ? null
+                          : Text(
+                              '$order',
+                              style: t.text.caption.copyWith(
+                                color: t.colors.onAccent,
+                              ),
+                            ),
                     ),
                   ),
                 ),
               ),
+            ),
           ],
         ),
       ),

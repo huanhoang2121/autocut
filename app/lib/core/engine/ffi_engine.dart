@@ -519,6 +519,35 @@ class FfiEngine implements EngineApi {
   AuditionState auditionState() =>
       AuditionState.fromJson(_json((out, _) => _au.ac_audition_get(_e, out)));
 
+  /// Looked up once; null = this engine does not have it.
+  late final AcExtractBindings? _extract = () {
+    try {
+      return _optional<AcExtractBindings>(AcExtractBindings.new);
+    } on EngineException {
+      return null;
+    }
+  }();
+
+  @override
+  bool get canExtractAudio => _extract != null;
+
+  @override
+  EngineTask<ExtractedAudio> extractAudio(AudioExtractRequest request) =>
+      _startTask((out, a) {
+        final x = _extract;
+        if (x == null) {
+          throw const EngineException(
+            AcError.notImplemented,
+            'not_implemented',
+          );
+        }
+        return x.ac_audio_extract_start(
+          _e,
+          jsonEncode(request.toJson()).toNativeUtf8(allocator: a),
+          out,
+        );
+      }, (json) => ExtractedAudio.fromJson(json ?? const {}));
+
   AcRecorderBindings? _recorderBindings;
   AcRecorderBindings get _rc => _recorderBindings ??=
       _optional<AcRecorderBindings>(AcRecorderBindings.new);

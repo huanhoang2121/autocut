@@ -1414,6 +1414,132 @@
   "muteTooShort": "Đoạn che quá ngắn (tối thiểu 20 ms).",
   "muteNoClip": "Không có clip có tiếng tại vị trí phát.",
   "muteWholeSound": "Hiện che cả tiếng của clip (gồm nhạc/game trong đoạn đó). Tách riêng giọng sẽ có sau.",
+  "mregStart": "Đầu",
+  "mregEnd": "Cuối",
+  "mregMusic": "Nhạc",
+  "mregPurpose": "Mục đích",
+  "mregStyle": "Kiểu",
+  "mregReduce": "Giảm",
+  "mregLeft": "Còn lại",
+  "mregFade": "Fade",
+  "mregFadeNote": "0–2000 ms, nằm ngoài hai mép vùng",
+  "mregReplace": "⇄ Thay nhạc",
+  "mregListen": "▶ Nghe thử",
+  "mregListenHint": "Nghe từ trước 2 giây đến sau 2 giây",
+  "mregOriginalHint": "giữ để nghe gốc",
+  "mregDelete": "Xoá vùng",
+  "mregDeleteMany": "Xoá {n} vùng",
+  "@mregDeleteMany": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "mregMany": "{n} vùng nhạc",
+  "@mregMany": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "mregManyMixed": "{n} vùng",
+  "@mregManyMixed": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "mregMixed": "Đang chọn cả vùng nhạc và vùng từ cấm: chỉ đổi mục đích hoặc xoá được.",
+  "mregWordNote": "Kiểu che từ cấm chỉnh ở panel Từ cấm.",
+  "mregPickOne": "Chọn 1 vùng để thay nhạc",
+  "mregOverlap": "Có {n} vùng từ cấm nằm trong vùng này",
+  "@mregOverlap": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "mregVoice": "Vùng nhạc tắt cả giọng nói và tiếng game trong đoạn này. Cần giữ giọng?",
+  "mregSplit": "Tách nhạc",
+  "mregSoon": "Sắp có",
+  "mregReduceRisk": "Nhạc giảm nhỏ vẫn có thể bị nền tảng nhận ra.",
+  "mregNoSound": "Clip này không có âm thanh",
+  "mregWidened": "Vùng nhạc tối thiểu 0,5 giây",
+  "mregMerged": "Đã gộp {n} vùng nhạc",
+  "@mregMerged": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "mregNowMuted": "Đã đổi sang Tắt hẳn: vùng nhạc không dùng âm thay thế",
+  "mregNoSoundStyle": "Vùng nhạc không dùng âm thay thế",
+  "mregNeedRange": "Đặt điểm đầu bằng I và điểm cuối bằng O trước.",
+  "mregCreate": "♫ Tạo vùng nhạc",
+  "mregCreateNow": "Tạo",
+  "mregToMusic": "Đổi thành vùng nhạc",
+  "mregToWord": "Đổi thành vùng từ cấm",
+  "mregChange": "Đổi…",
+  "mregClear": "Gỡ",
+  "mregLoop": "Lặp lại cho đủ vùng",
+  "mregDrift": "Nhạc thay thế lệch vùng",
+  "mregRealign": "Căn lại theo vùng",
+  "mregFilterAll": "Tất cả",
+  "mregEmpty": "Chưa có vùng nhạc. Bấm G rồi kéo trên sóng âm đoạn có nhạc.",
+  "mregReplaceTitle": "Thay nhạc",
+  "mregPickerRegion": "Vùng {seconds} s · fade {ms} ms",
+  "@mregPickerRegion": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "mregMySongs": "Nhạc của tôi",
+  "mregFromClip": "Trích từ clip…",
+  "mregOnline": "Online · Sắp có",
+  "mregImport": "Nhập tệp…",
+  "mregSourceNote": "Mở bằng nguồn dùng gần nhất.",
+  "mregSongLonger": "Dài hơn vùng",
+  "mregSongShorter": "Ngắn hơn vùng {seconds} s",
+  "@mregSongShorter": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "mregLoopFill": "Lặp lại để lấp đủ vùng",
+  "mregTryIn": "Nghe thử với vùng",
+  "mregUseSong": "Dùng bài này",
+  "mregReplaced": "Đã thay nhạc vùng {seconds} s",
+  "@mregReplaced": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "mregNoticeTitle": "Trước khi thay nhạc",
+  "mregNoticeRisk": "Tắt hoặc thay nhạc giúp giảm khả năng video bị nền tảng nhận diện nhạc bản quyền, nhưng không đảm bảo video sẽ không bị đánh dấu. Phần nhạc còn sót (kể cả khi đã giảm nhỏ) vẫn có thể bị phát hiện.",
+  "mregNoticeRights": "Chỉ dùng nhạc thay thế mà bạn có quyền sử dụng. Autocut không kiểm tra bản quyền của file nhạc bạn tự thêm hoặc trích từ clip.",
+  "mregNoticeHide": "Không hiện lại",
+  "mregNoticeOk": "Đã hiểu",
+  "musicLoop": "Lặp tới cuối video",
+  "errTooShortToLoop": "Bài dưới 1 giây không lặp được",
+  "errLoopNeedsMusic": "Clip đang lặp chỉ dùng được vai trò Nhạc. Tắt lặp trước khi đổi vai trò.",
+  "errNoSoundMode": "Vùng nhạc chỉ tắt hẳn hoặc giảm được, không dùng âm thay thế.",
+  "errNotMusicRegion": "Đây không phải vùng nhạc",
+  "errNoRegionMusic": "Vùng này chưa có nhạc thay thế",
+  "errRegionGone": "Vùng này không còn nữa",
   "badList": "Danh sách từ cấm",
   "badListHint": "Dùng cho mọi dự án trên máy này. So khớp không phân biệt hoa thường.",
   "badListAdd": "Thêm từ hoặc cụm từ (tối đa 5 tiếng)",
@@ -1797,7 +1923,7 @@
   },
   "musicSearchHint": "Tìm bài nhạc",
   "musicEmpty": "Chưa có nhạc. Nhập tệp hoặc trích từ một video.",
-  "musicExtract": "Trích từ video · Sắp có",
+  "musicExtract": "Trích từ clip",
   "musicNoMatch": "Không có bài nào tên “{query}”",
   "@musicNoMatch": {
     "placeholders": {
@@ -1811,14 +1937,6 @@
   "musicRecent": "Gần đây",
   "musicFavorites": "Yêu thích",
   "musicAll": "Tất cả",
-  "musicBannedList": "Bị cấm ({count})",
-  "@musicBannedList": {
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
   "musicPlay": "Nghe thử",
   "musicStop": "Dừng nghe",
   "musicPick": "Chọn bài",
@@ -1827,25 +1945,6 @@
   "musicUnfavorite": "Bỏ khỏi yêu thích",
   "musicRename": "Đổi tên…",
   "musicRenameTitle": "Đổi tên bài",
-  "musicBan": "Đánh dấu bị cấm",
-  "musicUnban": "Gỡ cấm",
-  "musicBanned": "Đã cấm “{name}” trên máy này.",
-  "@musicBanned": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "musicUnbanTitle": "Gỡ cấm “{name}”?",
-  "@musicUnbanTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "musicUnbanBody": "Bài này đã từng bị đánh dấu cấm dùng. Gỡ cấm chỉ có hiệu lực trên máy này.",
   "musicDelete": "Xoá khỏi Nhạc của tôi…",
   "musicDeleteTitle": "Xoá “{name}”?",
   "@musicDeleteTitle": {
@@ -1938,7 +2037,7 @@
   },
   "musicDrm": "Tệp được bảo vệ, không dùng được",
   "musicNoSound": "Tệp không có tiếng",
-  "musicVideoFile": "Đây là video. Trích nhạc từ video sắp có.",
+  "musicVideoFile": "Đây là video. Dùng nút Trích từ clip.",
   "musicCopyright": "Trích xuất nhạc từ video không làm bạn có quyền sử dụng bản nhạc đó. Chỉ dùng nhạc bạn có quyền sử dụng.",
   "musicGroup": "Nhạc nền",
   "musicLevels": "Mức nhanh",
@@ -2014,14 +2113,374 @@
   },
   "musicChipBanned": "Bị cấm",
   "musicClipBanned": "Bài này đang bị cấm dùng. Thay bài khác trước khi xuất.",
-  "musicExportBanned": "Dự án dùng nhạc bị cấm: {names}. Nên thay bài trước khi xuất.",
-  "@musicExportBanned": {
+  "extractTitle": "Trích nhạc từ clip",
+  "extractIntro": "Lấy phần âm thanh của video làm một bài trong Nhạc của tôi",
+  "extractSource": "Nguồn",
+  "extractFromProject": "Clip trong dự án",
+  "extractOtherFile": "Tệp video khác…",
+  "extractPickSource": "Chọn clip trong dự án hoặc một tệp video.",
+  "extractNoClips": "Dự án chưa có clip nào có âm thanh.",
+  "extractWholeFile": "cả tệp",
+  "extractIn": "Điểm vào",
+  "extractOut": "Điểm ra",
+  "extractSetIn": "Đặt I",
+  "extractSetOut": "Đặt O",
+  "extractBadTime": "Nhập dạng phút:giây.mili giây, ví dụ 01:05.000",
+  "extractLength": "Dài {seconds} s",
+  "@extractLength": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "extractTooShort": "Đoạn trích tối thiểu 1 giây",
+  "extractTooLong": "Đoạn trích tối đa 60 phút",
+  "extractListen": "Nghe đoạn",
+  "extractListenEnd": "3 s cuối",
+  "extractFadeIn": "Fade vào {ms} ms",
+  "@extractFadeIn": {
+    "placeholders": {
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "extractFadeOut": "Fade ra {ms} ms",
+  "@extractFadeOut": {
+    "placeholders": {
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "extractName": "Tên bài",
+  "extractNote": "Trích âm gốc ở tốc độ 1x, không gồm vùng tắt tiếng hay xử lý của dự án. Bài được lưu riêng, xoá video gốc không mất bài.",
+  "extractHint": "Kéo trên sóng âm để chọn đoạn. Ctrl + cuộn để phóng.",
+  "extractHintTouch": "Kéo hai cờ để chọn đoạn, kéo chỗ khác để cuộn.",
+  "extractZoomIn": "Phóng to",
+  "extractZoomOut": "Thu nhỏ",
+  "extractZoomFit": "Vừa",
+  "extractHideNotice": "Không hiện lại",
+  "extractSave": "Lưu vào Nhạc của tôi",
+  "extractSaveProject": "Lưu & thêm vào dự án",
+  "extractSaveReplace": "Lưu & dùng làm nhạc thay thế",
+  "extractRunning": "Đang trích… {percent}%",
+  "@extractRunning": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "extractRunningEta": "Đang trích… {percent}% · còn khoảng {seconds} giây",
+  "@extractRunningEta": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "extractUpdate": "Cần cập nhật app để trích nhạc",
+  "extractNoAudio": "Video này không có âm thanh. Hãy chọn nguồn khác.",
+  "extractDisk": "Hết dung lượng nên đã dừng. Không tạo bài hỏng.",
+  "extractFailed": "Không trích được: {reason}",
+  "@extractFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "extractSaved": "Đã lưu “{name}”",
+  "@extractSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extractSourceName": "Trích từ clip: {name}",
+  "@extractSourceName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "musicTabMine": "Nhạc của tôi",
+  "musicTabLog": "Nhật ký & cấm",
+  "musicFilterFiles": "Nhập tệp",
+  "musicFilterClips": "Trích từ clip",
+  "musicSort": "Sắp xếp",
+  "musicSortAdded": "Mới thêm",
+  "musicSortTitle": "Tên",
+  "musicSortDuration": "Thời lượng",
+  "musicTotal": "{count} bài · {size}",
+  "@musicTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "musicTotalKept": "{size} đang được dự án giữ lại",
+  "@musicTotalKept": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "musicLicense": "Ghi chú giấy phép…",
+  "musicLicenseTitle": "Ghi chú giấy phép",
+  "musicLicenseHint": "Ví dụ: đã mua, được dùng kiếm tiền",
+  "musicSource": "Nguồn và đường dẫn…",
+  "musicSourceTitle": "Nguồn của bài",
+  "musicSourceName": "Tên nguồn",
+  "musicSourceUrl": "Đường dẫn trang bài",
+  "mlogTitle": "Nhạc bị cấm & nhật ký nguồn",
+  "mlogTitleShort": "Nhật ký & nhạc cấm",
+  "mlogShared": "Dùng chung cả team",
+  "mlogYou": "Bạn: {name} · {device}",
+  "@mlogYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogYouUnconfirmed": "Bạn: {name} (chưa xác nhận) · {device}",
+  "@mlogYouUnconfirmed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogNoName": "Chưa đặt tên",
+  "mlogImport": "Nhập tệp…",
+  "mlogExport": "Xuất tệp…",
+  "mlogLastImport": "Nhập tệp gần nhất: {time} (từ tệp của {name}). Dữ liệu có thể cũ, hãy nhập tệp mới nhất trước khi đăng video.",
+  "@mlogLastImport": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogLastImportShort": "Nhập gần nhất {time}",
+  "@mlogLastImportShort": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogNeverImported": "Chưa nhập tệp nào của team.",
+  "mlogSearch": "Tìm tên bài, nghệ sĩ, nguồn",
+  "mlogAll": "Tất cả {count}",
+  "@mlogAll": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogFilter": "{status} {count}",
+  "@mlogFilter": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogBanned": "Cấm",
+  "mlogUnbanned": "Đã gỡ cấm",
+  "mlogNormal": "Bình thường",
+  "mlogColStatus": "Trạng thái",
+  "mlogColSong": "Bài · nghệ sĩ",
+  "mlogColSource": "Nguồn",
+  "mlogColChange": "Thay đổi gần nhất",
+  "mlogColHere": "Trên máy",
+  "mlogHasFile": "có tệp",
+  "mlogNoMatch": "Không có bài khớp",
+  "mlogOpenFull": "Mở đầy đủ",
+  "mlogClaim": "Khiếu nại",
+  "mlogNote": "Ghi chú",
+  "mlogDownloaded": "Ngày tải",
+  "mlogHere": "Trên máy này",
+  "mlogFileHere": "Có tệp",
+  "mlogFileGone": "Không có tệp",
+  "mlogProjects": "Dự án đang dùng",
+  "mlogNone": "Không có",
+  "mlogBan": "Đánh dấu bị khiếu nại…",
+  "mlogUnban": "Gỡ cấm…",
+  "mlogEdit": "Sửa nguồn, ghi chú…",
+  "mlogOpenLog": "Mở nhật ký & nhạc cấm",
+  "mlogHistory": "Lịch sử thay đổi",
+  "mlogHistoryNote": "Giờ Việt Nam. Lịch sử chỉ thêm, không sửa, không xoá.",
+  "mlogHistoryEmpty": "Chưa có thay đổi trạng thái",
+  "mlogLifted": "Gỡ cấm",
+  "mlogCheckClock": "kiểm tra giờ",
+  "mlogTeamNote": "Gỡ cấm áp dụng cho cả team khi các máy nhập tệp.",
+  "mlogUnbanTitle": "Gỡ cấm “{name}”?",
+  "@mlogUnbanTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogUnbanWarning": "Gỡ cấm sẽ áp dụng cho cả team khi các máy nhập file/đồng bộ. Bài này đã từng bị khiếu nại.",
+  "mlogLastBan": "Cấm gần nhất: {who}",
+  "@mlogLastBan": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogUnbanAction": "Gỡ cấm",
+  "mlogBanTitle": "Đánh dấu “{name}” bị khiếu nại",
+  "@mlogBanTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogPlatform": "Nền tảng khiếu nại",
+  "mlogBanDate": "Ngày khiếu nại",
+  "mlogBanWarning": "Bài sẽ bị ẩn khỏi bộ chọn nhạc và tệp sẽ bị xoá khỏi Nhạc của tôi trên máy này. Dự án đang dùng vẫn giữ tệp.",
+  "mlogBanProjects": "{count} dự án đang dùng sẽ hiện cảnh báo.",
+  "@mlogBanProjects": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogBanAction": "Cấm bài này",
+  "mlogReason": "Lý do (không bắt buộc)",
+  "mlogYourName": "Tên của bạn",
+  "mlogYourNameFrom": "Lấy từ tài khoản máy, sửa được. Ghi vào lịch sử, cả team thấy.",
+  "mlogYourNameNeeded": "Cần nhập tên một lần, 1–50 ký tự",
+  "mlogDevice": "Tên máy",
+  "mlogSignedBy": "Ghi vào lịch sử: {who}",
+  "@mlogSignedBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogIdentityTitle": "Tên của bạn và tên máy",
+  "mlogIdentityNote": "Dùng cho các thay đổi từ nay về sau. Lịch sử đã ghi không đổi.",
+  "mlogUnbanDone": "Đã gỡ cấm “{name}”",
+  "@mlogUnbanDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogBanDone": "Đã cấm “{name}”",
+  "@mlogBanDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogBlockedTitle": "Bài này đang bị cấm",
+  "mlogBlockedBody": "“{file}” trùng bài trong danh sách cấm: {song} ({claim}).",
+  "@mlogBlockedBody": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "song": {
+        "type": "String"
+      },
+      "claim": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogBlockedSame": "Âm thanh giống hệt bài bị cấm nên không thêm được. Muốn dùng lại thì gỡ cấm trong danh sách.",
+  "mlogBlockedName": "Chỉ thêm khi đây là một bài khác trùng tên.",
+  "mlogShowHistory": "Xem lịch sử",
+  "mlogAddAnyway": "Vẫn thêm",
+  "mlogDoNotAdd": "Không thêm",
+  "mlogSumTitle": "Đã nhập danh sách của team",
+  "mlogSumNothing": "Không có thay đổi mới",
+  "mlogSumAdded": "Bản ghi thêm mới",
+  "mlogSumUpdated": "Bản ghi cập nhật",
+  "mlogSumBanned": "Bài mới bị cấm",
+  "mlogSumUnbanned": "Bài được gỡ cấm",
+  "mlogSumConflicts": "Xung đột đã xử lý",
+  "mlogSumBad": "Dòng lỗi (bỏ qua)",
+  "mlogSumLines": "{count} · dòng {lines}",
+  "@mlogSumLines": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "lines": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogSumOdd": "{count} bản ghi có thời điểm muộn hơn giờ máy này trên 24 giờ. Kiểm tra giờ của máy kia:",
+  "@mlogSumOdd": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mlogSumDone": "Xong",
+  "mlogErrText": "Tệp không phải văn bản UTF-8. Dữ liệu không đổi.",
+  "mlogErrHeader": "Đây không phải tệp danh sách nhạc của Autocut. Dữ liệu không đổi.",
+  "mlogErrNewer": "Tệp này của bản Autocut mới hơn. Cần cập nhật app. Dữ liệu không đổi.",
+  "mlogErrRead": "Không đọc hoặc không lưu được dữ liệu. Danh sách không đổi.",
+  "mlogErrSave": "Không ghi được tệp.",
+  "mlogExported": "Đã xuất {name}",
+  "@mlogExported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bannedInProject": "Dự án dùng nhạc đã bị khiếu nại: {names}",
+  "@bannedInProject": {
     "placeholders": {
       "names": {
         "type": "String"
       }
     }
   },
+  "bannedReplace": "Thay nhạc",
   "errNoMusic": "Chưa có clip nhạc nào để khớp.",
   "errNoMainClip": "Thêm video vào track chính trước.",
   "errNotAudio": "Chỉ clip âm thanh mới đặt được vai trò.",

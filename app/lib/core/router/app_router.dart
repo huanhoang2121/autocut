@@ -7,9 +7,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/editor/presentation/editor_screen.dart';
 import '../../features/export/presentation/export_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/music/domain/music_log.dart';
+import '../../features/music/presentation/music_log_screen.dart';
 
 abstract final class AppRoutes {
   static const home = '/';
+
+  /// The list of banned songs and sources (F-058); pushed over what is open,
+  /// with the record to begin with as `extra`.
+  static const musicLog = '/music-log';
 
   /// [projectId] is the project folder name under `projects/`.
   static String editor(String projectId) =>
@@ -30,6 +36,15 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) => GoRouter(
       name: 'home',
       builder: (context, state) => const HomeScreen(),
       routes: [
+        GoRoute(
+          path: 'music-log',
+          name: 'music-log',
+          builder: (context, state) => MusicLogScreen(
+            initial: state.extra is SongRecord
+                ? state.extra! as SongRecord
+                : null,
+          ),
+        ),
         GoRoute(
           path: 'editor/:projectId',
           name: 'editor',

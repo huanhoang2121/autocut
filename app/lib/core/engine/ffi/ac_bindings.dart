@@ -765,6 +765,19 @@ class AcAuditionBindings {
   final int Function(AcEnginePtr, Pointer<Pointer<Utf8>>) ac_audition_get;
 }
 
+/// Sound of a file as a song (m2-music-regions.md 3); ABI 0.11.
+class AcExtractBindings {
+  AcExtractBindings(DynamicLibrary lib)
+    : ac_audio_extract_start = lib
+          .lookupFunction<
+            Int32 Function(AcEnginePtr, Pointer<Utf8>, Pointer<Uint64>),
+            int Function(AcEnginePtr, Pointer<Utf8>, Pointer<Uint64>)
+          >('ac_audio_extract_start');
+
+  final int Function(AcEnginePtr, Pointer<Utf8>, Pointer<Uint64>)
+  ac_audio_extract_start;
+}
+
 /// Microphone (m2-music-voice.md 4); missing in older engines.
 class AcRecorderBindings {
   AcRecorderBindings(DynamicLibrary lib)

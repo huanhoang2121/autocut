@@ -15,6 +15,9 @@ final int _fadeEnd = Flicks.fromSeconds(3.5);
 final int _fadeCut = Flicks.fromSeconds(1);
 const int _minClip = Flicks.perSecond ~/ 10;
 
+/// Crossfade where a looping song starts over (F-018 10).
+const int _loopFade = Flicks.perSecond ~/ 10;
+
 Never _fail(String m, [AcError e = AcError.invalidArgument]) =>
     throw EngineException(e, m);
 
@@ -105,6 +108,128 @@ JsonMap _newClip(
   'layout': null,
 };
 
+/// Pieces of the music regions (F-055) whose replacement is clip [id], on the
+/// timeline: from the first to the last; null = no such region.
+(int, int)? fakeRegionSpan(JsonMap doc, Object? id) {
+  (int, int)? span;
+  for (final t in _tracks(doc)) {
+    for (final c in _items(t)) {
+      for (final r in (c['muteRegions'] as List? ?? const []).cast<Map>()) {
+        if (r['musicClipId'] != id || r['purpose'] != 'music') continue;
+        final (s, e) = fakeRegionLine(c, r);
+        if (e <= s) continue;
+        span = span == null ? (s, e) : (min(span.$1, s), max(span.$2, e));
+      }
+    }
+  }
+  return span;
+}
+
+/// Where region [r] of clip [c] is on the timeline, inside the clip.
+(int, int) fakeRegionLine(Map<Object?, Object?> c, Map<Object?, Object?> r) {
+  final start = c['startFl']! as int, end = fakeEndOf(c);
+  int at(Object? src) =>
+      (start + fakeToLine(c, (src! as int) - (c['srcInFl']! as int))).clamp(
+        start,
+        end,
+      );
+  return (at(r['srcStartFl']), at(r['srcEndFl']));
+}
+
+/// Songs shorter than this cannot loop.
+void _requireLoopable(JsonMap media) {
+  if (_length(media) < Flicks.perSecond) _fail('too_short_to_loop');
+}
+
+/// `regions.set_music`, `realign_music` and `clear_music`; returns the id of
+/// a new clip.
+List<String> fakeRegionMusic(
+  JsonMap doc,
+  String cmd,
+  JsonMap a,
+  JsonMap result, {
+  required String Function(String prefix) newId,
+}) {
+  final (_, owner) = _clip(doc, a['clipId']);
+  final r = (owner['muteRegions'] as List? ?? const [])
+      .cast<JsonMap>()
+      .where((r) => r['id'] == a['regionId'])
+      .firstOrNull;
+  if (r == null) _fail('region_not_found', AcError.notFound);
+  if (r['purpose'] != 'music') _fail('not_music_region');
+  final old = [
+    for (final t in _tracks(doc))
+      for (final c in _items(t))
+        if (r['musicClipId'] != null && c['id'] == r['musicClipId']) (t, c),
+  ].firstOrNull;
+  if (cmd == 'regions.set_music') {
+    _sound(doc, a['mediaId']);
+  } else if (old == null) {
+    _fail('no_region_music', AcError.notFound);
+  }
+  if (cmd == 'regions.clear_music') {
+    _items(old!.$1).removeWhere((c) => c['id'] == old.$2['id']);
+    r.remove('musicClipId');
+    result['removed'] = [old.$2['id']];
+    return const [];
+  }
+
+  final fps = (doc['settings']! as Map)['fps'] as Map;
+  final n = fps['num'] as int, d = (fps['den'] as int) * Flicks.perSecond;
+  int snap(int fl) => ((fl * n / d).round() * d / n).round();
+  final (s, e) = old == null
+      ? fakeRegionLine(owner, r)
+      : fakeRegionSpan(doc, old.$2['id'])!;
+  final start = snap(s), want = max(_minClip, snap(e) - snap(s));
+  final media = _sound(doc, a['mediaId'] ?? old!.$2['mediaId']);
+  final loop = a['loop'] as bool? ?? (old?.$2['loop'] == true);
+  if (loop) _requireLoopable(media);
+  final length = loop ? want : min(want, _length(media));
+  final fade = r['fadeFl'] as int? ?? _regionFade;
+  final id = old?.$2['id'] as String? ?? newId('c');
+  final clip = _newClip(
+    id,
+    media['id'],
+    start,
+    length,
+    'music',
+    fadeIn: fade,
+    fadeOut: fade,
+  );
+  if (loop) clip['loop'] = true;
+  if (old != null) {
+    (clip['audio']! as Map)['volume'] = (old.$2['audio']! as Map)['volume'];
+    _items(old.$1).removeWhere((c) => c['id'] == id);
+  }
+  final track =
+      old != null &&
+          !_items(old.$1).any(
+            (c) =>
+                (c['startFl']! as int) < start + length && fakeEndOf(c) > start,
+          )
+      ? old.$1
+      : _freeTrack(doc, start, start + length, newId);
+  _put(track, clip);
+  r['musicClipId'] = id;
+  result.addAll({
+    'musicClipId': id,
+    'trackId': track['id'],
+    'startFl': start,
+    'durationFl': length,
+  });
+  return [if (old == null) id];
+}
+
+final int _regionFade = Flicks.fromSeconds(0.3);
+
+/// Fade out of a music clip whose length changed; replacements of a region
+/// keep theirs.
+void _refade(JsonMap doc, JsonMap clip) {
+  if (fakeRegionSpan(doc, clip['id']) == null) {
+    _setFadeOut(clip, _mainEnd(doc));
+  }
+}
+
 void _setFadeOut(JsonMap clip, int end) {
   final audio = clip['audio']! as Map;
   final want = fakeEndOf(clip) == end ? _fadeEnd : _fadeCut;
@@ -135,6 +260,7 @@ List<String> fakeAudioCommand(
           skipped++;
           continue;
         }
+        if (c['loop'] == true && role != 'music') _fail('loop_needs_music');
         role == 'other' ? c.remove('role') : c['role'] = role;
         count++;
       }
@@ -218,14 +344,51 @@ List<String> fakeAudioCommand(
         final s = o['startFl']! as int;
         if (s > start) stop = min(stop, s);
       }
+      final loop = c['loop'] == true;
       final room = _length(_sound(doc, c['mediaId'])) - (c['srcInFl']! as int);
-      final length = min(stop - start, fakeToLine(c, room));
+      final length = loop
+          ? stop - start
+          : min(stop - start, fakeToLine(c, room));
       c['srcOutFl'] = (c['srcInFl']! as int) + fakeToSrc(c, length);
       _setFadeOut(c, end);
       result.addAll({
         'clipId': c['id'],
         'durationFl': fakeDurOf(c),
-        'missingFl': end - fakeEndOf(c),
+        'missingFl': loop ? 0 : end - fakeEndOf(c),
+      });
+      return const [];
+
+    case 'music.set_loop':
+      final (track, c) = _clip(doc, a['clipId']);
+      if (c['type'] != 'audio') _fail('not_audio');
+      if (c['role'] != 'music') _fail('loop_needs_music');
+      final media = _sound(doc, c['mediaId']);
+      final from = c['srcInFl']! as int;
+      if (a['loop'] == true) {
+        _requireLoopable(media);
+        c['loop'] = true;
+        final start = c['startFl']! as int;
+        var stop = fakeRegionSpan(doc, c['id'])?.$2 ?? _mainEnd(doc);
+        for (final o in _items(track)) {
+          final s = o['startFl']! as int;
+          if (s > start) stop = min(stop, s);
+        }
+        if (stop > fakeEndOf(c)) {
+          c['srcOutFl'] = from + fakeToSrc(c, stop - start);
+        }
+      } else if (c.remove('loop') == true) {
+        // Back to one pass of the song.
+        final whole = _length(media), period = whole - _loopFade;
+        final passed = from ~/ period * period;
+        c
+          ..['srcInFl'] = from - passed
+          ..['srcOutFl'] = min(whole, (c['srcOutFl']! as int) - passed);
+      }
+      _refade(doc, c);
+      result.addAll({
+        'clipId': c['id'],
+        'durationFl': fakeDurOf(c),
+        'loop': c['loop'] == true,
       });
       return const [];
 
@@ -233,12 +396,15 @@ List<String> fakeAudioCommand(
       final (_, c) = _clip(doc, a['clipId']);
       if (c['type'] != 'audio') _fail('not_audio');
       final m = _sound(doc, a['mediaId']);
+      if (_length(m) < Flicks.perSecond) c.remove('loop');
       c
         ..['mediaId'] = m['id']
-        ..['srcOutFl'] = min(_length(m), fakeDurOf(c))
+        ..['srcOutFl'] = c['loop'] == true
+            ? fakeDurOf(c)
+            : min(_length(m), fakeDurOf(c))
         ..['srcInFl'] = 0
         ..['speed'] = {'num': 1, 'den': 1, 'keepPitch': true};
-      _setFadeOut(c, _mainEnd(doc));
+      _refade(doc, c);
       result.addAll({'clipId': c['id'], 'durationFl': fakeDurOf(c)});
       return const [];
 

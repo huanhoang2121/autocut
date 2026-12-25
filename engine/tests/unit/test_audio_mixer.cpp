@@ -2,7 +2,9 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -14,6 +16,7 @@
 
 #if defined(AC_HAVE_FFMPEG)
 #include "audio/audio_reader.h"
+#include "audio/loop_reader.h"
 #endif
 
 namespace {
@@ -221,6 +224,28 @@ TEST(AudioReader, AacInMp4AndNoAudioStream) {
   ASSERT_TRUE(r->read(kRate, 4800, buf.data()));
   EXPECT_GT(rms(buf, 0), 0.001);
   EXPECT_EQ(ac::audio::FfmpegAudioReader::open(fixture("still_64x48.png"), &r, &msg), AC_ERR_UNSUPPORTED_FORMAT);
+}
+
+// A compressed song: every lap has the samples of the first one, with one jump
+// back per lap (F-018 item 10).
+TEST(AudioReader, LoopedAacIsTheSameEveryLap) {
+  std::unique_ptr<ac::audio::FfmpegAudioReader> r;
+  std::string msg;
+  ASSERT_EQ(ac::audio::FfmpegAudioReader::open(fixture("h264_aac_320x180_2s.mp4"), &r, &msg), AC_OK) << msg;
+  const int64_t period = ac::audio::loop_period(2 * S);
+  ac::audio::LoopReader loop(*r, period);
+  const int laps = 50, n = static_cast<int>(period) * laps;
+  std::vector<float> x(static_cast<size_t>(n) * kChannels);
+  const auto t = std::chrono::steady_clock::now();
+  for (int i = 0; i < n; i += 480) ASSERT_TRUE(loop.read(i, 480, x.data() + static_cast<ptrdiff_t>(i) * kChannels));
+  const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
+  std::printf("[ info ] %d laps (%.0f s of sound) in %.0f ms, %lld jumps\n", laps, n / 48000.0, ms, static_cast<long long>(r->seeks()));
+  EXPECT_LE(r->seeks(), 2 * laps + 2);
+  for (int lap = 1; lap < laps; ++lap)
+    for (int64_t u = ac::audio::kLoopJoin; u < period; u += 7) {
+      const float a = x[static_cast<size_t>(u) * 2], b = x[static_cast<size_t>(lap * period + u) * 2];
+      ASSERT_NEAR(a, b, 1e-4f) << lap << " " << u;
+    }
 }
 
 #endif

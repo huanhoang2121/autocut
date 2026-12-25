@@ -51,6 +51,9 @@ class AiCallNote {
   int? revision;
 }
 
+/// Commands that put a song of the media pool on the timeline.
+const _addsSong = {'music.add', 'music.replace', 'regions.set_music'};
+
 class AiTools {
   AiTools({
     required this.ref,
@@ -261,7 +264,10 @@ class AiTools {
         who.undoPrefix +
         (name == null || name.isEmpty
             ? specs.length == 1
-                  ? specs.first.label
+                  ? specs.first.name == 'regions.add' &&
+                            prepared.first['purpose'] == 'music'
+                        ? 'Tạo vùng nhạc'
+                        : specs.first.label
                   : '${specs.length} thao tác'
             : name.length > 80
             ? name.substring(0, 80)
@@ -332,7 +338,7 @@ class AiTools {
       );
     }
     final before = await engine.getJson(h, 'project');
-    final banned = commands.any((x) => '${x['cmd']}'.startsWith('music.'))
+    final banned = commands.any((x) => _addsSong.contains(x['cmd']))
         ? await _bannedMedia(before)
         : const <String>{};
     try {
@@ -349,7 +355,7 @@ class AiTools {
           if (spec.name != 'media.relink' && !_ownResults.contains(spec)) {
             checkCommand(cmd);
           }
-          if (spec.name == 'music.add' || spec.name == 'music.replace') {
+          if (_addsSong.contains(spec.name)) {
             for (final id in [cmd['mediaId'], ...?cmd['mediaIds'] as List?]) {
               if (!banned.contains(id)) continue;
               throw ControlException(

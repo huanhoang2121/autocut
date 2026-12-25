@@ -12,6 +12,8 @@ import 'package:autocut/core/engine/fake_engine.dart';
 import 'package:autocut/features/editor/application/editor_controller.dart';
 import 'package:autocut/features/editor/application/inspector_ui.dart';
 import 'package:autocut/features/editor/presentation/editor_screen.dart';
+import 'package:autocut/features/music_region/application/region_ui.dart';
+import 'package:autocut/features/music_region/domain/music_region.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,7 +23,9 @@ import '../../helpers.dart';
 
 /// Fake engine with a recorded preview.
 class _PreviewEngine extends FakeEngine {
-  _PreviewEngine() : super(options: _opts);
+  _PreviewEngine() : super(options: _opts) {
+    super.events.listen(_own.add, onDone: _own.close);
+  }
 
   final log = <String>[];
   final seeks = <int>[];
@@ -80,6 +84,17 @@ class _PreviewEngine extends FakeEngine {
     ranges.add((startFl, endFl, returnToFl, mute));
     playState = PlaybackState.playing;
     return true;
+  }
+
+  final _own = StreamController<EngineEvent>.broadcast();
+
+  @override
+  Stream<EngineEvent> get events => _own.stream;
+
+  /// The piece is over.
+  void finish() {
+    playState = PlaybackState.paused;
+    _own.add(EngineEvent(type: EngineEventType.playbackState, valueI64: 2));
   }
 
   @override
@@ -304,6 +319,75 @@ void main() {
     await tester.pumpAndSettle();
     expect(engine.ranges, hasLength(2));
     expect(s().timeline.clipById(id!)!.motionIn!.kind.name, 'zoom');
+    expect(s().playheadFl, playhead);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('P on a music region: with sound, a long one in two pieces', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      _channel,
+      (call) async => call.method == 'createTexture'
+          ? {'textureId': 42, 'mode': 'dxgi'}
+          : null,
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(_channel, null));
+    final engine = _PreviewEngine();
+    final (c, f) = await _open(tester, engine);
+    EditorState s() => c.read(editorControllerProvider(f)).requireValue;
+    final ctrl = c.read(editorControllerProvider(f).notifier);
+    int sec(num v) => Flicks.fromSeconds(v);
+
+    unawaited(ctrl.addSampleClips(1, seconds: 30));
+    await tester.pumpAndSettle();
+    final clip = s().timeline.trackById('t_main')!.clips.last;
+    final from = clip.startFl + sec(5);
+    final playhead = s().playheadFl;
+
+    Future<void> listen(int fromFl, int toFl) async {
+      unawaited(
+        ctrl.execute({
+          'cmd': 'regions.add',
+          'purpose': 'music',
+          'clipId': clip.id,
+          'startFl': fromFl,
+          'endFl': toFl,
+        }),
+      );
+      await tester.pumpAndSettle();
+      final m = s().timeline.musicRegions.last;
+      c.read(regionUiProvider(f).notifier).select({m.ref});
+      await tester.pumpAndSettle();
+      engine.ranges.clear();
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+      await tester.pump();
+    }
+
+    Future<void> ended() async {
+      engine.finish();
+      await tester.pumpAndSettle();
+    }
+
+    await listen(from, from + sec(2));
+    final short = (from - sec(2), from + sec(4), playhead, false);
+    expect(engine.ranges, [short]);
+    await ended();
+    expect(engine.ranges, [short]);
+
+    // Longer than 10 s: how it starts, then how it ends.
+    final long = from + sec(5);
+    await listen(long, long + sec(12));
+    final first = (long - sec(2), long + sec(3), playhead, false);
+    expect(engine.ranges, [first]);
+    await ended();
+    expect(engine.ranges, [
+      first,
+      (long + sec(9), long + sec(14), playhead, false),
+    ]);
+    await ended();
+    expect(engine.ranges, hasLength(2));
     expect(s().playheadFl, playhead);
     expect(tester.takeException(), isNull);
   });

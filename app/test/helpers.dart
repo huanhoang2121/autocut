@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:autocut/core/design_system/ac_theme.dart';
 import 'package:autocut/core/platform/app_paths.dart';
 import 'package:autocut/core/platform/media_picker.dart';
+import 'package:autocut/features/music/application/music_log_io.dart';
 import 'package:autocut/l10n/gen/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,6 +45,8 @@ List<Override> tempAppOverrides(Directory root) => [
     Directory(paths.projectsDir).createSync(recursive: true);
     return paths;
   }),
+  // Names of the real user and machine never get into a test.
+  musicLogIoProvider.overrideWithValue(FakeMusicLogIo()),
 ];
 
 Directory makeTempRoot() {
@@ -56,6 +59,39 @@ Directory makeTempRoot() {
     }
   });
   return d;
+}
+
+/// Made-up names, files kept in memory, everything on one isolate.
+class FakeMusicLogIo extends MusicLogIo {
+  String account = 'thu.nghiem';
+  String device = 'MAY-THU';
+  ({String name, Uint8List bytes})? next;
+  ({String name, Uint8List bytes})? saved;
+  List<ProjectRef> projects = const [];
+
+  @override
+  Future<({String name, Uint8List bytes})?> open() async => next;
+
+  @override
+  Future<String?> save(String name, Uint8List bytes) async {
+    saved = (name: name, bytes: bytes);
+    return '/out/$name';
+  }
+
+  @override
+  Future<T> heavy<T>(T Function() f) async => f();
+
+  @override
+  String accountName() => account;
+
+  @override
+  String deviceName() => device;
+
+  @override
+  Future<List<ProjectRef>> projectsUsing(
+    String projectsDir,
+    Iterable<String> fingerprints,
+  ) async => projects;
 }
 
 /// Media picker returning preset locators (no platform dialog).

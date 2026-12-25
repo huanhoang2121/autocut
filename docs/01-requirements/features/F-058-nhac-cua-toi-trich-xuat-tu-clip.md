@@ -137,10 +137,14 @@
 - Tuỳ chọn: F-056 ("chỉ lấy phần nhạc"). Mở rộng bởi: F-059 (bài tải online lưu vào Nhạc của tôi).
 - Mục 7 giai đoạn 2: dịch vụ nội bộ (`services/`, giai đoạn sau — dùng chung hạ tầng với F-059); xác thực thành viên team do Dev BE/DevOps quyết (PRD mục 7).
 
-## Tình trạng cài đặt (2026-12-24, Windows)
-**Đã có:** nhập (chép vào dữ liệu app), tìm, Gần đây, Yêu thích, đổi tên, xoá (giữ file khi còn dự án dùng), nghe thử, cấm/gỡ cấm trên máy này.
+## Tình trạng cài đặt (2026-12-25, Windows)
+**Đã có:** nhập (chép vào dữ liệu app), tìm, Gần đây, Yêu thích, đổi tên, xoá (giữ file khi còn dự án dùng), nghe thử; **trích nhạc** từ clip hoặc file (1 giây tới 60 phút, không mất mát, có fade, huỷ được); màn **Nhạc bị cấm & nhật ký nguồn**: cấm/gỡ cấm kèm người, máy, lý do và lịch sử, xuất/nhập file `.txt`, thay đổi mới nhất thắng; nhắc trong dự án và trước khi xuất khi còn bài bị cấm. Chi tiết: `docs/03-architecture/m2-music-regions.md`.
 
-**Chưa có:** trích từ clip, xuất/nhập danh sách cấm, người thay đổi và lịch sử cấm.
+**Đo:** trích 5 phút từ nguồn 4 giờ mất 2,2–2,4 giây; máy bận 100% thì 9–11 giây.
+
+**Cách cấm:** cấm bằng tay thì xoá file nhạc khỏi máy này (giữ khi còn dự án dùng); bài bị cấm do nhập danh sách chỉ bị ẩn.
+
+**Chưa có / chưa kiểm:** nghệ sĩ chưa đọc từ thẻ của file nhạc (so theo tên file); thông báo sau khi cấm chưa ghi số dự án bị ảnh hưởng; chưa bấm tay trên app thật, chưa thử hộp mở/lưu của hệ điều hành; macOS/iOS chưa chạy.
 
 ## Câu hỏi mở
 - Liên quan Q-F002-3 (file nhiều track audio), Q-17 (câu chữ lưu ý bản quyền).

@@ -78,6 +78,7 @@ set(AC_ENGINE_SOURCES
   src/media/decoder.cpp
   src/media/thumbnails.cpp
   src/media/waveform.cpp
+  src/media/audio_extract.cpp
   src/cache/cache_manager.cpp
   src/render/layout.cpp
   src/render/timeline_renderer.cpp
@@ -128,6 +129,7 @@ set(AC_ENGINE_SOURCES
   src/audio/audio_input.cpp
   src/audio/wasapi_input.cpp
   src/audio/audition.cpp
+  src/audio/loop_reader.cpp
   src/audio/recording_store.cpp
   src/audio/recorder.cpp
   src/api/api_audio.cpp

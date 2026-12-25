@@ -5,6 +5,8 @@
 #include <optional>
 #include <set>
 
+#include "model/music.h"
+
 namespace ac::model {
 namespace {
 
@@ -63,7 +65,7 @@ bool apply_speed(const Editor& ed, Clip& c, Speed s) {
   const int64_t full = std::max(full_src_out(c), c.src_in_fl + 1);
   const int64_t src = full - c.src_in_fl;
   const MediaRef& m = ed.media(c.media_id);
-  const int64_t limit = std::max(m.duration_fl, full);
+  const int64_t limit = is_looped(c) ? INT64_MAX : std::max(m.duration_fl, full);
   bool as_asked = true;
   const auto length = [&] {
     Clip probe = c;

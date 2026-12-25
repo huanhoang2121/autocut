@@ -16,6 +16,7 @@ import '../../editor/domain/subclip.dart';
 import '../../editor/domain/subclip_names.dart';
 import '../../editor/presentation/subclips/subclip_widgets.dart';
 import '../../media/presentation/media_panel.dart' show formatDuration;
+import '../../music/application/banned_in_project.dart';
 import '../application/export_controller.dart';
 import '../application/subclip_batch_controller.dart';
 import 'export_fields.dart';
@@ -162,6 +163,7 @@ class _SubclipExportViewState extends ConsumerState<SubclipExportView> {
         ? null
         : (b.bytesPerSecond! * seconds).round();
     final offline = _batch.offline(s);
+    final banned = ref.watch(bannedInProjectProvider(widget.projectId));
     final example = picked
         .where((c) => c.titleText.isNotEmpty)
         .followedBy(picked)
@@ -319,6 +321,14 @@ class _SubclipExportViewState extends ConsumerState<SubclipExportView> {
                       style: t.text.bodyS.copyWith(color: t.colors.danger),
                     ),
                   ),
+                if (banned.isNotEmpty) ...[
+                  const SizedBox(height: AcSpace.s4),
+                  ExportNotice(
+                    key: const ValueKey('preflight-banned-music'),
+                    color: t.colors.danger,
+                    title: l.bannedInProject(bannedNames(banned)),
+                  ),
+                ],
                 if (offline.isNotEmpty) ...[
                   const SizedBox(height: AcSpace.s4),
                   ExportNotice(

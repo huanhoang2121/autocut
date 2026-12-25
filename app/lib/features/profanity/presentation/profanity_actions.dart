@@ -88,10 +88,24 @@ class ProfanityActions {
   Future<void> remove(TimelineMute m) =>
       ref.read(muteEditorProvider(projectId)).remove(m.clip, m.region);
 
+  /// Every muted word, but no region of music: those have a panel of their
+  /// own (F-055).
+  List<JsonMap> get _words => [
+    for (final m
+        in ref
+            .read(editorControllerProvider(projectId))
+            .requireValue
+            .timeline
+            .mutes)
+      {'clipId': m.clip.id, 'regionId': m.region.id},
+  ];
+
   Future<void> restyleAll() async {
+    final words = _words;
+    if (words.isEmpty) return;
     final r = await _c.execute({
       'cmd': 'regions.update',
-      'all': true,
+      'regions': words,
       ...ref.read(muteStyleProvider).toJson(),
     });
     if (r != null && context.mounted) _say(_l.muteRestyled('${r['count']}'));
@@ -104,7 +118,9 @@ class ProfanityActions {
       _l.muteRemoveAllBody('$n'),
       _l.muteRemove,
     )) {
-      await _c.execute({'cmd': 'regions.remove', 'all': true});
+      final words = _words;
+      if (words.isEmpty) return;
+      await _c.execute({'cmd': 'regions.remove', 'regions': words});
     }
   }
 

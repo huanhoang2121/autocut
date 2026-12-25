@@ -75,3 +75,14 @@ Cho phép, không cần xác nhận: các lệnh `regions.*` mới và `music.se
 
 ## 6. Tương thích
 ABI 0.11 (chỉ thêm). DLL cũ thiếu `ac_audio_extract_start`: nút trích hiện vô hiệu kèm "cần cập nhật app". Dự án không dùng trường mới xuất ra **y hệt** như trước (golden hash không đổi).
+
+## 7. Khác so với bản trên sau khi làm (2026-12-25)
+Bản chính thức là `engine-api.md` §6.10, §6.12, §6.15. Những chỗ đã đổi hoặc bổ sung:
+- **Gộp vùng có nhạc thay thế:** không clip nhạc nào bị xoá hay dời. Vùng vừa tạo hoặc vừa kéo giữ nhạc của nó; chưa có thì nhận nhạc của vùng bị gộp sớm nhất. Vùng dài ra thì `drift` cho tới khi `realign_music`.
+- **`all: true`** của `regions.update`, `regions.remove` chỉ tính vùng `word`. Bỏ mọi vùng nhạc: `regions.remove {all: true, purpose: "music"}`.
+- **`clear_music`** trả `removed` là mảng id clip.
+- **Tệp trích là FLAC trong MP4, đuôi `.m4a`**: bản FFmpeg của app không đọc và ghi được `.flac` trần. Kết quả có thêm `codec`. Nguồn AAC/MP3/Opus hoặc số thực được làm tròn về 24-bit.
+- **`music.fit_end` trên clip lặp** vẫn dừng ở clip kế tiếp, khi đó `missingFl` > 0.
+- **Gộp danh sách cấm:** bản ghi `normal` không bao giờ thắng `banned` hoặc `unbanned`, dù mới hơn (thêm bài không được vô tình gỡ cấm). Thêm trường `editedAt` cho lần sửa nguồn, ghi chú. Bài không có nghệ sĩ chỉ khớp theo tên khi một bên thiếu vân tay.
+- **Bài bị cấm do nhập danh sách** chỉ bị ẩn, tệp vẫn giữ; cấm bằng tay mới xoá tệp.
+- Danh sách trên máy lưu ở `<AppData>/music/log.txt`.

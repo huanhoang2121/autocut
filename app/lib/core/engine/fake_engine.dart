@@ -97,6 +97,17 @@ class FakeEngine implements EngineApi {
   /// Locator being listened to, null = none.
   String? audition;
 
+  /// Where it is; stands still unless a test moves it.
+  int auditionFl = 0;
+
+  /// False plays an engine from before ABI 0.11.
+  @override
+  bool canExtractAudio = true;
+
+  /// Error of the next [extractAudio], e.g. a full disk.
+  AcError? extractError;
+  AudioExtractRequest? lastExtract;
+
   /// Makes [probe] of [locator] return [probeJson] (merged over defaults).
   void registerMedia(String locator, JsonMap probeJson) =>
       _mediaOverrides[locator] = probeJson;
@@ -351,6 +362,79 @@ class FakeEngine implements EngineApi {
     return task;
   }
 
+  static const _extractSteps = 10;
+
+  /// Writes a small file in place of the sound.
+  @override
+  EngineTask<ExtractedAudio> extractAudio(AudioExtractRequest request) {
+    _check();
+    lastExtract = request;
+    final id = _newTask();
+    final task = _tracker.track<ExtractedAudio>(
+      id,
+      (j) => ExtractedAudio.fromJson(j!),
+    );
+    final source = probeSync(request.locator);
+    final end = min(request.endFl, source['durationFl']! as int);
+    final length = end - request.startFl;
+    final problem = !canExtractAudio
+        ? (AcError.notImplemented, 'not_implemented')
+        : _mediaOverrides[request.locator] is AcError
+        ? (_mediaOverrides[request.locator]! as AcError, 'media')
+        : source['audio'] == null
+        ? (AcError.invalidArgument, 'no_audio')
+        : request.startFl < 0 ||
+              length < Flicks.perSecond ||
+              length > Flicks.perSecond * 3600
+        ? (AcError.invalidArgument, 'bad_range')
+        : null;
+    var step = 0;
+    void next() {
+      if (problem != null) return _failTask(id, problem.$1, problem.$2);
+      if (extractError case final e? when step == _extractSteps ~/ 2) {
+        extractError = null;
+        return _failTask(id, e, e.wireName);
+      }
+      if (step == _extractSteps) {
+        final path = '${request.outPath}.wav';
+        final print = _fnv1a(
+          '${request.locator}@${request.startFl}-$end'
+          '/${request.fadeInFl}/${request.fadeOutFl}',
+        );
+        try {
+          File(path).writeAsStringSync('fake sound $print');
+        } on FileSystemException {
+          return _failTask(id, AcError.io, 'IO');
+        }
+        final probe = <String, Object?>{
+          'durationFl': length,
+          'fingerprint': 'fake:extract:${print.toRadixString(16)}',
+          'video': null,
+        };
+        registerMedia(path, probe);
+        return _completeTask(id, {
+          ...probe,
+          'path': path,
+          'sampleRate': 48000,
+          'channels': 2,
+          'bytes': File(path).lengthSync(),
+        });
+      }
+      _emit(
+        EngineEvent(
+          type: EngineEventType.taskProgress,
+          taskId: id,
+          progress: step / _extractSteps,
+        ),
+      );
+      step++;
+      _taskTimers[id] = Timer(options.probeDelay, next);
+    }
+
+    _taskTimers[id] = Timer(options.probeDelay, next);
+    return task;
+  }
+
   @override
   EngineTask<void> thumbnails(ThumbnailRequest request) {
     _check();
@@ -586,6 +670,7 @@ class FakeEngine implements EngineApi {
   Future<void> playAudition(String locator, {int startFl = 0}) async {
     _check();
     audition = locator;
+    auditionFl = startFl;
   }
 
   @override
@@ -596,6 +681,7 @@ class FakeEngine implements EngineApi {
       ? const AuditionState()
       : AuditionState(
           playing: true,
+          positionFl: auditionFl,
           durationFl: probeSync(audition!)['durationFl']! as int,
         );
 
@@ -1226,6 +1312,7 @@ class FakeEngine implements EngineApi {
       }
       return view;
     }
+    if (query == 'regions') return {'regions': fakeRegionsQuery(doc)};
     if (query == 'captions.srt') return {'srt': fakeSrt(doc)};
     if (query == 'summary') return _summaryOf(doc);
     if (query == 'media') return {'media': _deepCopy(doc)['media']};
@@ -1686,6 +1773,9 @@ class FakeEngine implements EngineApi {
         }
         final (track, clip) = found;
         final copy = _deepCopy(clip)..['id'] = _newId('c');
+        for (final r in copy['muteRegions'] as List? ?? const []) {
+          (r as Map).remove('musicClipId');
+        }
         final items = track['items'] as List;
         if (track['type'] == 'main') {
           items.insert(items.indexOf(clip) + 1, copy);
@@ -1756,7 +1846,9 @@ class FakeEngine implements EngineApi {
         fakeLayoutSet(doc, a, ch.result, newId: _newId);
         ch.structure = true;
       case _ when cmd.startsWith('regions.'):
-        fakeRegionCommand(doc, cmd, a, ch.result, newId: _newId);
+        ch.created.addAll(
+          fakeRegionCommand(doc, cmd, a, ch.result, newId: _newId),
+        );
         ch.structure = true;
       case _ when cmd.startsWith('subclip.'):
         fakeSubclipCommand(
@@ -2396,7 +2488,11 @@ class FakeEngine implements EngineApi {
       return;
     }
     final media = _media(doc, clip['mediaId'] as String);
-    final srcDur = media['kind'] == 'image'
+    final srcDur =
+        media['kind'] == 'image'
+            // A looping song goes on for ever (F-018 10).
+            ||
+            clip['loop'] == true
         ? 1 << 52
         : ((media['probe'] as Map)['durationFl'] as int);
     final srcIn = clip['srcInFl'] as int;

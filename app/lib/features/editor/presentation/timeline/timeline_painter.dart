@@ -12,6 +12,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/design_system/tokens.dart';
 import '../../../../core/engine/engine_api.dart';
 import '../../application/media_visuals.dart';
+import '../../../music/domain/song_loop.dart';
+import '../../../music_region/application/region_ui.dart';
+import '../../../music_region/domain/music_region.dart';
+import '../../../profanity/domain/mute_region.dart';
 import '../../domain/clip_speed.dart';
 import '../../domain/timeline_geometry.dart';
 import '../../domain/timeline_model.dart';
@@ -128,6 +132,8 @@ class TimelineTracksPainter extends CustomPainter {
     this.bannedLabel = 'Banned',
     this.longerLabel,
     this.gapLabel = '',
+    this.regions = const {},
+    this.draft,
   }) : super(repaint: visuals);
 
   /// Thumbnails and waveform peaks (engine or fake).
@@ -165,6 +171,10 @@ class TimelineTracksPainter extends CustomPainter {
 
   /// For a layer that no longer ends with the video (F-031).
   final String gapLabel;
+
+  /// Selected regions (F-055).
+  final Set<RegionRef> regions;
+  final RegionDraft? draft;
 
   static const double _barStep = 2.6; // 2 px bar + 0.6 px gap (2.2).
 
@@ -228,6 +238,8 @@ class TimelineTracksPainter extends CustomPainter {
         ghost: preview.ghosts.contains(clip.id),
       );
     }
+
+    _drawDraft(canvas);
 
     // Snap guide: 1 px accent line + 6 px diamond (7.3).
     final snap = preview.snapFl;
@@ -386,7 +398,8 @@ class TimelineTracksPainter extends CustomPainter {
       final startX = from - ((from - x0) % _barStep);
       final count = ((to - startX) / _barStep).ceil();
       final peaks = count > 0
-          ? visuals.peaks(
+          ? _peaks(
+              clip,
               media,
               srcInS + (startX - x0) / pps * speed,
               _barStep / pps * speed,
@@ -419,6 +432,30 @@ class TimelineTracksPainter extends CustomPainter {
             ..color = gain == 0 ? palette.colors.text3 : palette.colors.waveform
             ..strokeWidth = 2,
         );
+      }
+    }
+
+    // Where a looping song starts over (F-018 10).
+    if (clip.loop && waveBottom - waveTop > 8) {
+      final every = viewport.widthOf(
+        clip.toLine(loopPeriodFl(clip.srcDurationFl)),
+      );
+      final line = Paint()
+        ..color = c.text1.withValues(alpha: 0.7)
+        ..strokeWidth = 1;
+      final to = srcInFl + clip.toSource(durationFl);
+      if (every >= 4) {
+        for (final v in loopMarks(clip.srcDurationFl, srcInFl, to)) {
+          final x = viewport.xOf(startFl + clip.toLine(v - srcInFl));
+          if (x < rect.left - 12) continue;
+          if (x > rect.right) break;
+          for (var y = waveTop; y < waveBottom; y += 5) {
+            canvas.drawLine(Offset(x, y), Offset(x, y + 3), line);
+          }
+          if (every < 18) continue;
+          final tp = _LabelCache.get('↻', labelStyle);
+          tp.paint(canvas, Offset(x + 2, waveBottom - tp.height));
+        }
       }
     }
 
@@ -470,8 +507,21 @@ class TimelineTracksPainter extends CustomPainter {
       }
     }
 
-    // Muted words (F-051): the sound there is not the one drawn.
+    // Muted words (F-051): the sound there is not the one drawn. Music
+    // regions (F-055) lie below them.
     for (final m in clip.mutes) {
+      if (!m.isMusic || waveBottom - waveTop <= 8) continue;
+      _drawMusicRegion(
+        canvas,
+        clip,
+        m,
+        rect,
+        (waveTop, waveBottom),
+        (startFl, durationFl, srcInFl),
+      );
+    }
+    for (final m in clip.mutes) {
+      if (m.isMusic) continue;
       final moved = preview.mute?.$1 == m.id ? preview.mute : null;
       final a = math.max(moved?.$2 ?? m.srcStartFl, srcInFl);
       final b = math.min(
@@ -492,6 +542,9 @@ class TimelineTracksPainter extends CustomPainter {
           Rect.fromLTRB(left, waveBottom - 3, right, waveBottom),
           Paint()..color = m.estimated ? c.warning : c.danger,
         );
+      if (regions.contains((clipId: clip.id, regionId: m.id))) {
+        canvas.drawRect(band.deflate(0.5), _regionOutline);
+      }
     }
 
     // Music and layers past the end of the video are not exported: dim and
@@ -660,6 +713,179 @@ class TimelineTracksPainter extends CustomPainter {
     }
   }
 
+  Paint get _regionOutline => Paint()
+    ..color = palette.colors.text1
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2;
+
+  /// Peaks of [count] bars from [fromS] on; those of a looping song are
+  /// found in the pass they belong to.
+  List<double>? _peaks(
+    TimelineClip clip,
+    VisualMedia media,
+    double fromS,
+    double stepS,
+    int count,
+  ) {
+    if (!clip.loop || clip.srcDurationFl < minLoopFl || stepS <= 0) {
+      return visuals.peaks(media, fromS, stepS, count);
+    }
+    final period = Flicks.toSeconds(loopPeriodFl(clip.srcDurationFl));
+    final out = <double>[];
+    while (out.length < count) {
+      final v = fromS + out.length * stepS;
+      final k = (v / period).floor();
+      final n = math.max(1, (((k + 1) * period - v) / stepS).ceil());
+      final part = math.min(n, count - out.length);
+      final p = visuals.peaks(media, v - k * period, stepS, part);
+      if (p == null) return null;
+      out.addAll(p.take(part));
+    }
+    return out;
+  }
+
+  /// A yellow, hatched band with a note, the fades outside of it and what is
+  /// put in its place: not to be told by colour alone.
+  void _drawMusicRegion(
+    Canvas canvas,
+    TimelineClip clip,
+    MuteRegion m,
+    Rect rect,
+    (double, double) wave,
+    (int, int, int) place,
+  ) {
+    final c = palette.colors;
+    final (waveTop, waveBottom) = wave;
+    final (startFl, durationFl, srcInFl) = place;
+    final moved = preview.mute?.$1 == m.id ? preview.mute : null;
+    final a = math.max(moved?.$2 ?? m.srcStartFl, srcInFl);
+    final b = math.min(
+      moved?.$3 ?? m.srcEndFl,
+      srcInFl + clip.toSource(durationFl),
+    );
+    if (b <= a) return;
+    final left = viewport.xOf(startFl + clip.toLine(a - srcInFl));
+    final right = math.max(
+      left + 2,
+      viewport.xOf(startFl + clip.toLine(b - srcInFl)),
+    );
+    final fade = viewport.widthOf(m.fadeFl);
+    if (right + fade < rect.left || left - fade > rect.right) return;
+    final band = Rect.fromLTRB(left, waveTop, right, waveBottom);
+    _hatched(canvas, band.intersect(rect.inflate(2)), left, c.regionMusic);
+    // The sound of the clip goes down to what is left of it, and back.
+    if (fade >= 1) {
+      final kept = m.style.mode == 'reduce' ? m.style.percent / 100 : 0.0;
+      final low = waveBottom - (waveBottom - waveTop) * kept;
+      final fill = Paint()..color = c.regionMusic.withValues(alpha: 0.3);
+      final slope = Paint()
+        ..color = c.regionMusic
+        ..strokeWidth = 1.5;
+      for (final (edge, dir) in [(left, -1), (right, 1)]) {
+        final from = Offset(edge + dir * fade, waveTop);
+        final to = Offset(edge, low);
+        canvas
+          ..drawPath(
+            Path()..addPolygon([from, Offset(edge, waveTop), to], true),
+            fill,
+          )
+          ..drawLine(from, to, slope);
+      }
+    }
+    if (regions.contains((clipId: clip.id, regionId: m.id))) {
+      canvas.drawRect(band.deflate(0.5), _regionOutline);
+    }
+    final music = model.musicById(m.musicClipId);
+    var x = math.max(left, 0.0) + 4;
+    for (final (glyph, back, color) in [
+      ('♫', c.regionMusic, c.onRegionMusic),
+      if (music != null)
+        (
+          '⇄',
+          music.drift ? c.warning : c.surface1,
+          music.drift ? c.onRegionMusic : c.text1,
+        ),
+    ]) {
+      final tp = _LabelCache.get(glyph, labelStyle.copyWith(color: color));
+      final chip = Rect.fromLTWH(
+        x,
+        waveBottom - tp.height - 5,
+        tp.width + 6,
+        tp.height + 1,
+      );
+      if (chip.right > right - 1 || chip.top < waveTop) break;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(chip, const Radius.circular(2)),
+        Paint()..color = back,
+      );
+      tp.paint(canvas, chip.topLeft + const Offset(3, 0));
+      x = chip.right + 3;
+    }
+  }
+
+  void _hatched(Canvas canvas, Rect band, double origin, Color color) {
+    if (band.width <= 0) return;
+    canvas
+      ..save()
+      ..clipRect(band)
+      ..drawRect(band, Paint()..color = color.withValues(alpha: 0.32));
+    final line = Paint()
+      ..color = color.withValues(alpha: 0.75)
+      ..strokeWidth = 1;
+    final h = band.height;
+    for (
+      var x = band.left - ((band.left - origin) % 7) - h;
+      x < band.right;
+      x += 7
+    ) {
+      canvas.drawLine(Offset(x, band.top), Offset(x + h, band.bottom), line);
+    }
+    canvas
+      ..drawRect(
+        Rect.fromLTRB(band.left, band.bottom - 3, band.right, band.bottom),
+        Paint()..color = color,
+      )
+      ..restore();
+  }
+
+  void _drawDraft(Canvas canvas) {
+    final d = draft;
+    final lane = d == null ? null : layout.laneOf(d.trackId);
+    if (d == null || lane == null) return;
+    final color = palette.colors.regionMusic;
+    for (final clip in lane.track.clips) {
+      if (clip.endFl <= d.startFl || clip.startFl >= d.endFl) continue;
+      final wave = waveBand(lane, clip, metrics, viewport.scrollY);
+      if (wave == null) continue;
+      final left = viewport.xOf(math.max(clip.startFl, d.startFl));
+      final right = viewport.xOf(math.min(clip.endFl, d.endFl));
+      _hatched(
+        canvas,
+        Rect.fromLTRB(left, wave.$1, right, wave.$2),
+        left,
+        color,
+      );
+      if (!d.handles) continue;
+      final bar = Paint()..color = color;
+      final grip = Paint()
+        ..color = palette.colors.onRegionMusic
+        ..strokeWidth = 2;
+      for (final (fl, x, dir) in [(d.startFl, left, -1), (d.endFl, right, 1)]) {
+        if (fl < clip.startFl || fl > clip.endFl) continue;
+        final r = Rect.fromLTRB(
+          dir < 0 ? x - 12 : x,
+          wave.$1,
+          dir < 0 ? x : x + 12,
+          wave.$2,
+        );
+        final mid = r.center;
+        canvas
+          ..drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(3)), bar)
+          ..drawLine(mid - const Offset(0, 6), mid + const Offset(0, 6), grip);
+      }
+    }
+  }
+
   void _drawFadeHandles(
     Canvas canvas,
     Size size,
@@ -767,6 +993,8 @@ class TimelineTracksPainter extends CustomPainter {
       old.bannedLabel != bannedLabel ||
       old.playheadFl != playheadFl ||
       old.preview != preview ||
+      old.regions != regions ||
+      old.draft != draft ||
       old.visuals != visuals ||
       old.palette.colors != palette.colors;
 }

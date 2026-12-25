@@ -102,7 +102,7 @@ class EngineTest : public ::testing::Test {
 
 TEST(ApiVersion, AbiAndVersionString) {
   EXPECT_EQ(ac_get_abi_version(), (uint32_t{AC_ABI_VERSION_MAJOR} << 16) | AC_ABI_VERSION_MINOR);
-  EXPECT_EQ(ac_get_abi_version(), 10u);  // 0.10
+  EXPECT_EQ(ac_get_abi_version(), 11u);  // 0.11
   const char* v = ac_get_version_string();
   ASSERT_NE(v, nullptr);
   EXPECT_EQ(std::string(v).rfind("0.1.0+", 0), 0u) << v;

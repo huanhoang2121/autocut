@@ -389,6 +389,16 @@ abstract interface class EngineApi {
   Future<void> stopAudition();
   AuditionState auditionState();
 
+  // --- Sound of a file as a song (m2-music-regions.md 3) -------------------
+
+  /// This engine has [extractAudio] (ABI 0.11).
+  bool get canExtractAudio;
+
+  /// `ac_audio_extract_start`: 1 s to 60 min of the sound of a file, as it is
+  /// in the source. Reasons: `bad_range`, `no_audio`; DISK_FULL. Leaves no
+  /// file behind when it fails or is cancelled.
+  EngineTask<ExtractedAudio> extractAudio(AudioExtractRequest request);
+
   // --- Microphone (m2-music-voice.md 4) --------------------------------------
 
   /// `ac_audio_inputs`; does not open the microphone.

@@ -12,6 +12,7 @@
 #include "audio/sounds.h"
 #include "model/captions.h"
 #include "model/mutes.h"
+#include "model/subclips.h"
 #include "model_test_util.h"
 
 namespace ac::model {
@@ -206,7 +207,7 @@ class Mutes : public testing::ModelTest {
   }
   Json add(int64_t from_ms, int64_t to_ms, Json more = Json::object()) {
     Json j{{"cmd", "regions.add"}, {"clipId", a_}, {"startFl", from_ms * S / 1000}, {"endFl", to_ms * S / 1000}};
-    j.update(more);
+    if (more.is_object()) j.update(more);
     return ok(j);
   }
   std::string a_;
@@ -370,6 +371,73 @@ TEST(MuteSound, BuiltInSounds) {
     EXPECT_LT(std::fabs(s.front()), 0.05f) << id;
     EXPECT_LT(std::fabs(s.back()), 0.05f) << id;
   }
+}
+
+// --- Projects made before 0.11 ----------------------------------------------------------
+// Read, written, hashed and mixed as before music regions and loops existed. The
+// numbers come from the engine of ABI 0.10.
+Document old_project() {
+  const auto region = [](const char* id, int64_t a, int64_t b, const char* mode, Json more) {
+    Json j{{"id", id},         {"srcStartFl", a}, {"srcEndFl", b}, {"mode", mode},     {"sound", "piu"},
+           {"levelDb", -18.0}, {"percent", 20.0}, {"count", 1},    {"scope", "voice"}, {"source", "manual"}};
+    if (more.is_object()) j.update(more);
+    return j;
+  };
+  const Json regions = Json::array(
+      {region("r1", 1 * S, 14 * S / 10, "sound", {{"count", 2}, {"syllables", {1 * S, 12 * S / 10}}, {"label", "a b"}}),
+       region("r2", 2 * S, 22 * S / 10, "mute", {{"source", "auto"}}), region("r3", 3 * S, 35 * S / 10, "reduce", {})});
+  const auto clip = [](const char* id, const char* type, const char* media, int64_t start, int64_t in, int64_t out, int num) {
+    return Json{{"id", id}, {"type", type}, {"mediaId", media}, {"startFl", start}, {"srcInFl", in}, {"srcOutFl", out},
+                {"speed", {{"num", num}, {"den", 2}, {"keepPitch", false}}}};
+  };
+  Json a = clip("c1", "video", "m1", 0, 0, 5 * S, 2), b = clip("c2", "video", "m1", 5 * S, 0, 6 * S, 3);
+  a["muteRegions"] = b["muteRegions"] = regions;
+  Json song = clip("c3", "audio", "m2", 0, S, 9 * S, 2);
+  song["role"] = "music";
+  song["audio"] = {{"volume", 0.5}, {"fadeInFl", S}, {"fadeOutFl", 2 * S}};
+  Json doc = to_json(make_empty_document("p_old", "Old"));
+  const auto media = [](const char* id, const char* kind) {
+    return Json{{"id", id}, {"kind", kind}, {"fingerprint", std::string("f") + id}, {"durationFl", 10 * S}, {"hasAudio", true}};
+  };
+  doc["media"] = Json::array({media("m1", "video"), media("m2", "audio")});
+  doc["tracks"] = Json::array({{{"id", "t_main"}, {"type", "main"}, {"items", Json::array({a, b})}},
+                               {{"id", "t2"}, {"type", "audio"}, {"items", Json::array({song})}}});
+  return document_from_json(doc);
+}
+
+class Ramp : public audio::SourceReader {
+ public:
+  bool read(int64_t pos, int frames, float* out) override {
+    for (int i = 0; i < frames; ++i) out[2 * i] = out[2 * i + 1] = static_cast<float>((pos + i) % 40000) / 100000.0f;
+    return true;
+  }
+};
+
+TEST(OldProjects, StayTheSame) {
+  const Document doc = old_project();
+  uint64_t h = 1469598103934665603ull;
+  for (const unsigned char c : to_json(doc).dump()) h = (h ^ c) * 1099511628211ull;
+  EXPECT_EQ(h, 14567305637924225377ull);
+  EXPECT_EQ(content_hash(doc, S / 2, 8 * S), "be40534cc444b1b4");
+  Ramp ramp;
+  audio::Mixer mixer;
+  std::vector<float> x(static_cast<size_t>(9 * 48000) * 2);
+  for (int t = 0; t < 9 * 48000; t += 480)
+    mixer.mix(doc, t, 480, x.data() + static_cast<ptrdiff_t>(t) * 2, [&](const MediaRef&) { return &ramp; });
+  const std::vector<float> want{
+      0.000509f, 0.093921f, 0.200666f, 0.320744f, 0.320627f, 0.034039f, 0.096122f, 0.047184f, 0.245992f,
+      0.320705f, 0.040705f, 0.160705f, 0.120235f, 0.160235f, 0.320705f, 0.040705f, 0.160705f, 0.280705f,
+      0.208329f, 0.064329f, 0.040329f, 0.102767f, 0.280705f, 0.400705f, 0.320705f, 0.040705f, 0.160705f,
+      0.280705f, 0.400705f, 0.320705f, 0.040940f, 0.200940f, 0.360940f, 0.520940f, 0.016122f, 0.130754f,
+      0.400900f, 0.150860f, 0.133449f, 0.280881f, 0.027508f, 0.167469f, 0.108198f, 0.138825f, 0.022631f,
+      0.210744f, 0.334037f, 0.050664f, 0.160705f, 0.280705f, 0.000705f, 0.120705f, 0.240705f, 0.360705f};
+  std::string got;
+  for (size_t i = 0; i < 54; ++i) {
+    const float v = x[(i * 8000 + 47) * 2];  // six a second
+    got += std::to_string(v) + "f, ";
+    if (i < want.size()) EXPECT_NEAR(v, want[i], 2e-6) << i;
+  }
+  EXPECT_EQ(want.size(), 54u) << got;
 }
 
 }  // namespace

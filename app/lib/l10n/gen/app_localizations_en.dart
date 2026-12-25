@@ -1991,6 +1991,232 @@ class AppLocalizationsEn extends AppLocalizations {
       'All sound of the clip is treated, music and game included. Voice only comes later.';
 
   @override
+  String get mregStart => 'Start';
+
+  @override
+  String get mregEnd => 'End';
+
+  @override
+  String get mregMusic => 'Music';
+
+  @override
+  String get mregPurpose => 'Purpose';
+
+  @override
+  String get mregStyle => 'Style';
+
+  @override
+  String get mregReduce => 'Lower';
+
+  @override
+  String get mregLeft => 'Left';
+
+  @override
+  String get mregFade => 'Fade';
+
+  @override
+  String get mregFadeNote => '0–2000 ms, outside both edges';
+
+  @override
+  String get mregReplace => '⇄ Replace music';
+
+  @override
+  String get mregListen => '▶ Listen';
+
+  @override
+  String get mregListenHint => 'From 2 s before to 2 s after';
+
+  @override
+  String get mregOriginalHint => 'hold for the original';
+
+  @override
+  String get mregDelete => 'Delete region';
+
+  @override
+  String mregDeleteMany(String n) {
+    return 'Delete $n regions';
+  }
+
+  @override
+  String mregMany(String n) {
+    return '$n music regions';
+  }
+
+  @override
+  String mregManyMixed(String n) {
+    return '$n regions';
+  }
+
+  @override
+  String get mregMixed =>
+      'Music and swear words are both selected: only the purpose can be changed, or delete them.';
+
+  @override
+  String get mregWordNote =>
+      'How swear words are muted is set in their own panel.';
+
+  @override
+  String get mregPickOne => 'Select one region to replace its music';
+
+  @override
+  String mregOverlap(String n) {
+    return '$n muted words are inside this region';
+  }
+
+  @override
+  String get mregVoice =>
+      'A music region also silences voices and game sound there. Need the voice?';
+
+  @override
+  String get mregSplit => 'Separate the music';
+
+  @override
+  String get mregSoon => 'Coming';
+
+  @override
+  String get mregReduceRisk =>
+      'Lowered music can still be recognised by the platform.';
+
+  @override
+  String get mregNoSound => 'This clip has no sound';
+
+  @override
+  String get mregWidened => 'Music regions are at least 0.5 seconds long';
+
+  @override
+  String mregMerged(String n) {
+    return '$n music regions joined';
+  }
+
+  @override
+  String get mregNowMuted =>
+      'Changed to silence: music regions have no replacement sound';
+
+  @override
+  String get mregNoSoundStyle => 'Music regions have no replacement sound';
+
+  @override
+  String get mregNeedRange => 'Mark the start with I and the end with O first.';
+
+  @override
+  String get mregCreate => '♫ Make music region';
+
+  @override
+  String get mregCreateNow => 'Create';
+
+  @override
+  String get mregToMusic => 'Turn into a music region';
+
+  @override
+  String get mregToWord => 'Turn into a muted word';
+
+  @override
+  String get mregChange => 'Change…';
+
+  @override
+  String get mregClear => 'Remove';
+
+  @override
+  String get mregLoop => 'Repeat to fill the region';
+
+  @override
+  String get mregDrift => 'The replacement is off the region';
+
+  @override
+  String get mregRealign => 'Align with the region';
+
+  @override
+  String get mregFilterAll => 'All';
+
+  @override
+  String get mregEmpty =>
+      'No music regions yet. Press G, then drag over the waveform where the music is.';
+
+  @override
+  String get mregReplaceTitle => 'Replace music';
+
+  @override
+  String mregPickerRegion(String seconds, String ms) {
+    return 'Region $seconds s · fade $ms ms';
+  }
+
+  @override
+  String get mregMySongs => 'My music';
+
+  @override
+  String get mregFromClip => 'From a clip…';
+
+  @override
+  String get mregOnline => 'Online · Coming';
+
+  @override
+  String get mregImport => 'Import file…';
+
+  @override
+  String get mregSourceNote => 'Opens with the source used last.';
+
+  @override
+  String get mregSongLonger => 'Longer than the region';
+
+  @override
+  String mregSongShorter(String seconds) {
+    return '$seconds s shorter than the region';
+  }
+
+  @override
+  String get mregLoopFill => 'Repeat to fill the region';
+
+  @override
+  String get mregTryIn => 'Listen in the region';
+
+  @override
+  String get mregUseSong => 'Use this song';
+
+  @override
+  String mregReplaced(String seconds) {
+    return 'Music of the $seconds s region replaced';
+  }
+
+  @override
+  String get mregNoticeTitle => 'Before you replace music';
+
+  @override
+  String get mregNoticeRisk =>
+      'Silencing or replacing music makes it less likely that a platform recognises copyrighted music, but does not guarantee that the video will not be flagged. Music left in it, even lowered, can still be found.';
+
+  @override
+  String get mregNoticeRights =>
+      'Only use replacement music that you have the right to use. Autocut does not check the rights of songs you add or take from a clip.';
+
+  @override
+  String get mregNoticeHide => 'Do not show again';
+
+  @override
+  String get mregNoticeOk => 'Understood';
+
+  @override
+  String get musicLoop => 'Repeat to the end of the video';
+
+  @override
+  String get errTooShortToLoop => 'Songs under 1 second cannot repeat';
+
+  @override
+  String get errLoopNeedsMusic =>
+      'A repeating clip has to stay music. Turn the repeat off before changing its role.';
+
+  @override
+  String get errNoSoundMode => 'Music regions can only be silenced or lowered.';
+
+  @override
+  String get errNotMusicRegion => 'This is not a music region';
+
+  @override
+  String get errNoRegionMusic => 'This region has no replacement music';
+
+  @override
+  String get errRegionGone => 'This region is gone';
+
+  @override
   String get badList => 'Swear word list';
 
   @override
@@ -2502,7 +2728,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'No music yet. Import files or take it from a video.';
 
   @override
-  String get musicExtract => 'From a video · Coming soon';
+  String get musicExtract => 'From a clip';
 
   @override
   String musicNoMatch(String query) {
@@ -2523,11 +2749,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get musicAll => 'All';
-
-  @override
-  String musicBannedList(String count) {
-    return 'Banned ($count)';
-  }
 
   @override
   String get musicPlay => 'Listen';
@@ -2552,26 +2773,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get musicRenameTitle => 'Rename song';
-
-  @override
-  String get musicBan => 'Mark as banned';
-
-  @override
-  String get musicUnban => 'Lift ban';
-
-  @override
-  String musicBanned(String name) {
-    return '“$name” is banned on this machine.';
-  }
-
-  @override
-  String musicUnbanTitle(String name) {
-    return 'Lift the ban on “$name”?';
-  }
-
-  @override
-  String get musicUnbanBody =>
-      'This song was marked as banned. Lifting the ban applies to this machine only.';
 
   @override
   String get musicDelete => 'Delete from My music…';
@@ -2643,8 +2844,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get musicNoSound => 'This file has no sound';
 
   @override
-  String get musicVideoFile =>
-      'This is a video. Taking music from a video is coming soon.';
+  String get musicVideoFile => 'This is a video. Use From a clip.';
 
   @override
   String get musicCopyright =>
@@ -2723,9 +2923,512 @@ class AppLocalizationsEn extends AppLocalizations {
       'This song is banned. Replace it before you export.';
 
   @override
-  String musicExportBanned(String names) {
-    return 'The project uses banned music: $names. Replace it before you export.';
+  String get extractTitle => 'Extract music from a clip';
+
+  @override
+  String get extractIntro => 'Keep the sound of a video as a song in My music';
+
+  @override
+  String get extractSource => 'Source';
+
+  @override
+  String get extractFromProject => 'Clip in the project';
+
+  @override
+  String get extractOtherFile => 'Another video file…';
+
+  @override
+  String get extractPickSource =>
+      'Choose a clip in the project or a video file.';
+
+  @override
+  String get extractNoClips => 'No clip in the project has sound.';
+
+  @override
+  String get extractWholeFile => 'whole file';
+
+  @override
+  String get extractIn => 'Start';
+
+  @override
+  String get extractOut => 'End';
+
+  @override
+  String get extractSetIn => 'Set I';
+
+  @override
+  String get extractSetOut => 'Set O';
+
+  @override
+  String get extractBadTime =>
+      'Type minutes:seconds.milliseconds, for example 01:05.000';
+
+  @override
+  String extractLength(String seconds) {
+    return '$seconds s long';
   }
+
+  @override
+  String get extractTooShort => 'At least 1 second';
+
+  @override
+  String get extractTooLong => 'At most 60 minutes';
+
+  @override
+  String get extractListen => 'Listen';
+
+  @override
+  String get extractListenEnd => 'Last 3 s';
+
+  @override
+  String extractFadeIn(String ms) {
+    return 'Fade in $ms ms';
+  }
+
+  @override
+  String extractFadeOut(String ms) {
+    return 'Fade out $ms ms';
+  }
+
+  @override
+  String get extractName => 'Song name';
+
+  @override
+  String get extractNote =>
+      'The original sound at 1x speed, without muted parts or other edits of the project. The song is kept on its own: deleting the video does not remove it.';
+
+  @override
+  String get extractHint =>
+      'Drag on the waveform to choose a part. Ctrl + scroll to zoom.';
+
+  @override
+  String get extractHintTouch =>
+      'Drag the two flags to choose a part, drag elsewhere to scroll.';
+
+  @override
+  String get extractZoomIn => 'Zoom in';
+
+  @override
+  String get extractZoomOut => 'Zoom out';
+
+  @override
+  String get extractZoomFit => 'Fit';
+
+  @override
+  String get extractHideNotice => 'Do not show again';
+
+  @override
+  String get extractSave => 'Save to My music';
+
+  @override
+  String get extractSaveProject => 'Save & add to the project';
+
+  @override
+  String get extractSaveReplace => 'Save & use as replacement music';
+
+  @override
+  String extractRunning(String percent) {
+    return 'Extracting… $percent%';
+  }
+
+  @override
+  String extractRunningEta(String percent, String seconds) {
+    return 'Extracting… $percent% · about $seconds s left';
+  }
+
+  @override
+  String get extractUpdate => 'Update the app to extract music';
+
+  @override
+  String get extractNoAudio =>
+      'This video has no sound. Choose another source.';
+
+  @override
+  String get extractDisk =>
+      'The disk is full, so it stopped. No broken song was made.';
+
+  @override
+  String extractFailed(String reason) {
+    return 'Could not extract: $reason';
+  }
+
+  @override
+  String extractSaved(String name) {
+    return 'Saved “$name”';
+  }
+
+  @override
+  String extractSourceName(String name) {
+    return 'From a clip: $name';
+  }
+
+  @override
+  String get musicTabMine => 'My music';
+
+  @override
+  String get musicTabLog => 'Log & bans';
+
+  @override
+  String get musicFilterFiles => 'Imported';
+
+  @override
+  String get musicFilterClips => 'From clips';
+
+  @override
+  String get musicSort => 'Sort';
+
+  @override
+  String get musicSortAdded => 'Newest';
+
+  @override
+  String get musicSortTitle => 'Name';
+
+  @override
+  String get musicSortDuration => 'Length';
+
+  @override
+  String musicTotal(String count, String size) {
+    return '$count songs · $size';
+  }
+
+  @override
+  String musicTotalKept(String size) {
+    return '$size still kept for projects';
+  }
+
+  @override
+  String get musicLicense => 'Licence note…';
+
+  @override
+  String get musicLicenseTitle => 'Licence note';
+
+  @override
+  String get musicLicenseHint => 'For example: bought, may be monetised';
+
+  @override
+  String get musicSource => 'Source and link…';
+
+  @override
+  String get musicSourceTitle => 'Source of the song';
+
+  @override
+  String get musicSourceName => 'Source name';
+
+  @override
+  String get musicSourceUrl => 'Link to the song page';
+
+  @override
+  String get mlogTitle => 'Banned music & source log';
+
+  @override
+  String get mlogTitleShort => 'Log & banned music';
+
+  @override
+  String get mlogShared => 'Shared with the team';
+
+  @override
+  String mlogYou(String name, String device) {
+    return 'You: $name · $device';
+  }
+
+  @override
+  String mlogYouUnconfirmed(String name, String device) {
+    return 'You: $name (not confirmed) · $device';
+  }
+
+  @override
+  String get mlogNoName => 'No name yet';
+
+  @override
+  String get mlogImport => 'Import file…';
+
+  @override
+  String get mlogExport => 'Export file…';
+
+  @override
+  String mlogLastImport(String time, String name) {
+    return 'Last import: $time (from $name). It may be out of date: import the newest file before posting a video.';
+  }
+
+  @override
+  String mlogLastImportShort(String time) {
+    return 'Last import $time';
+  }
+
+  @override
+  String get mlogNeverImported => 'No file of the team imported yet.';
+
+  @override
+  String get mlogSearch => 'Search title, artist, source';
+
+  @override
+  String mlogAll(String count) {
+    return 'All $count';
+  }
+
+  @override
+  String mlogFilter(String status, String count) {
+    return '$status $count';
+  }
+
+  @override
+  String get mlogBanned => 'Banned';
+
+  @override
+  String get mlogUnbanned => 'Ban lifted';
+
+  @override
+  String get mlogNormal => 'Normal';
+
+  @override
+  String get mlogColStatus => 'Status';
+
+  @override
+  String get mlogColSong => 'Song · artist';
+
+  @override
+  String get mlogColSource => 'Source';
+
+  @override
+  String get mlogColChange => 'Last change';
+
+  @override
+  String get mlogColHere => 'Here';
+
+  @override
+  String get mlogHasFile => 'has file';
+
+  @override
+  String get mlogNoMatch => 'No matching song';
+
+  @override
+  String get mlogOpenFull => 'Open in full';
+
+  @override
+  String get mlogClaim => 'Claim';
+
+  @override
+  String get mlogNote => 'Note';
+
+  @override
+  String get mlogDownloaded => 'Downloaded';
+
+  @override
+  String get mlogHere => 'On this machine';
+
+  @override
+  String get mlogFileHere => 'Has the file';
+
+  @override
+  String get mlogFileGone => 'No file';
+
+  @override
+  String get mlogProjects => 'Used in projects';
+
+  @override
+  String get mlogNone => 'None';
+
+  @override
+  String get mlogBan => 'Mark as claimed…';
+
+  @override
+  String get mlogUnban => 'Lift the ban…';
+
+  @override
+  String get mlogEdit => 'Edit source and note…';
+
+  @override
+  String get mlogOpenLog => 'Open the log & banned music';
+
+  @override
+  String get mlogHistory => 'History';
+
+  @override
+  String get mlogHistoryNote =>
+      'Vietnam time. History is only added to, never edited or deleted.';
+
+  @override
+  String get mlogHistoryEmpty => 'No status change yet';
+
+  @override
+  String get mlogLifted => 'Ban lifted';
+
+  @override
+  String get mlogCheckClock => 'check the clock';
+
+  @override
+  String get mlogTeamNote =>
+      'Lifting a ban reaches the team when they import the file.';
+
+  @override
+  String mlogUnbanTitle(String name) {
+    return 'Lift the ban on “$name”?';
+  }
+
+  @override
+  String get mlogUnbanWarning =>
+      'The ban will be lifted for the whole team once their machines import the file or sync. This song has been claimed before.';
+
+  @override
+  String mlogLastBan(String who) {
+    return 'Last banned by $who';
+  }
+
+  @override
+  String get mlogUnbanAction => 'Lift the ban';
+
+  @override
+  String mlogBanTitle(String name) {
+    return 'Mark “$name” as claimed';
+  }
+
+  @override
+  String get mlogPlatform => 'Claimed on';
+
+  @override
+  String get mlogBanDate => 'Date of the claim';
+
+  @override
+  String get mlogBanWarning =>
+      'The song will be hidden from the music pickers and its file deleted from My music on this machine. Projects that use it keep the file.';
+
+  @override
+  String mlogBanProjects(String count) {
+    return '$count projects using it will show a warning.';
+  }
+
+  @override
+  String get mlogBanAction => 'Ban this song';
+
+  @override
+  String get mlogReason => 'Reason (optional)';
+
+  @override
+  String get mlogYourName => 'Your name';
+
+  @override
+  String get mlogYourNameFrom =>
+      'Taken from the account of this machine, you can change it. Written to the history, the team sees it.';
+
+  @override
+  String get mlogYourNameNeeded => 'Enter a name once, 1–50 characters';
+
+  @override
+  String get mlogDevice => 'Machine name';
+
+  @override
+  String mlogSignedBy(String who) {
+    return 'Written to the history: $who';
+  }
+
+  @override
+  String get mlogIdentityTitle => 'Your name and machine';
+
+  @override
+  String get mlogIdentityNote =>
+      'Used for changes from now on. History already written stays as it is.';
+
+  @override
+  String mlogUnbanDone(String name) {
+    return 'Ban lifted: “$name”';
+  }
+
+  @override
+  String mlogBanDone(String name) {
+    return 'Banned “$name”';
+  }
+
+  @override
+  String get mlogBlockedTitle => 'This song is banned';
+
+  @override
+  String mlogBlockedBody(String file, String song, String claim) {
+    return '“$file” matches a banned song: $song ($claim).';
+  }
+
+  @override
+  String get mlogBlockedSame =>
+      'The sound is exactly that of the banned song, so it cannot be added. Lift the ban in the list to use it again.';
+
+  @override
+  String get mlogBlockedName =>
+      'Add it only if it is another song of the same name.';
+
+  @override
+  String get mlogShowHistory => 'Show history';
+
+  @override
+  String get mlogAddAnyway => 'Add anyway';
+
+  @override
+  String get mlogDoNotAdd => 'Do not add';
+
+  @override
+  String get mlogSumTitle => 'Team list imported';
+
+  @override
+  String get mlogSumNothing => 'Nothing new';
+
+  @override
+  String get mlogSumAdded => 'Records added';
+
+  @override
+  String get mlogSumUpdated => 'Records updated';
+
+  @override
+  String get mlogSumBanned => 'Newly banned';
+
+  @override
+  String get mlogSumUnbanned => 'Bans lifted';
+
+  @override
+  String get mlogSumConflicts => 'Conflicts settled';
+
+  @override
+  String get mlogSumBad => 'Bad lines (skipped)';
+
+  @override
+  String mlogSumLines(String count, String lines) {
+    return '$count · line $lines';
+  }
+
+  @override
+  String mlogSumOdd(String count) {
+    return '$count records are dated more than 24 hours after this machine\'s clock. Check the clock of the other machine:';
+  }
+
+  @override
+  String get mlogSumDone => 'Done';
+
+  @override
+  String get mlogErrText => 'The file is not UTF-8 text. Nothing was changed.';
+
+  @override
+  String get mlogErrHeader =>
+      'This is not a music list of Autocut. Nothing was changed.';
+
+  @override
+  String get mlogErrNewer =>
+      'This file is from a newer Autocut. Update the app. Nothing was changed.';
+
+  @override
+  String get mlogErrRead => 'Could not read or save. The list was not changed.';
+
+  @override
+  String get mlogErrSave => 'Could not write the file.';
+
+  @override
+  String mlogExported(String name) {
+    return 'Exported $name';
+  }
+
+  @override
+  String bannedInProject(String names) {
+    return 'The project uses music that was claimed: $names';
+  }
+
+  @override
+  String get bannedReplace => 'Replace';
 
   @override
   String get errNoMusic => 'There is no music clip to fit.';

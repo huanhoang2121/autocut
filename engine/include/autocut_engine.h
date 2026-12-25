@@ -54,7 +54,7 @@ extern "C" {
 /* ------------------------------------------------------------------------- */
 /* ABI major changes break binary compatibility; minor changes only add. */
 #define AC_ABI_VERSION_MAJOR 0
-#define AC_ABI_VERSION_MINOR 10
+#define AC_ABI_VERSION_MINOR 11
 
 #define AC_FLICKS_PER_SECOND 705600000LL
 
@@ -530,6 +530,18 @@ AC_API ac_result ac_audition_stop(ac_engine* engine);
 /* {"playing":true,"positionFl":..,"durationFl":..} and, when the file cannot be
  * played, "error":"no_audio"|"no_output". durationFl is 0 until it is open. */
 AC_API ac_result ac_audition_get(ac_engine* engine, char** out_json);
+
+/* Sound of a file as a file of its own (F-058) [0.11] (engine-api.md sec. 6.15).
+ * params_json: {"locator","startFl","endFl","fadeInFl":0,"fadeOutFl":0,"outPath"},
+ * source time, 1 s to 60 min, fades up to 5 s; outPath has no extension.
+ * COMPLETED json: {"path","durationFl","sampleRate","channels","bytes",
+ * "fingerprint","codec"}. Same sample rate and channels as the source, lossless
+ * (FLAC in ".m4a", else ".wav"). Never replaces a file; leaves none behind when
+ * it fails or is cancelled. Errors: "bad_range", "bad_params", "target_exists"
+ * (AC_ERR_INVALID_ARGUMENT), "no_audio" (AC_ERR_INVALID_STATE),
+ * "media_not_found" (AC_ERR_NOT_FOUND), AC_ERR_DISK_FULL,
+ * AC_ERR_NOT_IMPLEMENTED (engine built without FFmpeg). */
+AC_API ac_result ac_audio_extract_start(ac_engine* engine, const char* params_json, ac_task_id* out_task);
 
 /* {"inputs":[{"id","name","isDefault","bluetooth"}],"access":"granted|denied|unknown"}.
  * Never opens a microphone. BLOCKING (short: asks the system). */

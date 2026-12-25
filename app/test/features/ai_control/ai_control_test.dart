@@ -15,6 +15,9 @@ import 'package:autocut/features/ai_control/application/ai_control.dart';
 import 'package:autocut/features/ai_control/application/ai_state.dart';
 import 'package:autocut/features/captions/application/captions_controller.dart';
 import 'package:autocut/features/editor/application/editor_controller.dart';
+import 'package:autocut/features/editor/domain/timeline_model.dart';
+import 'package:autocut/features/music/application/music_library.dart';
+import 'package:autocut/features/music/domain/song.dart';
 import 'package:autocut/features/profanity/application/profanity_controller.dart';
 import 'package:autocut_control/autocut_control.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -812,6 +815,90 @@ void main() {
       expect('$wrong', contains('not_overlay'));
     });
 
+    test('music regions and loop; a banned song is refused', () async {
+      Future<Json> run(Json command) =>
+          c.call('command_execute', {'command': command});
+      Future<Json> good(Json command) async {
+        final r = await run(command);
+        expect(r['ok'], isTrue, reason: '$r');
+        return (r['result']! as Map).cast();
+      }
+
+      unawaited(app.editor.addSampleClips(3));
+      TimelineClip? talk() => app.c
+          .read(editorControllerProvider('P'))
+          .value
+          ?.timeline
+          .trackById('t_main')
+          ?.clips
+          .where((x) => x.hasAudio && x.durationFl > Flicks.fromSeconds(4))
+          .firstOrNull;
+      await _until(() => talk() != null);
+      final media = await c.call('media_import', {
+        'paths': [app.file('song.mp3'), app.file('other.mp3')],
+      });
+      final ids = [
+        for (final m in media['media']! as List) (m as Map)['mediaId'],
+      ];
+      final doc = await app.engine.getJson(app.editor.handle, 'project');
+      final banned = (doc['media']! as List).cast<Map>().firstWhere(
+        (m) => m['id'] == ids[1],
+      );
+      await app.c.read(musicLibraryProvider.future);
+      app.c
+          .read(musicLibraryProvider.notifier)
+          .setBanned(
+            Song(
+              id: 's',
+              file: 'other.mp3',
+              title: 'Other',
+              fingerprint: banned['fingerprint']! as String,
+              durationFl: 1,
+            ),
+            banned: true,
+          );
+
+      final clip = talk()!;
+      final start = Flicks.toSeconds(clip.startFl);
+      final added = await good({
+        'cmd': 'regions.add',
+        'purpose': 'music',
+        'fadeSec': 0.2,
+        'regions': [
+          {'clipId': clip.id, 'startSec': start + 1, 'endSec': start + 3},
+        ],
+      });
+      expect(added['count'], 1);
+      final region = {'clipId': clip.id, 'regionId': talk()!.mutes.single.id};
+      final refused = await run({
+        'cmd': 'regions.set_music',
+        ...region,
+        'mediaId': ids[1],
+      });
+      expect(refused['code'], 'music_banned', reason: '$refused');
+      final set = await good({
+        'cmd': 'regions.set_music',
+        ...region,
+        'mediaId': ids[0],
+      });
+      expect(set['durationSec'], closeTo(2, 0.05));
+      final seen = jsonEncode(await c.call('project_get_state', const {}));
+      expect(seen, contains('"purpose":"music"'));
+      expect(seen, contains('"fadeSec":0.2'));
+      expect(seen, contains('"musicClipId":"${set['musicClipId']}"'));
+
+      final loop = await good({
+        'cmd': 'music.set_loop',
+        'clipId': set['musicClipId'],
+        'loop': true,
+      });
+      expect(loop['loop'], isTrue);
+      await good({'cmd': 'regions.realign_music', ...region});
+      await good({'cmd': 'regions.clear_music', ...region});
+      final none = await run({'cmd': 'regions.clear_music', ...region});
+      expect(none['code'], 'no_region_music', reason: '$none');
+    });
+
     test('changes are pushed with their author', () async {
       final events = <Json>[];
       c.events.listen(events.add);
@@ -887,6 +974,11 @@ void main() {
         if (music && minor < 9) continue; // engine from before F-018
         // ... and from before F-016 and F-031.
         if (_motionAndLayers(spec.name) && minor < 10) continue;
+        // ... and from before F-055 and looping songs.
+        final replacement = spec.name.endsWith('_music');
+        if ((replacement || spec.name == 'music.set_loop') && minor < 11) {
+          continue;
+        }
         // A fresh start: three clips (c_1 first) and a title.
         final clips = <String>[];
         final setup = await c.call('media_import', {
@@ -920,11 +1012,24 @@ void main() {
               'regions': [
                 {'clipId': clips.first, 'startSec': 0.2, 'endSec': 0.6},
               ],
+              if (replacement) ...{'purpose': 'music', 'mode': 'mute'},
             },
           });
           region =
               (((r['result']! as Map)['regions']! as List).single
                   as Map)['regionId'];
+        }
+
+        if (replacement && spec.name != 'regions.set_music') {
+          final r = await c.call('command_execute', {
+            'command': {
+              'cmd': 'regions.set_music',
+              'clipId': clips.first,
+              'regionId': region,
+              'mediaId': media,
+            },
+          });
+          expect(r['ok'], isTrue, reason: '$r');
         }
 
         final captions = <Object?>[];

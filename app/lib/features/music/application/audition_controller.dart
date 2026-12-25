@@ -32,6 +32,7 @@ class AuditionController extends Notifier<String?> {
   Future<void> play(
     String songId,
     String path, {
+    int startFl = 0,
     void Function(EngineException e)? onError,
   }) async {
     final seq = ++_seq;
@@ -40,7 +41,7 @@ class AuditionController extends Notifier<String?> {
     state = songId;
     _playing = true;
     try {
-      await engine.playAudition(path);
+      await engine.playAudition(path, startFl: startFl);
     } on EngineException {
       if (seq == _seq && ref.mounted) stop();
       rethrow;

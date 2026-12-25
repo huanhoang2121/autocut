@@ -7,6 +7,7 @@
 #include "model/background.h"
 #include "model/editor.h"
 #include "model/json_io.h"
+#include "model/music.h"
 #include "model/mutes.h"
 #include "model/region_layout.h"
 #include "text/text_layer.h"
@@ -213,6 +214,7 @@ std::string content_hash(const Document& doc, int64_t start_fl, int64_t end_fl) 
         const bool silent = c->audio.muted || c->audio.detached;
         look["volume"] = silent ? 0.0 : c->audio.volume;
       }
+      if (is_looped(*c)) look["loop"] = true;
       if (t->type == TrackType::Main && !clip_background(*c).is_null()) look["background"] = clip_background(*c);
       // Layout and mutes are listed only when there are some: hashes stored
       // before they counted stay valid for clips without them.
@@ -230,14 +232,19 @@ std::string content_hash(const Document& doc, int64_t start_fl, int64_t end_fl) 
         for (const MuteRegion& r : mutes_of(*c)) {
           int64_t a = 0, b = 0;
           if (!mute_on_timeline(*c, r, &a, &b)) continue;
-          a = std::max(a, lo);
-          b = std::min(b, hi);
+          // Fades of music regions are heard outside them.
+          a = std::max(a, lo - r.fade_fl);
+          b = std::min(b, hi + r.fade_fl);
           if (b <= a) continue;
           Json what = to_json(r);
-          for (const char* key : {"id", "label", "source", "estimated"}) what.erase(key);
-          // A split leaves the same region on both sides of the cut.
-          if (!mutes.empty() && mutes.back()["to"] == Json(a - start_fl) && mutes.back()["what"] == what) {
-            mutes.back()["to"] = b - start_fl;
+          for (const char* key : {"id", "label", "source", "estimated", "musicClipId"}) what.erase(key);
+          // A split leaves the same region on both sides of the cut. Regions of
+          // both purposes may overlap: not always the last one.
+          const auto before = std::find_if(mutes.begin(), mutes.end(), [&](const Json& m) {
+            return m["to"] == Json(a - start_fl) && m["what"] == what;
+          });
+          if (before != mutes.end()) {
+            (*before)["to"] = b - start_fl;
           } else {
             mutes.push_back(Json{{"from", a - start_fl}, {"to", b - start_fl}, {"what", std::move(what)}});
           }

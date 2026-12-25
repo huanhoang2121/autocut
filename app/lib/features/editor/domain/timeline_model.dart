@@ -127,6 +127,7 @@ class TimelineClip {
     this.motionOut,
     this.opacity = 1,
     this.frame = ClipFrame.none,
+    this.loop = false,
     this._durationFl,
   });
 
@@ -156,6 +157,10 @@ class TimelineClip {
 
   /// Rounded corners and border of an overlay.
   final ClipFrame frame;
+
+  /// The song starts over at its end (F-018 10): the source time runs on
+  /// past [srcDurationFl]. Music only.
+  final bool loop;
 
   /// Length told by the engine, if it did.
   final int? _durationFl;
@@ -490,6 +495,7 @@ class TimelineModel {
           motionOut: TextMotion.fromJson(c['motion'], 'out'),
           opacity: (c['opacity'] as num?)?.toDouble() ?? 1,
           frame: ClipFrame.fromJson(c['frame']),
+          loop: c['loop'] == true,
           durationFl: c['durationFl'] as int?,
         );
         clips.add(clip);

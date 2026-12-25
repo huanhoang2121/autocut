@@ -4,6 +4,9 @@
 #include <set>
 #include <vector>
 
+#include "audio/loop_reader.h"
+#include "model/mutes.h"
+
 namespace ac::model {
 namespace {
 
@@ -40,19 +43,6 @@ void set_role(Clip& c, const std::string& role) {
   else c.extra["role"] = role;
 }
 
-const MediaRef& song(const Editor& ed, const Id& id) {
-  const MediaRef& m = ed.media(id);
-  if (!m.has_audio) throw CommandError(AC_ERR_INVALID_ARGUMENT, "no_audio", id + " has no sound");
-  return m;
-}
-
-// Whole frames of a file played from its start at 1x.
-int64_t full_length(const Editor& ed, const MediaRef& m) {
-  const int64_t dur = ed.floor_frames(m.duration_fl);
-  if (dur < ed.min_clip()) throw CommandError(AC_ERR_INVALID_ARGUMENT, "clip_too_short", "sound shorter than 0.1 s");
-  return dur;
-}
-
 Clip audio_clip(Editor& ed, const MediaRef& m, int64_t start, int64_t dur, const char* role) {
   Clip c;
   c.id = ed.new_id("c");
@@ -62,14 +52,6 @@ Clip audio_clip(Editor& ed, const MediaRef& m, int64_t start, int64_t dur, const
   set_duration(c, dur);
   set_role(c, role);
   return c;
-}
-
-// Fade out by where the clip ends (F-018 item 4). No clip fits in what is left
-// below the minimum length, so that still counts as the end of the video.
-int64_t fade_out_for(const Editor& ed, const Clip& c) {
-  const int64_t end = ed.doc().duration_fl();
-  const int64_t gap = end - c.end_fl();
-  return end > 0 && gap > -ed.frame() && gap < ed.min_clip() ? kMusicFadeOutAtEndFl : kMusicFadeOutFl;
 }
 
 const Clip& music_clip(const Editor& ed, const Id& id) {
@@ -87,7 +69,117 @@ const Clip& last_music(const Editor& ed) {
   return *last;
 }
 
+// Free length for a clip that grows to the right on its track.
+int64_t room_after(const Editor& ed, const Clip& c) {
+  int64_t room = INT64_MAX;
+  const Track& track = *ed.doc().tracks[static_cast<size_t>(ed.track_of(c.id))];
+  for (const auto& other : track.items)
+    if (other->id != c.id && other->start_fl >= c.end_fl()) room = std::min(room, other->start_fl - c.start_fl);
+  return room;
+}
+
+// Replacement music of a region keeps the fade of its region.
+int64_t fade_out_kept(const Editor& ed, const Clip& c, const std::optional<MusicSpan>& span) {
+  return span ? span->fade_fl : fade_out_for(ed, c);
+}
+
 }  // namespace
+
+const MediaRef& song_media(const Editor& ed, const Id& id) {
+  const MediaRef& m = ed.media(id);
+  if (!m.has_audio) throw CommandError(AC_ERR_INVALID_ARGUMENT, "no_audio", id + " has no sound");
+  return m;
+}
+
+int64_t song_length(const Editor& ed, const MediaRef& m) {
+  const int64_t dur = ed.floor_frames(m.duration_fl);
+  if (dur < ed.min_clip()) throw CommandError(AC_ERR_INVALID_ARGUMENT, "clip_too_short", "sound shorter than 0.1 s");
+  return dur;
+}
+
+Clip music_clip_of(Editor& ed, const MediaRef& m, int64_t start_fl, int64_t duration_fl) {
+  return audio_clip(ed, m, start_fl, duration_fl, kRoleMusic);
+}
+
+// No clip fits in what is left below the minimum length, so that still counts
+// as the end of the video.
+int64_t fade_out_for(const Editor& ed, const Clip& c) {
+  const int64_t end = ed.doc().duration_fl();
+  const int64_t gap = end - c.end_fl();
+  return end > 0 && gap > -ed.frame() && gap < ed.min_clip() ? kMusicFadeOutAtEndFl : kMusicFadeOutFl;
+}
+
+bool is_looped(const Clip& c) {
+  if (!is_music(c)) return false;
+  const auto it = c.extra.find("loop");
+  return it != c.extra.end() && it->is_boolean() && it->get<bool>();
+}
+
+int64_t loop_period_fl(const MediaRef& song) { return audio::sample_to_fl(audio::loop_period(song.duration_fl)); }
+
+void shift_source(Clip& c, int64_t delta) {
+  if (delta == 0) return;
+  c.src_in_fl += delta;
+  c.src_out_fl += delta;
+  if (!c.extra.is_object()) return;
+  const auto move = [delta](Json& v) {
+    if (v.is_number_integer()) v = v.get<int64_t>() + delta;
+  };
+  const auto speed = c.extra.find("speedSrc");
+  if (speed != c.extra.end() && speed->is_object())
+    for (const char* key : {"set", "full"})
+      if (speed->contains(key)) move((*speed)[key]);
+  const auto regions = c.extra.find("muteRegions");
+  if (regions == c.extra.end() || !regions->is_array()) return;
+  for (Json& r : *regions) {
+    if (!r.is_object()) continue;
+    for (const char* key : {"srcStartFl", "srcEndFl"})
+      if (r.contains(key)) move(r[key]);
+    if (r.contains("syllables") && r["syllables"].is_array())
+      for (Json& t : r["syllables"]) move(t);
+  }
+}
+
+Clip first_pass(const Document& doc, const MediaRef& song, const Clip& looped) {
+  Clip c = looped;
+  if (c.extra.is_object()) c.extra.erase("loop");
+  const int64_t period = loop_period_fl(song);
+  if (period > 0 && c.src_in_fl >= period) shift_source(c, -(c.src_in_fl / period) * period);
+  const int64_t frame = std::max<int64_t>(1, doc.frame_fl());
+  const int64_t old = c.duration_fl();
+  int64_t left = to_timeline(c, std::max<int64_t>(0, song.duration_fl - c.src_in_fl));
+  left -= left % frame;
+  if (left >= old) return c;
+  if (left < doc.min_clip_fl()) {  // only the last moment of the song: start a little earlier
+    left = std::min(old, doc.min_clip_fl());
+    c.src_in_fl = std::clamp<int64_t>(song.duration_fl - to_source(c, left), 0, c.src_in_fl);
+  }
+  set_duration(c, left);
+  return c;
+}
+
+void set_loop_flag(Clip& c, const MediaRef& song, bool loop) {
+  if (!c.extra.is_object()) c.extra = Json::object();
+  if (!loop) {
+    c.extra.erase("loop");
+    return;
+  }
+  if (loop_period_fl(song) <= 0)
+    throw CommandError(AC_ERR_INVALID_ARGUMENT, "too_short_to_loop", "only songs of 1 second or more can be looped");
+  c.extra["loop"] = true;
+}
+
+void change_song(Clip& c, const MediaRef& m) {
+  const int64_t dur = c.duration_fl();
+  c.media_id = m.id;
+  c.src_in_fl = 0;
+  c.speed = Speed{};
+  set_duration(c, dur);
+  c.detached_from.clear();
+  // These describe the old song (source time).
+  if (c.extra.is_object())
+    for (const char* key : {"speedSrc", "muteRegions", "needsReview", "loop"}) c.extra.erase(key);
+}
 
 std::string clip_role(const Clip& c) {
   if (c.type != ClipType::Audio || !c.extra.is_object()) return kRoleOther;
@@ -116,6 +208,8 @@ void cmd_set_role(Editor& ed, const Json& cmd, Json& result) {
       ++skipped;
       continue;
     }
+    if (is_looped(c) && role != kRoleMusic)
+      throw CommandError(AC_ERR_INVALID_STATE, "loop_needs_music", id + " is looped: turn the loop off first");
     set_role(c, role.get<std::string>());
     ed.replace_clip(c);
     ++count;
@@ -135,8 +229,8 @@ void cmd_music_add(Editor& ed, const Json& cmd, Json& result) {
   size_t skipped = 0, trimmed = 0;
   int64_t at = start;
   for (const Id& id : ids) {
-    const MediaRef& m = song(ed, id);
-    int64_t dur = full_length(ed, m);
+    const MediaRef& m = song_media(ed, id);
+    int64_t dur = song_length(ed, m);
     if (limited) {
       const int64_t room = end - at;
       if (room < ed.min_clip()) {
@@ -176,17 +270,15 @@ void cmd_music_fit_end(Editor& ed, const Json& cmd, Json& result) {
   if (want < ed.min_clip())
     throw CommandError(AC_ERR_INVALID_ARGUMENT, "clip_too_short", c.id + " starts at or after the end of the video");
 
+  const bool looped = is_looped(c);  // never runs out
   int64_t dur = want;
   // What is left of the song; the last part of a frame only when it reaches the end.
   const int64_t have = to_timeline(c, ed.media(c.media_id).duration_fl - c.src_in_fl);
-  if (have < want) dur = std::max(c.duration_fl(), ed.floor_frames(have));
-  const Track& track = *ed.doc().tracks[static_cast<size_t>(ed.track_of(c.id))];
-  for (const auto& other : track.items)
-    if (other->id != c.id && other->start_fl >= c.end_fl()) dur = std::min(dur, other->start_fl - c.start_fl);
-  dur = std::min(dur, want);
+  if (!looped && have < want) dur = std::max(c.duration_fl(), ed.floor_frames(have));
+  dur = std::min({dur, want, room_after(ed, c)});
   if (dur != c.duration_fl()) {
     set_duration(c, dur);
-    c.src_out_fl = std::min(c.src_out_fl, std::max(ed.media(c.media_id).duration_fl, c.src_in_fl + 1));
+    if (!looped) c.src_out_fl = std::min(c.src_out_fl, std::max(ed.media(c.media_id).duration_fl, c.src_in_fl + 1));
   }
   c.audio.fade_out_fl = fade_out_for(ed, c);
   ed.replace_clip(c);
@@ -197,19 +289,41 @@ void cmd_music_fit_end(Editor& ed, const Json& cmd, Json& result) {
 
 void cmd_music_replace(Editor& ed, const Json& cmd, Json& result) {
   Clip c = music_clip(ed, read_string(cmd, "clipId"));
-  const MediaRef& m = song(ed, read_string(cmd, "mediaId"));
-  const int64_t dur = std::min(c.duration_fl(), full_length(ed, m));
-  c.media_id = m.id;
-  c.src_in_fl = 0;
-  c.speed = Speed{};
+  const MediaRef& m = song_media(ed, read_string(cmd, "mediaId"));
+  const int64_t length = song_length(ed, m);
+  const bool loop = is_looped(c) && loop_period_fl(m) > 0;
+  const int64_t dur = loop ? c.duration_fl() : std::min(c.duration_fl(), length);
+  change_song(c, m);
+  set_loop_flag(c, m, loop);
   set_duration(c, dur);
-  c.detached_from.clear();
-  // These describe the old song (source time).
-  for (const char* key : {"speedSrc", "muteRegions", "needsReview"}) c.extra.erase(key);
-  c.audio.fade_out_fl = fade_out_for(ed, c);
+  c.audio.fade_out_fl = fade_out_kept(ed, c, music_span(ed.doc(), c.id));
   ed.replace_clip(c);
   result["clipId"] = c.id;
   result["durationFl"] = c.duration_fl();
+}
+
+void cmd_music_set_loop(Editor& ed, const Json& cmd, Json& result) {
+  Clip c = music_clip(ed, read_string(cmd, "clipId"));
+  const auto it = cmd.find("loop");
+  if (it == cmd.end() || !it->is_boolean()) bad("missing boolean 'loop'");
+  const bool loop = it->get<bool>();
+  const MediaRef& m = ed.media(c.media_id);
+  if (loop != is_looped(c)) {
+    const auto span = music_span(ed.doc(), c.id);
+    if (loop) {
+      set_loop_flag(c, m, true);
+      const int64_t end = span ? ed.snap(span->end_fl) : ed.doc().duration_fl();
+      const int64_t dur = std::min(end - c.start_fl, room_after(ed, c));
+      if (dur > c.duration_fl()) set_duration(c, dur);
+    } else {
+      c = first_pass(ed.doc(), m, c);
+    }
+    c.audio.fade_out_fl = fade_out_kept(ed, c, span);
+    ed.replace_clip(c);
+  }
+  result["clipId"] = c.id;
+  result["durationFl"] = c.duration_fl();
+  result["loop"] = loop;
 }
 
 void cmd_voice_add(Editor& ed, const Json& cmd, Json& result) {
@@ -242,7 +356,7 @@ void cmd_voice_add(Editor& ed, const Json& cmd, Json& result) {
     ed.doc_mut().media.push_back(std::make_shared<const MediaRef>(std::move(m)));
   }
   const MediaRef& ref = ed.media(media_id);
-  Clip c = audio_clip(ed, ref, at, full_length(ed, ref), kRoleVoice);
+  Clip c = audio_clip(ed, ref, at, song_length(ed, ref), kRoleVoice);
   if (name.is_string()) c.extra["name"] = name;
   const Id id = c.id;
   const int ti = ed.free_track(TrackType::Audio, -1, c.start_fl, c.end_fl());

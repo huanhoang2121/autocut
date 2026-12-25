@@ -12,6 +12,7 @@ import '../../editor/presentation/engine_error_text.dart';
 import '../application/music_edit.dart';
 import '../application/music_library.dart';
 import '../domain/song.dart';
+import 'music_log_dialogs.dart';
 
 void _show(
   ScaffoldMessengerState messenger,
@@ -92,7 +93,11 @@ Future<void> pickSongs(BuildContext context, WidgetRef ref) async {
   final library = ref.read(musicLibraryProvider.notifier);
   final files = await ref.read(mediaPickerProvider).pick(MediaSource.files);
   if (files.isEmpty) return;
-  final r = await library.import(files);
+  final r = await library.import(
+    files,
+    ask: (file, record, {required sameSound}) =>
+        askBannedSong(context, ref, record, file, sameSound: sameSound),
+  );
   _show(messenger, [
     if (r.added > 0) l.musicImported('${r.added}'),
     if (r.existing > 0) l.musicExisting('${r.existing}'),

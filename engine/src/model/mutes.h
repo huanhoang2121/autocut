@@ -5,9 +5,14 @@
 // Clip::extra["muteRegions"] = [{"id","srcStartFl","srcEndFl",
 //   "mode":"sound"|"mute"|"reduce", "sound":"piu", "levelDb":-18, "percent":10,
 //   "count": syllables, "syllables":[srcFl..], "scope":"voice"|"all",
-//   "source":"auto"|"manual", "label","estimated"}], sorted, never overlapping.
+//   "source":"auto"|"manual", "label","estimated"}], sorted by start.
+//
+// Regions of one purpose never overlap. Music regions (F-055) also have
+// "purpose":"music", "fadeFl" and, with replacement music, "musicClipId"; word
+// regions never write these, so older projects are saved unchanged.
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -30,7 +35,14 @@ struct MuteRegion {
   std::string source = "manual";
   std::string label;
   bool estimated = false;
+  bool music = false;     // F-055: removes background music instead of a word
+  int64_t fade_fl = 0;    // music only: outside both edges, timeline
+  Id music_clip;          // music only: replacement music, may no longer exist
 };
+
+inline constexpr int64_t kMinMusicRegionFl = core::kFlicksPerSecond / 2;  // timeline
+inline constexpr int64_t kMusicRegionFadeFl = 300 * core::kFlicksPerMillisecond;
+inline constexpr int64_t kMaxMusicRegionFadeFl = 2 * core::kFlicksPerSecond;
 
 std::vector<MuteRegion> mutes_of(const Clip& c);
 Json to_json(const MuteRegion& r);
@@ -43,10 +55,22 @@ struct MuteSlot {
 bool mute_on_timeline(const Clip& c, const MuteRegion& r, int64_t* start_fl, int64_t* end_fl);
 std::vector<MuteSlot> mute_slots(const Clip& c, const MuteRegion& r);
 
+// Timeline span of the region pieces that use a clip as replacement music (a
+// split leaves several); nothing for any other clip.
+struct MusicSpan {
+  int64_t start_fl = 0, end_fl = 0;
+  int64_t fade_fl = 0;
+};
+std::optional<MusicSpan> music_span(const Document& doc, const Id& music_clip);
+// Forgets replacement music that is not in `doc` (null: all of it). True when
+// the clip changed.
+bool drop_music_links(Clip& c, const Document* doc);
+
 bool is_mute_command(const std::string& cmd);
 void apply_mute_command(Editor& ed, const std::string& cmd, const Json& command, Json& result);
 
 // Every region in use, by time: [{"clipId","trackId","startFl","endFl", ..region}].
+// Music regions with replacement music: "music":{"clipId","mediaId","startFl","endFl","loop","short","drift"}.
 Json mutes_view(const Document& doc);
 
 // Words of a caption as shown: "piu" where the sound under the word is muted
