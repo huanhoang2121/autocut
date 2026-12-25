@@ -7,15 +7,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/platform/media_picker.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../editor/application/editor_controller.dart';
 import '../application/media_import_controller.dart';
+import '../domain/media_item.dart';
 
 /// Opens the platform picker and imports the picked files. With
-/// [toTimeline] the clips are also placed at the playhead (F-002 2).
-Future<void> pickAndImportMedia(
+/// [toTimeline] the clips are also placed at the playhead (F-002 2), with
+/// [layersAt] pictures and videos become layers there (F-031).
+Future<ImportResult?> pickAndImportMedia(
   BuildContext context,
   WidgetRef ref,
   String projectId, {
   bool toTimeline = false,
+  int? layersAt,
 }) async {
   final picker = ref.read(mediaPickerProvider);
   final l = AppLocalizations.of(context);
@@ -46,7 +50,7 @@ Future<void> pickAndImportMedia(
         ),
       ),
     );
-    if (chosen == null) return;
+    if (chosen == null) return null;
     source = chosen;
   }
   final List<String> picked;
@@ -54,32 +58,115 @@ Future<void> pickAndImportMedia(
     picked = await picker.pick(source);
   } on MediaPermissionDenied {
     if (context.mounted) await showPhotoPermissionHint(context);
-    return;
+    return null;
   }
-  if (picked.isEmpty || !context.mounted) return;
-  await importMediaLocators(
+  if (picked.isEmpty || !context.mounted) return null;
+  return importMediaLocators(
     context,
     ref,
     projectId,
     picked,
     toTimeline: toTimeline,
+    layersAt: layersAt,
   );
 }
 
+/// Adds [item] as a layer at [atFl], or at the playhead (F-031). A file with
+/// sound only is offered for an audio track instead.
+Future<void> addLayer(
+  BuildContext context,
+  WidgetRef ref,
+  String projectId,
+  MediaItem item, {
+  int? atFl,
+  String? trackId,
+}) async {
+  final editor = ref.read(editorControllerProvider(projectId).notifier);
+  if (item.kind == MediaKind.audio) {
+    _soundOnly(context, editor, item.id);
+    return;
+  }
+  await editor.addOverlay(item.id, atFl: atFl, trackId: trackId);
+}
+
+void _soundOnly(BuildContext context, EditorController editor, String id) {
+  final l = AppLocalizations.of(context);
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        key: const ValueKey('layer-sound-only'),
+        content: Text(l.layerSoundOnly),
+        action: SnackBarAction(
+          label: l.layerAddToAudio,
+          onPressed: () => editor.insertMedia(id),
+        ),
+      ),
+    );
+}
+
+/// `Shift+P`: the item picked in the media pool, else what to do first.
+Future<void> addPickedLayer(
+  BuildContext context,
+  WidgetRef ref,
+  String projectId,
+  String? mediaId,
+) async {
+  final s = ref.read(editorControllerProvider(projectId)).value;
+  if (s == null) return;
+  final item = s.media.where((m) => m.id == mediaId).firstOrNull;
+  if (item != null) return addLayer(context, ref, projectId, item);
+  final l = AppLocalizations.of(context);
+  final empty = s.media.isEmpty;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        key: const ValueKey('layer-pick-first'),
+        content: Text(empty ? l.layerPoolEmpty : l.layerPickMedia),
+        action: empty
+            ? SnackBarAction(
+                label: l.importMedia,
+                onPressed: () => pickAndImportMedia(
+                  context,
+                  ref,
+                  projectId,
+                  layersAt: s.playheadFl,
+                ),
+              )
+            : null,
+      ),
+    );
+}
+
 /// Imports [locators] (picked or dropped) and shows the summary snackbar.
-Future<void> importMediaLocators(
+Future<ImportResult?> importMediaLocators(
   BuildContext context,
   WidgetRef ref,
   String projectId,
   List<String> locators, {
   bool toTimeline = false,
+  int? layersAt,
+  String? layerTrackId,
 }) async {
+  final editor = ref.read(editorControllerProvider(projectId).notifier);
   final messenger = ScaffoldMessenger.of(context);
   final l = AppLocalizations.of(context);
   final result = await ref
       .read(mediaImportProvider(projectId).notifier)
-      .importLocators(locators, toTimeline: toTimeline);
-  if (result == null) return;
+      .importLocators(
+        locators,
+        toTimeline: toTimeline,
+        layersAt: layersAt,
+        layerTrackId: layerTrackId,
+      );
+  if (result == null) return null;
+  if (result.layerIds.isNotEmpty) editor.showOverlay(result.layerIds.last);
+  if (result.soundOnlyId case final id?
+      when result.layerIds.isEmpty && context.mounted) {
+    _soundOnly(context, editor, id);
+    return result;
+  }
   final parts = <String>[
     if (result.skippedOverLimit > 0) l.importOverLimit(result.skippedOverLimit),
     if (result.cancelled)
@@ -92,7 +179,7 @@ Future<void> importMediaLocators(
       l.importResultReused(result.reused),
     if (result.failed > 0) l.importResultFailed(result.failed),
   ];
-  if (parts.isEmpty) return;
+  if (parts.isEmpty) return result;
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -101,6 +188,7 @@ Future<void> importMediaLocators(
         content: Text(parts.join(' · ')),
       ),
     );
+  return result;
 }
 
 /// Guidance when photo-library access was refused (F-002 edge cases).

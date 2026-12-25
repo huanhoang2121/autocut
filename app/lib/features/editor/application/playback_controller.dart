@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/engine/engine_api.dart';
+import 'editor_controller.dart';
 
 class PlaybackUi {
   const PlaybackUi({
@@ -45,15 +46,28 @@ class PlaybackController extends Notifier<PlaybackUi> {
     return const PlaybackUi();
   }
 
+  /// A piece is being tried ([playRange]): the playhead stays where it is.
+  bool _trying = false;
+  static const _ended = EngineException(AcError.invalidState, 'ended');
+
   /// Called by the preview widget once its preview is live.
   void attach(EngineApi engine, int preview) {
     _sub?.cancel();
     _engine = engine;
     _preview = preview;
+    _trying = false;
     _sub = engine.events
         .where((e) => e.type == EngineEventType.playbackState)
         .listen((e) {
           if (_preview != preview) return;
+          if (_trying) {
+            // Its own start and end are not playback to the app. The event
+            // may be an old one: the engine knows.
+            _trying = _call((e, p) {
+              if (!e.previewState(p).isActive) throw _ended;
+            });
+            return;
+          }
           state = state.copyWith(state: PlaybackState.fromCode(e.valueI64));
         });
     try {
@@ -97,7 +111,34 @@ class PlaybackController extends Notifier<PlaybackUi> {
     }
   }
 
+  /// Plays a piece once, silently, and shows the frame at the playhead again
+  /// (F-016). False = no engine preview, or an engine that cannot do it.
+  bool playRange(int startFl, int endFl) {
+    pause();
+    final back = _playhead;
+    if (back == null) return false;
+    var done = false;
+    _call((e, p) {
+      done = e.playPreviewRange(
+        p,
+        startFl,
+        endFl,
+        returnToFl: back,
+        mute: true,
+      );
+    });
+    return _trying = done;
+  }
+
+  int? get _playhead =>
+      ref.read(editorControllerProvider(projectFolder)).value?.playheadFl;
+
   void play() {
+    if (_trying) {
+      // The engine is somewhere in the piece: play from the playhead.
+      _trying = false;
+      if (_playhead case final at?) _call((e, p) => e.seekPreview(p, at));
+    }
     if (_call((e, p) => e.playPreview(p))) {
       // The event confirms; show the pause button at once.
       state = state.copyWith(state: PlaybackState.buffering);
@@ -126,7 +167,7 @@ class PlaybackController extends Notifier<PlaybackUi> {
   /// Engine playhead while playing (lock-free read), else null.
   int? position() {
     final e = _engine, p = _preview;
-    if (e == null || p == null) return null;
+    if (e == null || p == null || _trying) return null;
     try {
       return e.previewPosition(p);
     } on EngineException {

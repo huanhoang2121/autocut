@@ -16,6 +16,7 @@ import '../../../core/engine/engine_api.dart';
 import '../../../core/text/vn_fold.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../editor/application/editor_controller.dart';
+import '../../editor/application/inspector_ui.dart';
 import '../../editor/presentation/engine_error_text.dart';
 import '../../editor/application/media_visuals.dart';
 import '../application/media_import_controller.dart';
@@ -28,7 +29,15 @@ class MediaPanel extends ConsumerStatefulWidget {
     required this.projectId,
     this.compact = false,
     this.footer,
+    this.layers = false,
+    this.onAdded,
   });
+
+  /// Items are added as layers, not on the main track (F-031).
+  final bool layers;
+
+  /// Something was added (closes the sheet on a phone).
+  final VoidCallback? onAdded;
 
   final String projectId;
 
@@ -43,6 +52,57 @@ class MediaPanel extends ConsumerStatefulWidget {
 class _MediaPanelState extends ConsumerState<MediaPanel> {
   String _query = '';
 
+  Future<void> _import() async {
+    if (!widget.layers) {
+      await pickAndImportMedia(context, ref, widget.projectId);
+      return;
+    }
+    final at = ref
+        .read(editorControllerProvider(widget.projectId))
+        .value
+        ?.playheadFl;
+    final r = await pickAndImportMedia(
+      context,
+      ref,
+      widget.projectId,
+      layersAt: at,
+    );
+    if (mounted && (r?.layerIds.isNotEmpty ?? false)) widget.onAdded?.call();
+  }
+
+  void _addLayer(MediaItem item) {
+    addLayer(context, ref, widget.projectId, item);
+    widget.onAdded?.call();
+  }
+
+  /// Right click on an item.
+  Future<void> _menu(Offset at, MediaItem item) async {
+    final l = AppLocalizations.of(context);
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final pos = overlay.globalToLocal(at);
+    PopupMenuItem<String> entry(String v, String text) => PopupMenuItem(
+      value: v,
+      height: 32,
+      child: Text(text, key: ValueKey('media-menu-$v')),
+    );
+    final action = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx, pos.dy),
+      items: [
+        entry('add', l.mediaAddToTimeline),
+        if (item.kind != MediaKind.audio) entry('layer', l.mediaAddAsLayer),
+      ],
+    );
+    if (!mounted) return;
+    if (action == 'layer') _addLayer(item);
+    if (action == 'add') {
+      await ref
+          .read(editorControllerProvider(widget.projectId).notifier)
+          .insertMedia(item.id);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -53,6 +113,9 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
     final shown = _query.trim().isEmpty
         ? media
         : media.where((m) => vnContains(m.name, _query)).toList();
+    final picked = ref.watch(
+      inspectorUiProvider(widget.projectId).select((u) => u.mediaId),
+    );
     final fps = state?.timeline.fps ?? const FrameRate.fps(30);
 
     return AcPanel(
@@ -65,17 +128,19 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
         children: [
           Row(
             children: [
-              Expanded(child: Text(l.mediaPanelTitle, style: t.text.titleM)),
+              Expanded(
+                child: Text(
+                  widget.layers ? l.layerAdd : l.mediaPanelTitle,
+                  style: t.text.titleM,
+                ),
+              ),
               Tooltip(
                 message:
                     '${l.importMedia}  '
                     '${AcKbd.format('Mod+I', defaultTargetPlatform)}',
                 child: OutlinedButton.icon(
                   key: const ValueKey('media-import'),
-                  onPressed: import.running
-                      ? null
-                      : () =>
-                            pickAndImportMedia(context, ref, widget.projectId),
+                  onPressed: import.running ? null : _import,
                   icon: const Icon(Icons.add, size: 16),
                   label: Text(l.importMedia),
                 ),
@@ -122,7 +187,16 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
                     hasScrollBody: false,
                     child: AcEmptyState(
                       icon: Icons.perm_media_outlined,
-                      title: l.mediaPanelEmpty,
+                      title: widget.layers
+                          ? l.layerPoolEmpty
+                          : l.mediaPanelEmpty,
+                      action: widget.layers
+                          ? FilledButton(
+                              key: const ValueKey('layer-import'),
+                              onPressed: import.running ? null : _import,
+                              child: Text(l.importMedia),
+                            )
+                          : null,
                     ),
                   )
                 else if (shown.isEmpty && media.isNotEmpty)
@@ -143,11 +217,19 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
                       projectId: widget.projectId,
                       fps: fps,
                       compact: widget.compact,
-                      onAdd: () => ref
-                          .read(
-                            editorControllerProvider(widget.projectId).notifier,
-                          )
-                          .insertMedia(shown[i].id),
+                      selected: !widget.compact && shown[i].id == picked,
+                      onPick: () => ref
+                          .read(inspectorUiProvider(widget.projectId).notifier)
+                          .pickMedia(shown[i].id),
+                      onMenu: (at) => _menu(at, shown[i]),
+                      onAdd: widget.layers
+                          ? () => _addLayer(shown[i])
+                          : () => ref
+                                .read(
+                                  editorControllerProvider(widget.projectId)
+                                      .notifier,
+                                )
+                                .insertMedia(shown[i].id),
                     ),
                   ),
               ],
@@ -284,7 +366,14 @@ class _MediaRow extends StatelessWidget {
     required this.fps,
     required this.compact,
     required this.onAdd,
+    required this.onPick,
+    required this.onMenu,
+    this.selected = false,
   });
+
+  final bool selected;
+  final VoidCallback onPick;
+  final ValueChanged<Offset> onMenu;
 
   final MediaItem item;
   final String projectId;
@@ -358,18 +447,21 @@ class _MediaRow extends StatelessWidget {
       ),
     );
     final tappable = Material(
-      type: MaterialType.transparency,
+      type: selected ? MaterialType.canvas : MaterialType.transparency,
+      color: selected ? t.colors.accentSoft : null,
+      borderRadius: BorderRadius.circular(AcRadius.sm),
       child: InkWell(
         key: ValueKey('media-row-${item.id}'),
         borderRadius: BorderRadius.circular(AcRadius.sm),
         // Phone: tap adds at the playhead; desktop: double-click does.
         onTap: compact ? onAdd : null,
+        onSecondaryTapUp: compact ? null : (d) => onMenu(d.globalPosition),
         onDoubleTap: compact ? null : onAdd,
         child: row,
       ),
     );
     if (compact) return tappable;
-    return Draggable<MediaDragData>(
+    final draggable = Draggable<MediaDragData>(
       data: MediaDragData(item.id, item.kind),
       dragAnchorStrategy: pointerDragAnchorStrategy,
       feedback: Material(
@@ -402,6 +494,8 @@ class _MediaRow extends StatelessWidget {
       ),
       child: tappable,
     );
+    // At once: a tap waits for a possible second one.
+    return Listener(onPointerDown: (_) => onPick(), child: draggable);
   }
 }
 

@@ -744,6 +744,74 @@ void main() {
       expect(await app.depth(), depth + 2);
     });
 
+    test('text motion and layers', () async {
+      Future<Json> run(Json command) async {
+        final r = await c.call('command_execute', {'command': command});
+        expect(r['ok'], isTrue, reason: '$r');
+        return (r['result']! as Map).cast();
+      }
+
+      final text = (await run({
+        'cmd': 'text.add',
+        'content': 'T',
+        'atSec': 0,
+      }))['clipId'];
+      final media = await c.call('media_import', {
+        'paths': [app.file('logo.png')],
+      });
+      final layer = await run({
+        'cmd': 'overlay.add',
+        'mediaId': ((media['media']! as List).single as Map)['mediaId'],
+        'atSec': 1,
+      });
+      expect(layer['startSec'], 1);
+      final id = layer['clipId'];
+      final limited = await run({
+        'cmd': 'text.set_motion',
+        'clipIds': [text],
+        'in': {'kind': 'slide', 'dir': 'left', 'durationSec': 0.4},
+      });
+      expect(limited['count'], 1);
+      await run({'cmd': 'text.apply_motion_to_track', 'fromClipId': text});
+      await run({
+        'cmd': 'clip.set_opacity',
+        'clipIds': [id],
+        'opacity': 0.5,
+      });
+      await run({
+        'cmd': 'clip.set_frame',
+        'clipIds': [id],
+        'radius': 24,
+      });
+      await run({
+        'cmd': 'overlay.place',
+        'clipIds': [id],
+        'anchor': 'bl',
+      });
+      final order = await run({
+        'cmd': 'overlay.reorder',
+        'clipId': id,
+        'to': 'top',
+      });
+      expect((order['layer'], order['layers']), (1, 1));
+
+      final seen = jsonEncode(await c.call('project_get_state', const {}));
+      expect(seen, contains('"kind":"slide"'));
+      expect(seen, contains('"durationSec":0.4'));
+      expect(seen, contains('"opacity":0.5'));
+      expect(seen, contains('"radius":24'));
+
+      final wrong = await c.call('command_execute', {
+        'command': {
+          'cmd': 'overlay.place',
+          'clipIds': [text],
+          'anchor': 'bl',
+        },
+      });
+      expect(wrong['ok'], isNot(true));
+      expect('$wrong', contains('not_overlay'));
+    });
+
     test('changes are pushed with their author', () async {
       final events = <Json>[];
       c.events.listen(events.add);
@@ -793,6 +861,9 @@ void main() {
   // ------------------------------------------------------- the real engine
 
   final dll = findEngineDll(ffmpegOnly: true);
+  final image = File('../engine/tests/fixtures/media/still_64x48.png')
+      .absolute
+      .path;
   final fixture = File('../engine/tests/fixtures/media/h264_aac_320x180_2s.mp4')
       .absolute
       .path;
@@ -814,6 +885,8 @@ void main() {
         final music =
             spec.name.startsWith('music.') || spec.name == 'clip.set_role';
         if (music && minor < 9) continue; // engine from before F-018
+        // ... and from before F-016 and F-031.
+        if (_motionAndLayers(spec.name) && minor < 10) continue;
         // A fresh start: three clips (c_1 first) and a title.
         final clips = <String>[];
         final setup = await c.call('media_import', {
@@ -882,6 +955,22 @@ void main() {
           song = ((r['result']! as Map)['clipIds']! as List).first;
         }
 
+        Object? layer;
+        if ('${spec.example}'.contains('c_layer')) {
+          final picture = await c.call('media_import', {
+            'paths': [image],
+          });
+          final r = await c.call('command_execute', {
+            'command': {
+              'cmd': 'overlay.add',
+              'mediaId': ((picture['media']! as List).single as Map)['mediaId'],
+              'atSec': 0,
+            },
+          });
+          expect(r['ok'], isTrue, reason: '$r');
+          layer = (r['result']! as Map)['clipId'];
+        }
+
         // The ids and times of the example, put on this project.
         Object? fit(Object? v, String key) => switch (v) {
           'm_1' => media,
@@ -891,6 +980,7 @@ void main() {
           'm_3' => media,
           'c_4' when song != null => song,
           'c_text' => text,
+          'c_layer' => layer,
           's_1' => subclip,
           'r_1' => region,
           final Map<String, Object?> m => {
@@ -1013,5 +1103,14 @@ void main() {
     });
   });
 }
+
+bool _motionAndLayers(String command) =>
+    command.startsWith('overlay.') ||
+    const {
+      'text.set_motion',
+      'text.apply_motion_to_track',
+      'clip.set_opacity',
+      'clip.set_frame',
+    }.contains(command);
 
 Json _decode(String line) => (jsonDecode(line) as Map).cast();

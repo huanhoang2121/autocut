@@ -24,8 +24,7 @@ import 'inspector_fields.dart';
 String trackName(AppLocalizations l, TimelineModel timeline, String trackId) {
   final track = timeline.trackById(trackId);
   if (track == null) return '';
-  final same = timeline.tracks.where((x) => x.kind == track.kind);
-  final n = same.toList().indexOf(track) + 1;
+  final n = timeline.numbered(track.kind).indexOf(track) + 1;
   return switch (track.kind) {
     TrackKind.main => l.trackMainLong,
     TrackKind.overlay => l.trackOverlayN(n),

@@ -65,6 +65,13 @@ Chữ hiện/tắt đột ngột trông thô. P1, P2 cần vài kiểu vào/ra �
 - F-015 (clip chữ, nền từng dòng), F-005, F-008, F-006, F-007, F-023. Liên quan: F-036, F-074 mục 4a, F-017 (v2), F-029, F-030.
 - Designer: xác nhận hoặc chỉnh bảng ở quy tắc 1.
 
+## Tình trạng cài đặt (2026-12-25, Windows)
+**Đã có:** đủ 4 kiểu cho lúc vào và lúc ra, hướng, thời lượng, xem thử (P), nhiều chữ một lần, áp cho mọi chữ trên track, lệnh cho trợ lý AI. Preview và file xuất dùng chung một đường vẽ.
+
+**Đã kiểm:** test đo điểm ảnh theo các AC 2–6, 8, 9; trong app thật: gõ chữ, trượt ra, xem thử không dời playhead. 5 chữ hai dòng cùng động ở 1080×1920: trung vị 2–6 ms/khung trên máy phát triển, đôi khi có khung lẻ tới 30–54 ms chưa rõ nguyên nhân.
+
+**Chưa có / chưa kiểm:** rê chuột để diễn thử khi chưa áp; AC 12 trên 3 thiết bị tham chiếu; gói F-073 (chưa làm); macOS/iOS chưa có preview.
+
 ## Câu hỏi mở (không chặn)
 - **Q-F016-1** (TB): bộ kiểu Mờ dần, Trượt 4 hướng, Phóng to, Gõ chữ, mặc định 0,3 giây có đủ dùng? Có clip mẫu nào cần làm theo không? *[ĐX: đủ cho M2.]*
 - **Q-F016-2** (Thấp): sao chép style chữ có mang theo kiểu động? *[ĐX: không, dùng lệnh riêng.]*

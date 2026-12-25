@@ -811,6 +811,33 @@ class FfiEngine implements EngineApi {
   @override
   void pausePreview(int preview) => _check(_pv.ac_preview_pause(_pr(preview)));
 
+  /// Looked up once; null = this engine does not have it.
+  late final AcPreviewRangeBindings? _range = () {
+    try {
+      return _optional<AcPreviewRangeBindings>(AcPreviewRangeBindings.new);
+    } on EngineException {
+      return null;
+    }
+  }();
+
+  @override
+  bool playPreviewRange(
+    int preview,
+    int startFl,
+    int endFl, {
+    required int returnToFl,
+    bool mute = false,
+  }) {
+    final p = _pr(preview);
+    final range = _range;
+    // Before ABI 0.10 a stub of this name took other arguments.
+    if (range == null || abiVersion.$2 < 10) return false;
+    _check(
+      range.ac_preview_play_range(p, startFl, endFl, returnToFl, mute ? 1 : 0),
+    );
+    return true;
+  }
+
   @override
   void setPreviewRate(int preview, double rate) =>
       _check(_pv.ac_preview_set_rate(_pr(preview), rate));

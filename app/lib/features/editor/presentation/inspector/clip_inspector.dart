@@ -22,6 +22,8 @@ import '../text/font_picker.dart';
 import '../text/text_tab.dart';
 import 'fade_group.dart';
 import 'inspector_fields.dart';
+import 'motion_tab.dart';
+import 'overlay_group.dart';
 import 'speed_tab.dart';
 
 class ClipInspector extends ConsumerWidget {
@@ -64,19 +66,25 @@ class ClipInspector extends ConsumerWidget {
       );
     }
 
+    final texts = motionClips(state.timeline, clips);
     final List<InspectorTab> tabs;
     final String kindKey;
     if (single != null) {
       kindKey = single.kind;
-      tabs = InspectorUiController.tabsFor(
-        single.kind,
-        hasAudio: single.sourceHasAudio,
-      );
+      tabs = [
+        for (final t in InspectorUiController.tabsFor(
+          single.kind,
+          hasAudio: single.sourceHasAudio,
+        ))
+          // Captions do not move (F-016 7).
+          if (t != InspectorTab.motion || texts.isNotEmpty) t,
+      ];
     } else {
       // Several clips (C5): audio settings apply to all; picture needs one.
       kindKey = 'multi';
       tabs = [
-        InspectorTab.picture,
+        if (texts.isEmpty || clips.any((c) => c.hasVideo)) InspectorTab.picture,
+        if (texts.isNotEmpty) InspectorTab.motion,
         if (clips.any((c) => c.hasAudioTab)) InspectorTab.audio,
         if (clips.any((c) => c.hasSpeed)) InspectorTab.speed,
       ];
@@ -95,17 +103,28 @@ class ClipInspector extends ConsumerWidget {
         projectId: projectId,
         clip: single,
       ),
+      InspectorTab.motion => MotionTab(
+        key: ValueKey('motion-tab-${[for (final c in texts) c.id].join(',')}'),
+        projectId: projectId,
+        state: state,
+        clips: texts,
+        others: texts.length < clips.length,
+        compact: compact,
+      ),
       InspectorTab.picture =>
         single == null
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Hint(l.multiPictureHint),
-                  const SizedBox(height: AcSpace.s4),
-                  BackgroundRow(projectId: projectId, state: state),
-                ],
+            ? _ManyPictures(
+                projectId: projectId,
+                state: state,
+                clips: clips,
+                compact: compact,
               )
-            : PictureTab(projectId: projectId, state: state, clip: single),
+            : PictureTab(
+                projectId: projectId,
+                state: state,
+                clip: single,
+                compact: compact,
+              ),
       InspectorTab.audio => AudioTab(
         projectId: projectId,
         timeline: state.timeline,
@@ -287,6 +306,7 @@ class _Tabs extends StatelessWidget {
                 child: Text(
                   switch (tab) {
                     InspectorTab.text => l.tabText,
+                    InspectorTab.motion => l.tabMotion,
                     InspectorTab.picture => l.tabPicture,
                     InspectorTab.audio => l.tabAudio,
                     InspectorTab.speed => l.tabSpeed,
@@ -316,17 +336,59 @@ class _Hint extends StatelessWidget {
 
 // ------------------------------------------------------------ Picture tab
 
+/// Several clips: what they share (F-031 5).
+class _ManyPictures extends StatelessWidget {
+  const _ManyPictures({
+    required this.projectId,
+    required this.state,
+    required this.clips,
+    required this.compact,
+  });
+
+  final String projectId;
+  final EditorState state;
+  final List<TimelineClip> clips;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final pictures = [
+      for (final c in clips)
+        if (c.hasVideo) c,
+    ];
+    if (pictures.isNotEmpty && pictures.every(state.timeline.isOverlay)) {
+      return OverlayGroup(
+        projectId: projectId,
+        state: state,
+        clips: pictures,
+        compact: compact,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OpacityRow(projectId: projectId, clips: pictures),
+        BackgroundRow(projectId: projectId, state: state),
+        const SizedBox(height: AcSpace.s3),
+        _Hint(AppLocalizations.of(context).multiPictureHint),
+      ],
+    );
+  }
+}
+
 class PictureTab extends ConsumerStatefulWidget {
   const PictureTab({
     super.key,
     required this.projectId,
     required this.state,
     required this.clip,
+    this.compact = false,
   });
 
   final String projectId;
   final EditorState state;
   final TimelineClip clip;
+  final bool compact;
 
   @override
   ConsumerState<PictureTab> createState() => _PictureTabState();
@@ -392,12 +454,26 @@ class _PictureTabState extends ConsumerState<PictureTab> {
         ],
       ),
     );
+    final overlay = widget.state.timeline.isOverlay(widget.clip);
+    final layer = overlay
+        ? OverlayGroup(
+            projectId: widget.projectId,
+            state: widget.state,
+            clips: [widget.clip],
+            compact: widget.compact,
+          )
+        : null;
+    final opacity = overlay
+        ? null
+        : OpacityRow(projectId: widget.projectId, clips: [widget.clip]);
     // Position, size and crop belong to each region then (F-064).
     if (regions.isNotEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          ?layer,
           layoutRow,
+          ?opacity,
           BackgroundRow(projectId: widget.projectId, state: widget.state),
           const SizedBox(height: AcSpace.s3),
           Text(
@@ -411,6 +487,7 @@ class _PictureTabState extends ConsumerState<PictureTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        ?layer,
         InspectorRow(
           label: l.frameLabel,
           child: SegmentedButton<bool>(
@@ -459,38 +536,40 @@ class _PictureTabState extends ConsumerState<PictureTab> {
             ],
           ),
         ),
-        InspectorRow(
-          label: l.scaleLabel,
-          child: Row(
-            children: [
-              Expanded(
-                child: GestureSlider(
-                  key: const ValueKey('scale-slider'),
-                  value: tr.scale * 100,
-                  min: ClipTransform.minScale * 100,
-                  max: ClipTransform.maxScale * 100,
-                  onStart: () => _ctrl.beginGesture('Scale'),
-                  onChanged: (v) =>
-                      _set(tr.copyWith(scale: v.roundToDouble() / 100)),
-                  onEnd: _ctrl.endGesture,
+        // A layer has its size in the group above.
+        if (!overlay)
+          InspectorRow(
+            label: l.scaleLabel,
+            child: Row(
+              children: [
+                Expanded(
+                  child: GestureSlider(
+                    key: const ValueKey('scale-slider'),
+                    value: tr.scale * 100,
+                    min: ClipTransform.minScale * 100,
+                    max: ClipTransform.maxScale * 100,
+                    onStart: () => _ctrl.beginGesture('Scale'),
+                    onChanged: (v) =>
+                        _set(tr.copyWith(scale: v.roundToDouble() / 100)),
+                    onEnd: _ctrl.endGesture,
+                  ),
                 ),
-              ),
-              NumberField(
-                key: const ValueKey('scale-field'),
-                value: (tr.scale * 100).roundToDouble(),
-                suffix: '%',
-                onCommit: (v) => _set(
-                  tr.copyWith(
-                    scale: (v / 100).clamp(
-                      ClipTransform.minScale,
-                      ClipTransform.maxScale,
+                NumberField(
+                  key: const ValueKey('scale-field'),
+                  value: (tr.scale * 100).roundToDouble(),
+                  suffix: '%',
+                  onCommit: (v) => _set(
+                    tr.copyWith(
+                      scale: (v / 100).clamp(
+                        ClipTransform.minScale,
+                        ClipTransform.maxScale,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
         InspectorRow(
           label: l.rotationLabel,
           child: Row(
@@ -576,14 +655,7 @@ class _PictureTabState extends ConsumerState<PictureTab> {
         ),
         layoutRow,
         BackgroundRow(projectId: widget.projectId, state: widget.state),
-        // Opacity waits for Q-F013-1: shown disabled, no feature added.
-        Tooltip(
-          message: l.comingSoon,
-          child: InspectorRow(
-            label: l.opacityLabel,
-            child: Slider(value: 1, onChanged: null),
-          ),
-        ),
+        ?opacity,
         const SizedBox(height: AcSpace.s4),
         Wrap(
           spacing: AcSpace.s3,

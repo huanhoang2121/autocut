@@ -54,6 +54,26 @@ class CropRect {
   int get hashCode => Object.hash(x, y, w, h);
 }
 
+/// Places of the 3×3 pad (F-031), row by row, as named by `overlay.place`.
+enum Anchor {
+  tl,
+  t,
+  tr,
+  l,
+  c,
+  r,
+  bl,
+  b,
+  br;
+
+  /// Distance to the edges, in pixels of the 1080p canvas.
+  static const margin = 40.0;
+
+  /// 0..2.
+  int get column => index % 3;
+  int get row => index ~/ 3;
+}
+
 class ClipTransform {
   const ClipTransform({
     this.fill = false,
@@ -161,6 +181,31 @@ class ClipTransform {
       size: Size(sw * fitScale * scale, sh * fitScale * scale),
       rotationDeg: rotationDeg,
     );
+  }
+
+  /// This picture put at [a], by the bounds of what is left after cropping
+  /// and rotating.
+  ClipTransform anchored(Anchor a, Size canvas, Size source) {
+    final box = copyWith(x: 0, y: 0).placeOn(canvas, source).bounds;
+    final margin = Anchor.margin * canvas.shortestSide / 1080;
+    double at(int place, double canvas, double box) =>
+        (place - 1) * (0.5 - (margin + box / 2) / canvas);
+    return copyWith(
+      x: at(a.column, canvas.width, box.width),
+      y: at(a.row, canvas.height, box.height),
+    );
+  }
+
+  /// The place of the pad this picture is at, or null (put by hand).
+  Anchor? anchorOn(Size canvas, Size source) {
+    for (final a in Anchor.values) {
+      final t = anchored(a, canvas, source);
+      if (((t.x - x) * canvas.width).abs() < 1 &&
+          ((t.y - y) * canvas.height).abs() < 1) {
+        return a;
+      }
+    }
+    return null;
   }
 
   @override

@@ -61,6 +61,13 @@
 - F-002, F-003, F-005, F-008, F-013, F-014, F-004 (nền dưới cùng), F-064 (ranh giới, dùng chung bo góc/viền), F-006, F-007, F-023.
 - Dùng bởi: F-046 (logo creator), F-079 (cảnh chèn), F-035.
 
+## Tình trạng cài đặt (2026-12-25, Windows)
+**Đã có:** thêm lớp (kéo thả từ kho hoặc tệp ngoài, chuột phải, Shift+P, nút Lớp trên điện thoại), kéo clip track chính lên lớp, đặt nhanh 9 vị trí, thứ tự lớp (Ctrl+[ và Ctrl+]), phủ suốt video, độ đục cho mọi clip hình, bo góc, viền, các chỉ báo, lệnh cho trợ lý AI. PNG trong suốt thu nhỏ không còn viền đen/trắng (mép ảnh trong dự án cũ vì thế có thể khác trước chút ít).
+
+**Đã kiểm:** test đo điểm ảnh theo AC 1–5, 8, 10; trong app thật: kéo ảnh vào track lớp, đổi thứ tự, kéo clip chính lên và hoàn tác một bước, thanh độ đục, "Tới lớp này", chip lệch cuối video, xuất video.
+
+**Chưa có / chưa kiểm:** nhãn "Preview giảm chất lượng" khi quá 3 lớp video; kéo tệp từ ngoài vào chưa thử tay; AC 12 trên 3 thiết bị tham chiếu; gói F-073 (chưa làm); macOS/iOS.
+
 ## Câu hỏi mở (không chặn)
 - **Q-F031-1** (Thấp): mặc định 35%, góc trên phải, cách mép 40 px; tiếng overlay giữ 100%? *[ĐX: có.]*
 - **Q-F013-1** (TB, có sẵn): độ mờ đục 0–100% ở MVP? *[ĐX: có — đã đưa vào quy tắc 5.]*

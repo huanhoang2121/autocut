@@ -27,11 +27,14 @@ import '../../application/editor_controller.dart';
 import '../../application/inspector_ui.dart';
 import '../../application/media_visuals.dart';
 import '../../application/playback_controller.dart';
+import '../../domain/clip_transform.dart';
 import '../../domain/timeline_geometry.dart';
 import '../../domain/timeline_model.dart';
 import '../subclips/subclip_strip.dart';
 import '../../../region_layout/presentation/layout_actions.dart';
 import '../inspector/inspector_fields.dart';
+import '../inspector/overlay_group.dart' show anchorName;
+import '../inspector/speed_tab.dart' show trackName;
 import 'timeline_painter.dart';
 
 enum _DragMode {
@@ -107,6 +110,41 @@ class TimelineViewState extends ConsumerState<TimelineView> {
 
   /// x of a media tile being dragged over the tracks (drop indicator).
   double? _dropX;
+
+  /// Letting go here makes a layer: the line above the main track is shown.
+  bool _newLayer = false;
+
+  /// Height at the top of the main track that counts as above it: with no
+  /// other track there, nothing else is.
+  static const _aboveMain = 16.0;
+
+  /// The place for a layer at canvas [y]: on an overlay track, or above the
+  /// main track. Null = elsewhere.
+  ({String? trackId})? _layerAt(double y, EditorState s) {
+    final layout = TrackLayout(s.timeline, _metrics);
+    final at = y + (_vp?.scrollY ?? 0);
+    final lane = layout.laneAt(at);
+    if (lane?.track.kind == TrackKind.overlay) {
+      return (trackId: lane!.track.id);
+    }
+    final main = layout.laneOf('t_main');
+    return main != null && at < main.top + _aboveMain ? (trackId: null) : null;
+  }
+
+  /// Files dragged in from outside (global position): where a layer would go.
+  ({int atFl, String? trackId})? layerDropAt(Offset global) {
+    final s = ref.read(editorControllerProvider(widget.projectFolder)).value;
+    final box = _canvasKey.currentContext?.findRenderObject() as RenderBox?;
+    if (s == null || box == null || s.timeline.clipCount == 0) return null;
+    final p = box.globalToLocal(global);
+    if (!(Offset.zero & box.size).contains(p)) return null;
+    final place = _layerAt(p.dy, s);
+    return place == null
+        ? null
+        : (atFl: _dropFl(p.dx, s), trackId: place.trackId);
+  }
+
+  final _canvasKey = GlobalKey();
 
   EditorController get _ctrl =>
       ref.read(editorControllerProvider(widget.projectFolder).notifier);
@@ -511,8 +549,9 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         )
       : null;
 
-  /// Pending result of a move gesture: (delta, target track).
-  (int, String)? _moveResult;
+  /// Pending result of a move gesture: (delta, target track; null = a new
+  /// layer).
+  (int, String?)? _moveResult;
 
   void _updateMove(Offset pos, EditorState s) {
     final hit = _hit!;
@@ -543,15 +582,25 @@ class TimelineViewState extends ConsumerState<TimelineView> {
 
     // Single clip may change track (compatible kinds only).
     var targetTrack = anchor.trackId;
+    var lift = false;
     if (clips.length == 1) {
       final layout = TrackLayout(s.timeline, _metrics);
       final lane = layout.laneAt(pos.dy + vp.scrollY);
       if (lane != null && _accepts(lane.track.kind, anchor.kind)) {
         targetTrack = lane.track.id;
+      } else if (anchor.hasVideo &&
+          anchor.trackId == 't_main' &&
+          pos.dy + vp.scrollY < layout.laneOf('t_main')!.top) {
+        // Above the main track, on no layer: the top one takes it, or a new
+        // one.
+        final top = s.timeline.numbered(TrackKind.overlay).lastOrNull;
+        lift = top == null;
+        targetTrack = top?.id ?? anchor.trackId;
       }
     }
-    _moveResult = (delta, targetTrack);
+    _moveResult = (delta, lift ? null : targetTrack);
     setState(() {
+      _newLayer = lift;
       _preview = TimelinePreview(
         placements: {
           for (final c in clips)
@@ -667,7 +716,10 @@ class TimelineViewState extends ConsumerState<TimelineView> {
           final (delta, track) = r;
           if (_dragIds.length == 1 &&
               (delta != 0 || track != hit.clip.trackId)) {
-            await _ctrl.moveClip(hit.clip.id, track, hit.clip.startFl + delta);
+            final at = hit.clip.startFl + delta;
+            await (track == null
+                ? _ctrl.liftToOverlay(hit.clip.id, at)
+                : _ctrl.moveClip(hit.clip.id, track, at));
           } else if (_dragIds.length > 1 && delta != 0) {
             await _ctrl.moveClips(_dragIds.toList(), delta);
           }
@@ -721,7 +773,12 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     _fade = null;
     _fadeResult = null;
     _hit = null;
-    if (mounted) setState(() => _preview = TimelinePreview.none);
+    if (mounted) {
+      setState(() {
+        _preview = TimelinePreview.none;
+        _newLayer = false;
+      });
+    }
   }
 
   // Touch long-press move.
@@ -878,6 +935,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                     width: headerWidth,
                     child: ClipRect(
                       child: _TrackHeaders(
+                        timeline: s.timeline,
                         layout: layout,
                         scrollY: vp.scrollY,
                         compact: widget.compact,
@@ -895,6 +953,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                       builder: (context, constraints) {
                         _canvasSize = constraints.biggest;
                         return DragTarget<Object>(
+                          key: _canvasKey,
                           onWillAcceptWithDetails: (d) =>
                               d.data is MediaDragData ||
                               d.data is MusicDragData,
@@ -902,15 +961,27 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                             final box =
                                 context.findRenderObject() as RenderBox?;
                             if (box == null) return;
-                            setState(
-                              () => _dropX = box.globalToLocal(d.offset).dx,
-                            );
+                            final at = box.globalToLocal(d.offset);
+                            final data = d.data;
+                            setState(() {
+                              _dropX = at.dx;
+                              _newLayer =
+                                  data is MediaDragData &&
+                                  data.kind != MediaKind.audio &&
+                                  _isNewLayer(at.dy, s);
+                            });
                           },
-                          onLeave: (_) => setState(() => _dropX = null),
+                          onLeave: (_) => setState(() {
+                            _dropX = null;
+                            _newLayer = false;
+                          }),
                           onAcceptWithDetails: (d) {
                             final box =
                                 context.findRenderObject() as RenderBox?;
-                            setState(() => _dropX = null);
+                            setState(() {
+                              _dropX = null;
+                              _newLayer = false;
+                            });
                             if (box == null) return;
                             final at = box.globalToLocal(d.offset);
                             switch (d.data) {
@@ -964,6 +1035,8 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                                         longerLabel: (seconds) =>
                                             AppLocalizations.of(context)
                                                 .musicChipLonger(seconds),
+                                        gapLabel: AppLocalizations.of(context)
+                                            .layerGapChip,
                                         bannedLabel: AppLocalizations.of(
                                           context,
                                         ).musicChipBanned,
@@ -999,6 +1072,12 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                                       bottom: 0,
                                       width: 2,
                                       child: ColoredBox(color: t.colors.accent),
+                                    ),
+                                  if (_newLayer)
+                                    _NewLayerLine(
+                                      top:
+                                          layout.laneOf('t_main')!.top -
+                                          vp.scrollY,
                                     ),
                                   if (s.timeline.clipCount == 0)
                                     widget.emptyState ??
@@ -1124,6 +1203,17 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       _metrics,
     ).laneAt(local.dy + vp.scrollY);
     final audio = data.kind == MediaKind.audio;
+    final place = audio || s.timeline.clipCount == 0
+        ? null
+        : _layerAt(local.dy, s);
+    if (place != null) {
+      _ctrl.addOverlay(
+        data.mediaId,
+        atFl: _dropFl(local.dx, s),
+        trackId: place.trackId,
+      );
+      return;
+    }
     final kind = lane?.track.kind;
     final accepts = audio
         ? kind == TrackKind.audio
@@ -1133,6 +1223,12 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       trackId: accepts ? lane!.track.id : null,
       atFl: _dropFl(local.dx, s),
     );
+  }
+
+  bool _isNewLayer(double y, EditorState s) {
+    if (s.timeline.clipCount == 0) return false;
+    final place = _layerAt(y, s);
+    return place != null && place.trackId == null;
   }
 
   /// Whole frame under canvas x.
@@ -1158,6 +1254,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
     final pos = overlay.globalToLocal(d.globalPosition);
     final clips = [for (final id in sel) ?s.timeline.clipById(id)];
+    final layer = hit.lane.track.kind == TrackKind.overlay;
     final audible = clips.where((c) => c.hasAudio).toList();
     final allMuted = audible.isNotEmpty && audible.every((c) => c.muted);
     PopupMenuItem<String> item(String v, String text, {bool on = true}) =>
@@ -1167,9 +1264,10 @@ class TimelineViewState extends ConsumerState<TimelineView> {
           height: 32,
           child: Text(text, key: ValueKey('clip-menu-$v')),
         );
+    final position = RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx, pos.dy);
     final action = await showMenu<String>(
       context: context,
-      position: RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx, pos.dy),
+      position: position,
       items: [
         item('split', l.actionSplit, on: sel.length == 1),
         item('duplicate', l.actionDuplicate, on: sel.length == 1),
@@ -1194,6 +1292,23 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         else
           item('picture', l.menuPicture, on: sel.length == 1 && clip.hasVideo),
         if (clip.hasVideo) item('layout', l.layoutMenu),
+        if (layer) ...[
+          const PopupMenuDivider(),
+          item('corner', l.layerMenuPlace, on: clip.regions.isEmpty),
+          item('up', l.layerUp, on: sel.length == 1),
+          item('down', l.layerDown, on: sel.length == 1),
+          item('top', l.layerTop, on: sel.length == 1),
+          item('bottom', l.layerBottom, on: sel.length == 1),
+          item(
+            'cover',
+            l.layerCover,
+            on:
+                sel.length == 1 &&
+                clip.kind == 'image' &&
+                s.timeline.mainEndFl > 0,
+          ),
+          item('to-main', l.layerToMain, on: sel.length == 1),
+        ],
         if (hit.lane.track.kind == TrackKind.main)
           item('background', l.menuBackground),
       ],
@@ -1201,6 +1316,33 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     if (!mounted || action == null) return;
     final ui = ref.read(inspectorUiProvider(widget.projectFolder).notifier);
     switch (action) {
+      case 'corner':
+        final anchor = await showMenu<Anchor>(
+          context: context,
+          position: position,
+          items: [
+            for (final a in Anchor.values)
+              PopupMenuItem(
+                value: a,
+                height: 32,
+                child: Text(
+                  anchorName(l, a),
+                  key: ValueKey('clip-menu-anchor-${a.name}'),
+                ),
+              ),
+          ],
+        );
+        if (anchor == null || !mounted) return;
+        await _ctrl.placeOverlay([
+          for (final c in clips)
+            if (c.regions.isEmpty && s.timeline.isOverlay(c)) c.id,
+        ], anchor);
+      case 'up' || 'down' || 'top' || 'bottom':
+        await _ctrl.reorderOverlay(clip.id, action);
+      case 'cover':
+        await _ctrl.coverVideo(clip.id);
+      case 'to-main':
+        await _ctrl.moveClip(clip.id, 't_main', clip.startFl);
       case 'layout':
         await openLayout(context, ref, widget.projectFolder, clip);
       case 'split':
@@ -1258,8 +1400,36 @@ class TimelineViewState extends ConsumerState<TimelineView> {
   }
 }
 
+/// Drop line above the main track: "＋ Lớp mới".
+class _NewLayerLine extends StatelessWidget {
+  const _NewLayerLine({required this.top});
+
+  final double top;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.ac;
+    return Positioned(
+      key: const ValueKey('drop-new-layer'),
+      left: 0,
+      right: 0,
+      top: (top - 1).clamp(0.0, double.infinity),
+      child: IgnorePointer(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(height: 2, color: t.colors.accent),
+            AcChip('＋ ${AppLocalizations.of(context).layerNew}', accent: true),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _TrackHeaders extends StatelessWidget {
   const _TrackHeaders({
+    required this.timeline,
     required this.layout,
     required this.scrollY,
     required this.compact,
@@ -1267,6 +1437,7 @@ class _TrackHeaders extends StatelessWidget {
     required this.onToggleMute,
   });
 
+  final TimelineModel timeline;
   final TrackLayout layout;
   final double scrollY;
   final bool compact;
@@ -1277,17 +1448,9 @@ class _TrackHeaders extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.ac;
-    final counters = <TrackKind, int>{};
-    String nameOf(TimelineTrack track) {
-      final n = counters[track.kind] = (counters[track.kind] ?? 0) + 1;
-      return switch (track.kind) {
-        TrackKind.main => l.trackMain,
-        TrackKind.audio => l.trackAudioN(n),
-        TrackKind.overlay => l.trackOverlayN(n),
-        TrackKind.text => l.trackTextN(n),
-        TrackKind.subtitle => l.trackSubtitle,
-      };
-    }
+    String nameOf(TimelineTrack track) => track.kind == TrackKind.main
+        ? l.trackMain
+        : trackName(l, timeline, track.id);
 
     return Stack(
       children: [

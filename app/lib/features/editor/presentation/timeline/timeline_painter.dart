@@ -127,6 +127,7 @@ class TimelineTracksPainter extends CustomPainter {
     this.banned = const {},
     this.bannedLabel = 'Banned',
     this.longerLabel,
+    this.gapLabel = '',
   }) : super(repaint: visuals);
 
   /// Thumbnails and waveform peaks (engine or fake).
@@ -161,6 +162,9 @@ class TimelineTracksPainter extends CustomPainter {
 
   /// "3,5 s longer" for music past the end of the video.
   final String Function(String seconds)? longerLabel;
+
+  /// For a layer that no longer ends with the video (F-031).
+  final String gapLabel;
 
   static const double _barStep = 2.6; // 2 px bar + 0.6 px gap (2.2).
 
@@ -437,6 +441,35 @@ class TimelineTracksPainter extends CustomPainter {
       }
     }
 
+    // Text motion (F-016): a slope as long as it runs. Only to look at.
+    if (kind == TrackKind.text) {
+      final (a, b) = clip.motionsWithin(durationFl);
+      final fill = Paint()..color = c.text1.withValues(alpha: 0.25);
+      for (final (w, edge, dir, glyph) in [
+        (viewport.widthOf(a), x0, 1, '▸'),
+        (viewport.widthOf(b), x1, -1, '◂'),
+      ]) {
+        if (w <= 0) continue;
+        canvas.drawPath(
+          Path()..addPolygon([
+            Offset(edge, bottom),
+            Offset(edge, top),
+            Offset(edge + dir * w, top),
+          ], true),
+          fill,
+        );
+        if (w < 14) continue;
+        final tp = _LabelCache.get(glyph, labelStyle.copyWith(fontSize: 9));
+        tp.paint(
+          canvas,
+          Offset(
+            dir > 0 ? edge + 2 : edge - 2 - tp.width,
+            bottom - tp.height - 1,
+          ),
+        );
+      }
+    }
+
     // Muted words (F-051): the sound there is not the one drawn.
     for (final m in clip.mutes) {
       final moved = preview.mute?.$1 == m.id ? preview.mute : null;
@@ -461,9 +494,10 @@ class TimelineTracksPainter extends CustomPainter {
         );
     }
 
-    // Music past the end of the video is not exported: dim and hatched.
+    // Music and layers past the end of the video are not exported: dim and
+    // hatched.
     final mainEnd = model.mainEndFl;
-    final over = clip.isMusic && mainEnd > 0
+    final over = (clip.isMusic || kind == TrackKind.overlay) && mainEnd > 0
         ? startFl + durationFl - mainEnd
         : 0;
     final isOver = over > model.frameFl;
@@ -541,7 +575,9 @@ class TimelineTracksPainter extends CustomPainter {
             if (text.tooLong) '⇿',
           ],
           if (isBanned) '⊘ $bannedLabel',
-          if (isOver && longerLabel != null)
+          if (kind == TrackKind.overlay && model.coverGap(clip) != null)
+            '↦ $gapLabel'
+          else if (isOver && longerLabel != null)
             '↦ ${longerLabel!(_seconds(over))}',
           // Always in sight too (F-009 6).
           if (clip.speedNum != clip.speedDen)

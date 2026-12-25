@@ -576,10 +576,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get cropOpen => 'Crop…';
 
   @override
-  String get opacityLabel => 'Độ mờ';
-
-  @override
-  String get comingSoon => 'Sắp có';
+  String get opacityLabel => 'Độ đục';
 
   @override
   String get resetTransform => 'Đặt lại';
@@ -2886,4 +2883,235 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errRecordingInUse => 'Bản thu này còn trên timeline.';
+
+  @override
+  String get tabMotion => 'Chuyển động';
+
+  @override
+  String motionIn(String name) {
+    return 'Vào · $name';
+  }
+
+  @override
+  String motionOut(String name) {
+    return 'Ra · $name';
+  }
+
+  @override
+  String get motionNone => 'Không';
+
+  @override
+  String get motionFade => 'Mờ dần';
+
+  @override
+  String get motionSlide => 'Trượt';
+
+  @override
+  String get motionSlideUp => 'Trượt lên';
+
+  @override
+  String get motionSlideDown => 'Trượt xuống';
+
+  @override
+  String get motionSlideLeft => 'Trượt trái';
+
+  @override
+  String get motionSlideRight => 'Trượt phải';
+
+  @override
+  String get motionZoom => 'Phóng to';
+
+  @override
+  String get motionType => 'Gõ chữ';
+
+  @override
+  String get motionOther => 'Kiểu khác';
+
+  @override
+  String get motionDirection => 'Hướng';
+
+  @override
+  String get motionUp => 'Lên';
+
+  @override
+  String get motionDown => 'Xuống';
+
+  @override
+  String get motionLeft => 'Trái';
+
+  @override
+  String get motionRight => 'Phải';
+
+  @override
+  String get motionLength => 'Thời lượng';
+
+  @override
+  String get motionTry => 'Xem thử';
+
+  @override
+  String get motionApplyToTrack => 'Áp chữ động cho mọi chữ trên track';
+
+  @override
+  String motionDone(String count) {
+    return 'Đã áp cho $count clip chữ';
+  }
+
+  @override
+  String motionDoneLimited(String count, String limited) {
+    return 'Đã áp cho $count clip chữ, $limited clip bị giới hạn thời lượng';
+  }
+
+  @override
+  String motionLimited(String length, String now) {
+    return 'Clip chữ dài $length s. Đã giới hạn còn $now s.';
+  }
+
+  @override
+  String motionRunning(String seconds) {
+    return 'Đang chạy $seconds s vì clip ngắn';
+  }
+
+  @override
+  String get motionTitleStill => 'Mẫu Highlight vàng đứng yên suốt clip.';
+
+  @override
+  String get motionNewer => 'Kiểu chuyển động này cần bản app mới hơn';
+
+  @override
+  String motionForTexts(String count) {
+    return 'Áp cho $count clip chữ';
+  }
+
+  @override
+  String get layerTitle => 'Lớp chồng';
+
+  @override
+  String layerOf(String n, String total) {
+    return 'Lớp $n / $total';
+  }
+
+  @override
+  String get layerUp => 'Lên một';
+
+  @override
+  String get layerDown => 'Xuống một';
+
+  @override
+  String get layerTop => 'Trên cùng';
+
+  @override
+  String get layerBottom => 'Dưới cùng';
+
+  @override
+  String get layerSize => 'Cỡ';
+
+  @override
+  String get layerCover => 'Phủ suốt video';
+
+  @override
+  String layerEndsBefore(String seconds) {
+    return 'Lớp hết trước video $seconds giây';
+  }
+
+  @override
+  String layerEndsAfter(String seconds) {
+    return 'Lớp dài hơn video $seconds giây';
+  }
+
+  @override
+  String get layerPastEnd => 'Phần sau cuối video sẽ không được xuất';
+
+  @override
+  String get layerNeedsMain => 'Thêm clip vào track chính để xuất được video';
+
+  @override
+  String get layerUseLayout => 'Muốn lấy nhiều vùng từ cùng clip? Dùng';
+
+  @override
+  String get layerGoto => 'Tới lớp này';
+
+  @override
+  String get layerPickOne => 'Chọn 1 lớp để chỉnh vị trí, xoay, crop, thứ tự';
+
+  @override
+  String get layerNew => 'Lớp mới';
+
+  @override
+  String get layerGapChip => 'lệch cuối video';
+
+  @override
+  String get layerSoundOnly => 'Tệp này chỉ có âm thanh.';
+
+  @override
+  String get layerAddToAudio => 'Thêm vào track Âm';
+
+  @override
+  String get layerPoolEmpty =>
+      'Chưa có media. Nhập ảnh hoặc video để chồng lên.';
+
+  @override
+  String get layerPickMedia => 'Chọn một ảnh hoặc video trong kho Media trước.';
+
+  @override
+  String get layerAdd => 'Thêm lớp chồng';
+
+  @override
+  String get layerMenuPlace => 'Đặt vào góc…';
+
+  @override
+  String get layerToMain => 'Chuyển xuống track chính';
+
+  @override
+  String get mediaAddAsLayer => 'Thêm làm lớp chồng';
+
+  @override
+  String get toolLayer => 'Lớp';
+
+  @override
+  String get opacityHidden => 'Hình đang ẩn hẳn, tiếng vẫn phát';
+
+  @override
+  String get anchorTopLeft => 'Góc trái trên';
+
+  @override
+  String get anchorTop => 'Giữa cạnh trên';
+
+  @override
+  String get anchorTopRight => 'Góc phải trên';
+
+  @override
+  String get anchorLeft => 'Giữa cạnh trái';
+
+  @override
+  String get anchorCenter => 'Chính giữa';
+
+  @override
+  String get anchorRight => 'Giữa cạnh phải';
+
+  @override
+  String get anchorBottomLeft => 'Góc trái dưới';
+
+  @override
+  String get anchorBottom => 'Giữa cạnh dưới';
+
+  @override
+  String get anchorBottomRight => 'Góc phải dưới';
+
+  @override
+  String get errLayerLimit => 'Đã đủ 10 lớp tại vị trí này.';
+
+  @override
+  String get errNotText => 'Chỉ áp được cho clip chữ';
+
+  @override
+  String get errNotVisual => 'Clip này không có hình';
+
+  @override
+  String get errNotOverlay => 'Chỉ áp được cho lớp chồng';
+
+  @override
+  String get errNotImage => 'Chỉ áp được cho ảnh';
+
+  @override
+  String get errBadValue => 'Giá trị không hợp lệ';
 }

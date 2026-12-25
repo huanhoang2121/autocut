@@ -61,7 +61,15 @@ class ImportResult {
     required this.skippedOverLimit,
     required this.cancelled,
     this.reusedName,
+    this.layerIds = const [],
+    this.soundOnlyId,
   });
+
+  /// Layers made of the pictures and videos (F-031).
+  final List<String> layerIds;
+
+  /// Media id of a file without a picture that was meant to be a layer.
+  final String? soundOnlyId;
 
   final int added;
   final int reused;
@@ -98,9 +106,13 @@ class MediaImportController extends Notifier<ImportState> {
   /// Imports [locators] in the given order. With [toTimeline], new clips go
   /// after the clip under the playhead on the main track (audio-only files
   /// on an audio track at the playhead), keeping that order (F-002 2, m2).
+  /// With [layersAt], pictures and videos become layers at that time instead,
+  /// in the same undo step (F-031).
   Future<ImportResult?> importLocators(
     List<String> locators, {
     bool toTimeline = false,
+    int? layersAt,
+    String? layerTrackId,
   }) async {
     if (state.running || locators.isEmpty) return null;
     final skipped = math.max(0, locators.length - maxFiles);
@@ -140,6 +152,8 @@ class MediaImportController extends Notifier<ImportState> {
     var added = 0;
     var reused = 0;
     String? reusedName;
+    final layerIds = <String>[];
+    String? soundOnlyId;
     final ok = [
       for (final (i, pr) in probes.indexed)
         if (pr != null) (list[i], pr),
@@ -164,8 +178,33 @@ class MediaImportController extends Notifier<ImportState> {
           }
           mediaIds.add((r['mediaId'] as String, pr));
         }
-        if (toTimeline) await _insertAll(engine, h, mediaIds);
+        EngineException? full;
+        if (layersAt != null) {
+          for (final (id, pr) in mediaIds) {
+            if (!pr.hasVideo && !pr.isImage) {
+              soundOnlyId ??= id;
+              continue;
+            }
+            try {
+              final r = await engine.execute(h, {
+                'cmd': 'overlay.add',
+                'mediaId': id,
+                'atFl': layersAt,
+                'trackId': ?layerTrackId,
+              });
+              layerIds.add(r['clipId'] as String);
+            } on EngineException catch (e) {
+              // No room for more layers: the files still are imported.
+              if (!(e.message ?? '').startsWith('track_limit')) rethrow;
+              full = EngineException(e.error, 'layer_limit');
+              break;
+            }
+          }
+        } else if (toTimeline) {
+          await _insertAll(engine, h, mediaIds);
+        }
         await engine.commitTransaction(h);
+        if (full != null) editor.reportError(full);
       } on EngineException catch (e) {
         try {
           await engine.rollbackTransaction(h);
@@ -174,6 +213,8 @@ class MediaImportController extends Notifier<ImportState> {
         }
         added = 0;
         reused = 0;
+        layerIds.clear();
+        soundOnlyId = null;
         editor.reportError(e);
       }
       await editor.refresh();
@@ -186,6 +227,8 @@ class MediaImportController extends Notifier<ImportState> {
       skippedOverLimit: skipped,
       cancelled: _cancelled,
       reusedName: reused == 1 ? reusedName : null,
+      layerIds: layerIds,
+      soundOnlyId: soundOnlyId,
     );
     if (!ref.mounted) return result;
     state = state.copyWith(

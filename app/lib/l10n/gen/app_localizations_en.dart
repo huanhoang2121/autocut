@@ -580,9 +580,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opacityLabel => 'Opacity';
 
   @override
-  String get comingSoon => 'Coming soon';
-
-  @override
   String get resetTransform => 'Reset';
 
   @override
@@ -2926,4 +2923,240 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errRecordingInUse => 'This recording is still on the timeline.';
+
+  @override
+  String get tabMotion => 'Motion';
+
+  @override
+  String motionIn(String name) {
+    return 'In · $name';
+  }
+
+  @override
+  String motionOut(String name) {
+    return 'Out · $name';
+  }
+
+  @override
+  String get motionNone => 'None';
+
+  @override
+  String get motionFade => 'Fade';
+
+  @override
+  String get motionSlide => 'Slide';
+
+  @override
+  String get motionSlideUp => 'Slide up';
+
+  @override
+  String get motionSlideDown => 'Slide down';
+
+  @override
+  String get motionSlideLeft => 'Slide left';
+
+  @override
+  String get motionSlideRight => 'Slide right';
+
+  @override
+  String get motionZoom => 'Zoom';
+
+  @override
+  String get motionType => 'Typewriter';
+
+  @override
+  String get motionOther => 'Other';
+
+  @override
+  String get motionDirection => 'Direction';
+
+  @override
+  String get motionUp => 'Up';
+
+  @override
+  String get motionDown => 'Down';
+
+  @override
+  String get motionLeft => 'Left';
+
+  @override
+  String get motionRight => 'Right';
+
+  @override
+  String get motionLength => 'Duration';
+
+  @override
+  String get motionTry => 'Preview';
+
+  @override
+  String get motionApplyToTrack => 'Apply to all text on this track';
+
+  @override
+  String motionDone(String count) {
+    return 'Applied to $count text clips';
+  }
+
+  @override
+  String motionDoneLimited(String count, String limited) {
+    return 'Applied to $count text clips; $limited got a shorter duration';
+  }
+
+  @override
+  String motionLimited(String length, String now) {
+    return 'The text clip lasts $length s. Limited to $now s.';
+  }
+
+  @override
+  String motionRunning(String seconds) {
+    return 'Runs $seconds s because the clip is short';
+  }
+
+  @override
+  String get motionTitleStill =>
+      'The yellow highlight title stands still for the whole clip.';
+
+  @override
+  String get motionNewer => 'This motion needs a newer version of the app';
+
+  @override
+  String motionForTexts(String count) {
+    return 'Applies to $count text clips';
+  }
+
+  @override
+  String get layerTitle => 'Layer';
+
+  @override
+  String layerOf(String n, String total) {
+    return 'Layer $n / $total';
+  }
+
+  @override
+  String get layerUp => 'Up one';
+
+  @override
+  String get layerDown => 'Down one';
+
+  @override
+  String get layerTop => 'To the top';
+
+  @override
+  String get layerBottom => 'To the bottom';
+
+  @override
+  String get layerSize => 'Size';
+
+  @override
+  String get layerCover => 'Cover the whole video';
+
+  @override
+  String layerEndsBefore(String seconds) {
+    return 'The layer ends $seconds seconds before the video';
+  }
+
+  @override
+  String layerEndsAfter(String seconds) {
+    return 'The layer ends $seconds seconds after the video';
+  }
+
+  @override
+  String get layerPastEnd =>
+      'The part after the end of the video is not exported';
+
+  @override
+  String get layerNeedsMain =>
+      'Add a clip to the main track to export the video';
+
+  @override
+  String get layerUseLayout => 'Several parts of the same clip? Use';
+
+  @override
+  String get layerGoto => 'Go to this layer';
+
+  @override
+  String get layerPickOne =>
+      'Select one layer to edit its position, rotation, crop and order';
+
+  @override
+  String get layerNew => 'New layer';
+
+  @override
+  String get layerGapChip => 'ends apart from the video';
+
+  @override
+  String get layerSoundOnly => 'This file has sound only.';
+
+  @override
+  String get layerAddToAudio => 'Add to an audio track';
+
+  @override
+  String get layerPoolEmpty =>
+      'No media yet. Import a picture or a video to lay over.';
+
+  @override
+  String get layerPickMedia =>
+      'Pick a picture or a video in the media pool first.';
+
+  @override
+  String get layerAdd => 'Add a layer';
+
+  @override
+  String get layerMenuPlace => 'Place at…';
+
+  @override
+  String get layerToMain => 'Move to the main track';
+
+  @override
+  String get mediaAddAsLayer => 'Add as a layer';
+
+  @override
+  String get toolLayer => 'Layer';
+
+  @override
+  String get opacityHidden => 'The picture is hidden; the sound still plays';
+
+  @override
+  String get anchorTopLeft => 'Top left corner';
+
+  @override
+  String get anchorTop => 'Top edge';
+
+  @override
+  String get anchorTopRight => 'Top right corner';
+
+  @override
+  String get anchorLeft => 'Left edge';
+
+  @override
+  String get anchorCenter => 'Centre';
+
+  @override
+  String get anchorRight => 'Right edge';
+
+  @override
+  String get anchorBottomLeft => 'Bottom left corner';
+
+  @override
+  String get anchorBottom => 'Bottom edge';
+
+  @override
+  String get anchorBottomRight => 'Bottom right corner';
+
+  @override
+  String get errLayerLimit => 'There are already 10 layers here.';
+
+  @override
+  String get errNotText => 'Only text clips can do this';
+
+  @override
+  String get errNotVisual => 'This clip has no picture';
+
+  @override
+  String get errNotOverlay => 'Only layers can do this';
+
+  @override
+  String get errNotImage => 'Only pictures can do this';
+
+  @override
+  String get errBadValue => 'Invalid value';
 }

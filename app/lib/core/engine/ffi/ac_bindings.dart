@@ -712,6 +712,19 @@ class AcPreviewBindings {
   ac_preview_get_stats;
 }
 
+/// Plays a piece once and shows a given frame again (m2-motion-overlay.md 1);
+/// missing in engines before ABI 0.10.
+class AcPreviewRangeBindings {
+  AcPreviewRangeBindings(DynamicLibrary lib)
+    : ac_preview_play_range = lib
+          .lookupFunction<
+            Int32 Function(AcPreviewPtr, Int64, Int64, Int64, Int32),
+            int Function(AcPreviewPtr, int, int, int, int)
+          >('ac_preview_play_range');
+
+  final int Function(AcPreviewPtr, int, int, int, int) ac_preview_play_range;
+}
+
 // ---------------------------------------------------------------- sound
 
 /// `ac_recorder_status` (m2-music-voice.md 4).

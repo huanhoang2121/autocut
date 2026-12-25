@@ -20,6 +20,7 @@ import '../../application/editor_controller.dart';
 import '../../application/inspector_ui.dart';
 import '../../../region_layout/application/region_layout_controller.dart';
 import '../../../region_layout/presentation/layout_stage.dart';
+import '../../../region_layout/presentation/region_colors.dart';
 import '../../domain/canvas_background.dart';
 import '../../domain/clip_transform.dart';
 import '../../domain/timeline_model.dart';
@@ -544,9 +545,17 @@ class _FramePainter extends CustomPainter {
         _card(canvas, size, c, tr);
         canvas.restore();
       }
+      if (c.opacity <= 0) continue;
       canvas.save();
       canvas.clipRect(frame);
+      if (c.opacity < 1) {
+        canvas.saveLayer(
+          frame,
+          Paint()..color = Colors.black.withValues(alpha: c.opacity),
+        );
+      }
       _card(canvas, size, c, tr);
+      if (c.opacity < 1) canvas.restore();
       canvas.restore();
     }
     for (final c in texts) {
@@ -604,6 +613,12 @@ class _FramePainter extends CustomPainter {
       width: box.size.width,
       height: box.size.height,
     );
+    final unit = size.shortestSide / 1080;
+    final shape = RRect.fromRectAndRadius(
+      r,
+      Radius.circular(c.frame.radius * unit),
+    );
+    if (c.frame.radius > 0) canvas.clipRRect(shape);
     canvas.drawRect(
       r,
       Paint()
@@ -627,6 +642,16 @@ class _FramePainter extends CustomPainter {
       ellipsis: '…',
     )..layout(maxWidth: math.max(10, r.width - 12));
     tp.paint(canvas, r.topLeft + const Offset(6, 6));
+    if (c.frame.border > 0) {
+      final w = c.frame.border * unit;
+      canvas.drawRRect(
+        shape.deflate(w / 2),
+        Paint()
+          ..color = parseHexColor(c.frame.borderColor)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w,
+      );
+    }
     canvas.restore();
   }
 

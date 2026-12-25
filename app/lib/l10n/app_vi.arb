@@ -348,8 +348,7 @@
   "cropLabel": "Crop",
   "cropNone": "Chưa crop",
   "cropOpen": "Crop…",
-  "opacityLabel": "Độ mờ",
-  "comingSoon": "Sắp có",
+  "opacityLabel": "Độ đục",
   "resetTransform": "Đặt lại",
   "applyToMainTrack": "Áp cho mọi clip track chính",
   "appliedToClips": "Đã áp cho {n} clip",
@@ -2135,5 +2134,154 @@
   "voiceLostAdd": "Thêm vào timeline",
   "voiceLostDrop": "Bỏ",
   "errNoOutput": "Không mở được loa để phát.",
-  "errRecordingInUse": "Bản thu này còn trên timeline."
+  "errRecordingInUse": "Bản thu này còn trên timeline.",
+  "tabMotion": "Chuyển động",
+  "motionIn": "Vào · {name}",
+  "@motionIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "motionOut": "Ra · {name}",
+  "@motionOut": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "motionNone": "Không",
+  "motionFade": "Mờ dần",
+  "motionSlide": "Trượt",
+  "motionSlideUp": "Trượt lên",
+  "motionSlideDown": "Trượt xuống",
+  "motionSlideLeft": "Trượt trái",
+  "motionSlideRight": "Trượt phải",
+  "motionZoom": "Phóng to",
+  "motionType": "Gõ chữ",
+  "motionOther": "Kiểu khác",
+  "motionDirection": "Hướng",
+  "motionUp": "Lên",
+  "motionDown": "Xuống",
+  "motionLeft": "Trái",
+  "motionRight": "Phải",
+  "motionLength": "Thời lượng",
+  "motionTry": "Xem thử",
+  "motionApplyToTrack": "Áp chữ động cho mọi chữ trên track",
+  "motionDone": "Đã áp cho {count} clip chữ",
+  "@motionDone": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "motionDoneLimited": "Đã áp cho {count} clip chữ, {limited} clip bị giới hạn thời lượng",
+  "@motionDoneLimited": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "limited": {
+        "type": "String"
+      }
+    }
+  },
+  "motionLimited": "Clip chữ dài {length} s. Đã giới hạn còn {now} s.",
+  "@motionLimited": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      },
+      "now": {
+        "type": "String"
+      }
+    }
+  },
+  "motionRunning": "Đang chạy {seconds} s vì clip ngắn",
+  "@motionRunning": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "motionTitleStill": "Mẫu Highlight vàng đứng yên suốt clip.",
+  "motionNewer": "Kiểu chuyển động này cần bản app mới hơn",
+  "motionForTexts": "Áp cho {count} clip chữ",
+  "@motionForTexts": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "layerTitle": "Lớp chồng",
+  "layerOf": "Lớp {n} / {total}",
+  "@layerOf": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "layerUp": "Lên một",
+  "layerDown": "Xuống một",
+  "layerTop": "Trên cùng",
+  "layerBottom": "Dưới cùng",
+  "layerSize": "Cỡ",
+  "layerCover": "Phủ suốt video",
+  "layerEndsBefore": "Lớp hết trước video {seconds} giây",
+  "@layerEndsBefore": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "layerEndsAfter": "Lớp dài hơn video {seconds} giây",
+  "@layerEndsAfter": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "layerPastEnd": "Phần sau cuối video sẽ không được xuất",
+  "layerNeedsMain": "Thêm clip vào track chính để xuất được video",
+  "layerUseLayout": "Muốn lấy nhiều vùng từ cùng clip? Dùng",
+  "layerGoto": "Tới lớp này",
+  "layerPickOne": "Chọn 1 lớp để chỉnh vị trí, xoay, crop, thứ tự",
+  "layerNew": "Lớp mới",
+  "layerGapChip": "lệch cuối video",
+  "layerSoundOnly": "Tệp này chỉ có âm thanh.",
+  "layerAddToAudio": "Thêm vào track Âm",
+  "layerPoolEmpty": "Chưa có media. Nhập ảnh hoặc video để chồng lên.",
+  "layerPickMedia": "Chọn một ảnh hoặc video trong kho Media trước.",
+  "layerAdd": "Thêm lớp chồng",
+  "layerMenuPlace": "Đặt vào góc…",
+  "layerToMain": "Chuyển xuống track chính",
+  "mediaAddAsLayer": "Thêm làm lớp chồng",
+  "toolLayer": "Lớp",
+  "opacityHidden": "Hình đang ẩn hẳn, tiếng vẫn phát",
+  "anchorTopLeft": "Góc trái trên",
+  "anchorTop": "Giữa cạnh trên",
+  "anchorTopRight": "Góc phải trên",
+  "anchorLeft": "Giữa cạnh trái",
+  "anchorCenter": "Chính giữa",
+  "anchorRight": "Giữa cạnh phải",
+  "anchorBottomLeft": "Góc trái dưới",
+  "anchorBottom": "Giữa cạnh dưới",
+  "anchorBottomRight": "Góc phải dưới",
+  "errLayerLimit": "Đã đủ 10 lớp tại vị trí này.",
+  "errNotText": "Chỉ áp được cho clip chữ",
+  "errNotVisual": "Clip này không có hình",
+  "errNotOverlay": "Chỉ áp được cho lớp chồng",
+  "errNotImage": "Chỉ áp được cho ảnh",
+  "errBadValue": "Giá trị không hợp lệ"
 }

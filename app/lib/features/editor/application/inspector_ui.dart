@@ -4,7 +4,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum InspectorTab { text, picture, audio, speed }
+enum InspectorTab { text, motion, picture, audio, speed }
 
 /// Panel next to the rail.
 enum LeftPanel { media, subclips, music, captions, profanity }
@@ -27,7 +27,15 @@ class InspectorUi {
     this.addedMusic = const {},
     this.focusMusicSearch = false,
     this.voice = false,
+    this.motionOut = false,
+    this.mediaId,
   });
+
+  /// Motion tab: the way out is shown, not the way in (F-016).
+  final bool motionOut;
+
+  /// Item picked in the media pool (Shift+P adds it as a layer).
+  final String? mediaId;
 
   /// The music panel picks the song that takes the place of this clip.
   final String? replaceMusicId;
@@ -82,6 +90,8 @@ class InspectorUi {
     Set<String>? addedMusic,
     bool? focusMusicSearch,
     bool? voice,
+    bool? motionOut,
+    String? mediaId,
   }) => InspectorUi(
     tabByKind: tabByKind ?? this.tabByKind,
     sheetOpen: sheetOpen ?? this.sheetOpen,
@@ -102,6 +112,8 @@ class InspectorUi {
     addedMusic: addedMusic ?? this.addedMusic,
     focusMusicSearch: focusMusicSearch ?? this.focusMusicSearch,
     voice: voice ?? this.voice,
+    motionOut: motionOut ?? this.motionOut,
+    mediaId: mediaId ?? this.mediaId,
   );
 }
 
@@ -118,7 +130,7 @@ class InspectorUiController extends Notifier<InspectorUi> {
       switch (kind) {
         'audio' => const [InspectorTab.audio, InspectorTab.speed],
         'image' => const [InspectorTab.picture],
-        'text' => const [InspectorTab.text],
+        'text' => const [InspectorTab.text, InspectorTab.motion],
         _ =>
           hasAudio
               ? const [
@@ -144,6 +156,12 @@ class InspectorUiController extends Notifier<InspectorUi> {
     sheetOpen: true,
     voice: false,
   );
+
+  void showMotionOut(bool out) => state = state.copyWith(motionOut: out);
+
+  void pickMedia(String id) {
+    if (id != state.mediaId) state = state.copyWith(mediaId: id);
+  }
 
   void showLeft(LeftPanel p) =>
       state = state.copyWith(leftPanel: p, replaceMusicId: () => null);

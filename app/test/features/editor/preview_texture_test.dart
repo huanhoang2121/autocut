@@ -10,6 +10,7 @@ import 'package:autocut/core/engine/engine_api.dart';
 import 'package:autocut/core/engine/engine_providers.dart';
 import 'package:autocut/core/engine/fake_engine.dart';
 import 'package:autocut/features/editor/application/editor_controller.dart';
+import 'package:autocut/features/editor/application/inspector_ui.dart';
 import 'package:autocut/features/editor/presentation/editor_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,6 +62,24 @@ class _PreviewEngine extends FakeEngine {
   void pausePreview(int preview) {
     log.add('pause');
     playState = PlaybackState.paused;
+  }
+
+  /// False = an engine library from before `ac_preview_play_range`.
+  bool canPlayRange = true;
+  final ranges = <(int, int, int, bool)>[];
+
+  @override
+  bool playPreviewRange(
+    int preview,
+    int startFl,
+    int endFl, {
+    required int returnToFl,
+    bool mute = false,
+  }) {
+    if (!canPlayRange) return false;
+    ranges.add((startFl, endFl, returnToFl, mute));
+    playState = PlaybackState.playing;
+    return true;
   }
 
   @override
@@ -236,5 +255,56 @@ void main() {
     expect(find.byKey(const ValueKey('preview-canvas')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('text motion plays once; the playhead stays', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      _channel,
+      (call) async => call.method == 'createTexture'
+          ? {'textureId': 42, 'mode': 'dxgi'}
+          : null,
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(_channel, null));
+    final engine = _PreviewEngine();
+    final (c, f) = await _open(tester, engine);
+    EditorState s() => c.read(editorControllerProvider(f)).requireValue;
+    final ctrl = c.read(editorControllerProvider(f).notifier);
+    const second = Flicks.perSecond;
+    ctrl.setPlayhead(second);
+    String? id;
+    unawaited(ctrl.addTitle('x').then((v) => id = v));
+    await tester.pumpAndSettle();
+    ctrl.select({id!});
+    c.read(inspectorUiProvider(f).notifier).open('text', InspectorTab.motion);
+    await tester.pumpAndSettle();
+    final playhead = s().playheadFl;
+
+    await tester.tap(find.byKey(const ValueKey('motion-kind-fade')));
+    await tester.pumpAndSettle();
+    final start = s().timeline.clipById(id!)!.startFl;
+    final (from, to, back, mute) = engine.ranges.single;
+    expect((from, back, mute), (start, playhead, true));
+    expect(to - from, Flicks.fromSeconds(0.6));
+
+    // While it plays, positions of the engine are not taken over.
+    engine.pos = from + 1000;
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(s().playheadFl, playhead);
+    engine.playState = PlaybackState.paused;
+
+    // P plays it again; an older library only applies the motion.
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+    await tester.pumpAndSettle();
+    expect(engine.ranges, hasLength(2));
+    engine
+      ..playState = PlaybackState.paused
+      ..canPlayRange = false;
+    await tester.tap(find.byKey(const ValueKey('motion-kind-zoom')));
+    await tester.pumpAndSettle();
+    expect(engine.ranges, hasLength(2));
+    expect(s().timeline.clipById(id!)!.motionIn!.kind.name, 'zoom');
+    expect(s().playheadFl, playhead);
+    expect(tester.takeException(), isNull);
   });
 }

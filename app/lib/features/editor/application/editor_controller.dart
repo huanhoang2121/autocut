@@ -15,6 +15,7 @@ import '../../../core/engine/fake_engine.dart';
 import '../../../core/platform/app_paths.dart';
 import '../../media/domain/media_item.dart';
 import '../domain/canvas_background.dart';
+import '../domain/clip_look.dart';
 import '../domain/clip_speed.dart';
 import '../domain/clip_transform.dart';
 import '../domain/subclip.dart';
@@ -161,6 +162,9 @@ class EditorState {
     background: background ?? this.background,
   );
 }
+
+/// Text clips changed, and the ones whose motion got less time than asked for.
+typedef MotionResult = ({int count, Map<String, int> limited});
 
 class EditorController extends AsyncNotifier<EditorState> {
   EditorController(this.projectFolder);
@@ -345,7 +349,11 @@ class EditorController extends AsyncNotifier<EditorState> {
   Future<void> refresh() => _reload();
 
   /// Runs one edit command; reports failures on [errors] and returns null.
-  Future<JsonMap?> execute(JsonMap command) async {
+  /// [codes] replaces error codes that need another text here.
+  Future<JsonMap?> execute(
+    JsonMap command, {
+    Map<String, String> codes = const {},
+  }) async {
     if (_textBusy) await settleText();
     final begin = _gestureBegin;
     if (begin != null) await begin;
@@ -355,7 +363,8 @@ class EditorController extends AsyncNotifier<EditorState> {
       _reportGone(r);
       return r;
     } on EngineException catch (e) {
-      if (!_errors.isClosed) _errors.add(e);
+      final code = codes[(e.message ?? '').split(':').first.trim()];
+      reportError(code == null ? e : EngineException(e.error, code));
       return null;
     }
   }
@@ -1009,6 +1018,185 @@ class EditorController extends AsyncNotifier<EditorState> {
       skipped: clipIds.length - count,
       limitedFl: ok && low < want ? low : null,
     );
+  }
+
+  // --------------------------------------------------------- motion (F-016)
+
+  /// Puts [kind] (null = none) on one side of the text clips among [ids]; the
+  /// time they have for the same kind stays.
+  Future<MotionResult?> setMotion(
+    List<String> ids, {
+    required bool out,
+    required MotionKind? kind,
+    MotionDir? dir,
+  }) => _motion([
+    {
+      'cmd': 'text.set_motion',
+      'clipIds': ids,
+      out ? 'out' : 'in': kind == null
+          ? null
+          : {
+              'kind': kind.name,
+              if (kind == MotionKind.slide) 'dir': (dir ?? MotionDir.up).name,
+            },
+    },
+  ]);
+
+  /// Changes the direction or the time of the motion each of [ids] has on
+  /// that side; clips without one stay without.
+  Future<MotionResult?> tuneMotion(
+    List<String> ids, {
+    required bool out,
+    MotionDir? dir,
+    double? seconds,
+  }) {
+    final same = <(MotionKind, MotionDir), List<String>>{};
+    for (final id in ids) {
+      final c = _s.timeline.clipById(id);
+      final m = out ? c?.motionOut : c?.motionIn;
+      if (m == null || m.kind == MotionKind.unknown) continue;
+      if (dir != null && m.kind != MotionKind.slide) continue;
+      (same[(m.kind, dir ?? m.dir)] ??= []).add(id);
+    }
+    return _motion([
+      for (final MapEntry(key: (kind, to), value: ids) in same.entries)
+        {
+          'cmd': 'text.set_motion',
+          'clipIds': ids,
+          out ? 'out' : 'in': {
+            'kind': kind.name,
+            if (kind == MotionKind.slide) 'dir': to.name,
+            if (seconds != null)
+              'durationFl': Flicks.fromSeconds(
+                (seconds / TextMotion.stepSeconds).round() *
+                    TextMotion.stepSeconds,
+              ),
+          },
+        },
+    ]);
+  }
+
+  Future<MotionResult?> applyMotionToTrack(String fromClipId) => _motion([
+    {'cmd': 'text.apply_motion_to_track', 'fromClipId': fromClipId},
+  ]);
+
+  Future<MotionResult?> _motion(List<JsonMap> commands) async {
+    if (commands.isEmpty) return null;
+    final results = commands.length > 1 && !_inGesture
+        ? await batchResults('Text motion', commands)
+        : [for (final c in commands) ?await execute(c)];
+    if (results == null || results.isEmpty) return null;
+    var count = 0;
+    final limited = <String, int>{};
+    for (final r in results) {
+      count += r['count'] as int? ?? 0;
+      for (final m in (r['limited'] as List? ?? const []).cast<Map>()) {
+        limited['${m['clipId']}'] = m['durationFl'] as int;
+      }
+    }
+    return (count: count, limited: limited);
+  }
+
+  // --------------------------------------------------------- layers (F-031)
+
+  Future<void> setOpacity(List<String> ids, double opacity) =>
+      execute({'cmd': 'clip.set_opacity', 'clipIds': ids, 'opacity': opacity});
+
+  Future<void> setFrame(
+    List<String> ids, {
+    double? radius,
+    double? border,
+    String? borderColor,
+  }) => execute({
+    'cmd': 'clip.set_frame',
+    'clipIds': ids,
+    'radius': ?radius,
+    'border': ?border,
+    'borderColor': ?borderColor,
+  });
+
+  Future<void> setScale(List<String> ids, double scale) => execute({
+    'cmd': 'clip.set_transform',
+    'clipIds': ids,
+    'scale': scale.clamp(ClipTransform.minScale, ClipTransform.maxScale),
+  });
+
+  /// Adds a picture or a video as a layer and shows its settings.
+  Future<String?> addOverlay(
+    String mediaId, {
+    int? atFl,
+    String? trackId,
+  }) async {
+    final r = await execute(
+      {
+        'cmd': 'overlay.add',
+        'mediaId': mediaId,
+        'atFl': atFl ?? _s.playheadFl,
+        'trackId': ?trackId,
+      },
+      codes: const {'track_limit': 'layer_limit'},
+    );
+    final id = r?['clipId'] as String?;
+    if (id != null && ref.mounted) showOverlay(id);
+    return id;
+  }
+
+  /// Selects a layer just made and opens its Picture tab.
+  void showOverlay(String clipId) {
+    final kind = _s.timeline.clipById(clipId)?.kind;
+    if (kind == null) return;
+    select({clipId});
+    ref.read(inspectorUiProvider(projectFolder).notifier)
+      ..closeBackground()
+      ..open(kind, InspectorTab.picture);
+  }
+
+  Future<void> placeOverlay(List<String> ids, Anchor anchor) =>
+      execute({'cmd': 'overlay.place', 'clipIds': ids, 'anchor': anchor.name});
+
+  /// [to]: `up`, `down`, `top` or `bottom`.
+  Future<void> reorderOverlay(String clipId, String to) => execute(
+    {'cmd': 'overlay.reorder', 'clipId': clipId, 'to': to},
+    codes: const {'track_limit': 'layer_limit'},
+  );
+
+  /// `Mod+]` / `Mod+[`: nothing happens unless one layer is selected.
+  Future<void> reorderSelection(String to) async {
+    if (_s.selection.length != 1) return;
+    final c = _s.timeline.clipById(_s.selection.first);
+    if (c != null && _s.timeline.isOverlay(c)) await reorderOverlay(c.id, to);
+  }
+
+  Future<void> coverVideo(String clipId) => execute(
+    {'cmd': 'overlay.cover', 'clipId': clipId},
+    codes: const {'track_limit': 'layer_limit'},
+  );
+
+  /// Moves a clip of the main track up to the layers. No command makes an
+  /// empty track: a stand-in far behind the video makes it, and goes again.
+  Future<bool> liftToOverlay(String clipId, int atFl) async {
+    final clip = _s.timeline.clipById(clipId);
+    if (clip == null) return false;
+    final far = _s.timeline.durationFl + clip.durationFl + Flicks.perSecond;
+    return await transaction('Move to a layer', (run) async {
+          final made = await run({
+            'cmd': 'overlay.add',
+            'mediaId': clip.mediaId,
+            'atFl': snapToFrame(far),
+          });
+          await run({
+            'cmd': 'clip.move',
+            'clipId': clipId,
+            'toTrackId': made['trackId'],
+            'atFl': atFl,
+          });
+          await run({
+            'cmd': 'clip.delete',
+            'clipIds': [made['clipId']],
+          });
+          return true;
+        }) ??
+        false;
   }
 
   // ---------------------------------------------------- background (F-004)

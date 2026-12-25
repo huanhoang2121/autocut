@@ -40,6 +40,7 @@ import '../domain/timeline_geometry.dart';
 import 'background/background_panel.dart';
 import 'engine_error_text.dart';
 import 'inspector/clip_inspector.dart';
+import 'inspector/motion_tab.dart';
 import 'preview/preview_canvas.dart';
 import '../../captions/application/captions_controller.dart';
 import '../../captions/presentation/caption_actions.dart';
@@ -66,6 +67,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   StreamSubscription<int>? _goneSub;
   bool _dragging = false;
   bool _dragOverTimeline = false;
+  bool _dragOverLayers = false;
 
   static bool get _apple =>
       defaultTargetPlatform == TargetPlatform.macOS ||
@@ -200,6 +202,17 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         _openSpeed(s),
     const SingleActivator(LogicalKeyboardKey.keyM, shift: true): _openMusic,
     const SingleActivator(LogicalKeyboardKey.keyV, shift: true): _openVoice,
+    const SingleActivator(LogicalKeyboardKey.keyP): () =>
+        tryMotion(ref, widget.projectId),
+    const SingleActivator(LogicalKeyboardKey.keyP, shift: true): () =>
+        addPickedLayer(
+          context,
+          ref,
+          widget.projectId,
+          ref.read(inspectorUiProvider(widget.projectId)).mediaId,
+        ),
+    _mod(LogicalKeyboardKey.bracketRight): () => _ctrl.reorderSelection('up'),
+    _mod(LogicalKeyboardKey.bracketLeft): () => _ctrl.reorderSelection('down'),
     _mod(LogicalKeyboardKey.keyB): () =>
         openLayout(context, ref, widget.projectId),
     _mod(LogicalKeyboardKey.keyD): _ctrl.duplicateSelection,
@@ -328,18 +341,22 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     setState(() {
       _dragging = false;
       _dragOverTimeline = false;
+      _dragOverLayers = false;
     });
     final paths = [for (final f in d.files) f.path];
     if (paths.isEmpty ||
         ref.read(voiceProvider(widget.projectId)).phase.locks) {
       return;
     }
+    final layer = _timelineKey.currentState?.layerDropAt(d.globalPosition);
     await importMediaLocators(
       context,
       ref,
       widget.projectId,
       paths,
       toTimeline: _overTimeline(d.globalPosition),
+      layersAt: layer?.atFl,
+      layerTrackId: layer?.trackId,
     );
   }
 
@@ -493,8 +510,16 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                 onDragEntered: (_) => setState(() => _dragging = true),
                 onDragUpdated: (d) {
                   final over = _overTimeline(d.globalPosition);
-                  if (over != _dragOverTimeline) {
-                    setState(() => _dragOverTimeline = over);
+                  final layer =
+                      _timelineKey.currentState?.layerDropAt(
+                        d.globalPosition,
+                      ) !=
+                      null;
+                  if (over != _dragOverTimeline || layer != _dragOverLayers) {
+                    setState(() {
+                      _dragOverTimeline = over;
+                      _dragOverLayers = layer;
+                    });
                   }
                 },
                 onDragExited: (_) => setState(() => _dragging = false),
@@ -509,7 +534,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                           color: t.colors.accent.withValues(alpha: 0.08),
                           child: Center(
                             child: AcChip(
-                              _dragOverTimeline
+                              _dragOverLayers
+                                  ? '＋ ${l.layerNew}'
+                                  : _dragOverTimeline
                                   ? l.dropToTimeline
                                   : l.dropToImport,
                               accent: true,
@@ -1231,6 +1258,13 @@ class _MobileToolbar extends ConsumerWidget {
             () => ui.open('text', InspectorTab.text),
             key: const ValueKey('mobile-text'),
           ),
+        if (motionClips(state.timeline, clips).isNotEmpty)
+          tool(
+            Icons.animation,
+            l.tabMotion,
+            () => ui.open(kind, InspectorTab.motion),
+            key: const ValueKey('mobile-motion'),
+          ),
         tool(
           Icons.volume_up_outlined,
           l.toolVolume,
@@ -1242,7 +1276,7 @@ class _MobileToolbar extends ConsumerWidget {
         tool(
           Icons.crop_rotate,
           l.toolPicture,
-          one != null && one.hasVideo
+          clips.any((c) => c.hasVideo)
               ? () => ui.open(kind, InspectorTab.picture)
               : null,
           key: const ValueKey('mobile-picture'),
@@ -1311,6 +1345,12 @@ class _MobileToolbar extends ConsumerWidget {
           l.toolMedia,
           () => _showMediaSheet(context, projectId),
           key: const ValueKey('mobile-media'),
+        ),
+        tool(
+          Icons.layers_outlined,
+          l.toolLayer,
+          () => _showMediaSheet(context, projectId, layers: true),
+          key: const ValueKey('mobile-overlay'),
         ),
         tool(Icons.library_music_outlined, l.railMusic, () {
           ui.openMusic();
@@ -1398,12 +1438,21 @@ class _MobileToolbar extends ConsumerWidget {
 }
 
 /// Phone media pool as a sheet; tapping a row adds it at the playhead.
-Future<void> _showMediaSheet(BuildContext context, String projectId) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.6,
-        child: MediaPanel(projectId: projectId, compact: true),
-      ),
-    );
+/// With [layers] it becomes a layer there (F-031).
+Future<void> _showMediaSheet(
+  BuildContext context,
+  String projectId, {
+  bool layers = false,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  builder: (context) => SizedBox(
+    height: MediaQuery.sizeOf(context).height * 0.6,
+    child: MediaPanel(
+      projectId: projectId,
+      compact: true,
+      layers: layers,
+      onAdded: () => Navigator.of(context).pop(),
+    ),
+  ),
+);

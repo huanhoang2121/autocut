@@ -477,6 +477,17 @@ abstract interface class EngineApi {
   void playPreview(int preview);
   void pausePreview(int preview);
 
+  /// Plays [startFl]..[endFl] once, then shows the frame [returnToFl] again.
+  /// Playing, pausing or seeking ends it without going back. False = this
+  /// engine cannot do it.
+  bool playPreviewRange(
+    int preview,
+    int startFl,
+    int endFl, {
+    required int returnToFl,
+    bool mute = false,
+  });
+
   /// `ac_preview_set_rate`, 0.25–4 (INVALID_ARGUMENT outside).
   void setPreviewRate(int preview, double rate);
 

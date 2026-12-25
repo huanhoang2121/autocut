@@ -113,7 +113,11 @@ Json compactClip(Map<Object?, Object?> c, Map<Object?, Object?> track) {
       if (c['layout'] case final Map<Object?, Object?> layout)
         'regions': layout['regions'],
       'background': ?c['background'],
+      if (c['opacity'] case final num v when v != 1) 'opacity': v,
+      'frame': ?c['frame'],
     },
+    if (c['motion'] case final Map<Object?, Object?> m when m.isNotEmpty)
+      'motion': jsonFromEngine(m),
     if (text is Map) 'text': jsonFromEngine(text),
     'shownText': ?c['shownText'],
     if (_mutes(c) case final list when list.isNotEmpty) 'muteRegions': list,

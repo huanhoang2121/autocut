@@ -122,6 +122,25 @@ final Json _words = listOf(
   min: 1,
 );
 
+Json _motion(String side) => object(
+  {
+    'kind': str('Kind of motion.', oneOf: ['fade', 'slide', 'zoom', 'type']),
+    'dir': str(
+      'slide only: where the text travels to. Default up.',
+      oneOf: ['up', 'down', 'left', 'right'],
+    ),
+    'durationSec': number(
+      'In steps of 0.05. Default: the one it has for the same kind, else 0.3, '
+      'or 1 for type.',
+      min: 0.1,
+      max: 2,
+    ),
+  },
+  required: ['kind'],
+  nullable: true,
+  description: '$side null = none; left out = unchanged.',
+);
+
 /// How a muted part sounds, without its count and label.
 final Map<String, Json> muteStyleFields = {
   'mode': str(
@@ -1220,6 +1239,177 @@ final List<CommandSpec> controlCommands = [
     errors: ['unsupported_aspect'],
     example: {'aspect': '16:9'},
     permission: Permission.confirm,
+  ),
+  CommandSpec(
+    name: 'text.set_motion',
+    label: 'Đặt chữ động',
+    feature: 'F-016',
+    description:
+        'How text clips come in and go out. Captions and other clips are '
+        'skipped. In and out together never last longer than the clip: what '
+        'is set now gets less then, see limited. The highlight title stands '
+        'still by default.',
+    params: object(
+      {
+        'clipIds': _clipIds,
+        'in': _motion('Way in.'),
+        'out': _motion('Way out.'),
+      },
+      required: ['clipIds'],
+    ),
+    returns: 'count, skipped, limited [{clipId, side, durationSec}]',
+    errors: ['clip_not_found', 'not_text', 'clip_too_short', 'bad_value'],
+    example: {
+      'clipIds': ['c_text'],
+      'in': {'kind': 'slide', 'dir': 'up', 'durationSec': 0.4},
+      'out': null,
+    },
+  ),
+  CommandSpec(
+    name: 'text.apply_motion_to_track',
+    label: 'Áp chữ động cho cả track',
+    feature: 'F-016',
+    description:
+        'Gives all text clips of the same track the motion of this one, in '
+        'and out, also when it has none.',
+    params: object({'fromClipId': _clipId}, required: ['fromClipId']),
+    returns: 'count, limited',
+    errors: ['clip_not_found', 'not_text', 'clip_too_short'],
+    example: {'fromClipId': 'c_text'},
+  ),
+  CommandSpec(
+    name: 'clip.set_opacity',
+    label: 'Đặt độ đục',
+    feature: 'F-031',
+    description:
+        'Opacity of video and image clips on any track, 0 = hidden (its sound '
+        'still plays), 1 = solid. The canvas background is not part of it.',
+    params: object(
+      {
+        'clipIds': _clipIds,
+        'opacity': number('In steps of 0.01.', min: 0, max: 1),
+      },
+      required: ['clipIds', 'opacity'],
+    ),
+    returns: 'count, skipped',
+    errors: ['clip_not_found', 'not_visual', 'bad_value'],
+    example: {
+      'clipIds': ['c_1'],
+      'opacity': 0.5,
+    },
+  ),
+  CommandSpec(
+    name: 'clip.set_frame',
+    label: 'Đặt bo góc và viền',
+    feature: 'F-031',
+    description:
+        'Rounded corners and border of overlay clips, in pixels of the 1080p '
+        'canvas. A field left out stays. Clips of the main track and clips '
+        'with a layout are skipped.',
+    params: object(
+      {
+        'clipIds': _clipIds,
+        'radius': number('Corner radius.', min: 0, max: 200),
+        'border': number('Border width.', min: 0, max: 20),
+        'borderColor': str('"#RRGGBB".'),
+      },
+      required: ['clipIds'],
+    ),
+    returns: 'count, skipped',
+    errors: ['clip_not_found', 'not_overlay', 'bad_value'],
+    example: {
+      'clipIds': ['c_layer'],
+      'radius': 24,
+      'border': 4,
+      'borderColor': '#FFFFFF',
+    },
+  ),
+  CommandSpec(
+    name: 'overlay.add',
+    label: 'Thêm lớp chồng',
+    feature: 'F-031',
+    description:
+        'Lay a picture (3 s) or a whole video over the video: 35% of the '
+        'frame, top right corner, on the top layer, or on a new one when that '
+        'is taken. Import the file first (media_import). For several parts of '
+        'one clip use layout.set.',
+    params: object(
+      {
+        'mediaId': _mediaId,
+        'atSec': number('Start.', min: 0),
+        'trackId': str(
+          'Overlay track to use if it is free there. Default: the top one.',
+        ),
+        'durationSec': number('Length. Default: see above.', min: 0.1),
+      },
+      required: ['mediaId', 'atSec'],
+    ),
+    returns: 'clipId, trackId, startSec',
+    errors: ['media_not_found', 'media_no_video', 'track_limit'],
+    example: {'mediaId': 'm_1', 'atSec': 0},
+  ),
+  CommandSpec(
+    name: 'overlay.place',
+    label: 'Đặt vị trí lớp',
+    feature: 'F-031',
+    description:
+        'Put overlay clips at a corner, an edge or the centre of the frame, '
+        '40 px from the edges. The size stays.',
+    params: object(
+      {
+        'clipIds': _clipIds,
+        'anchor': str(
+          't top, b bottom, l left, r right, c centre.',
+          oneOf: ['tl', 't', 'tr', 'l', 'c', 'r', 'bl', 'b', 'br'],
+        ),
+      },
+      required: ['clipIds', 'anchor'],
+    ),
+    returns: 'count, skipped',
+    errors: ['clip_not_found', 'not_overlay', 'bad_value'],
+    example: {
+      'clipIds': ['c_layer'],
+      'anchor': 'bl',
+    },
+  ),
+  CommandSpec(
+    name: 'overlay.reorder',
+    label: 'Đổi thứ tự lớp',
+    feature: 'F-031',
+    description:
+        'Move an overlay clip past the other ones on screen at the same time. '
+        'Its time stays. Text is always above all layers. layer 1 = lowest.',
+    params: object(
+      {
+        'clipId': _clipId,
+        'to': str(
+          'up, down = past one layer.',
+          oneOf: ['up', 'down', 'top', 'bottom'],
+        ),
+      },
+      required: ['clipId', 'to'],
+    ),
+    returns: 'clipId, trackId, layer, layers',
+    errors: ['clip_not_found', 'not_overlay', 'track_limit', 'bad_value'],
+    example: {'clipId': 'c_layer', 'to': 'top'},
+  ),
+  CommandSpec(
+    name: 'overlay.cover',
+    label: 'Phủ ảnh suốt video',
+    feature: 'F-031',
+    description:
+        'Stretch an overlay picture, e.g. a logo, from the start to the end '
+        'of the main track. It does not follow later changes of the length.',
+    params: object({'clipId': _clipId}, required: ['clipId']),
+    returns: 'clipId, trackId, durationSec',
+    errors: [
+      'clip_not_found',
+      'not_overlay',
+      'not_image',
+      'no_main_clip',
+      'track_limit',
+    ],
+    example: {'clipId': 'c_layer'},
   ),
   CommandSpec(
     name: 'project.set_fps',

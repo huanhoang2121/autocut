@@ -14,6 +14,8 @@ import 'fake_audio.dart';
 import 'fake_captions.dart';
 import 'fake_clip_props.dart';
 import 'fake_layout.dart';
+import 'fake_motion.dart';
+import 'fake_overlay.dart';
 import 'fake_regions.dart' hide FakeMap;
 import 'fake_subclips.dart';
 import 'fake_text.dart';
@@ -756,6 +758,15 @@ class FakeEngine implements EngineApi {
   void pausePreview(int preview) => throw _noPreview;
 
   @override
+  bool playPreviewRange(
+    int preview,
+    int startFl,
+    int endFl, {
+    required int returnToFl,
+    bool mute = false,
+  }) => throw _noPreview;
+
+  @override
   void setPreviewRate(int preview, double rate) => throw _noPreview;
 
   @override
@@ -1206,7 +1217,14 @@ class FakeEngine implements EngineApi {
     final p = _get(project);
     final doc = p.doc;
     if (query == 'project') {
-      return _deepCopy({...doc, 'subclips': fakeSubclipsView(doc, p.exports)});
+      final view = _deepCopy({
+        ...doc,
+        'subclips': fakeSubclipsView(doc, p.exports),
+      });
+      for (final t in _tracks(view)) {
+        (t['items'] as List).cast<JsonMap>().forEach(fakeMotionActive);
+      }
+      return view;
     }
     if (query == 'captions.srt') return {'srt': fakeSrt(doc)};
     if (query == 'summary') return _summaryOf(doc);
@@ -1214,7 +1232,10 @@ class FakeEngine implements EngineApi {
     if (query.startsWith('track:')) {
       final id = query.substring(6);
       for (final t in _tracks(doc)) {
-        if (t['id'] == id) return _deepCopy(t);
+        if (t['id'] != id) continue;
+        final view = _deepCopy(t);
+        (view['items'] as List).cast<JsonMap>().forEach(fakeMotionActive);
+        return view;
       }
       throw const EngineException(AcError.notFound, 'track_not_found');
     }
@@ -1223,6 +1244,7 @@ class FakeEngine implements EngineApi {
       final found = _findClip(doc, id);
       if (found != null) {
         final clip = _deepCopy(found.$2);
+        fakeMotionActive(clip);
         if (clip['type'] == 'text') {
           clip['textLayout'] = _layoutOf(
             (clip['text'] as Map).cast<String, Object?>(),
@@ -1756,6 +1778,25 @@ class FakeEngine implements EngineApi {
           setTitle: (id, content) =>
               _textUpdate(doc, {'clipId': id, 'content': content}, ch),
         );
+        if (cmd == 'subclip.autocut') {
+          // The title of the format stands still (F-016 7).
+          final title = ch.result['titleClipId'];
+          if (title is String) _findClip(doc, title)?.$2.remove('motion');
+        }
+      case 'text.set_motion' || 'text.apply_motion_to_track':
+        ch.noop = !fakeMotionCommand(doc, cmd, a, ch.result);
+        ch.structure = true;
+      case 'clip.set_opacity' || 'clip.set_frame':
+      case _ when cmd.startsWith('overlay.'):
+        ch.noop = !fakeOverlayCommand(
+          doc,
+          cmd,
+          a,
+          ch.result,
+          newId: _newId,
+          created: ch.created,
+        );
+        ch.structure = true;
       case 'clip.set_speed':
       case 'clip.fit_duration':
       case 'clip.set_fade':
@@ -2332,6 +2373,7 @@ class FakeEngine implements EngineApi {
     // The cut itself stays seamless (F-021 7).
     (clip['audio'] as Map?)?.remove('fadeOutFl');
     (right['audio'] as Map?)?.remove('fadeInFl');
+    fakeSplitMotion(clip, right);
     final items = track['items'] as List;
     items.insert(items.indexOf(clip) + 1, right);
     _ripple(track); // lengths are rounded each on its own

@@ -1118,14 +1118,8 @@ abstract class AppLocalizations {
   /// No description provided for @opacityLabel.
   ///
   /// In vi, this message translates to:
-  /// **'Độ mờ'**
+  /// **'Độ đục'**
   String get opacityLabel;
-
-  /// No description provided for @comingSoon.
-  ///
-  /// In vi, this message translates to:
-  /// **'Sắp có'**
-  String get comingSoon;
 
   /// No description provided for @resetTransform.
   ///
@@ -5031,6 +5025,426 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Bản thu này còn trên timeline.'**
   String get errRecordingInUse;
+
+  /// No description provided for @tabMotion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển động'**
+  String get tabMotion;
+
+  /// No description provided for @motionIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vào · {name}'**
+  String motionIn(String name);
+
+  /// No description provided for @motionOut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ra · {name}'**
+  String motionOut(String name);
+
+  /// No description provided for @motionNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không'**
+  String get motionNone;
+
+  /// No description provided for @motionFade.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mờ dần'**
+  String get motionFade;
+
+  /// No description provided for @motionSlide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trượt'**
+  String get motionSlide;
+
+  /// No description provided for @motionSlideUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trượt lên'**
+  String get motionSlideUp;
+
+  /// No description provided for @motionSlideDown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trượt xuống'**
+  String get motionSlideDown;
+
+  /// No description provided for @motionSlideLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trượt trái'**
+  String get motionSlideLeft;
+
+  /// No description provided for @motionSlideRight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trượt phải'**
+  String get motionSlideRight;
+
+  /// No description provided for @motionZoom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phóng to'**
+  String get motionZoom;
+
+  /// No description provided for @motionType.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gõ chữ'**
+  String get motionType;
+
+  /// No description provided for @motionOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểu khác'**
+  String get motionOther;
+
+  /// No description provided for @motionDirection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hướng'**
+  String get motionDirection;
+
+  /// No description provided for @motionUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên'**
+  String get motionUp;
+
+  /// No description provided for @motionDown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuống'**
+  String get motionDown;
+
+  /// No description provided for @motionLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trái'**
+  String get motionLeft;
+
+  /// No description provided for @motionRight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phải'**
+  String get motionRight;
+
+  /// No description provided for @motionLength.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời lượng'**
+  String get motionLength;
+
+  /// No description provided for @motionTry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem thử'**
+  String get motionTry;
+
+  /// No description provided for @motionApplyToTrack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp chữ động cho mọi chữ trên track'**
+  String get motionApplyToTrack;
+
+  /// No description provided for @motionDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã áp cho {count} clip chữ'**
+  String motionDone(String count);
+
+  /// No description provided for @motionDoneLimited.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã áp cho {count} clip chữ, {limited} clip bị giới hạn thời lượng'**
+  String motionDoneLimited(String count, String limited);
+
+  /// No description provided for @motionLimited.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip chữ dài {length} s. Đã giới hạn còn {now} s.'**
+  String motionLimited(String length, String now);
+
+  /// No description provided for @motionRunning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chạy {seconds} s vì clip ngắn'**
+  String motionRunning(String seconds);
+
+  /// No description provided for @motionTitleStill.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mẫu Highlight vàng đứng yên suốt clip.'**
+  String get motionTitleStill;
+
+  /// No description provided for @motionNewer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểu chuyển động này cần bản app mới hơn'**
+  String get motionNewer;
+
+  /// No description provided for @motionForTexts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp cho {count} clip chữ'**
+  String motionForTexts(String count);
+
+  /// No description provided for @layerTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lớp chồng'**
+  String get layerTitle;
+
+  /// No description provided for @layerOf.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lớp {n} / {total}'**
+  String layerOf(String n, String total);
+
+  /// No description provided for @layerUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên một'**
+  String get layerUp;
+
+  /// No description provided for @layerDown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuống một'**
+  String get layerDown;
+
+  /// No description provided for @layerTop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên cùng'**
+  String get layerTop;
+
+  /// No description provided for @layerBottom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dưới cùng'**
+  String get layerBottom;
+
+  /// No description provided for @layerSize.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cỡ'**
+  String get layerSize;
+
+  /// No description provided for @layerCover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phủ suốt video'**
+  String get layerCover;
+
+  /// No description provided for @layerEndsBefore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lớp hết trước video {seconds} giây'**
+  String layerEndsBefore(String seconds);
+
+  /// No description provided for @layerEndsAfter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lớp dài hơn video {seconds} giây'**
+  String layerEndsAfter(String seconds);
+
+  /// No description provided for @layerPastEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phần sau cuối video sẽ không được xuất'**
+  String get layerPastEnd;
+
+  /// No description provided for @layerNeedsMain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm clip vào track chính để xuất được video'**
+  String get layerNeedsMain;
+
+  /// No description provided for @layerUseLayout.
+  ///
+  /// In vi, this message translates to:
+  /// **'Muốn lấy nhiều vùng từ cùng clip? Dùng'**
+  String get layerUseLayout;
+
+  /// No description provided for @layerGoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới lớp này'**
+  String get layerGoto;
+
+  /// No description provided for @layerPickOne.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn 1 lớp để chỉnh vị trí, xoay, crop, thứ tự'**
+  String get layerPickOne;
+
+  /// No description provided for @layerNew.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lớp mới'**
+  String get layerNew;
+
+  /// No description provided for @layerGapChip.
+  ///
+  /// In vi, this message translates to:
+  /// **'lệch cuối video'**
+  String get layerGapChip;
+
+  /// No description provided for @layerSoundOnly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp này chỉ có âm thanh.'**
+  String get layerSoundOnly;
+
+  /// No description provided for @layerAddToAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào track Âm'**
+  String get layerAddToAudio;
+
+  /// No description provided for @layerPoolEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có media. Nhập ảnh hoặc video để chồng lên.'**
+  String get layerPoolEmpty;
+
+  /// No description provided for @layerPickMedia.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn một ảnh hoặc video trong kho Media trước.'**
+  String get layerPickMedia;
+
+  /// No description provided for @layerAdd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm lớp chồng'**
+  String get layerAdd;
+
+  /// No description provided for @layerMenuPlace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt vào góc…'**
+  String get layerMenuPlace;
+
+  /// No description provided for @layerToMain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển xuống track chính'**
+  String get layerToMain;
+
+  /// No description provided for @mediaAddAsLayer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm làm lớp chồng'**
+  String get mediaAddAsLayer;
+
+  /// No description provided for @toolLayer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lớp'**
+  String get toolLayer;
+
+  /// No description provided for @opacityHidden.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hình đang ẩn hẳn, tiếng vẫn phát'**
+  String get opacityHidden;
+
+  /// No description provided for @anchorTopLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Góc trái trên'**
+  String get anchorTopLeft;
+
+  /// No description provided for @anchorTop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữa cạnh trên'**
+  String get anchorTop;
+
+  /// No description provided for @anchorTopRight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Góc phải trên'**
+  String get anchorTopRight;
+
+  /// No description provided for @anchorLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữa cạnh trái'**
+  String get anchorLeft;
+
+  /// No description provided for @anchorCenter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chính giữa'**
+  String get anchorCenter;
+
+  /// No description provided for @anchorRight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữa cạnh phải'**
+  String get anchorRight;
+
+  /// No description provided for @anchorBottomLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Góc trái dưới'**
+  String get anchorBottomLeft;
+
+  /// No description provided for @anchorBottom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữa cạnh dưới'**
+  String get anchorBottom;
+
+  /// No description provided for @anchorBottomRight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Góc phải dưới'**
+  String get anchorBottomRight;
+
+  /// No description provided for @errLayerLimit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đủ 10 lớp tại vị trí này.'**
+  String get errLayerLimit;
+
+  /// No description provided for @errNotText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ áp được cho clip chữ'**
+  String get errNotText;
+
+  /// No description provided for @errNotVisual.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip này không có hình'**
+  String get errNotVisual;
+
+  /// No description provided for @errNotOverlay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ áp được cho lớp chồng'**
+  String get errNotOverlay;
+
+  /// No description provided for @errNotImage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ áp được cho ảnh'**
+  String get errNotImage;
+
+  /// No description provided for @errBadValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giá trị không hợp lệ'**
+  String get errBadValue;
 }
 
 class _AppLocalizationsDelegate

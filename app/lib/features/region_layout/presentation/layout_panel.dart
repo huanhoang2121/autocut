@@ -487,15 +487,6 @@ class _RegionSettings extends StatelessWidget {
     '3:4': 3 / 4,
     '4:5': 4 / 5,
   };
-  static const _colors = [
-    '#FFFFFF',
-    '#000000',
-    '#F9D308',
-    '#FF3B30',
-    '#34C759',
-    '#0A84FF',
-  ];
-
   void _set(RegionLayer Function(RegionLayer) f) => ctrl.change(region.id, f);
 
   /// Source rectangle typed in source pixels.
@@ -692,7 +683,7 @@ class _RegionSettings extends StatelessWidget {
             child: Wrap(
               spacing: AcSpace.s3,
               children: [
-                for (final c in _colors)
+                for (final c in frameColors)
                   InkWell(
                     key: ValueKey('layout-color-$c'),
                     onTap: () => _set((r) => r.copyWith(borderColor: c)),

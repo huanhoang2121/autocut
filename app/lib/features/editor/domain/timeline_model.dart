@@ -10,6 +10,7 @@ import '../../../core/engine/engine_api.dart';
 import '../../profanity/domain/mute_region.dart';
 import '../../region_layout/domain/region_layout.dart';
 import 'canvas_background.dart';
+import 'clip_look.dart';
 import 'clip_transform.dart';
 
 enum TrackKind {
@@ -122,6 +123,10 @@ class TimelineClip {
     this.fadeOutFl = 0,
     this.background,
     this.role = AudioRole.other,
+    this.motionIn,
+    this.motionOut,
+    this.opacity = 1,
+    this.frame = ClipFrame.none,
     this._durationFl,
   });
 
@@ -141,6 +146,16 @@ class TimelineClip {
   final AudioRole role;
 
   bool get isMusic => kind == 'audio' && role == AudioRole.music;
+
+  /// How text comes in and goes out (F-016); null = at once.
+  final TextMotion? motionIn;
+  final TextMotion? motionOut;
+
+  /// 0..1 (F-031); the canvas background is not part of it.
+  final double opacity;
+
+  /// Rounded corners and border of an overlay.
+  final ClipFrame frame;
 
   /// Length told by the engine, if it did.
   final int? _durationFl;
@@ -224,6 +239,15 @@ class TimelineClip {
     return (a, length - a);
   }
 
+  /// Both motions as they run: they shrink alike in a short clip.
+  (int, int) get motions => motionsWithin(durationFl);
+  (int, int) motionsWithin(int length) {
+    final a = motionIn?.durationFl ?? 0, b = motionOut?.durationFl ?? 0;
+    if (a + b <= length || a + b == 0) return (a, b);
+    final x = Flicks.scale(length, a, a + b);
+    return (x, length - x);
+  }
+
   int get endFl => startFl + durationFl;
   bool get isText => kind == 'text';
 
@@ -296,7 +320,8 @@ class TimelineModel {
   );
 
   /// Display order top to bottom: subtitle, text, overlay, main, audio
-  /// (design-system.md 7.1); relative order inside a kind is kept.
+  /// (design-system.md 7.1). Overlays go the other way round than in the
+  /// project, where the last one is on top; other kinds keep their order.
   final List<TimelineTrack> tracks;
   final FrameRate fps;
   final int durationFl;
@@ -324,6 +349,36 @@ class TimelineModel {
 
   /// End of the main track: nothing after it is exported.
   int get mainEndFl => trackById('t_main')?.clips.lastOrNull?.endFl ?? 0;
+
+  /// Tracks of a kind in the order they are numbered: overlays from the
+  /// bottom layer up, the rest from top to bottom.
+  List<TimelineTrack> numbered(TrackKind kind) {
+    final same = [
+      for (final t in tracks)
+        if (t.kind == kind) t,
+    ];
+    return kind == TrackKind.overlay ? same.reversed.toList() : same;
+  }
+
+  bool isOverlay(TimelineClip c) =>
+      trackById(c.trackId)?.kind == TrackKind.overlay;
+
+  /// Overlay clips on screen together with [clip], itself included; bottom
+  /// first ("Lớp 2 / 3").
+  List<TimelineClip> layersWith(TimelineClip clip) => [
+    for (final t in numbered(TrackKind.overlay))
+      for (final c in t.clips)
+        if (c.startFl < clip.endFl && c.endFl > clip.startFl) c,
+  ];
+
+  /// A picture laid over the whole video that no longer ends with it: how
+  /// much earlier (positive) or later (negative) it stops, else null.
+  int? coverGap(TimelineClip c) {
+    if (c.kind != 'image' || c.startFl != 0 || !isOverlay(c)) return null;
+    final gap = mainEndFl - c.endFl;
+    if (mainEndFl == 0 || gap.abs() <= frameFl) return null;
+    return gap;
+  }
 
   /// The music clip that ends last.
   TimelineClip? get lastMusic {
@@ -431,6 +486,10 @@ class TimelineModel {
           fadeOutFl: audio['fadeOutFl'] as int? ?? 0,
           background: CanvasBackground.fromJson(c['background']),
           role: AudioRole.parse(c['role']),
+          motionIn: TextMotion.fromJson(c['motion'], 'in'),
+          motionOut: TextMotion.fromJson(c['motion'], 'out'),
+          opacity: (c['opacity'] as num?)?.toDouble() ?? 1,
+          frame: ClipFrame.fromJson(c['frame']),
           durationFl: c['durationFl'] as int?,
         );
         clips.add(clip);
@@ -451,7 +510,9 @@ class TimelineModel {
     final indexed = tracks.indexed.toList()
       ..sort((a, b) {
         final r = a.$2.kind.index.compareTo(b.$2.kind.index);
-        return r != 0 ? r : a.$1.compareTo(b.$1);
+        if (r != 0) return r;
+        final order = a.$1.compareTo(b.$1);
+        return a.$2.kind == TrackKind.overlay ? -order : order;
       });
     return TimelineModel(
       tracks: [for (final (_, t) in indexed) t],

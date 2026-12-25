@@ -11,3 +11,13 @@ Color regionColor(List<Color> palette, List<RegionLayer> list, int index) =>
 
 Color parseHexColor(String s) =>
     Color(0xFF000000 | (int.tryParse(s.replaceFirst('#', ''), radix: 16) ?? 0));
+
+/// Border colours of regions (F-064) and layers (F-031).
+const frameColors = [
+  '#FFFFFF',
+  '#000000',
+  '#F9D308',
+  '#FF3B30',
+  '#34C759',
+  '#0A84FF',
+];
