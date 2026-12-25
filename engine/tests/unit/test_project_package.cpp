@@ -31,6 +31,11 @@
 #if defined(_WIN32)
 #include <windows.h>
 #include <psapi.h>
+#else
+#include <sys/wait.h>
+#endif
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
 #endif
 #if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
 #include "media/decoder.h"
@@ -1110,8 +1115,13 @@ TEST_F(ProjectPackage, KilledAtAnyStep) {
   ASSERT_NE(GetModuleFileNameW(nullptr, exe, MAX_PATH), 0u);
 #elif defined(__linux__)
   const std::string exe = fs::read_symlink("/proc/self/exe").string();
+#elif defined(__APPLE__)
+  char exe_path[4096];
+  uint32_t exe_size = sizeof(exe_path);
+  ASSERT_EQ(_NSGetExecutablePath(exe_path, &exe_size), 0);
+  const std::string exe = exe_path;
 #else
-  GTEST_SKIP();
+#error "how does this platform name its own program?"
 #endif
   const fs::path file = packed();
   const fs::path spec = root_ / "spec.json";

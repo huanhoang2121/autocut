@@ -129,10 +129,21 @@ jobs:
       - name: Configure
         run: cmake --preset macos-debug -DCMAKE_OSX_ARCHITECTURES="$(uname -m)"
       - name: Build
-        run: cmake --build --preset macos-debug
+        # Errors also go to the annotations, which can be read without signing in.
+        run: |
+          set -o pipefail
+          cmake --build --preset macos-debug -- -k 0 2>&1 | tee build.log || {
+            grep -E "error:|Undefined symbols" build.log | head -9 | sed 's/^/::error::/'
+            exit 1
+          }
 
       - name: Test
-        run: ctest --preset macos-debug -j 3 -E '^TextRender\.GoldenHashes$' --output-junit engine-tests.xml
+        run: |
+          set -o pipefail
+          ctest --preset macos-debug -j 3 -E '^TextRender\.GoldenHashes$' --output-junit engine-tests.xml 2>&1 | tee test.log || {
+            grep -E "Failure$|\*\*\*" test.log | sort -u | head -9 | sed 's/^/::error::/'
+            exit 1
+          }
 
       # The expected hashes were recorded with MSVC x64. Floating point rounding
       # may differ on a Mac, so the result is shown but does not decide the job
