@@ -29,6 +29,15 @@ std::vector<std::vector<asr::Word>> split_phrases(const std::vector<asr::Word>& 
 // Word times for `content` in [0, duration) in proportion to the letters.
 std::vector<asr::Word> estimate_words(const std::string& content, int64_t duration_fl);
 
+// One automatic caption: words in timeline time, and the track they come from.
+struct CaptionRow {
+  Id track;
+  std::vector<asr::Word> words;
+};
+// Puts captions on the subtitle track, snapped to frames, never overlapping.
+// `dropped` counts those without room. Returns how many were added.
+size_t place_captions(Editor& ed, std::vector<CaptionRow> rows, const Json& look, size_t* dropped, Json& result);
+
 bool is_caption_command(const std::string& cmd);
 void apply_caption_command(Editor& ed, const std::string& cmd, const Json& command, Json& result);
 

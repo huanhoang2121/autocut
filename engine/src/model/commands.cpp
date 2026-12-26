@@ -21,6 +21,7 @@
 #include "model/scenes.h"
 #include "model/source_ranges.h"
 #include "model/subclips.h"
+#include "model/talkshow.h"
 #include "model/volume_curve.h"
 #include "text/text_layer.h"
 #include "text/unicode.h"
@@ -765,6 +766,17 @@ void cmd_clip_reset_transform(Ctx& x) {
   }
 }
 
+CropRect crop_from_json(const Json& rect) {
+  if (!rect.is_object()) bad("the crop must be an object or null");
+  const CropRect r{req_num(rect, "x"), req_num(rect, "y"), req_num(rect, "w"), req_num(rect, "h")};
+  constexpr double eps = 1e-9;
+  if (r.x < -eps || r.y < -eps || r.x + r.w > 1.0 + eps || r.y + r.h > 1.0 + eps)
+    throw CommandError(AC_ERR_INVALID_ARGUMENT, "crop_out_of_range", "crop must stay inside the source");
+  if (r.w < kMinCropFraction - eps || r.h < kMinCropFraction - eps)
+    throw CommandError(AC_ERR_INVALID_ARGUMENT, "crop_too_small", "crop must keep at least 5% per side");
+  return r;
+}
+
 void cmd_clip_set_crop(Ctx& x) {
   const Id id = req_str(x.cmd, "clipId");
   Clip c = x.ed.clip(id);
@@ -773,14 +785,7 @@ void cmd_clip_set_crop(Ctx& x) {
   if (rect == nullptr) {
     c.transform.crop.reset();
   } else {
-    if (!rect->is_object()) bad("'rect' must be an object or null");
-    const CropRect r{req_num(*rect, "x"), req_num(*rect, "y"), req_num(*rect, "w"), req_num(*rect, "h")};
-    constexpr double eps = 1e-9;
-    if (r.x < -eps || r.y < -eps || r.x + r.w > 1.0 + eps || r.y + r.h > 1.0 + eps)
-      throw CommandError(AC_ERR_INVALID_ARGUMENT, "crop_out_of_range", "crop must stay inside the source");
-    if (r.w < kMinCropFraction - eps || r.h < kMinCropFraction - eps)
-      throw CommandError(AC_ERR_INVALID_ARGUMENT, "crop_too_small", "crop must keep at least 5% per side");
-    c.transform.crop = r;
+    c.transform.crop = crop_from_json(*rect);
   }
   x.ed.replace_clip(c);
 }
@@ -1245,6 +1250,160 @@ void cmd_project_import_range(Ctx& x) {
   x.result["durationFl"] = d.duration_fl();
 }
 
+// Makes a project from a live (F-063): "highlight" = one vertical child clip
+// with a title per question, "long" = the talk in 16:9, "source" = all of it.
+// "phrases" of a clip (captions, relative to its start on the timeline) come
+// from the engine, which has the transcript.
+void cmd_talkshow_build(Ctx& x) {
+  const std::string mode = req_str(x.cmd, "mode");
+  const bool highlight = mode == "highlight";
+  if (!highlight && mode != "long" && mode != "source") bad("mode must be highlight, long or source");
+  const Json* media_json = field(x.cmd, "media");
+  if (media_json == nullptr || !media_json->is_object()) bad("missing object 'media'");
+  Document& d = x.ed.doc_mut();
+  const bool empty = d.subclips.empty() && std::all_of(d.tracks.begin(), d.tracks.end(), [](const TrackPtr& t) { return t->items.empty(); });
+  if (!empty && !opt_bool(x.cmd, "replace").value_or(false))
+    throw CommandError(AC_ERR_INVALID_STATE, "project_not_empty", "talkshow.build needs an empty project or \"replace\"");
+  if (!empty) {
+    // The same live again keeps its media item, so nothing has to be opened anew.
+    const Json* probe = field(*media_json, "probe");
+    const std::string fp = probe != nullptr && probe->is_object() ? probe->value("fingerprint", std::string()) : std::string();
+    d.media.erase(std::remove_if(d.media.begin(), d.media.end(), [&](const MediaPtr& m) { return fp.empty() || m->fingerprint != fp; }),
+                  d.media.end());
+    d.tracks = make_empty_document(d.id, d.name).tracks;
+    d.subclips.clear();
+    x.ed.reset_tracks();
+  }
+
+  Json added = Json::object();
+  Ctx sub{x.ed, *media_json, added};
+  cmd_media_add(sub);
+  const MediaRef media = x.ed.media(added["mediaId"].get<Id>());
+  if (media.kind != MediaKind::Video) throw CommandError(AC_ERR_INVALID_ARGUMENT, "no_video", "a live needs a picture");
+  x.result["mediaId"] = media.id;
+
+  Settings& s = d.settings;
+  s.aspect = highlight ? "9:16" : "16:9";
+  canvas_for_aspect(s.aspect, &s.canvas_w, &s.canvas_h);
+  s.background = Settings{}.background;
+  if (highlight) s.fps = {30, 1};
+  // The frame of the editor is that of the project before: use the new one here.
+  const core::Rational fps = s.fps;
+  if (auto date = opt_str(x.cmd, "liveDate")) {
+    std::string digits;
+    for (const char c : *date)
+      if (c >= '0' && c <= '9') digits += c;
+    if (date->size() == 10 && digits.size() == 8 && (*date)[4] == '-' && (*date)[7] == '-') {
+      digits = digits.substr(4) + digits.substr(0, 4);  // 2026-11-28 -> 11282026
+    } else if (date->size() != 8 || digits.size() != 8) {
+      bad("'liveDate' must be YYYY-MM-DD");
+    }
+    d.highlight["liveDate"] = digits;
+  }
+  std::optional<CropRect> crop;
+  if (const Json* rect = field(x.cmd, "crop")) crop = crop_from_json(*rect);
+
+  std::vector<LiveClip> clips;
+  if (mode == "source") {
+    clips.push_back({0, media.duration_fl, {}, {}});
+  } else {
+    const Json* list = field(x.cmd, "clips");
+    clips = live_clips_from_json(list != nullptr ? *list : Json(), media.duration_fl);
+  }
+  if (highlight && clips.size() > kMaxSubclips)
+    throw CommandError(AC_ERR_INVALID_STATE, "subclip_limit", "at most 200 child clips per project");
+
+  Track& main = x.ed.track_mut(0);
+  const Id main_id = main.id;
+  struct Placed {
+    int64_t start = 0, end = 0;
+  };
+  std::vector<Placed> placed;
+  int64_t at = 0;
+  for (const LiveClip& live : clips) {
+    Placed p{at, at};
+    for (SourceRange r : live_pieces(live, fps, media.duration_fl)) {
+      // Long version: the next piece starts in the frame where this one ended.
+      if (!highlight && !main.items.empty()) {
+        const int64_t before = main.items.back()->src_out_fl;
+        if (r.start_fl < before && r.start_fl > before - 2 * core::frame_to_flicks(1, fps)) r.start_fl = before;
+        if (r.end_fl <= r.start_fl) continue;
+      }
+      Clip c;
+      c.id = x.ed.new_id("c");
+      c.media_id = media.id;
+      c.type = ClipType::Video;
+      c.start_fl = p.end;
+      c.src_in_fl = r.start_fl;
+      c.src_out_fl = r.end_fl;
+      c.transform.crop = crop;
+      p.end = c.end_fl();
+      main.items.push_back(std::make_shared<const Clip>(std::move(c)));
+    }
+    if (p.end - p.start < (highlight ? kMinSubclipFl : d.min_clip_fl()))
+      throw CommandError(AC_ERR_INVALID_ARGUMENT, highlight ? "subclip_too_short" : "clip_too_short", "clip " + std::to_string(placed.size()));
+    at = p.end;
+    placed.push_back(p);
+  }
+
+  Json ids = Json::array(), rows = Json::array();
+  std::vector<CaptionRow> captions;
+  std::vector<ClipPtr> titles;
+  for (size_t i = 0; i < clips.size(); ++i) {
+    const LiveClip& live = clips[i];
+    const Placed& p = placed[i];
+    Json row{{"startFl", p.start}, {"endFl", p.end}, {"titleClipId", nullptr}, {"flags", Json::array()}};
+    if (highlight) {
+      if (live.title.find_first_not_of(" \t\r\n") == std::string::npos) {
+        row["flags"].push_back("no_title");
+      } else {
+        Json t{{"preset", text::kPresetTitle}, {"content", live.title}};
+        if (d.highlight.contains("titleFont")) t["font"] = d.highlight["titleFont"];
+        Clip c;
+        c.id = x.ed.new_id("c");
+        c.type = ClipType::Text;
+        c.start_fl = p.start;
+        c.text = checked_text(t);
+        set_duration(c, p.end - p.start);
+        row["titleClipId"] = c.id;
+        titles.push_back(std::make_shared<const Clip>(std::move(c)));
+      }
+      Subclip child;
+      child.id = x.ed.new_id("s");
+      child.start_fl = p.start;
+      child.end_fl = p.end;
+      child.extra["talkshow"] = Json{{"sourceStartFl", live.start_fl}, {"sourceEndFl", live.end_fl}};
+      ids.push_back(child.id);
+      d.subclips.push_back(std::move(child));
+      const Json* list = mode == "highlight" && x.cmd.contains("clips") ? &x.cmd["clips"][i] : nullptr;
+      if (list != nullptr && list->contains("phrases"))
+        for (const Json& phrase : (*list)["phrases"]) {
+          std::vector<asr::Word> words = asr::words_from_json(phrase);
+          for (asr::Word& w : words) {
+            w.start_fl = std::clamp(w.start_fl + p.start, p.start, p.end - 1);
+            w.end_fl = std::clamp(w.end_fl + p.start, w.start_fl + 1, p.end);
+          }
+          if (!words.empty()) captions.push_back({main_id, std::move(words)});
+        }
+    }
+    rows.push_back(std::move(row));
+  }
+  if (!titles.empty()) {
+    const int ti = x.ed.add_track(TrackType::Text);
+    x.ed.track_mut(ti).items = std::move(titles);
+  }
+  size_t dropped = 0;
+  // Captions snap to frames of the finished project, not of the one before.
+  Editor finished(d, x.ed.ids());
+  const size_t count = place_captions(finished, std::move(captions), Json{{"preset", text::kPresetKaraoke}}, &dropped, x.result);
+  x.result.erase("trackId");
+  d = finished.release();
+  x.ed.reset_tracks();
+  x.result["subclipIds"] = std::move(ids);
+  x.result["clips"] = std::move(rows);
+  x.result["captions"] = count;
+}
+
 using Handler = std::function<void(Ctx&)>;
 
 const std::unordered_map<std::string, Handler>& handlers() {
@@ -1272,6 +1431,7 @@ const std::unordered_map<std::string, Handler>& handlers() {
       {"clip.set_muted", cmd_clip_set_muted},
       {"clip.detach_audio", cmd_clip_detach_audio},
       {"project.import_range", cmd_project_import_range},
+      {"talkshow.build", cmd_talkshow_build},
       {"subclip.add", cmd_subclip_add},
       {"subclip.update", cmd_subclip_update},
       {"subclip.remove", cmd_subclip_remove},
@@ -1360,13 +1520,14 @@ CommandOutcome apply_command(const DocumentPtr& base, const Json& command, IdGen
     it->second(ctx);
   }
   Document next = ed.release();
-  if (!on_captions && !on_mutes && !on_layout && name != "project.import_range") {
+  const bool whole_project = name == "project.import_range" || name == "talkshow.build";
+  if (!on_captions && !on_mutes && !on_layout && !whole_project) {
     refit_words(*base, next, name, command, out.result);
     captions_follow(*base, next, name);
   }
   check_sources(*base, next);
   // Child clips follow their content; a split moves nothing.
-  if (!next.subclips.empty() && name.rfind("subclip.", 0) != 0 && name != "clip.split") {
+  if (!next.subclips.empty() && name.rfind("subclip.", 0) != 0 && name != "clip.split" && !whole_project) {
     std::set<Id> moved;
     if (name == "clip.move" || name == "clip.move_many") {
       for (const Id& id : id_list(command, "clipIds", "clipId")) moved.insert(id);

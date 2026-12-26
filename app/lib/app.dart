@@ -7,6 +7,7 @@ import 'core/router/app_router.dart';
 import 'core/settings/app_settings.dart';
 import 'features/ai_control/presentation/ai_overlay.dart';
 import 'features/project_package/presentation/package_bar.dart';
+import 'features/talkshow/presentation/talkshow_status_bar.dart';
 import 'l10n/gen/app_localizations.dart';
 
 class AutocutApp extends ConsumerWidget {
@@ -21,7 +22,9 @@ class AutocutApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       routerConfig: router,
       builder: (context, child) => PackageBarArea(
-        child: AiControlOverlay(child: child ?? const SizedBox.shrink()),
+        child: TalkshowBarArea(
+          child: AiControlOverlay(child: child ?? const SizedBox.shrink()),
+        ),
       ),
       themeMode: ref.watch(themeModeProvider),
       theme: buildAcTheme(brightness: Brightness.light, platform: platform),

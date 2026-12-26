@@ -8157,6 +8157,1662 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Clip chưa có điểm âm lượng'**
   String get errNoKeyframes;
+
+  /// No description provided for @tsPhone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự dựng talkshow chỉ có trên máy tính (Windows, macOS)'**
+  String get tsPhone;
+
+  /// No description provided for @tsNeedUpdate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần cập nhật app để tự dựng talkshow'**
+  String get tsNeedUpdate;
+
+  /// No description provided for @tsSessions.
+  ///
+  /// In vi, this message translates to:
+  /// **'Buổi live'**
+  String get tsSessions;
+
+  /// No description provided for @tsNew.
+  ///
+  /// In vi, this message translates to:
+  /// **'Buổi mới'**
+  String get tsNew;
+
+  /// No description provided for @tsPickFiles.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn tệp trên máy…'**
+  String get tsPickFiles;
+
+  /// No description provided for @tsDrop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thả tệp để tạo buổi live mới'**
+  String get tsDrop;
+
+  /// No description provided for @tsDropNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thả một hoặc nhiều tệp vào cửa sổ để tạo buổi mới. Mỗi tệp = một buổi.'**
+  String get tsDropNote;
+
+  /// No description provided for @tsEmptyTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có buổi live nào'**
+  String get tsEmptyTitle;
+
+  /// No description provided for @tsEmptyBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn tệp ghi buổi live (tối đa 4 giờ). App tìm từng câu hỏi và câu trả lời, bạn duyệt rồi mới tạo dự án.'**
+  String get tsEmptyBody;
+
+  /// No description provided for @tsAdding.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đọc tệp…'**
+  String get tsAdding;
+
+  /// No description provided for @tsAddFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thêm được {name}: {reason}'**
+  String tsAddFailed(String name, String reason);
+
+  /// No description provided for @tsKnown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn này đã có trong danh sách buổi live'**
+  String get tsKnown;
+
+  /// No description provided for @tsNoVideo.
+  ///
+  /// In vi, this message translates to:
+  /// **'tệp không có hình'**
+  String get tsNoVideo;
+
+  /// No description provided for @tsNoAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'tệp không có tiếng'**
+  String get tsNoAudio;
+
+  /// No description provided for @tsUnreadable.
+  ///
+  /// In vi, this message translates to:
+  /// **'app không đọc được tệp này'**
+  String get tsUnreadable;
+
+  /// No description provided for @tsStWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ bắt đầu'**
+  String get tsStWaiting;
+
+  /// No description provided for @tsStQueued.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chờ'**
+  String get tsStQueued;
+
+  /// No description provided for @tsStAnalyzing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang phân tích'**
+  String get tsStAnalyzing;
+
+  /// No description provided for @tsStInterrupted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bị dừng giữa chừng'**
+  String get tsStInterrupted;
+
+  /// No description provided for @tsStReady.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sẵn sàng duyệt'**
+  String get tsStReady;
+
+  /// No description provided for @tsStCreated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo dự án'**
+  String get tsStCreated;
+
+  /// No description provided for @tsStNoQuestions.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có câu hỏi'**
+  String get tsStNoQuestions;
+
+  /// No description provided for @tsStNoSpeech.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có lời nói'**
+  String get tsStNoSpeech;
+
+  /// No description provided for @tsStFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lỗi'**
+  String get tsStFailed;
+
+  /// No description provided for @tsStDamaged.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dữ liệu buổi bị hỏng'**
+  String get tsStDamaged;
+
+  /// No description provided for @tsStTooLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dài quá 4 giờ'**
+  String get tsStTooLong;
+
+  /// No description provided for @tsQueuedNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạy sau {count} buổi khác'**
+  String tsQueuedNote(int count);
+
+  /// No description provided for @tsReadyNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} đề xuất · {flagged} cần xem'**
+  String tsReadyNote(int count, int flagged);
+
+  /// No description provided for @tsRunNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạy buổi này kế tiếp'**
+  String get tsRunNext;
+
+  /// No description provided for @tsRelink.
+  ///
+  /// In vi, this message translates to:
+  /// **'Liên kết lại nguồn…'**
+  String get tsRelink;
+
+  /// No description provided for @tsDelete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá buổi'**
+  String get tsDelete;
+
+  /// No description provided for @tsDeleteTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá buổi {name}?'**
+  String tsDeleteTitle(String name);
+
+  /// No description provided for @tsDeleteBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các đề xuất và chỉnh sửa của buổi này sẽ mất. Tệp nguồn và dự án đã tạo giữ nguyên.'**
+  String get tsDeleteBody;
+
+  /// No description provided for @tsDamagedBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được dữ liệu duyệt của buổi này. Các buổi khác không ảnh hưởng. Xoá buổi rồi thêm lại tệp nguồn để làm lại.'**
+  String get tsDamagedBody;
+
+  /// No description provided for @tsDamagedDelete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá dữ liệu hỏng'**
+  String get tsDamagedDelete;
+
+  /// No description provided for @tsSource.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn'**
+  String get tsSource;
+
+  /// No description provided for @tsLiveDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày live (giờ VN)'**
+  String get tsLiveDate;
+
+  /// No description provided for @tsDateFromName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lấy từ tên tệp. Sửa được.'**
+  String get tsDateFromName;
+
+  /// No description provided for @tsDateFromFile.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lấy từ ngày của tệp — kiểm lại giúp. Sửa được.'**
+  String get tsDateFromFile;
+
+  /// No description provided for @tsDateTyped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Do bạn nhập'**
+  String get tsDateTyped;
+
+  /// No description provided for @tsDateBad.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập ngày dạng MM/DD/YYYY'**
+  String get tsDateBad;
+
+  /// No description provided for @tsNames.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên sẽ dùng: {project} và {file}…'**
+  String tsNames(String project, String file);
+
+  /// No description provided for @tsFrame.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung nguồn'**
+  String get tsFrame;
+
+  /// No description provided for @tsFrameWhole.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn {size} → dùng nguyên khung.'**
+  String tsFrameWhole(String size);
+
+  /// No description provided for @tsFrameCrop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn {size} → giữ {left}–{right}% chiều ngang, không mã hoá lại.'**
+  String tsFrameCrop(String size, String left, String right);
+
+  /// No description provided for @tsRules.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quy tắc…'**
+  String get tsRules;
+
+  /// No description provided for @tsRulesChanged.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dùng quy tắc đã sửa'**
+  String get tsRulesChanged;
+
+  /// No description provided for @tsRulesDefault.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dùng quy tắc mặc định'**
+  String get tsRulesDefault;
+
+  /// No description provided for @tsPreflight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra trước khi chạy'**
+  String get tsPreflight;
+
+  /// No description provided for @tsModelOk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mô hình nhận dạng tiếng Việt đã có'**
+  String get tsModelOk;
+
+  /// No description provided for @tsModelMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có mô hình nhận dạng tiếng Việt'**
+  String get tsModelMissing;
+
+  /// No description provided for @tsDiskOk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỗ trống trên ổ: {free}'**
+  String tsDiskOk(String free);
+
+  /// No description provided for @tsDiskLow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ổ chỉ còn {free} — cần ít nhất {need} để phân tích'**
+  String tsDiskLow(String free, String need);
+
+  /// No description provided for @tsTooLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn dài {length} — tự dựng hỗ trợ tối đa 4 giờ. Hãy cắt nguồn thành các phần ≤ 4 giờ rồi chạy từng phần.'**
+  String tsTooLong(String length);
+
+  /// No description provided for @tsLocalNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạy nền, xử lý trên máy, không gửi media đi đâu. Bạn vẫn dựng dự án khác được.'**
+  String get tsLocalNote;
+
+  /// No description provided for @tsStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt đầu phân tích'**
+  String get tsStart;
+
+  /// No description provided for @tsResume.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạy tiếp'**
+  String get tsResume;
+
+  /// No description provided for @tsStartAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt đầu tất cả ({count})'**
+  String tsStartAll(int count);
+
+  /// No description provided for @tsInterruptedNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'App bị tắt khi đang phân tích. Phần đã nhận dạng được giữ lại, chạy tiếp sẽ nhanh hơn.'**
+  String get tsInterruptedNote;
+
+  /// No description provided for @tsAnalyzingTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang phân tích buổi {name}'**
+  String tsAnalyzingTitle(String name);
+
+  /// No description provided for @tsQueuedTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Buổi {name} đang chờ'**
+  String tsQueuedTitle(String name);
+
+  /// No description provided for @tsBusyNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đợi việc nhận dạng khác của app xong rồi mới chạy.'**
+  String get tsBusyNote;
+
+  /// No description provided for @tsEtaMin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn khoảng {count} phút'**
+  String tsEtaMin(int count);
+
+  /// No description provided for @tsEtaSoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn chưa tới 1 phút'**
+  String get tsEtaSoon;
+
+  /// No description provided for @tsStepSpeech.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhận dạng lời nói có mốc từng từ'**
+  String get tsStepSpeech;
+
+  /// No description provided for @tsStepMeasure.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đo độ to và độ sáng khung hình'**
+  String get tsStepMeasure;
+
+  /// No description provided for @tsStepSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu kết quả'**
+  String get tsStepSave;
+
+  /// No description provided for @tsStepFind.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm câu hỏi và áp bộ quy tắc'**
+  String get tsStepFind;
+
+  /// No description provided for @tsCancel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ phân tích'**
+  String get tsCancel;
+
+  /// No description provided for @tsCancelNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ không tạo gì; kết quả dở dang không được dùng.'**
+  String get tsCancelNote;
+
+  /// No description provided for @tsCancelling.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang huỷ…'**
+  String get tsCancelling;
+
+  /// No description provided for @tsCancelTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ phân tích buổi {name}?'**
+  String tsCancelTitle(String name);
+
+  /// No description provided for @tsCancelBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có gì được tạo. Kết quả nhận dạng lời nói đã có vẫn giữ để lần sau chạy nhanh hơn.'**
+  String get tsCancelBody;
+
+  /// No description provided for @tsKeepGoing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục phân tích'**
+  String get tsKeepGoing;
+
+  /// No description provided for @tsBackground.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạy nền & về Dự án'**
+  String get tsBackground;
+
+  /// No description provided for @tsFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng phân tích: {reason}. Kết quả dở dang không được dùng.'**
+  String tsFailed(String reason);
+
+  /// No description provided for @tsRetry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử lại'**
+  String get tsRetry;
+
+  /// No description provided for @tsErrMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'không tìm thấy tệp nguồn'**
+  String get tsErrMissing;
+
+  /// No description provided for @tsErrDisk.
+  ///
+  /// In vi, this message translates to:
+  /// **'ổ đĩa đầy'**
+  String get tsErrDisk;
+
+  /// No description provided for @tsErrModel.
+  ///
+  /// In vi, this message translates to:
+  /// **'chưa có mô hình nhận dạng tiếng Việt'**
+  String get tsErrModel;
+
+  /// No description provided for @tsErrOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'không đọc được tệp nguồn ({code})'**
+  String tsErrOther(String code);
+
+  /// No description provided for @tsOtherSource.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp này có nội dung khác nguồn đã phân tích nên không liên kết được.'**
+  String get tsOtherSource;
+
+  /// No description provided for @tsNoSpeechTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có lời nói trong buổi {name}'**
+  String tsNoSpeechTitle(String name);
+
+  /// No description provided for @tsNoSpeechBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tạo clip. Có thể tạo một dự án 16:9 gồm toàn bộ nguồn để dựng tay.'**
+  String get tsNoSpeechBody;
+
+  /// No description provided for @tsNoQTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có câu hỏi nghe được trong buổi {name}'**
+  String tsNoQTitle(String name);
+
+  /// No description provided for @tsNoQBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có lời nói nhưng không khớp dấu hiệu câu hỏi nào.'**
+  String get tsNoQBody;
+
+  /// No description provided for @tsWholeProject.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo dự án toàn nguồn'**
+  String get tsWholeProject;
+
+  /// No description provided for @tsSeeDropped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem đã loại ({count})'**
+  String tsSeeDropped(int count);
+
+  /// No description provided for @tsManualClip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip thủ công'**
+  String get tsManualClip;
+
+  /// No description provided for @tsReadyTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Buổi {name} sẵn sàng duyệt'**
+  String tsReadyTitle(String name);
+
+  /// No description provided for @tsReview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Duyệt đề xuất'**
+  String get tsReview;
+
+  /// No description provided for @tsOpenHighlight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở dự án highlight'**
+  String get tsOpenHighlight;
+
+  /// No description provided for @tsOpenLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở bản talkshow dài'**
+  String get tsOpenLong;
+
+  /// No description provided for @tsOpenSource.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở dự án toàn nguồn'**
+  String get tsOpenSource;
+
+  /// No description provided for @tsMadeNames.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo: {names}'**
+  String tsMadeNames(String names);
+
+  /// No description provided for @tsProjectGone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án này không còn trong danh sách'**
+  String get tsProjectGone;
+
+  /// No description provided for @tsBarRunning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phân tích buổi {name}: {percent}%'**
+  String tsBarRunning(String name, int percent);
+
+  /// No description provided for @tsBarReady.
+  ///
+  /// In vi, this message translates to:
+  /// **'Buổi {name} sẵn sàng duyệt · {count} đề xuất'**
+  String tsBarReady(String name, int count);
+
+  /// No description provided for @tsBarNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Buổi {name}: không có câu hỏi nào'**
+  String tsBarNone(String name);
+
+  /// No description provided for @tsBarFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phân tích buổi {name} bị lỗi'**
+  String tsBarFailed(String name);
+
+  /// No description provided for @tsOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở'**
+  String get tsOpen;
+
+  /// No description provided for @tsRulesTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quy tắc tự dựng'**
+  String get tsRulesTitle;
+
+  /// No description provided for @tsRulesNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng chung cho mọi buổi trên máy này. Buổi đã duyệt chỉ đổi khi bấm “Chạy lại bộ quy tắc”.'**
+  String get tsRulesNote;
+
+  /// No description provided for @tsRBrightness.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phân loại khung hình theo độ sáng'**
+  String get tsRBrightness;
+
+  /// No description provided for @tsRDark.
+  ///
+  /// In vi, this message translates to:
+  /// **'Là nói chuyện khi độ sáng dưới'**
+  String get tsRDark;
+
+  /// No description provided for @tsRMin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngắn nhất (giây)'**
+  String get tsRMin;
+
+  /// No description provided for @tsRShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vào mục “Ngắn” khi dưới (giây)'**
+  String get tsRShort;
+
+  /// No description provided for @tsRMax.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gắn cờ dài khi quá (giây)'**
+  String get tsRMax;
+
+  /// No description provided for @tsRHead.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đệm trước chữ đầu (giây)'**
+  String get tsRHead;
+
+  /// No description provided for @tsRTail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đệm sau chữ cuối (giây)'**
+  String get tsRTail;
+
+  /// No description provided for @tsRLimit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giới hạn số clip chọn sẵn'**
+  String get tsRLimit;
+
+  /// No description provided for @tsRLimitN.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhiều nhất'**
+  String get tsRLimitN;
+
+  /// No description provided for @tsRCrop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung cắt cho nguồn ngang rộng hơn 16:9'**
+  String get tsRCrop;
+
+  /// No description provided for @tsRCropAuto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự lấy 16:9 ở giữa'**
+  String get tsRCropAuto;
+
+  /// No description provided for @tsRCropHand.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ từ … đến … % chiều ngang'**
+  String get tsRCropHand;
+
+  /// No description provided for @tsRWords.
+  ///
+  /// In vi, this message translates to:
+  /// **'Danh sách từ'**
+  String get tsRWords;
+
+  /// No description provided for @tsRWordsNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi dòng một mục. Dấu * thay cho 0–3 từ.'**
+  String get tsRWordsNote;
+
+  /// No description provided for @tsRNames.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ điển tên riêng'**
+  String get tsRNames;
+
+  /// No description provided for @tsRNamesNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi dòng: nghe được = viết đúng. Ví dụ: Bi Bô, Bi Bo = BiBo'**
+  String get tsRNamesNote;
+
+  /// No description provided for @tsRNamesBad.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dòng {line} chưa đúng dạng “nghe được = viết đúng”'**
+  String tsRNamesBad(int line);
+
+  /// No description provided for @tsROrder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần: ngắn nhất ≤ mục “Ngắn” ≤ gắn cờ dài'**
+  String get tsROrder;
+
+  /// No description provided for @tsRReset.
+  ///
+  /// In vi, this message translates to:
+  /// **'Về mặc định'**
+  String get tsRReset;
+
+  /// No description provided for @tsRSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu'**
+  String get tsRSave;
+
+  /// No description provided for @tsWStrong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dấu hiệu câu hỏi mạnh'**
+  String get tsWStrong;
+
+  /// No description provided for @tsWWeak.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dấu hiệu câu hỏi yếu'**
+  String get tsWWeak;
+
+  /// No description provided for @tsWLead.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ đầu câu bỏ đi'**
+  String get tsWLead;
+
+  /// No description provided for @tsWTrail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ cuối bỏ đi'**
+  String get tsWTrail;
+
+  /// No description provided for @tsWAnswerEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển sang chuyện khác (kết thúc câu trả lời)'**
+  String get tsWAnswerEnd;
+
+  /// No description provided for @tsWSong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trả lời bằng bài hát'**
+  String get tsWSong;
+
+  /// No description provided for @tsWDrop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự loại (các từ cùng có mặt, nối bằng dấu +)'**
+  String get tsWDrop;
+
+  /// No description provided for @tsWSuggest.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gợi ý loại'**
+  String get tsWSuggest;
+
+  /// No description provided for @tsWPhone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gọi điện'**
+  String get tsWPhone;
+
+  /// No description provided for @tsWEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hết phần nói chuyện'**
+  String get tsWEnd;
+
+  /// No description provided for @tsWLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ ở bản dài'**
+  String get tsWLong;
+
+  /// No description provided for @tsProposals.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất highlight'**
+  String get tsProposals;
+
+  /// No description provided for @tsTabMain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất {count}'**
+  String tsTabMain(int count);
+
+  /// No description provided for @tsTabShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngắn {count}'**
+  String tsTabShort(int count);
+
+  /// No description provided for @tsTabDropped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã loại {count}'**
+  String tsTabDropped(int count);
+
+  /// No description provided for @tsTabShortTip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngắn — cân nhắc'**
+  String get tsTabShortTip;
+
+  /// No description provided for @tsFAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get tsFAll;
+
+  /// No description provided for @tsFFlagged.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có cờ {count}'**
+  String tsFFlagged(int count);
+
+  /// No description provided for @tsFUnseen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xem {count}'**
+  String tsFUnseen(int count);
+
+  /// No description provided for @tsPicked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chọn {count} · tổng {length}'**
+  String tsPicked(int count, String length);
+
+  /// No description provided for @tsPickAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn hết'**
+  String get tsPickAll;
+
+  /// No description provided for @tsPickNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ chọn hết'**
+  String get tsPickNone;
+
+  /// No description provided for @tsNoneHere.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có mục nào'**
+  String get tsNoneHere;
+
+  /// No description provided for @tsNoneFilter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có mục nào khớp bộ lọc'**
+  String get tsNoneFilter;
+
+  /// No description provided for @tsRestore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khôi phục'**
+  String get tsRestore;
+
+  /// No description provided for @tsFlOver.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dài hơn {length}'**
+  String tsFlOver(String length);
+
+  /// No description provided for @tsFlNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mép cuối chạm câu kế'**
+  String get tsFlNext;
+
+  /// No description provided for @tsFlSong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trả lời bằng bài hát'**
+  String get tsFlSong;
+
+  /// No description provided for @tsFlUnclear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu hỏi không rõ'**
+  String get tsFlUnclear;
+
+  /// No description provided for @tsFlAnti.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gợi ý loại: anti-fan'**
+  String get tsFlAnti;
+
+  /// No description provided for @tsFlOne.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gợi ý loại: trả lời 1 câu'**
+  String get tsFlOne;
+
+  /// No description provided for @tsFlPhone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gợi ý loại: gọi điện'**
+  String get tsFlPhone;
+
+  /// No description provided for @tsFlEdge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mép ước lượng — nghe lại'**
+  String get tsFlEdge;
+
+  /// No description provided for @tsFlTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ dài — nên rút gọn'**
+  String get tsFlTitle;
+
+  /// No description provided for @tsFlCuts.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} đoạn bỏ'**
+  String tsFlCuts(int count);
+
+  /// No description provided for @tsFlEdited.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chỉnh tay'**
+  String get tsFlEdited;
+
+  /// No description provided for @tsFlManual.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thủ công'**
+  String get tsFlManual;
+
+  /// No description provided for @tsFlNoTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có chữ tiêu đề'**
+  String get tsFlNoTitle;
+
+  /// No description provided for @tsFlStale.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không còn trong kết quả mới'**
+  String get tsFlStale;
+
+  /// No description provided for @tsFlLimit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vượt giới hạn {count} clip'**
+  String tsFlLimit(int count);
+
+  /// No description provided for @tsWhyGame.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trong phần không nói chuyện'**
+  String get tsWhyGame;
+
+  /// No description provided for @tsWhyBefore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trước câu hỏi đầu tiên'**
+  String get tsWhyBefore;
+
+  /// No description provided for @tsWhyAfter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sau khi hết phần nói chuyện'**
+  String get tsWhyAfter;
+
+  /// No description provided for @tsWhyShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chat quá ngắn'**
+  String get tsWhyShort;
+
+  /// No description provided for @tsWhyRecruit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu hỏi tuyển dụng'**
+  String get tsWhyRecruit;
+
+  /// No description provided for @tsWhySong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc không phải trả lời'**
+  String get tsWhySong;
+
+  /// No description provided for @tsWhyNoQ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có câu hỏi'**
+  String get tsWhyNoQ;
+
+  /// No description provided for @tsWhyOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bị quy tắc loại'**
+  String get tsWhyOther;
+
+  /// No description provided for @tsModeHl.
+  ///
+  /// In vi, this message translates to:
+  /// **'Highlight 9:16'**
+  String get tsModeHl;
+
+  /// No description provided for @tsModeSrc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn 16:9'**
+  String get tsModeSrc;
+
+  /// No description provided for @tsPiece.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn {n}/{count} · tự nhảy qua {cuts} đoạn bỏ'**
+  String tsPiece(int n, int count, int cuts);
+
+  /// No description provided for @tsBuilding.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dựng hình xem trước…'**
+  String get tsBuilding;
+
+  /// No description provided for @tsPreviewFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không xem trước được: {reason}'**
+  String tsPreviewFailed(String reason);
+
+  /// No description provided for @tsNoPicture.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này chưa xem trước được hình'**
+  String get tsNoPicture;
+
+  /// No description provided for @tsPlay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phát / dừng'**
+  String get tsPlay;
+
+  /// No description provided for @tsToStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Về đầu clip'**
+  String get tsToStart;
+
+  /// No description provided for @tsToEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới cuối clip'**
+  String get tsToEnd;
+
+  /// No description provided for @tsFrameBack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lùi 1 khung'**
+  String get tsFrameBack;
+
+  /// No description provided for @tsFrameNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới 1 khung'**
+  String get tsFrameNext;
+
+  /// No description provided for @tsPos.
+  ///
+  /// In vi, this message translates to:
+  /// **'nguồn {time}'**
+  String tsPos(String time);
+
+  /// No description provided for @tsDetail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất {n} / {count}'**
+  String tsDetail(int n, int count);
+
+  /// No description provided for @tsDetailNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn một đề xuất để xem, hoặc đặt I và O trên nguồn để tạo clip thủ công.'**
+  String get tsDetailNone;
+
+  /// No description provided for @tsPrev.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất trước'**
+  String get tsPrev;
+
+  /// No description provided for @tsNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất kế'**
+  String get tsNext;
+
+  /// No description provided for @tsTitleLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ câu hỏi trên màn hình'**
+  String get tsTitleLabel;
+
+  /// No description provided for @tsTitleHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để trống nếu chưa có'**
+  String get tsTitleHint;
+
+  /// No description provided for @tsTitleReset.
+  ///
+  /// In vi, this message translates to:
+  /// **'Về đề xuất'**
+  String get tsTitleReset;
+
+  /// No description provided for @tsTitleAuto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lấy câu hỏi trong đoạn'**
+  String get tsTitleAuto;
+
+  /// No description provided for @tsTitleNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không nghe thấy câu hỏi nào trong đoạn này'**
+  String get tsTitleNone;
+
+  /// No description provided for @tsHeard.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe được: “{text}”'**
+  String tsHeard(String text);
+
+  /// No description provided for @tsEdgeStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mép đầu'**
+  String get tsEdgeStart;
+
+  /// No description provided for @tsEdgeEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mép cuối'**
+  String get tsEdgeEnd;
+
+  /// No description provided for @tsEdgeBad.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập giờ dạng 0:44:05.240'**
+  String get tsEdgeBad;
+
+  /// No description provided for @tsMinus10.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lùi 10 ms'**
+  String get tsMinus10;
+
+  /// No description provided for @tsPlus10.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiến 10 ms'**
+  String get tsPlus10;
+
+  /// No description provided for @tsHear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe quanh mép'**
+  String get tsHear;
+
+  /// No description provided for @tsAtPlayhead.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt tại con chạy'**
+  String get tsAtPlayhead;
+
+  /// No description provided for @tsCuts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn bỏ ({count})'**
+  String tsCuts(int count);
+
+  /// No description provided for @tsCutsHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo chọn trên sóng âm rồi bấm Del để bỏ một đoạn.'**
+  String get tsCutsHint;
+
+  /// No description provided for @tsCutDonate.
+  ///
+  /// In vi, this message translates to:
+  /// **'đọc donate khác'**
+  String get tsCutDonate;
+
+  /// No description provided for @tsCutSide.
+  ///
+  /// In vi, this message translates to:
+  /// **'câu hỏi phụ'**
+  String get tsCutSide;
+
+  /// No description provided for @tsCutReplay.
+  ///
+  /// In vi, this message translates to:
+  /// **'đọc lại donate'**
+  String get tsCutReplay;
+
+  /// No description provided for @tsCutHand.
+  ///
+  /// In vi, this message translates to:
+  /// **'bỏ tay'**
+  String get tsCutHand;
+
+  /// No description provided for @tsCutRemove.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ đoạn này khỏi danh sách'**
+  String get tsCutRemove;
+
+  /// No description provided for @tsCutDo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ đoạn đang chọn'**
+  String get tsCutDo;
+
+  /// No description provided for @tsCutAdded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thêm đoạn bỏ {seconds} s · clip còn {length}'**
+  String tsCutAdded(String seconds, String length);
+
+  /// No description provided for @tsLength.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời lượng'**
+  String get tsLength;
+
+  /// No description provided for @tsLengthNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'{source} nguồn − {cut} s bỏ'**
+  String tsLengthNote(String source, String cut);
+
+  /// No description provided for @tsRemoveManual.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá clip thủ công'**
+  String get tsRemoveManual;
+
+  /// No description provided for @tsManualAdded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thêm clip thủ công · {length}'**
+  String tsManualAdded(String length);
+
+  /// No description provided for @tsMarkIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đặt đầu clip tại {time}. Tới cuối đoạn rồi bấm O.'**
+  String tsMarkIn(String time);
+
+  /// No description provided for @tsMarkOut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đặt cuối clip tại {time}. Tới đầu đoạn rồi bấm I.'**
+  String tsMarkOut(String time);
+
+  /// No description provided for @tsWholeLive.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cả buổi'**
+  String get tsWholeLive;
+
+  /// No description provided for @tsTierDetail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi tiết'**
+  String get tsTierDetail;
+
+  /// No description provided for @tsTalk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nói chuyện'**
+  String get tsTalk;
+
+  /// No description provided for @tsGame.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không nói chuyện'**
+  String get tsGame;
+
+  /// No description provided for @tsTalkRange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phần nói chuyện chính {start} → {end}'**
+  String tsTalkRange(String start, String end);
+
+  /// No description provided for @tsTalkRangeNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo ngoặc để sửa. Dùng cho bản talkshow dài.'**
+  String get tsTalkRangeNote;
+
+  /// No description provided for @tsNoTalk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thấy đoạn khung hình tối nào nên cả buổi được coi là nói chuyện.'**
+  String get tsNoTalk;
+
+  /// No description provided for @tsSnap.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mép không cắt chữ'**
+  String get tsSnap;
+
+  /// No description provided for @tsZoomIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phóng to'**
+  String get tsZoomIn;
+
+  /// No description provided for @tsZoomOut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu nhỏ'**
+  String get tsZoomOut;
+
+  /// No description provided for @tsZoomClip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa clip'**
+  String get tsZoomClip;
+
+  /// No description provided for @tsPadStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'trước chữ đầu “{word}” {seconds} s'**
+  String tsPadStart(String word, String seconds);
+
+  /// No description provided for @tsPadEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'sau chữ cuối “{word}” {seconds} s'**
+  String tsPadEnd(String word, String seconds);
+
+  /// No description provided for @tsGapNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'cách chữ sau {seconds} s'**
+  String tsGapNext(String seconds);
+
+  /// No description provided for @tsCutsWord.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mép đang cắt vào chữ “{word}”'**
+  String tsCutsWord(String word);
+
+  /// No description provided for @tsTouches.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mép cuối rơi vào câu hỏi kế tiếp.'**
+  String get tsTouches;
+
+  /// No description provided for @tsMoveBefore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dời về trước “{word}”'**
+  String tsMoveBefore(String word);
+
+  /// No description provided for @tsMoveAfter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dời ra sau “{word}”'**
+  String tsMoveAfter(String word);
+
+  /// No description provided for @tsNoWords.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có chữ nào quanh đây'**
+  String get tsNoWords;
+
+  /// No description provided for @tsGone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả phân tích của buổi này đã bị xoá khỏi kho. Phân tích lại để xem chữ và sóng âm; các chỉnh sửa của bạn được giữ.'**
+  String get tsGone;
+
+  /// No description provided for @tsAgain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phân tích lại'**
+  String get tsAgain;
+
+  /// No description provided for @tsNarrow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở rộng cửa sổ để duyệt'**
+  String get tsNarrow;
+
+  /// No description provided for @tsPaneList.
+  ///
+  /// In vi, this message translates to:
+  /// **'Danh sách'**
+  String get tsPaneList;
+
+  /// No description provided for @tsPaneDetail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi tiết'**
+  String get tsPaneDetail;
+
+  /// No description provided for @tsRerun.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạy lại bộ quy tắc…'**
+  String get tsRerun;
+
+  /// No description provided for @tsRerunTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạy lại bộ quy tắc'**
+  String get tsRerunTitle;
+
+  /// No description provided for @tsRerunBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp trên kết quả phân tích đã lưu, không phân tích lại nguồn. Là một bước hoàn tác.'**
+  String get tsRerunBody;
+
+  /// No description provided for @tsRerunEdited.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} đề xuất bạn đã chỉnh tay'**
+  String tsRerunEdited(int count);
+
+  /// No description provided for @tsRerunKeep.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ bản đã chỉnh (khuyên dùng)'**
+  String get tsRerunKeep;
+
+  /// No description provided for @tsRerunReplace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay bằng kết quả mới'**
+  String get tsRerunReplace;
+
+  /// No description provided for @tsRerunManual.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip thủ công luôn được giữ.'**
+  String get tsRerunManual;
+
+  /// No description provided for @tsRerunDo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạy lại'**
+  String get tsRerunDo;
+
+  /// No description provided for @tsRerunDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chạy lại: {count} đề xuất'**
+  String tsRerunDone(int count);
+
+  /// No description provided for @tsCreate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo dự án ({count})'**
+  String tsCreate(int count);
+
+  /// No description provided for @tsCreateTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo dự án từ buổi {name}'**
+  String tsCreateTitle(String name);
+
+  /// No description provided for @tsCreateHl.
+  ///
+  /// In vi, this message translates to:
+  /// **'Highlight 9:16 · {name}'**
+  String tsCreateHl(String name);
+
+  /// No description provided for @tsCreateHlNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} clip · tổng {length} · 1080×1920 30 fps · chữ tiêu đề và phụ đề theo mẫu highlight'**
+  String tsCreateHlNote(int count, String length);
+
+  /// No description provided for @tsCreateLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Talkshow dài 16:9 · {name}'**
+  String tsCreateLong(String name);
+
+  /// No description provided for @tsCreateLongNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'{start} → {end} · còn {length} sau khi bỏ phần không nói chuyện, đoạn đọc mật khẩu, chờ và gọi điện · không có chữ'**
+  String tsCreateLongNote(String start, String end, String length);
+
+  /// No description provided for @tsCreateNoHl.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa chọn đề xuất nào'**
+  String get tsCreateNoHl;
+
+  /// No description provided for @tsCreateNoLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có phần nói chuyện để dựng bản dài'**
+  String get tsCreateNoLong;
+
+  /// No description provided for @tsCreateMany.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một dự án chứa tối đa {count} clip. Bỏ chọn bớt.'**
+  String tsCreateMany(int count);
+
+  /// No description provided for @tsCreateUnseen.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} đề xuất có cờ chưa xem'**
+  String tsCreateUnseen(int count);
+
+  /// No description provided for @tsCreateSee.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem các mục này'**
+  String get tsCreateSee;
+
+  /// No description provided for @tsCreateTaken.
+  ///
+  /// In vi, this message translates to:
+  /// **'{wanted} đã có → sẽ dùng {name}'**
+  String tsCreateTaken(String wanted, String name);
+
+  /// No description provided for @tsCreateUntitled.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} clip thủ công chưa có chữ → app tự tìm câu hỏi trong đoạn khi tạo (không chặn)'**
+  String tsCreateUntitled(int count);
+
+  /// No description provided for @tsCreateCopy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không chép media, dùng nguồn gốc'**
+  String get tsCreateCopy;
+
+  /// No description provided for @tsCreateScan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần đầu mở dự án highlight, app tự quét từ tục rồi mở phần duyệt — không tự áp dụng.'**
+  String get tsCreateScan;
+
+  /// No description provided for @tsCreateDo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo {count} dự án'**
+  String tsCreateDo(int count);
+
+  /// No description provided for @tsCreating.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tạo dự án…'**
+  String get tsCreating;
+
+  /// No description provided for @tsDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo {count} dự án'**
+  String tsDone(int count);
+
+  /// No description provided for @tsDoneHl.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} · {count} clip highlight'**
+  String tsDoneHl(String name, int count);
+
+  /// No description provided for @tsDoneLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} · {length} · 16:9'**
+  String tsDoneLong(String name, String length);
+
+  /// No description provided for @tsDoneRenamed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên đã đổi vì trùng: {wanted} → {name}'**
+  String tsDoneRenamed(String wanted, String name);
+
+  /// No description provided for @tsDoneUntitled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có chữ tiêu đề: {codes}'**
+  String tsDoneUntitled(String codes);
+
+  /// No description provided for @tsDoneBack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Về danh sách buổi'**
+  String get tsDoneBack;
+
+  /// No description provided for @tsCreateError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tạo được dự án: {reason}'**
+  String tsCreateError(String reason);
+
+  /// No description provided for @tsSaveError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không lưu được thay đổi vào ổ đĩa. App sẽ thử lại ở lần sửa kế tiếp.'**
+  String get tsSaveError;
+
+  /// No description provided for @tsKeys.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phím tắt'**
+  String get tsKeys;
+
+  /// No description provided for @tsKeysBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'↑ ↓ đổi đề xuất · X chọn/bỏ · Space phát · ← → 1 khung (Shift 1 giây) · I O đặt mép · E đổi mép · Alt ← → 10 ms (Alt Shift 50 ms) · P nghe mép · Del đoạn bỏ · F2 sửa chữ · Mod Enter tạo dự án'**
+  String get tsKeysBody;
+
+  /// No description provided for @tsCutSong.
+  ///
+  /// In vi, this message translates to:
+  /// **'nhạc'**
+  String get tsCutSong;
 }
 
 class _AppLocalizationsDelegate

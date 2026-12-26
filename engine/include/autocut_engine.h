@@ -54,7 +54,7 @@ extern "C" {
 /* ------------------------------------------------------------------------- */
 /* ABI major changes break binary compatibility; minor changes only add. */
 #define AC_ABI_VERSION_MAJOR 0
-#define AC_ABI_VERSION_MINOR 14
+#define AC_ABI_VERSION_MINOR 15
 
 #define AC_FLICKS_PER_SECOND 705600000LL
 
@@ -955,6 +955,52 @@ AC_API ac_result ac_music_scene_analyze_start(ac_project* project, const char* p
 AC_API ac_result ac_clip_sample_volume_keyframes(ac_project* project, const char* clip_id,
                                                  int64_t t0, int64_t t1, int32_t count,
                                                  float* gains_out);
+
+/* ------------------------------------------------------------------------- */
+/* Automatic talkshow editing (F-063)                   [IMPLEMENTED in 0.15]*/
+/* ------------------------------------------------------------------------- */
+/* analyze (once per live) -> propose (as often as the rules change) -> the user
+ * reviews -> the command talkshow.build makes a project (engine-api.md sec. 17).
+ * All times are SOURCE time. Everything stays on this device. */
+
+/* Recognises the speech of a whole live and measures its loudness (every 10 ms)
+ * and brightness (every 5 s). Both are stored next to the transcripts, count in
+ * ac_asr_info "cacheBytes" and are deleted with them. What is stored is not done
+ * again: a second run takes a moment. Opens the file: not for the UI thread.
+ * params_json: {"locator":"<path>","fingerprint":"..","durationFl":..,"names":[..]?}
+ * Progress json: {"stage":"transcribing|measuring|saving"}.
+ * Result: {"fingerprint":"..","reused":{"transcript":bool,"measures":bool},
+ *          "wordCount":..,"hasSpeech":bool}
+ * Errors: AC_ERR_INVALID_ARGUMENT too_long (over 4 hours) | bad_params,
+ * AC_ERR_INVALID_STATE no_audio. The task fails with AC_ERR_MODEL_MISSING
+ * model_missing, AC_ERR_NOT_FOUND media_not_found, AC_ERR_DISK_FULL disk_full,
+ * AC_ERR_BUSY while another recognition runs. Cancelled: recognised blocks stay
+ * for the next time, measures are only stored when complete. */
+AC_API ac_result ac_talkshow_analyze_start(ac_engine* engine, const char* params_json,
+                                           ac_task_id* out_task);
+
+/* The rules used for every field ac_talkshow_propose does not get. */
+AC_API ac_result ac_talkshow_default_rules(ac_engine* engine, char** out_json);
+
+/* Finds questions with their answers in an analysed live. Under 1 s for 4 hours,
+ * still not for the UI thread. params_json: {"fingerprint":"..","rules":{..}?,
+ * "names":[..]?}. Result: engine-api.md sec. 17.
+ * Errors: AC_ERR_INVALID_STATE not_analyzed, AC_ERR_INVALID_ARGUMENT bad_params |
+ * bad_rules. */
+AC_API ac_result ac_talkshow_propose(ac_engine* engine, const char* params_json, char** out_json);
+
+/* Words, loudness and quiet moments of at most 10 minutes of an analysed live:
+ * {"words":[{"startFl":..,"endFl":..,"text":".."}],
+ *  "loudness":{"startFl":..,"stepFl":..,"db":[..]},"dips":[fl..]}
+ * params_json: {"fingerprint":"..","startFl":..,"endFl":..}.
+ * Errors: not_analyzed, bad_params, bad_range. */
+AC_API ac_result ac_talkshow_window(ac_engine* engine, const char* params_json, char** out_json);
+
+/* The whole live in `count` (1..20000) equal parts:
+ * {"durationFl":..,"loudnessDb":[peak..],"brightness":[mean luma 0..255..]}
+ * brightness is empty without a picture. Errors: not_analyzed. */
+AC_API ac_result ac_talkshow_overview(ac_engine* engine, const char* fingerprint, int32_t count,
+                                      char** out_json);
 
 #ifdef __cplusplus
 } /* extern "C" */

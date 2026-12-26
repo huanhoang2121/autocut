@@ -3550,5 +3550,864 @@
   "errAvolRunning": "Đang tìm đoạn nói cho lần áp trước",
   "errBadGain": "Mức phải từ 0 đến 2",
   "errPointGone": "Điểm âm lượng này không còn nữa",
-  "errNoKeyframes": "Clip chưa có điểm âm lượng"
+  "errNoKeyframes": "Clip chưa có điểm âm lượng",
+  "tsPhone": "Tự dựng talkshow chỉ có trên máy tính (Windows, macOS)",
+  "tsNeedUpdate": "Cần cập nhật app để tự dựng talkshow",
+  "tsSessions": "Buổi live",
+  "tsNew": "Buổi mới",
+  "tsPickFiles": "Chọn tệp trên máy…",
+  "tsDrop": "Thả tệp để tạo buổi live mới",
+  "tsDropNote": "Thả một hoặc nhiều tệp vào cửa sổ để tạo buổi mới. Mỗi tệp = một buổi.",
+  "tsEmptyTitle": "Chưa có buổi live nào",
+  "tsEmptyBody": "Chọn tệp ghi buổi live (tối đa 4 giờ). App tìm từng câu hỏi và câu trả lời, bạn duyệt rồi mới tạo dự án.",
+  "tsAdding": "Đang đọc tệp…",
+  "tsAddFailed": "Không thêm được {name}: {reason}",
+  "@tsAddFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "tsKnown": "Nguồn này đã có trong danh sách buổi live",
+  "tsNoVideo": "tệp không có hình",
+  "tsNoAudio": "tệp không có tiếng",
+  "tsUnreadable": "app không đọc được tệp này",
+  "tsStWaiting": "Chờ bắt đầu",
+  "tsStQueued": "Đang chờ",
+  "tsStAnalyzing": "Đang phân tích",
+  "tsStInterrupted": "Bị dừng giữa chừng",
+  "tsStReady": "Sẵn sàng duyệt",
+  "tsStCreated": "Đã tạo dự án",
+  "tsStNoQuestions": "Không có câu hỏi",
+  "tsStNoSpeech": "Không có lời nói",
+  "tsStFailed": "Lỗi",
+  "tsStDamaged": "Dữ liệu buổi bị hỏng",
+  "tsStTooLong": "Dài quá 4 giờ",
+  "tsQueuedNote": "Chạy sau {count} buổi khác",
+  "@tsQueuedNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsReadyNote": "{count} đề xuất · {flagged} cần xem",
+  "@tsReadyNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "flagged": {
+        "type": "int"
+      }
+    }
+  },
+  "tsRunNext": "Chạy buổi này kế tiếp",
+  "tsRelink": "Liên kết lại nguồn…",
+  "tsDelete": "Xoá buổi",
+  "tsDeleteTitle": "Xoá buổi {name}?",
+  "@tsDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tsDeleteBody": "Các đề xuất và chỉnh sửa của buổi này sẽ mất. Tệp nguồn và dự án đã tạo giữ nguyên.",
+  "tsDamagedBody": "Không đọc được dữ liệu duyệt của buổi này. Các buổi khác không ảnh hưởng. Xoá buổi rồi thêm lại tệp nguồn để làm lại.",
+  "tsDamagedDelete": "Xoá dữ liệu hỏng",
+  "tsSource": "Nguồn",
+  "tsLiveDate": "Ngày live (giờ VN)",
+  "tsDateFromName": "Lấy từ tên tệp. Sửa được.",
+  "tsDateFromFile": "Lấy từ ngày của tệp — kiểm lại giúp. Sửa được.",
+  "tsDateTyped": "Do bạn nhập",
+  "tsDateBad": "Nhập ngày dạng MM/DD/YYYY",
+  "tsNames": "Tên sẽ dùng: {project} và {file}…",
+  "@tsNames": {
+    "placeholders": {
+      "project": {
+        "type": "String"
+      },
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "tsFrame": "Khung nguồn",
+  "tsFrameWhole": "Nguồn {size} → dùng nguyên khung.",
+  "@tsFrameWhole": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "tsFrameCrop": "Nguồn {size} → giữ {left}–{right}% chiều ngang, không mã hoá lại.",
+  "@tsFrameCrop": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      },
+      "right": {
+        "type": "String"
+      }
+    }
+  },
+  "tsRules": "Quy tắc…",
+  "tsRulesChanged": "Đang dùng quy tắc đã sửa",
+  "tsRulesDefault": "Đang dùng quy tắc mặc định",
+  "tsPreflight": "Kiểm tra trước khi chạy",
+  "tsModelOk": "Mô hình nhận dạng tiếng Việt đã có",
+  "tsModelMissing": "Chưa có mô hình nhận dạng tiếng Việt",
+  "tsDiskOk": "Chỗ trống trên ổ: {free}",
+  "@tsDiskOk": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "tsDiskLow": "Ổ chỉ còn {free} — cần ít nhất {need} để phân tích",
+  "@tsDiskLow": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "tsTooLong": "Nguồn dài {length} — tự dựng hỗ trợ tối đa 4 giờ. Hãy cắt nguồn thành các phần ≤ 4 giờ rồi chạy từng phần.",
+  "@tsTooLong": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "tsLocalNote": "Chạy nền, xử lý trên máy, không gửi media đi đâu. Bạn vẫn dựng dự án khác được.",
+  "tsStart": "Bắt đầu phân tích",
+  "tsResume": "Chạy tiếp",
+  "tsStartAll": "Bắt đầu tất cả ({count})",
+  "@tsStartAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsInterruptedNote": "App bị tắt khi đang phân tích. Phần đã nhận dạng được giữ lại, chạy tiếp sẽ nhanh hơn.",
+  "tsAnalyzingTitle": "Đang phân tích buổi {name}",
+  "@tsAnalyzingTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tsQueuedTitle": "Buổi {name} đang chờ",
+  "@tsQueuedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tsBusyNote": "Đang đợi việc nhận dạng khác của app xong rồi mới chạy.",
+  "tsEtaMin": "Còn khoảng {count} phút",
+  "@tsEtaMin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsEtaSoon": "Còn chưa tới 1 phút",
+  "tsStepSpeech": "Nhận dạng lời nói có mốc từng từ",
+  "tsStepMeasure": "Đo độ to và độ sáng khung hình",
+  "tsStepSave": "Lưu kết quả",
+  "tsStepFind": "Tìm câu hỏi và áp bộ quy tắc",
+  "tsCancel": "Huỷ phân tích",
+  "tsCancelNote": "Huỷ không tạo gì; kết quả dở dang không được dùng.",
+  "tsCancelling": "Đang huỷ…",
+  "tsCancelTitle": "Huỷ phân tích buổi {name}?",
+  "@tsCancelTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tsCancelBody": "Không có gì được tạo. Kết quả nhận dạng lời nói đã có vẫn giữ để lần sau chạy nhanh hơn.",
+  "tsKeepGoing": "Tiếp tục phân tích",
+  "tsBackground": "Chạy nền & về Dự án",
+  "tsFailed": "Dừng phân tích: {reason}. Kết quả dở dang không được dùng.",
+  "@tsFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "tsRetry": "Thử lại",
+  "tsErrMissing": "không tìm thấy tệp nguồn",
+  "tsErrDisk": "ổ đĩa đầy",
+  "tsErrModel": "chưa có mô hình nhận dạng tiếng Việt",
+  "tsErrOther": "không đọc được tệp nguồn ({code})",
+  "@tsErrOther": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "tsOtherSource": "Tệp này có nội dung khác nguồn đã phân tích nên không liên kết được.",
+  "tsNoSpeechTitle": "Không có lời nói trong buổi {name}",
+  "@tsNoSpeechTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tsNoSpeechBody": "Không tạo clip. Có thể tạo một dự án 16:9 gồm toàn bộ nguồn để dựng tay.",
+  "tsNoQTitle": "Không có câu hỏi nghe được trong buổi {name}",
+  "@tsNoQTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tsNoQBody": "Có lời nói nhưng không khớp dấu hiệu câu hỏi nào.",
+  "tsWholeProject": "Tạo dự án toàn nguồn",
+  "tsSeeDropped": "Xem đã loại ({count})",
+  "@tsSeeDropped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsManualClip": "Clip thủ công",
+  "tsReadyTitle": "Buổi {name} sẵn sàng duyệt",
+  "@tsReadyTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tsReview": "Duyệt đề xuất",
+  "tsOpenHighlight": "Mở dự án highlight",
+  "tsOpenLong": "Mở bản talkshow dài",
+  "tsOpenSource": "Mở dự án toàn nguồn",
+  "tsMadeNames": "Đã tạo: {names}",
+  "@tsMadeNames": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "tsProjectGone": "Dự án này không còn trong danh sách",
+  "tsBarRunning": "Phân tích buổi {name}: {percent}%",
+  "@tsBarRunning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "tsBarReady": "Buổi {name} sẵn sàng duyệt · {count} đề xuất",
+  "@tsBarReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsBarNone": "Buổi {name}: không có câu hỏi nào",
+  "@tsBarNone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tsBarFailed": "Phân tích buổi {name} bị lỗi",
+  "@tsBarFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tsOpen": "Mở",
+  "tsRulesTitle": "Quy tắc tự dựng",
+  "tsRulesNote": "Dùng chung cho mọi buổi trên máy này. Buổi đã duyệt chỉ đổi khi bấm “Chạy lại bộ quy tắc”.",
+  "tsRBrightness": "Phân loại khung hình theo độ sáng",
+  "tsRDark": "Là nói chuyện khi độ sáng dưới",
+  "tsRMin": "Ngắn nhất (giây)",
+  "tsRShort": "Vào mục “Ngắn” khi dưới (giây)",
+  "tsRMax": "Gắn cờ dài khi quá (giây)",
+  "tsRHead": "Đệm trước chữ đầu (giây)",
+  "tsRTail": "Đệm sau chữ cuối (giây)",
+  "tsRLimit": "Giới hạn số clip chọn sẵn",
+  "tsRLimitN": "Nhiều nhất",
+  "tsRCrop": "Khung cắt cho nguồn ngang rộng hơn 16:9",
+  "tsRCropAuto": "Tự lấy 16:9 ở giữa",
+  "tsRCropHand": "Giữ từ … đến … % chiều ngang",
+  "tsRWords": "Danh sách từ",
+  "tsRWordsNote": "Mỗi dòng một mục. Dấu * thay cho 0–3 từ.",
+  "tsRNames": "Từ điển tên riêng",
+  "tsRNamesNote": "Mỗi dòng: nghe được = viết đúng. Ví dụ: Bi Bô, Bi Bo = BiBo",
+  "tsRNamesBad": "Dòng {line} chưa đúng dạng “nghe được = viết đúng”",
+  "@tsRNamesBad": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "tsROrder": "Cần: ngắn nhất ≤ mục “Ngắn” ≤ gắn cờ dài",
+  "tsRReset": "Về mặc định",
+  "tsRSave": "Lưu",
+  "tsWStrong": "Dấu hiệu câu hỏi mạnh",
+  "tsWWeak": "Dấu hiệu câu hỏi yếu",
+  "tsWLead": "Chữ đầu câu bỏ đi",
+  "tsWTrail": "Chữ cuối bỏ đi",
+  "tsWAnswerEnd": "Chuyển sang chuyện khác (kết thúc câu trả lời)",
+  "tsWSong": "Trả lời bằng bài hát",
+  "tsWDrop": "Tự loại (các từ cùng có mặt, nối bằng dấu +)",
+  "tsWSuggest": "Gợi ý loại",
+  "tsWPhone": "Gọi điện",
+  "tsWEnd": "Hết phần nói chuyện",
+  "tsWLong": "Bỏ ở bản dài",
+  "tsProposals": "Đề xuất highlight",
+  "tsTabMain": "Đề xuất {count}",
+  "@tsTabMain": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsTabShort": "Ngắn {count}",
+  "@tsTabShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsTabDropped": "Đã loại {count}",
+  "@tsTabDropped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsTabShortTip": "Ngắn — cân nhắc",
+  "tsFAll": "Tất cả",
+  "tsFFlagged": "Có cờ {count}",
+  "@tsFFlagged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsFUnseen": "Chưa xem {count}",
+  "@tsFUnseen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsPicked": "Đã chọn {count} · tổng {length}",
+  "@tsPicked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "tsPickAll": "Chọn hết",
+  "tsPickNone": "Bỏ chọn hết",
+  "tsNoneHere": "Không có mục nào",
+  "tsNoneFilter": "Không có mục nào khớp bộ lọc",
+  "tsRestore": "Khôi phục",
+  "tsFlOver": "Dài hơn {length}",
+  "@tsFlOver": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "tsFlNext": "Mép cuối chạm câu kế",
+  "tsFlSong": "Trả lời bằng bài hát",
+  "tsFlUnclear": "Câu hỏi không rõ",
+  "tsFlAnti": "Gợi ý loại: anti-fan",
+  "tsFlOne": "Gợi ý loại: trả lời 1 câu",
+  "tsFlPhone": "Gợi ý loại: gọi điện",
+  "tsFlEdge": "Mép ước lượng — nghe lại",
+  "tsFlTitle": "Chữ dài — nên rút gọn",
+  "tsFlCuts": "{count} đoạn bỏ",
+  "@tsFlCuts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsFlEdited": "Đã chỉnh tay",
+  "tsFlManual": "Thủ công",
+  "tsFlNoTitle": "Chưa có chữ tiêu đề",
+  "tsFlStale": "Không còn trong kết quả mới",
+  "tsFlLimit": "Vượt giới hạn {count} clip",
+  "@tsFlLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsWhyGame": "Trong phần không nói chuyện",
+  "tsWhyBefore": "Trước câu hỏi đầu tiên",
+  "tsWhyAfter": "Sau khi hết phần nói chuyện",
+  "tsWhyShort": "Chat quá ngắn",
+  "tsWhyRecruit": "Câu hỏi tuyển dụng",
+  "tsWhySong": "Nhạc không phải trả lời",
+  "tsWhyNoQ": "Không có câu hỏi",
+  "tsWhyOther": "Bị quy tắc loại",
+  "tsModeHl": "Highlight 9:16",
+  "tsModeSrc": "Nguồn 16:9",
+  "tsPiece": "Đoạn {n}/{count} · tự nhảy qua {cuts} đoạn bỏ",
+  "@tsPiece": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "cuts": {
+        "type": "int"
+      }
+    }
+  },
+  "tsBuilding": "Đang dựng hình xem trước…",
+  "tsPreviewFailed": "Không xem trước được: {reason}",
+  "@tsPreviewFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "tsNoPicture": "Máy này chưa xem trước được hình",
+  "tsPlay": "Phát / dừng",
+  "tsToStart": "Về đầu clip",
+  "tsToEnd": "Tới cuối clip",
+  "tsFrameBack": "Lùi 1 khung",
+  "tsFrameNext": "Tới 1 khung",
+  "tsPos": "nguồn {time}",
+  "@tsPos": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tsDetail": "Đề xuất {n} / {count}",
+  "@tsDetail": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsDetailNone": "Chọn một đề xuất để xem, hoặc đặt I và O trên nguồn để tạo clip thủ công.",
+  "tsPrev": "Đề xuất trước",
+  "tsNext": "Đề xuất kế",
+  "tsTitleLabel": "Chữ câu hỏi trên màn hình",
+  "tsTitleHint": "Để trống nếu chưa có",
+  "tsTitleReset": "Về đề xuất",
+  "tsTitleAuto": "Lấy câu hỏi trong đoạn",
+  "tsTitleNone": "Không nghe thấy câu hỏi nào trong đoạn này",
+  "tsHeard": "Nghe được: “{text}”",
+  "@tsHeard": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "tsEdgeStart": "Mép đầu",
+  "tsEdgeEnd": "Mép cuối",
+  "tsEdgeBad": "Nhập giờ dạng 0:44:05.240",
+  "tsMinus10": "Lùi 10 ms",
+  "tsPlus10": "Tiến 10 ms",
+  "tsHear": "Nghe quanh mép",
+  "tsAtPlayhead": "Đặt tại con chạy",
+  "tsCuts": "Đoạn bỏ ({count})",
+  "@tsCuts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsCutsHint": "Kéo chọn trên sóng âm rồi bấm Del để bỏ một đoạn.",
+  "tsCutDonate": "đọc donate khác",
+  "tsCutSide": "câu hỏi phụ",
+  "tsCutReplay": "đọc lại donate",
+  "tsCutHand": "bỏ tay",
+  "tsCutRemove": "Bỏ đoạn này khỏi danh sách",
+  "tsCutDo": "Bỏ đoạn đang chọn",
+  "tsCutAdded": "Đã thêm đoạn bỏ {seconds} s · clip còn {length}",
+  "@tsCutAdded": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "tsLength": "Thời lượng",
+  "tsLengthNote": "{source} nguồn − {cut} s bỏ",
+  "@tsLengthNote": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "cut": {
+        "type": "String"
+      }
+    }
+  },
+  "tsRemoveManual": "Xoá clip thủ công",
+  "tsManualAdded": "Đã thêm clip thủ công · {length}",
+  "@tsManualAdded": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "tsMarkIn": "Đã đặt đầu clip tại {time}. Tới cuối đoạn rồi bấm O.",
+  "@tsMarkIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tsMarkOut": "Đã đặt cuối clip tại {time}. Tới đầu đoạn rồi bấm I.",
+  "@tsMarkOut": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tsWholeLive": "Cả buổi",
+  "tsTierDetail": "Chi tiết",
+  "tsTalk": "Nói chuyện",
+  "tsGame": "Không nói chuyện",
+  "tsTalkRange": "Phần nói chuyện chính {start} → {end}",
+  "@tsTalkRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "tsTalkRangeNote": "Kéo ngoặc để sửa. Dùng cho bản talkshow dài.",
+  "tsNoTalk": "Không thấy đoạn khung hình tối nào nên cả buổi được coi là nói chuyện.",
+  "tsSnap": "Mép không cắt chữ",
+  "tsZoomIn": "Phóng to",
+  "tsZoomOut": "Thu nhỏ",
+  "tsZoomClip": "Vừa clip",
+  "tsPadStart": "trước chữ đầu “{word}” {seconds} s",
+  "@tsPadStart": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "tsPadEnd": "sau chữ cuối “{word}” {seconds} s",
+  "@tsPadEnd": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "tsGapNext": "cách chữ sau {seconds} s",
+  "@tsGapNext": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "tsCutsWord": "Mép đang cắt vào chữ “{word}”",
+  "@tsCutsWord": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "tsTouches": "Mép cuối rơi vào câu hỏi kế tiếp.",
+  "tsMoveBefore": "Dời về trước “{word}”",
+  "@tsMoveBefore": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "tsMoveAfter": "Dời ra sau “{word}”",
+  "@tsMoveAfter": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "tsNoWords": "Không có chữ nào quanh đây",
+  "tsGone": "Kết quả phân tích của buổi này đã bị xoá khỏi kho. Phân tích lại để xem chữ và sóng âm; các chỉnh sửa của bạn được giữ.",
+  "tsAgain": "Phân tích lại",
+  "tsNarrow": "Mở rộng cửa sổ để duyệt",
+  "tsPaneList": "Danh sách",
+  "tsPaneDetail": "Chi tiết",
+  "tsRerun": "Chạy lại bộ quy tắc…",
+  "tsRerunTitle": "Chạy lại bộ quy tắc",
+  "tsRerunBody": "Áp trên kết quả phân tích đã lưu, không phân tích lại nguồn. Là một bước hoàn tác.",
+  "tsRerunEdited": "{count} đề xuất bạn đã chỉnh tay",
+  "@tsRerunEdited": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsRerunKeep": "Giữ bản đã chỉnh (khuyên dùng)",
+  "tsRerunReplace": "Thay bằng kết quả mới",
+  "tsRerunManual": "Clip thủ công luôn được giữ.",
+  "tsRerunDo": "Chạy lại",
+  "tsRerunDone": "Đã chạy lại: {count} đề xuất",
+  "@tsRerunDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsCreate": "Tạo dự án ({count})",
+  "@tsCreate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsCreateTitle": "Tạo dự án từ buổi {name}",
+  "@tsCreateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tsCreateHl": "Highlight 9:16 · {name}",
+  "@tsCreateHl": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tsCreateHlNote": "{count} clip · tổng {length} · 1080×1920 30 fps · chữ tiêu đề và phụ đề theo mẫu highlight",
+  "@tsCreateHlNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "tsCreateLong": "Talkshow dài 16:9 · {name}",
+  "@tsCreateLong": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tsCreateLongNote": "{start} → {end} · còn {length} sau khi bỏ phần không nói chuyện, đoạn đọc mật khẩu, chờ và gọi điện · không có chữ",
+  "@tsCreateLongNote": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "tsCreateNoHl": "Chưa chọn đề xuất nào",
+  "tsCreateNoLong": "Không có phần nói chuyện để dựng bản dài",
+  "tsCreateMany": "Một dự án chứa tối đa {count} clip. Bỏ chọn bớt.",
+  "@tsCreateMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsCreateUnseen": "{count} đề xuất có cờ chưa xem",
+  "@tsCreateUnseen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsCreateSee": "Xem các mục này",
+  "tsCreateTaken": "{wanted} đã có → sẽ dùng {name}",
+  "@tsCreateTaken": {
+    "placeholders": {
+      "wanted": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tsCreateUntitled": "{count} clip thủ công chưa có chữ → app tự tìm câu hỏi trong đoạn khi tạo (không chặn)",
+  "@tsCreateUntitled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsCreateCopy": "Không chép media, dùng nguồn gốc",
+  "tsCreateScan": "Lần đầu mở dự án highlight, app tự quét từ tục rồi mở phần duyệt — không tự áp dụng.",
+  "tsCreateDo": "Tạo {count} dự án",
+  "@tsCreateDo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsCreating": "Đang tạo dự án…",
+  "tsDone": "Đã tạo {count} dự án",
+  "@tsDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsDoneHl": "{name} · {count} clip highlight",
+  "@tsDoneHl": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsDoneLong": "{name} · {length} · 16:9",
+  "@tsDoneLong": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "tsDoneRenamed": "Tên đã đổi vì trùng: {wanted} → {name}",
+  "@tsDoneRenamed": {
+    "placeholders": {
+      "wanted": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tsDoneUntitled": "Chưa có chữ tiêu đề: {codes}",
+  "@tsDoneUntitled": {
+    "placeholders": {
+      "codes": {
+        "type": "String"
+      }
+    }
+  },
+  "tsDoneBack": "Về danh sách buổi",
+  "tsCreateError": "Không tạo được dự án: {reason}",
+  "@tsCreateError": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "tsSaveError": "Không lưu được thay đổi vào ổ đĩa. App sẽ thử lại ở lần sửa kế tiếp.",
+  "tsKeys": "Phím tắt",
+  "tsKeysBody": "↑ ↓ đổi đề xuất · X chọn/bỏ · Space phát · ← → 1 khung (Shift 1 giây) · I O đặt mép · E đổi mép · Alt ← → 10 ms (Alt Shift 50 ms) · P nghe mép · Del đoạn bỏ · F2 sửa chữ · Mod Enter tạo dự án",
+  "tsCutSong": "nhạc"
 }

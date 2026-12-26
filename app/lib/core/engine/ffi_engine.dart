@@ -614,6 +614,118 @@ class FfiEngine implements EngineApi {
     });
   }
 
+  // ------------------------------------------------------------ talkshow
+
+  /// Null = this engine is older than 0.15.
+  late final AcTalkshowBindings? _talkshow = () {
+    final (major, minor) = abiVersion;
+    if (major == 0 && minor < 15) return null;
+    try {
+      return _optional<AcTalkshowBindings>(AcTalkshowBindings.new);
+    } on EngineException {
+      return null;
+    }
+  }();
+
+  AcTalkshowBindings get _ts =>
+      _talkshow ??
+      (throw const EngineException(AcError.notImplemented, 'not_implemented'));
+
+  @override
+  bool get canTalkshow => _talkshow != null;
+
+  static List<JsonMap>? _names(List<TalkshowName> names) =>
+      names.isEmpty ? null : [for (final n in names) n.toJson()];
+
+  @override
+  EngineTask<TalkshowAnalysis> analyzeTalkshow({
+    required String locator,
+    required String fingerprint,
+    required int durationFl,
+    List<TalkshowName> names = const [],
+  }) => _startTask(
+    (out, a) => _ts.ac_talkshow_analyze_start(
+      _e,
+      jsonEncode({
+        'locator': locator,
+        'fingerprint': fingerprint,
+        'durationFl': durationFl,
+        'names': ?_names(names),
+      }).toNativeUtf8(allocator: a),
+      out,
+    ),
+    (json) => TalkshowAnalysis.fromJson(json ?? const {}),
+  );
+
+  /// These read files or run the rules: off the UI isolate.
+  Future<JsonMap> _talkshowCall(
+    _TalkshowCall call, [
+    String text = '',
+    int count = 0,
+  ]) async {
+    _ts;
+    final lib = _libraryPath;
+    final engine = _e.address;
+    final (rc, out) = await Isolate.run(
+      () => _nativeTalkshow(lib, engine, call, text, count),
+    );
+    if (rc != 0) throw _error(rc, out);
+    return _decode(out);
+  }
+
+  @override
+  Future<TalkshowRules> talkshowDefaultRules() async =>
+      TalkshowRules(await _talkshowCall(_TalkshowCall.defaultRules));
+
+  @override
+  Future<TalkshowResult> proposeTalkshow(
+    String fingerprint, {
+    TalkshowRules? rules,
+    List<TalkshowName> names = const [],
+  }) async => TalkshowResult.fromJson(
+    await _talkshowCall(
+      _TalkshowCall.propose,
+      jsonEncode({
+        'fingerprint': fingerprint,
+        'rules': ?rules?.json,
+        'names': ?_names(names),
+      }),
+    ),
+  );
+
+  @override
+  Future<TalkshowWindow> talkshowWindow(
+    String fingerprint,
+    SourceSpan span,
+  ) async => TalkshowWindow.fromJson(
+    await _talkshowCall(
+      _TalkshowCall.window,
+      jsonEncode({'fingerprint': fingerprint, ...span.toJson()}),
+    ),
+    span,
+  );
+
+  @override
+  Future<TalkshowOverview> talkshowOverview(
+    String fingerprint,
+    int count,
+  ) async => TalkshowOverview.fromJson(
+    await _talkshowCall(_TalkshowCall.overview, fingerprint, count),
+  );
+
+  @override
+  Future<JsonMap> buildTalkshow(ProjectHandle project, JsonMap command) async {
+    _ts;
+    final lib = _libraryPath;
+    final address = _p(project).address;
+    final text = jsonEncode(command);
+    final (rc, out) = await Isolate.run(
+      () => _nativeExecute(lib, address, text),
+    );
+    if (rc != 0) throw _error(rc, out);
+    return _decode(out);
+  }
+
   AcRecorderBindings? _recorderBindings;
   AcRecorderBindings get _rc => _recorderBindings ??=
       _optional<AcRecorderBindings>(AcRecorderBindings.new);
@@ -1630,5 +1742,40 @@ void _nativeDestroyPreview(String lib, int preview) {
             params.toNativeUtf8(allocator: a),
           )
         : r.ac_recorder_stop(ptr, out),
+  );
+}
+
+enum _TalkshowCall { defaultRules, propose, window, overview }
+
+(int, String) _nativeTalkshow(
+  String lib,
+  int engine,
+  _TalkshowCall call,
+  String text,
+  int count,
+) {
+  final b = _bindingsIn(lib);
+  final t = AcTalkshowBindings(DynamicLibrary.open(lib));
+  final e = AcEnginePtr.fromAddress(engine);
+  return _textCall(b, (a, out) {
+    final p = text.toNativeUtf8(allocator: a);
+    return switch (call) {
+      _TalkshowCall.defaultRules => t.ac_talkshow_default_rules(e, out),
+      _TalkshowCall.propose => t.ac_talkshow_propose(e, p, out),
+      _TalkshowCall.window => t.ac_talkshow_window(e, p, out),
+      _TalkshowCall.overview => t.ac_talkshow_overview(e, p, count, out),
+    };
+  });
+}
+
+(int, String) _nativeExecute(String lib, int project, String command) {
+  final b = _bindingsIn(lib);
+  return _textCall(
+    b,
+    (a, out) => b.ac_project_execute(
+      AcProjectPtr.fromAddress(project),
+      command.toNativeUtf8(allocator: a),
+      out,
+    ),
   );
 }

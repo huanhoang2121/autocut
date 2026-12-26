@@ -23,10 +23,10 @@ int64_t middle(const Word& w) { return w.start_fl + (w.end_fl - w.start_fl) / 2;
 
 }  // namespace
 
-fs::path TranscriptStore::file(const std::string& version, const std::string& fingerprint) const {
+fs::path TranscriptStore::file(const std::string& version, const std::string& fingerprint, const char* extension) const {
   const std::string name = cache::fingerprint_dir_name(fingerprint);
   if (name.empty()) return {};
-  return root_ / persist::u8_path(version) / persist::u8_path(name + ".json");
+  return root_ / persist::u8_path(version) / persist::u8_path(name + extension);
 }
 
 std::vector<Covered> TranscriptStore::load(const std::string& version, const std::string& fingerprint) const {
@@ -53,19 +53,25 @@ void TranscriptStore::save(const std::string& version, const std::string& finger
                            const std::vector<Covered>& ranges) const {
   const fs::path p = file(version, fingerprint);
   if (p.empty()) return;
-  std::error_code ec;
-  fs::create_directories(p.parent_path(), ec);
   Json rows = Json::array();
   for (const auto& r : ranges)
     rows.push_back(Json{{"startFl", r.a}, {"endFl", r.b}, {"words", words_to_json(r.words)}});
-  fs::path tmp = p;
+  write(p, Json{{"format", 1}, {"ranges", std::move(rows)}}.dump());
+}
+
+persist::IoStatus TranscriptStore::write(const fs::path& file, const std::string& data) const {
+  std::error_code ec;
+  fs::create_directories(file.parent_path(), ec);
+  fs::path tmp = file;
   tmp += ".tmp";
-  if (!persist::write_file_durable(tmp, Json{{"format", 1}, {"ranges", std::move(rows)}}.dump()).ok() ||
-      !persist::rename_over(tmp, p).ok()) {
+  persist::IoStatus status = persist::write_file_durable(tmp, data);
+  if (status.ok()) status = persist::rename_over(tmp, file);
+  if (status.ok()) {
+    enforce_limit(file);
+  } else {
     fs::remove(tmp, ec);
-    return;
   }
-  enforce_limit(p);
+  return status;
 }
 
 int64_t TranscriptStore::usage_bytes() const {

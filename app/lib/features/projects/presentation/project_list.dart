@@ -55,23 +55,31 @@ Future<void> createAndOpenProject(
   }
 }
 
-/// "Creator" box on the new-project card; remembers the last choice.
+/// "Creator" box on the new-project card; remembers the last choice. With
+/// [onChanged] it shows [value] of something else and tells that too.
 class CreatorSelect extends ConsumerWidget {
-  const CreatorSelect({super.key});
+  const CreatorSelect({super.key, this.value, this.onChanged});
+
+  final String? value;
+  final ValueChanged<String?>? onChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = context.ac;
     final creators = ref.watch(creatorsProvider);
-    final selected = ref.watch(selectedCreatorProvider).value;
+    final selected = onChanged == null
+        ? ref.watch(selectedCreatorProvider).value
+        : value;
     return PopupMenuButton<String>(
       key: const ValueKey('creator-select'),
       tooltip: l.creatorLabel,
       initialValue: selected ?? '',
-      onSelected: (v) => ref
-          .read(selectedCreatorProvider.notifier)
-          .select(v.isEmpty ? null : v),
+      onSelected: (v) {
+        final id = v.isEmpty ? null : v;
+        ref.read(selectedCreatorProvider.notifier).select(id);
+        onChanged?.call(id);
+      },
       itemBuilder: (_) => [
         PopupMenuItem(value: '', child: Text(l.creatorNone)),
         for (final c in creators) PopupMenuItem(value: c, child: Text(c)),

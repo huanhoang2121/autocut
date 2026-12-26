@@ -15,6 +15,7 @@
 #include "api/engine_impl.h"
 #include "api/project_impl.h"
 #include "api/project_runtime.h"
+#include "api/text_api.h"
 #include "asr/profanity.h"
 #include "asr/syllables.h"
 #include "autocut_engine.h"
@@ -141,35 +142,7 @@ TaskOutcome run_job(ac_engine* engine, const Job& job, core::TaskContext& ctx, P
   std::string question;
   size_t word_count = 0, removed = 0;
 
-  text::TextStyle style = *text::find_style(text::kPresetKaraoke);
-  Json look = job.look;
-  if (look.is_object() && look.contains("preset") && look["preset"].is_string()) {
-    if (const text::TextStyle* st = text::find_style(look["preset"].get<std::string>())) style = *st;
-  }
-  std::map<std::string, float> widths;  // a phrase often repeats
-  const auto fits = [&](const std::vector<asr::Word>& words) {
-    Json t = look.is_object() ? look : Json::object();
-    if (!t.contains("preset")) t["preset"] = text::kPresetKaraoke;
-    t.erase("words");
-    std::string content;
-    for (const auto& w : words) content += (content.empty() ? "" : " ") + w.text;
-    const auto hit = widths.find(content);
-    if (hit != widths.end()) return hit->second <= style.max_text_width_px();
-    t["content"] = content;
-    float width = 0;
-    try {
-      const text::TextSpec spec = text::TextSpec::from_json(t);
-      const text::ResolvedFont rf = engine->fonts->resolve(spec.font, text::font_chain(style));
-      if (rf.font) {
-        text::TextStyle one = style;
-        one.max_lines = 1;
-        for (const auto& l : text::layout_text(spec, one, *rf.font).lines) width = std::max(width, l.width);
-      }
-    } catch (const std::invalid_argument&) {
-    }
-    widths[content] = width;
-    return width <= style.max_text_width_px();
-  };
+  const auto fits = caption_fits(engine, job.look);
 
   for (const auto& p : job.pieces) {
     const model::Clip& c = p.clip;
@@ -267,6 +240,37 @@ bool audible(const model::Track& t, const model::Clip& c, const model::MediaRef*
 }
 
 }  // namespace
+
+std::function<bool(const std::vector<asr::Word>&)> caption_fits(ac_engine* engine, const Json& look) {
+  Json base = look.is_object() ? look : Json::object();
+  const text::TextStyle* style = nullptr;
+  if (base.contains("preset") && base["preset"].is_string()) style = text::find_style(base["preset"].get<std::string>());
+  if (style == nullptr) style = text::find_style(text::kPresetKaraoke);
+  if (!base.contains("preset")) base["preset"] = text::kPresetKaraoke;
+  base.erase("words");
+  return [engine, base, one = [&] {
+            text::TextStyle s = *style;
+            s.max_lines = 1;
+            return s;
+          }(),
+          chain = text::font_chain(*style), widths = std::map<std::string, float>()](const std::vector<asr::Word>& words) mutable {
+    std::string content;
+    for (const auto& w : words) content += (content.empty() ? "" : " ") + w.text;
+    const auto hit = widths.find(content);  // a phrase often repeats
+    if (hit != widths.end()) return hit->second <= one.max_text_width_px();
+    base["content"] = content;
+    float width = 0;
+    try {
+      const text::TextSpec spec = text::TextSpec::from_json(base);
+      const text::ResolvedFont rf = engine->fonts->resolve(spec.font, chain);
+      if (rf.font)
+        for (const auto& l : text::layout_text(spec, one, *rf.font).lines) width = std::max(width, l.width);
+    } catch (const std::invalid_argument&) {
+    }
+    widths[content] = width;
+    return width <= one.max_text_width_px();
+  };
+}
 
 std::shared_ptr<asr::Recognizer> AsrService::recognizer(std::string* message) {
   std::lock_guard<std::mutex> lock(mutex_);

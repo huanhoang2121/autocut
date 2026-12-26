@@ -13,6 +13,7 @@
 #include "api/preview_internal.h"
 #include "api/project_impl.h"
 #include "api/recorder_api.h"
+#include "api/talkshow_api.h"
 #include "api/text_api.h"
 #include "autocut_engine.h"
 #include "model/json_io.h"
@@ -439,12 +440,18 @@ extern "C" AC_API ac_result ac_project_execute(ac_project* project, const char* 
     if (command_json == nullptr) return set_error(AC_ERR_INVALID_ARGUMENT, "bad_json: command_json is NULL");
     ac::model::ExecResult r;
     const std::string text = command_json;
+    Json live = text.find("talkshow.build") != std::string::npos ? Json::parse(text, nullptr, false) : Json();
+    const bool building = live.is_object() && live.value("cmd", Json()) == "talkshow.build";
+    bool heard = true;
     Json voice = text.find("voice.add") != std::string::npos ? Json::parse(text, nullptr, false) : Json();
     if (voice.is_object() && voice.value("cmd", Json()) == "voice.add") {
       // The file of the recording is looked up here, never taken from the caller.
       const Json id = voice.value("recordingId", Json());
       voice["recording"] = id.is_string() ? ac::api::recording_for_command(project, id.get<std::string>()) : Json();
       r = project->session->execute(voice);
+    } else if (building) {
+      heard = ac::api::add_live_captions(project, &live);
+      r = project->session->execute(live);
     } else {
       r = project->session->execute_json(text);
     }
@@ -456,6 +463,10 @@ extern "C" AC_API ac_result ac_project_execute(ac_project* project, const char* 
     if (text.find("project.import_range") != std::string::npos) {
       // Its voice recordings must outlive the project they came from (F-020 item 9).
       if (const size_t missing = ac::api::adopt_recordings(project)) result["recordingsMissing"] = missing;
+    }
+    if (building) {
+      ac::api::add_title_flags(project, &result);
+      result["warnings"] = heard ? Json::array() : Json::array({"no_transcript"});
     }
     project->runtime->notify_change();
     ac::api::add_text_layout(project, &result);

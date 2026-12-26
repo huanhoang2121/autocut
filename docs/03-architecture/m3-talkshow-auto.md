@@ -50,7 +50,7 @@ Kết quả:
 ```
 Thời gian là thời gian nguồn. `id` ổn định theo chữ đầu câu hỏi, để chạy lại quy tắc còn ghép được. Sắp theo thời gian. **Không** trả điểm số. `reason` của mục bị loại: `game | before_first | after_end | short_chat | recruiting | song_no_question | no_question`.
 
-**Quy tắc:**
+**Quy tắc** (bản chạy thật sau khi chỉnh theo buổi live 2026-12-26: `engine-api.md` §17.3; chỗ khác nhau thì §17.3 thắng):
 1. **Câu:** ngắt ở dấu kết câu hoặc khoảng nghỉ ≥ 0,8 s. Bỏ câu ảo giác (F-036 mục 13) trước.
 2. **Phần nói chuyện** {3}: mẫu < `darkBelow` = nói chuyện; bỏ khoảng lẻ < 30 s; mép dời ra ranh giới câu. Nếu cả buổi có < 10 % là nói chuyện mà vẫn có lời → coi cả buổi là nói chuyện, `warnings: no_talk_layout`.
 3. **Mở câu hỏi** {4}: câu có dấu hiệu **mạnh** luôn mở câu hỏi mới. Dấu hiệu **yếu** chỉ mở khi: chưa có câu hỏi nào đang mở, **hoặc** câu trước đã kết thúc và có khoảng nghỉ ≥ 1,5 s trước đó, và đã qua ≥ `mergeSec` từ câu hỏi đang mở. Lý do: người trả lời hay hỏi tu từ ("đúng không?"), không được cắt đôi câu trả lời. Hai lần mở cách < `mergeSec` → lấy cái đầu. Dòng TTS donate mà câu theo sau vẫn cùng chủ đề đang trả lời → là **chen ngang** (quy tắc 6), không phải câu hỏi mới, khi sau đó có "quay lại / quay trở lại / tiếp tục / nãy đang".

@@ -112,6 +112,38 @@ class ProjectRepository {
     return folder;
   }
 
+  /// New project filled by a `talkshow.build` [command] (F-063 13), then by
+  /// [options]. Returns its folder and what the command returned; nothing is
+  /// left behind when it fails.
+  Future<(String, JsonMap)> createTalkshow({
+    required String name,
+    required JsonMap command,
+    String? creatorId,
+    JsonMap? options,
+  }) async {
+    final folder = _newFolder();
+    final h = await engine.createProject(
+      dirOf(folder),
+      name: name,
+      aspect: command['mode'] == 'highlight'
+          ? ProjectAspect.portrait
+          : ProjectAspect.landscape,
+      creatorId: creatorId,
+    );
+    var ok = false;
+    final JsonMap result;
+    try {
+      result = await engine.buildTalkshow(h, command);
+      if (options != null) await engine.execute(h, options);
+      ok = true;
+    } finally {
+      await engine.closeProject(h);
+      // Only the folder made above, still without anything of the user.
+      if (!ok) await engine.deleteProject(dirOf(folder));
+    }
+    return (folder, result);
+  }
+
   Future<void> rename(String folder, String newName) async {
     final opened = await engine.openProject(dirOf(folder));
     try {

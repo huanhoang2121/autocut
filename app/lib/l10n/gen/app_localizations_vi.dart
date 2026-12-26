@@ -4747,4 +4747,999 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errNoKeyframes => 'Clip chưa có điểm âm lượng';
+
+  @override
+  String get tsPhone =>
+      'Tự dựng talkshow chỉ có trên máy tính (Windows, macOS)';
+
+  @override
+  String get tsNeedUpdate => 'Cần cập nhật app để tự dựng talkshow';
+
+  @override
+  String get tsSessions => 'Buổi live';
+
+  @override
+  String get tsNew => 'Buổi mới';
+
+  @override
+  String get tsPickFiles => 'Chọn tệp trên máy…';
+
+  @override
+  String get tsDrop => 'Thả tệp để tạo buổi live mới';
+
+  @override
+  String get tsDropNote =>
+      'Thả một hoặc nhiều tệp vào cửa sổ để tạo buổi mới. Mỗi tệp = một buổi.';
+
+  @override
+  String get tsEmptyTitle => 'Chưa có buổi live nào';
+
+  @override
+  String get tsEmptyBody =>
+      'Chọn tệp ghi buổi live (tối đa 4 giờ). App tìm từng câu hỏi và câu trả lời, bạn duyệt rồi mới tạo dự án.';
+
+  @override
+  String get tsAdding => 'Đang đọc tệp…';
+
+  @override
+  String tsAddFailed(String name, String reason) {
+    return 'Không thêm được $name: $reason';
+  }
+
+  @override
+  String get tsKnown => 'Nguồn này đã có trong danh sách buổi live';
+
+  @override
+  String get tsNoVideo => 'tệp không có hình';
+
+  @override
+  String get tsNoAudio => 'tệp không có tiếng';
+
+  @override
+  String get tsUnreadable => 'app không đọc được tệp này';
+
+  @override
+  String get tsStWaiting => 'Chờ bắt đầu';
+
+  @override
+  String get tsStQueued => 'Đang chờ';
+
+  @override
+  String get tsStAnalyzing => 'Đang phân tích';
+
+  @override
+  String get tsStInterrupted => 'Bị dừng giữa chừng';
+
+  @override
+  String get tsStReady => 'Sẵn sàng duyệt';
+
+  @override
+  String get tsStCreated => 'Đã tạo dự án';
+
+  @override
+  String get tsStNoQuestions => 'Không có câu hỏi';
+
+  @override
+  String get tsStNoSpeech => 'Không có lời nói';
+
+  @override
+  String get tsStFailed => 'Lỗi';
+
+  @override
+  String get tsStDamaged => 'Dữ liệu buổi bị hỏng';
+
+  @override
+  String get tsStTooLong => 'Dài quá 4 giờ';
+
+  @override
+  String tsQueuedNote(int count) {
+    return 'Chạy sau $count buổi khác';
+  }
+
+  @override
+  String tsReadyNote(int count, int flagged) {
+    return '$count đề xuất · $flagged cần xem';
+  }
+
+  @override
+  String get tsRunNext => 'Chạy buổi này kế tiếp';
+
+  @override
+  String get tsRelink => 'Liên kết lại nguồn…';
+
+  @override
+  String get tsDelete => 'Xoá buổi';
+
+  @override
+  String tsDeleteTitle(String name) {
+    return 'Xoá buổi $name?';
+  }
+
+  @override
+  String get tsDeleteBody =>
+      'Các đề xuất và chỉnh sửa của buổi này sẽ mất. Tệp nguồn và dự án đã tạo giữ nguyên.';
+
+  @override
+  String get tsDamagedBody =>
+      'Không đọc được dữ liệu duyệt của buổi này. Các buổi khác không ảnh hưởng. Xoá buổi rồi thêm lại tệp nguồn để làm lại.';
+
+  @override
+  String get tsDamagedDelete => 'Xoá dữ liệu hỏng';
+
+  @override
+  String get tsSource => 'Nguồn';
+
+  @override
+  String get tsLiveDate => 'Ngày live (giờ VN)';
+
+  @override
+  String get tsDateFromName => 'Lấy từ tên tệp. Sửa được.';
+
+  @override
+  String get tsDateFromFile => 'Lấy từ ngày của tệp — kiểm lại giúp. Sửa được.';
+
+  @override
+  String get tsDateTyped => 'Do bạn nhập';
+
+  @override
+  String get tsDateBad => 'Nhập ngày dạng MM/DD/YYYY';
+
+  @override
+  String tsNames(String project, String file) {
+    return 'Tên sẽ dùng: $project và $file…';
+  }
+
+  @override
+  String get tsFrame => 'Khung nguồn';
+
+  @override
+  String tsFrameWhole(String size) {
+    return 'Nguồn $size → dùng nguyên khung.';
+  }
+
+  @override
+  String tsFrameCrop(String size, String left, String right) {
+    return 'Nguồn $size → giữ $left–$right% chiều ngang, không mã hoá lại.';
+  }
+
+  @override
+  String get tsRules => 'Quy tắc…';
+
+  @override
+  String get tsRulesChanged => 'Đang dùng quy tắc đã sửa';
+
+  @override
+  String get tsRulesDefault => 'Đang dùng quy tắc mặc định';
+
+  @override
+  String get tsPreflight => 'Kiểm tra trước khi chạy';
+
+  @override
+  String get tsModelOk => 'Mô hình nhận dạng tiếng Việt đã có';
+
+  @override
+  String get tsModelMissing => 'Chưa có mô hình nhận dạng tiếng Việt';
+
+  @override
+  String tsDiskOk(String free) {
+    return 'Chỗ trống trên ổ: $free';
+  }
+
+  @override
+  String tsDiskLow(String free, String need) {
+    return 'Ổ chỉ còn $free — cần ít nhất $need để phân tích';
+  }
+
+  @override
+  String tsTooLong(String length) {
+    return 'Nguồn dài $length — tự dựng hỗ trợ tối đa 4 giờ. Hãy cắt nguồn thành các phần ≤ 4 giờ rồi chạy từng phần.';
+  }
+
+  @override
+  String get tsLocalNote =>
+      'Chạy nền, xử lý trên máy, không gửi media đi đâu. Bạn vẫn dựng dự án khác được.';
+
+  @override
+  String get tsStart => 'Bắt đầu phân tích';
+
+  @override
+  String get tsResume => 'Chạy tiếp';
+
+  @override
+  String tsStartAll(int count) {
+    return 'Bắt đầu tất cả ($count)';
+  }
+
+  @override
+  String get tsInterruptedNote =>
+      'App bị tắt khi đang phân tích. Phần đã nhận dạng được giữ lại, chạy tiếp sẽ nhanh hơn.';
+
+  @override
+  String tsAnalyzingTitle(String name) {
+    return 'Đang phân tích buổi $name';
+  }
+
+  @override
+  String tsQueuedTitle(String name) {
+    return 'Buổi $name đang chờ';
+  }
+
+  @override
+  String get tsBusyNote =>
+      'Đang đợi việc nhận dạng khác của app xong rồi mới chạy.';
+
+  @override
+  String tsEtaMin(int count) {
+    return 'Còn khoảng $count phút';
+  }
+
+  @override
+  String get tsEtaSoon => 'Còn chưa tới 1 phút';
+
+  @override
+  String get tsStepSpeech => 'Nhận dạng lời nói có mốc từng từ';
+
+  @override
+  String get tsStepMeasure => 'Đo độ to và độ sáng khung hình';
+
+  @override
+  String get tsStepSave => 'Lưu kết quả';
+
+  @override
+  String get tsStepFind => 'Tìm câu hỏi và áp bộ quy tắc';
+
+  @override
+  String get tsCancel => 'Huỷ phân tích';
+
+  @override
+  String get tsCancelNote =>
+      'Huỷ không tạo gì; kết quả dở dang không được dùng.';
+
+  @override
+  String get tsCancelling => 'Đang huỷ…';
+
+  @override
+  String tsCancelTitle(String name) {
+    return 'Huỷ phân tích buổi $name?';
+  }
+
+  @override
+  String get tsCancelBody =>
+      'Không có gì được tạo. Kết quả nhận dạng lời nói đã có vẫn giữ để lần sau chạy nhanh hơn.';
+
+  @override
+  String get tsKeepGoing => 'Tiếp tục phân tích';
+
+  @override
+  String get tsBackground => 'Chạy nền & về Dự án';
+
+  @override
+  String tsFailed(String reason) {
+    return 'Dừng phân tích: $reason. Kết quả dở dang không được dùng.';
+  }
+
+  @override
+  String get tsRetry => 'Thử lại';
+
+  @override
+  String get tsErrMissing => 'không tìm thấy tệp nguồn';
+
+  @override
+  String get tsErrDisk => 'ổ đĩa đầy';
+
+  @override
+  String get tsErrModel => 'chưa có mô hình nhận dạng tiếng Việt';
+
+  @override
+  String tsErrOther(String code) {
+    return 'không đọc được tệp nguồn ($code)';
+  }
+
+  @override
+  String get tsOtherSource =>
+      'Tệp này có nội dung khác nguồn đã phân tích nên không liên kết được.';
+
+  @override
+  String tsNoSpeechTitle(String name) {
+    return 'Không có lời nói trong buổi $name';
+  }
+
+  @override
+  String get tsNoSpeechBody =>
+      'Không tạo clip. Có thể tạo một dự án 16:9 gồm toàn bộ nguồn để dựng tay.';
+
+  @override
+  String tsNoQTitle(String name) {
+    return 'Không có câu hỏi nghe được trong buổi $name';
+  }
+
+  @override
+  String get tsNoQBody => 'Có lời nói nhưng không khớp dấu hiệu câu hỏi nào.';
+
+  @override
+  String get tsWholeProject => 'Tạo dự án toàn nguồn';
+
+  @override
+  String tsSeeDropped(int count) {
+    return 'Xem đã loại ($count)';
+  }
+
+  @override
+  String get tsManualClip => 'Clip thủ công';
+
+  @override
+  String tsReadyTitle(String name) {
+    return 'Buổi $name sẵn sàng duyệt';
+  }
+
+  @override
+  String get tsReview => 'Duyệt đề xuất';
+
+  @override
+  String get tsOpenHighlight => 'Mở dự án highlight';
+
+  @override
+  String get tsOpenLong => 'Mở bản talkshow dài';
+
+  @override
+  String get tsOpenSource => 'Mở dự án toàn nguồn';
+
+  @override
+  String tsMadeNames(String names) {
+    return 'Đã tạo: $names';
+  }
+
+  @override
+  String get tsProjectGone => 'Dự án này không còn trong danh sách';
+
+  @override
+  String tsBarRunning(String name, int percent) {
+    return 'Phân tích buổi $name: $percent%';
+  }
+
+  @override
+  String tsBarReady(String name, int count) {
+    return 'Buổi $name sẵn sàng duyệt · $count đề xuất';
+  }
+
+  @override
+  String tsBarNone(String name) {
+    return 'Buổi $name: không có câu hỏi nào';
+  }
+
+  @override
+  String tsBarFailed(String name) {
+    return 'Phân tích buổi $name bị lỗi';
+  }
+
+  @override
+  String get tsOpen => 'Mở';
+
+  @override
+  String get tsRulesTitle => 'Quy tắc tự dựng';
+
+  @override
+  String get tsRulesNote =>
+      'Dùng chung cho mọi buổi trên máy này. Buổi đã duyệt chỉ đổi khi bấm “Chạy lại bộ quy tắc”.';
+
+  @override
+  String get tsRBrightness => 'Phân loại khung hình theo độ sáng';
+
+  @override
+  String get tsRDark => 'Là nói chuyện khi độ sáng dưới';
+
+  @override
+  String get tsRMin => 'Ngắn nhất (giây)';
+
+  @override
+  String get tsRShort => 'Vào mục “Ngắn” khi dưới (giây)';
+
+  @override
+  String get tsRMax => 'Gắn cờ dài khi quá (giây)';
+
+  @override
+  String get tsRHead => 'Đệm trước chữ đầu (giây)';
+
+  @override
+  String get tsRTail => 'Đệm sau chữ cuối (giây)';
+
+  @override
+  String get tsRLimit => 'Giới hạn số clip chọn sẵn';
+
+  @override
+  String get tsRLimitN => 'Nhiều nhất';
+
+  @override
+  String get tsRCrop => 'Khung cắt cho nguồn ngang rộng hơn 16:9';
+
+  @override
+  String get tsRCropAuto => 'Tự lấy 16:9 ở giữa';
+
+  @override
+  String get tsRCropHand => 'Giữ từ … đến … % chiều ngang';
+
+  @override
+  String get tsRWords => 'Danh sách từ';
+
+  @override
+  String get tsRWordsNote => 'Mỗi dòng một mục. Dấu * thay cho 0–3 từ.';
+
+  @override
+  String get tsRNames => 'Từ điển tên riêng';
+
+  @override
+  String get tsRNamesNote =>
+      'Mỗi dòng: nghe được = viết đúng. Ví dụ: Bi Bô, Bi Bo = BiBo';
+
+  @override
+  String tsRNamesBad(int line) {
+    return 'Dòng $line chưa đúng dạng “nghe được = viết đúng”';
+  }
+
+  @override
+  String get tsROrder => 'Cần: ngắn nhất ≤ mục “Ngắn” ≤ gắn cờ dài';
+
+  @override
+  String get tsRReset => 'Về mặc định';
+
+  @override
+  String get tsRSave => 'Lưu';
+
+  @override
+  String get tsWStrong => 'Dấu hiệu câu hỏi mạnh';
+
+  @override
+  String get tsWWeak => 'Dấu hiệu câu hỏi yếu';
+
+  @override
+  String get tsWLead => 'Chữ đầu câu bỏ đi';
+
+  @override
+  String get tsWTrail => 'Chữ cuối bỏ đi';
+
+  @override
+  String get tsWAnswerEnd => 'Chuyển sang chuyện khác (kết thúc câu trả lời)';
+
+  @override
+  String get tsWSong => 'Trả lời bằng bài hát';
+
+  @override
+  String get tsWDrop => 'Tự loại (các từ cùng có mặt, nối bằng dấu +)';
+
+  @override
+  String get tsWSuggest => 'Gợi ý loại';
+
+  @override
+  String get tsWPhone => 'Gọi điện';
+
+  @override
+  String get tsWEnd => 'Hết phần nói chuyện';
+
+  @override
+  String get tsWLong => 'Bỏ ở bản dài';
+
+  @override
+  String get tsProposals => 'Đề xuất highlight';
+
+  @override
+  String tsTabMain(int count) {
+    return 'Đề xuất $count';
+  }
+
+  @override
+  String tsTabShort(int count) {
+    return 'Ngắn $count';
+  }
+
+  @override
+  String tsTabDropped(int count) {
+    return 'Đã loại $count';
+  }
+
+  @override
+  String get tsTabShortTip => 'Ngắn — cân nhắc';
+
+  @override
+  String get tsFAll => 'Tất cả';
+
+  @override
+  String tsFFlagged(int count) {
+    return 'Có cờ $count';
+  }
+
+  @override
+  String tsFUnseen(int count) {
+    return 'Chưa xem $count';
+  }
+
+  @override
+  String tsPicked(int count, String length) {
+    return 'Đã chọn $count · tổng $length';
+  }
+
+  @override
+  String get tsPickAll => 'Chọn hết';
+
+  @override
+  String get tsPickNone => 'Bỏ chọn hết';
+
+  @override
+  String get tsNoneHere => 'Không có mục nào';
+
+  @override
+  String get tsNoneFilter => 'Không có mục nào khớp bộ lọc';
+
+  @override
+  String get tsRestore => 'Khôi phục';
+
+  @override
+  String tsFlOver(String length) {
+    return 'Dài hơn $length';
+  }
+
+  @override
+  String get tsFlNext => 'Mép cuối chạm câu kế';
+
+  @override
+  String get tsFlSong => 'Trả lời bằng bài hát';
+
+  @override
+  String get tsFlUnclear => 'Câu hỏi không rõ';
+
+  @override
+  String get tsFlAnti => 'Gợi ý loại: anti-fan';
+
+  @override
+  String get tsFlOne => 'Gợi ý loại: trả lời 1 câu';
+
+  @override
+  String get tsFlPhone => 'Gợi ý loại: gọi điện';
+
+  @override
+  String get tsFlEdge => 'Mép ước lượng — nghe lại';
+
+  @override
+  String get tsFlTitle => 'Chữ dài — nên rút gọn';
+
+  @override
+  String tsFlCuts(int count) {
+    return '$count đoạn bỏ';
+  }
+
+  @override
+  String get tsFlEdited => 'Đã chỉnh tay';
+
+  @override
+  String get tsFlManual => 'Thủ công';
+
+  @override
+  String get tsFlNoTitle => 'Chưa có chữ tiêu đề';
+
+  @override
+  String get tsFlStale => 'Không còn trong kết quả mới';
+
+  @override
+  String tsFlLimit(int count) {
+    return 'Vượt giới hạn $count clip';
+  }
+
+  @override
+  String get tsWhyGame => 'Trong phần không nói chuyện';
+
+  @override
+  String get tsWhyBefore => 'Trước câu hỏi đầu tiên';
+
+  @override
+  String get tsWhyAfter => 'Sau khi hết phần nói chuyện';
+
+  @override
+  String get tsWhyShort => 'Chat quá ngắn';
+
+  @override
+  String get tsWhyRecruit => 'Câu hỏi tuyển dụng';
+
+  @override
+  String get tsWhySong => 'Nhạc không phải trả lời';
+
+  @override
+  String get tsWhyNoQ => 'Không có câu hỏi';
+
+  @override
+  String get tsWhyOther => 'Bị quy tắc loại';
+
+  @override
+  String get tsModeHl => 'Highlight 9:16';
+
+  @override
+  String get tsModeSrc => 'Nguồn 16:9';
+
+  @override
+  String tsPiece(int n, int count, int cuts) {
+    return 'Đoạn $n/$count · tự nhảy qua $cuts đoạn bỏ';
+  }
+
+  @override
+  String get tsBuilding => 'Đang dựng hình xem trước…';
+
+  @override
+  String tsPreviewFailed(String reason) {
+    return 'Không xem trước được: $reason';
+  }
+
+  @override
+  String get tsNoPicture => 'Máy này chưa xem trước được hình';
+
+  @override
+  String get tsPlay => 'Phát / dừng';
+
+  @override
+  String get tsToStart => 'Về đầu clip';
+
+  @override
+  String get tsToEnd => 'Tới cuối clip';
+
+  @override
+  String get tsFrameBack => 'Lùi 1 khung';
+
+  @override
+  String get tsFrameNext => 'Tới 1 khung';
+
+  @override
+  String tsPos(String time) {
+    return 'nguồn $time';
+  }
+
+  @override
+  String tsDetail(int n, int count) {
+    return 'Đề xuất $n / $count';
+  }
+
+  @override
+  String get tsDetailNone =>
+      'Chọn một đề xuất để xem, hoặc đặt I và O trên nguồn để tạo clip thủ công.';
+
+  @override
+  String get tsPrev => 'Đề xuất trước';
+
+  @override
+  String get tsNext => 'Đề xuất kế';
+
+  @override
+  String get tsTitleLabel => 'Chữ câu hỏi trên màn hình';
+
+  @override
+  String get tsTitleHint => 'Để trống nếu chưa có';
+
+  @override
+  String get tsTitleReset => 'Về đề xuất';
+
+  @override
+  String get tsTitleAuto => 'Lấy câu hỏi trong đoạn';
+
+  @override
+  String get tsTitleNone => 'Không nghe thấy câu hỏi nào trong đoạn này';
+
+  @override
+  String tsHeard(String text) {
+    return 'Nghe được: “$text”';
+  }
+
+  @override
+  String get tsEdgeStart => 'Mép đầu';
+
+  @override
+  String get tsEdgeEnd => 'Mép cuối';
+
+  @override
+  String get tsEdgeBad => 'Nhập giờ dạng 0:44:05.240';
+
+  @override
+  String get tsMinus10 => 'Lùi 10 ms';
+
+  @override
+  String get tsPlus10 => 'Tiến 10 ms';
+
+  @override
+  String get tsHear => 'Nghe quanh mép';
+
+  @override
+  String get tsAtPlayhead => 'Đặt tại con chạy';
+
+  @override
+  String tsCuts(int count) {
+    return 'Đoạn bỏ ($count)';
+  }
+
+  @override
+  String get tsCutsHint => 'Kéo chọn trên sóng âm rồi bấm Del để bỏ một đoạn.';
+
+  @override
+  String get tsCutDonate => 'đọc donate khác';
+
+  @override
+  String get tsCutSide => 'câu hỏi phụ';
+
+  @override
+  String get tsCutReplay => 'đọc lại donate';
+
+  @override
+  String get tsCutHand => 'bỏ tay';
+
+  @override
+  String get tsCutRemove => 'Bỏ đoạn này khỏi danh sách';
+
+  @override
+  String get tsCutDo => 'Bỏ đoạn đang chọn';
+
+  @override
+  String tsCutAdded(String seconds, String length) {
+    return 'Đã thêm đoạn bỏ $seconds s · clip còn $length';
+  }
+
+  @override
+  String get tsLength => 'Thời lượng';
+
+  @override
+  String tsLengthNote(String source, String cut) {
+    return '$source nguồn − $cut s bỏ';
+  }
+
+  @override
+  String get tsRemoveManual => 'Xoá clip thủ công';
+
+  @override
+  String tsManualAdded(String length) {
+    return 'Đã thêm clip thủ công · $length';
+  }
+
+  @override
+  String tsMarkIn(String time) {
+    return 'Đã đặt đầu clip tại $time. Tới cuối đoạn rồi bấm O.';
+  }
+
+  @override
+  String tsMarkOut(String time) {
+    return 'Đã đặt cuối clip tại $time. Tới đầu đoạn rồi bấm I.';
+  }
+
+  @override
+  String get tsWholeLive => 'Cả buổi';
+
+  @override
+  String get tsTierDetail => 'Chi tiết';
+
+  @override
+  String get tsTalk => 'Nói chuyện';
+
+  @override
+  String get tsGame => 'Không nói chuyện';
+
+  @override
+  String tsTalkRange(String start, String end) {
+    return 'Phần nói chuyện chính $start → $end';
+  }
+
+  @override
+  String get tsTalkRangeNote => 'Kéo ngoặc để sửa. Dùng cho bản talkshow dài.';
+
+  @override
+  String get tsNoTalk =>
+      'Không thấy đoạn khung hình tối nào nên cả buổi được coi là nói chuyện.';
+
+  @override
+  String get tsSnap => 'Mép không cắt chữ';
+
+  @override
+  String get tsZoomIn => 'Phóng to';
+
+  @override
+  String get tsZoomOut => 'Thu nhỏ';
+
+  @override
+  String get tsZoomClip => 'Vừa clip';
+
+  @override
+  String tsPadStart(String word, String seconds) {
+    return 'trước chữ đầu “$word” $seconds s';
+  }
+
+  @override
+  String tsPadEnd(String word, String seconds) {
+    return 'sau chữ cuối “$word” $seconds s';
+  }
+
+  @override
+  String tsGapNext(String seconds) {
+    return 'cách chữ sau $seconds s';
+  }
+
+  @override
+  String tsCutsWord(String word) {
+    return 'Mép đang cắt vào chữ “$word”';
+  }
+
+  @override
+  String get tsTouches => 'Mép cuối rơi vào câu hỏi kế tiếp.';
+
+  @override
+  String tsMoveBefore(String word) {
+    return 'Dời về trước “$word”';
+  }
+
+  @override
+  String tsMoveAfter(String word) {
+    return 'Dời ra sau “$word”';
+  }
+
+  @override
+  String get tsNoWords => 'Không có chữ nào quanh đây';
+
+  @override
+  String get tsGone =>
+      'Kết quả phân tích của buổi này đã bị xoá khỏi kho. Phân tích lại để xem chữ và sóng âm; các chỉnh sửa của bạn được giữ.';
+
+  @override
+  String get tsAgain => 'Phân tích lại';
+
+  @override
+  String get tsNarrow => 'Mở rộng cửa sổ để duyệt';
+
+  @override
+  String get tsPaneList => 'Danh sách';
+
+  @override
+  String get tsPaneDetail => 'Chi tiết';
+
+  @override
+  String get tsRerun => 'Chạy lại bộ quy tắc…';
+
+  @override
+  String get tsRerunTitle => 'Chạy lại bộ quy tắc';
+
+  @override
+  String get tsRerunBody =>
+      'Áp trên kết quả phân tích đã lưu, không phân tích lại nguồn. Là một bước hoàn tác.';
+
+  @override
+  String tsRerunEdited(int count) {
+    return '$count đề xuất bạn đã chỉnh tay';
+  }
+
+  @override
+  String get tsRerunKeep => 'Giữ bản đã chỉnh (khuyên dùng)';
+
+  @override
+  String get tsRerunReplace => 'Thay bằng kết quả mới';
+
+  @override
+  String get tsRerunManual => 'Clip thủ công luôn được giữ.';
+
+  @override
+  String get tsRerunDo => 'Chạy lại';
+
+  @override
+  String tsRerunDone(int count) {
+    return 'Đã chạy lại: $count đề xuất';
+  }
+
+  @override
+  String tsCreate(int count) {
+    return 'Tạo dự án ($count)';
+  }
+
+  @override
+  String tsCreateTitle(String name) {
+    return 'Tạo dự án từ buổi $name';
+  }
+
+  @override
+  String tsCreateHl(String name) {
+    return 'Highlight 9:16 · $name';
+  }
+
+  @override
+  String tsCreateHlNote(int count, String length) {
+    return '$count clip · tổng $length · 1080×1920 30 fps · chữ tiêu đề và phụ đề theo mẫu highlight';
+  }
+
+  @override
+  String tsCreateLong(String name) {
+    return 'Talkshow dài 16:9 · $name';
+  }
+
+  @override
+  String tsCreateLongNote(String start, String end, String length) {
+    return '$start → $end · còn $length sau khi bỏ phần không nói chuyện, đoạn đọc mật khẩu, chờ và gọi điện · không có chữ';
+  }
+
+  @override
+  String get tsCreateNoHl => 'Chưa chọn đề xuất nào';
+
+  @override
+  String get tsCreateNoLong => 'Không có phần nói chuyện để dựng bản dài';
+
+  @override
+  String tsCreateMany(int count) {
+    return 'Một dự án chứa tối đa $count clip. Bỏ chọn bớt.';
+  }
+
+  @override
+  String tsCreateUnseen(int count) {
+    return '$count đề xuất có cờ chưa xem';
+  }
+
+  @override
+  String get tsCreateSee => 'Xem các mục này';
+
+  @override
+  String tsCreateTaken(String wanted, String name) {
+    return '$wanted đã có → sẽ dùng $name';
+  }
+
+  @override
+  String tsCreateUntitled(int count) {
+    return '$count clip thủ công chưa có chữ → app tự tìm câu hỏi trong đoạn khi tạo (không chặn)';
+  }
+
+  @override
+  String get tsCreateCopy => 'Không chép media, dùng nguồn gốc';
+
+  @override
+  String get tsCreateScan =>
+      'Lần đầu mở dự án highlight, app tự quét từ tục rồi mở phần duyệt — không tự áp dụng.';
+
+  @override
+  String tsCreateDo(int count) {
+    return 'Tạo $count dự án';
+  }
+
+  @override
+  String get tsCreating => 'Đang tạo dự án…';
+
+  @override
+  String tsDone(int count) {
+    return 'Đã tạo $count dự án';
+  }
+
+  @override
+  String tsDoneHl(String name, int count) {
+    return '$name · $count clip highlight';
+  }
+
+  @override
+  String tsDoneLong(String name, String length) {
+    return '$name · $length · 16:9';
+  }
+
+  @override
+  String tsDoneRenamed(String wanted, String name) {
+    return 'Tên đã đổi vì trùng: $wanted → $name';
+  }
+
+  @override
+  String tsDoneUntitled(String codes) {
+    return 'Chưa có chữ tiêu đề: $codes';
+  }
+
+  @override
+  String get tsDoneBack => 'Về danh sách buổi';
+
+  @override
+  String tsCreateError(String reason) {
+    return 'Không tạo được dự án: $reason';
+  }
+
+  @override
+  String get tsSaveError =>
+      'Không lưu được thay đổi vào ổ đĩa. App sẽ thử lại ở lần sửa kế tiếp.';
+
+  @override
+  String get tsKeys => 'Phím tắt';
+
+  @override
+  String get tsKeysBody =>
+      '↑ ↓ đổi đề xuất · X chọn/bỏ · Space phát · ← → 1 khung (Shift 1 giây) · I O đặt mép · E đổi mép · Alt ← → 10 ms (Alt Shift 50 ms) · P nghe mép · Del đoạn bỏ · F2 sửa chữ · Mod Enter tạo dự án';
+
+  @override
+  String get tsCutSong => 'nhạc';
 }

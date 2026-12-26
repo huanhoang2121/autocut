@@ -9,11 +9,13 @@ import 'dart:typed_data';
 
 import 'engine_audio.dart';
 import 'engine_package.dart';
+import 'engine_talkshow.dart';
 import 'engine_text.dart';
 import 'engine_types.dart';
 
 export 'engine_audio.dart';
 export 'engine_package.dart';
+export 'engine_talkshow.dart';
 export 'engine_text.dart';
 export 'engine_types.dart';
 
@@ -420,6 +422,41 @@ abstract interface class EngineApi {
     int t1,
     int count,
   );
+
+  // --- Automatic talkshow (m3-talkshow-auto.md, F-063) ---------------------
+
+  /// This engine finds the questions of a live (ABI 0.15).
+  bool get canTalkshow;
+
+  /// `ac_talkshow_analyze_start`: recognises and measures a source once; later
+  /// calls reuse it. Progress detail: `{"stage": transcribing | measuring |
+  /// saving}`. Reasons: `too_long`, `no_audio`, `model_missing`,
+  /// `media_not_found`; DISK_FULL; BUSY while other speech is recognised.
+  EngineTask<TalkshowAnalysis> analyzeTalkshow({
+    required String locator,
+    required String fingerprint,
+    required int durationFl,
+    List<TalkshowName> names = const [],
+  });
+
+  /// `ac_talkshow_default_rules`.
+  Future<TalkshowRules> talkshowDefaultRules();
+
+  /// `ac_talkshow_propose`, off the UI isolate. Reason: `not_analyzed`.
+  Future<TalkshowResult> proposeTalkshow(
+    String fingerprint, {
+    TalkshowRules? rules,
+    List<TalkshowName> names = const [],
+  });
+
+  /// `ac_talkshow_window`: at most [talkshowWindowMaxFl] long.
+  Future<TalkshowWindow> talkshowWindow(String fingerprint, SourceSpan span);
+
+  /// `ac_talkshow_overview`: [count] values over the whole live.
+  Future<TalkshowOverview> talkshowOverview(String fingerprint, int count);
+
+  /// [execute] of `talkshow.build`, off the UI isolate: it may take seconds.
+  Future<JsonMap> buildTalkshow(ProjectHandle project, JsonMap command);
 
   // --- Microphone (m2-music-voice.md 4) --------------------------------------
 

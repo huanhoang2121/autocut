@@ -5,6 +5,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/ac_theme.dart';
@@ -12,6 +13,7 @@ import '../../../core/design_system/tokens.dart';
 import '../../../core/design_system/widgets.dart';
 import '../../../core/engine/engine_api.dart';
 import '../../../core/engine/engine_providers.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../ai_control/application/ai_control.dart';
@@ -22,6 +24,8 @@ import '../../project_package/application/package_job.dart';
 import '../../project_package/presentation/package_dialog.dart';
 import '../../project_package/presentation/package_drop.dart';
 import '../../projects/presentation/project_list.dart';
+import '../../talkshow/application/talkshow_controller.dart';
+import '../../talkshow/application/talkshow_settings.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -95,6 +99,7 @@ class _Sidebar extends ConsumerWidget {
       bool selected = false,
       Key? key,
       VoidCallback? onTap,
+      Widget? trailing,
     }) => Padding(
       padding: const EdgeInsets.symmetric(vertical: AcSpace.s1),
       child: Material(
@@ -126,6 +131,7 @@ class _Sidebar extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                ?trailing,
               ],
             ),
           ),
@@ -155,7 +161,7 @@ class _Sidebar extends ConsumerWidget {
             onTap: () => openMusicLog(context),
           ),
           item(Icons.flag_outlined, l.navBannedWords),
-          item(Icons.view_sidebar_outlined, l.navTalkshowAuto),
+          _TalkshowEntry(item: item),
           const Spacer(),
           // So far those of the AI channel (F-075) and the music (F-071).
           item(
@@ -209,6 +215,53 @@ class _Sidebar extends ConsumerWidget {
   }
 }
 
+/// The way to the automatic talkshow (F-063), with the number of lives that
+/// wait for a review, or how far the analysis is. Phones and tablets only see
+/// that it exists.
+class _TalkshowEntry extends ConsumerWidget {
+  const _TalkshowEntry({required this.item});
+
+  final Widget Function(
+    IconData icon,
+    String label, {
+    Key? key,
+    VoidCallback? onTap,
+    Widget? trailing,
+  })
+  item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    const key = ValueKey('home-talkshow');
+    const icon = Icons.view_sidebar_outlined;
+    if (!ref.watch(talkshowDesktopProvider)) {
+      return Tooltip(
+        message: l.tsPhone,
+        triggerMode: TooltipTriggerMode.tap,
+        child: Opacity(
+          opacity: 0.45,
+          child: AbsorbPointer(child: item(icon, l.navTalkshowAuto, key: key)),
+        ),
+      );
+    }
+    final (ready, percent) = ref.watch(
+      talkshowControllerProvider.select((s) => (s.readyCount, s.run?.percent)),
+    );
+    return item(
+      icon,
+      l.navTalkshowAuto,
+      key: key,
+      onTap: () => context.go(AppRoutes.talkshow),
+      trailing: percent != null
+          ? AcChip('$percent%', accent: true)
+          : ready > 0
+          ? AcChip('$ready', accent: true)
+          : null,
+    );
+  }
+}
+
 class _HomeMain extends ConsumerWidget {
   const _HomeMain({required this.windowClass, required this.onNewProject});
 
@@ -221,6 +274,7 @@ class _HomeMain extends ConsumerWidget {
     final t = context.ac;
     final pad = windowClass.isCompact ? AcSpace.s5 : AcSpace.s7;
     final packages = ref.watch(packageSupportProvider);
+    final desktop = ref.watch(talkshowDesktopProvider);
     final updateNeeded = packages == false ? l.pkgNeedUpdate : '';
     final startCards = [
       _NewProjectCard(onNewProject: onNewProject),
@@ -292,6 +346,16 @@ class _HomeMain extends ConsumerWidget {
                           packages == false
                               ? '${l.pkgImport}\n$updateNeeded'
                               : l.pkgImport,
+                        ),
+                      ),
+                      PopupMenuItem(
+                        key: const ValueKey('home-talkshow'),
+                        enabled: desktop,
+                        onTap: () => context.go(AppRoutes.talkshow),
+                        child: Text(
+                          desktop
+                              ? l.navTalkshowAuto
+                              : '${l.navTalkshowAuto}\n${l.tsPhone}',
                         ),
                       ),
                     ],

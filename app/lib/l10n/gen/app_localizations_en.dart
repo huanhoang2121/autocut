@@ -4880,4 +4880,1002 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errNoKeyframes => 'The clip has no volume points';
+
+  @override
+  String get tsPhone =>
+      'Automatic talkshow editing is only available on computers (Windows, macOS)';
+
+  @override
+  String get tsNeedUpdate => 'Update the app to use automatic talkshow editing';
+
+  @override
+  String get tsSessions => 'Lives';
+
+  @override
+  String get tsNew => 'New live';
+
+  @override
+  String get tsPickFiles => 'Choose files…';
+
+  @override
+  String get tsDrop => 'Drop files to add lives';
+
+  @override
+  String get tsDropNote =>
+      'Drop one or more files on the window. Each file is one live.';
+
+  @override
+  String get tsEmptyTitle => 'No lives yet';
+
+  @override
+  String get tsEmptyBody =>
+      'Choose a recording of a live (4 hours at most). The app finds each question and answer; you review them before any project is made.';
+
+  @override
+  String get tsAdding => 'Reading the file…';
+
+  @override
+  String tsAddFailed(String name, String reason) {
+    return 'Could not add $name: $reason';
+  }
+
+  @override
+  String get tsKnown => 'This source is already in the list';
+
+  @override
+  String get tsNoVideo => 'the file has no picture';
+
+  @override
+  String get tsNoAudio => 'the file has no sound';
+
+  @override
+  String get tsUnreadable => 'the file cannot be read';
+
+  @override
+  String get tsStWaiting => 'Not started';
+
+  @override
+  String get tsStQueued => 'Waiting';
+
+  @override
+  String get tsStAnalyzing => 'Analysing';
+
+  @override
+  String get tsStInterrupted => 'Interrupted';
+
+  @override
+  String get tsStReady => 'Ready to review';
+
+  @override
+  String get tsStCreated => 'Projects made';
+
+  @override
+  String get tsStNoQuestions => 'No questions';
+
+  @override
+  String get tsStNoSpeech => 'No speech';
+
+  @override
+  String get tsStFailed => 'Failed';
+
+  @override
+  String get tsStDamaged => 'Damaged data';
+
+  @override
+  String get tsStTooLong => 'Longer than 4 hours';
+
+  @override
+  String tsQueuedNote(int count) {
+    return 'Runs after $count other(s)';
+  }
+
+  @override
+  String tsReadyNote(int count, int flagged) {
+    return '$count proposals · $flagged to check';
+  }
+
+  @override
+  String get tsRunNext => 'Run this one next';
+
+  @override
+  String get tsRelink => 'Relink the source…';
+
+  @override
+  String get tsDelete => 'Delete the live';
+
+  @override
+  String tsDeleteTitle(String name) {
+    return 'Delete live $name?';
+  }
+
+  @override
+  String get tsDeleteBody =>
+      'Its proposals and your changes are lost. The source file and the projects made from it stay.';
+
+  @override
+  String get tsDamagedBody =>
+      'The review data of this live cannot be read. Other lives are not affected. Delete it and add the source again.';
+
+  @override
+  String get tsDamagedDelete => 'Delete the damaged data';
+
+  @override
+  String get tsSource => 'Source';
+
+  @override
+  String get tsLiveDate => 'Day of the live (Vietnam time)';
+
+  @override
+  String get tsDateFromName => 'From the file name. You can change it.';
+
+  @override
+  String get tsDateFromFile =>
+      'From the date of the file: please check it. You can change it.';
+
+  @override
+  String get tsDateTyped => 'Typed by you';
+
+  @override
+  String get tsDateBad => 'Type the day as MM/DD/YYYY';
+
+  @override
+  String tsNames(String project, String file) {
+    return 'Names: $project and $file…';
+  }
+
+  @override
+  String get tsFrame => 'Source frame';
+
+  @override
+  String tsFrameWhole(String size) {
+    return 'Source $size: the whole frame is used.';
+  }
+
+  @override
+  String tsFrameCrop(String size, String left, String right) {
+    return 'Source $size: $left–$right% of the width is kept, nothing is encoded again.';
+  }
+
+  @override
+  String get tsRules => 'Rules…';
+
+  @override
+  String get tsRulesChanged => 'Using changed rules';
+
+  @override
+  String get tsRulesDefault => 'Using the default rules';
+
+  @override
+  String get tsPreflight => 'Before it starts';
+
+  @override
+  String get tsModelOk => 'The Vietnamese speech model is installed';
+
+  @override
+  String get tsModelMissing => 'The Vietnamese speech model is missing';
+
+  @override
+  String tsDiskOk(String free) {
+    return 'Free space: $free';
+  }
+
+  @override
+  String tsDiskLow(String free, String need) {
+    return 'Only $free left: the analysis needs at least $need';
+  }
+
+  @override
+  String tsTooLong(String length) {
+    return 'The source is $length long: 4 hours at most are supported. Cut it into parts of 4 hours or less and run each part.';
+  }
+
+  @override
+  String get tsLocalNote =>
+      'Runs in the background on this machine. Nothing is sent anywhere, and you can go on editing.';
+
+  @override
+  String get tsStart => 'Start the analysis';
+
+  @override
+  String get tsResume => 'Continue';
+
+  @override
+  String tsStartAll(int count) {
+    return 'Start all ($count)';
+  }
+
+  @override
+  String get tsInterruptedNote =>
+      'The app was closed during the analysis. What was recognised is kept, so continuing is faster.';
+
+  @override
+  String tsAnalyzingTitle(String name) {
+    return 'Analysing live $name';
+  }
+
+  @override
+  String tsQueuedTitle(String name) {
+    return 'Live $name is waiting';
+  }
+
+  @override
+  String get tsBusyNote =>
+      'Waiting for another speech recognition of the app to finish.';
+
+  @override
+  String tsEtaMin(int count) {
+    return 'About $count min left';
+  }
+
+  @override
+  String get tsEtaSoon => 'Less than a minute left';
+
+  @override
+  String get tsStepSpeech => 'Recognising speech, word by word';
+
+  @override
+  String get tsStepMeasure => 'Measuring loudness and brightness';
+
+  @override
+  String get tsStepSave => 'Saving';
+
+  @override
+  String get tsStepFind => 'Finding questions with the rules';
+
+  @override
+  String get tsCancel => 'Cancel the analysis';
+
+  @override
+  String get tsCancelNote =>
+      'Nothing is made when you cancel, and unfinished results are not used.';
+
+  @override
+  String get tsCancelling => 'Cancelling…';
+
+  @override
+  String tsCancelTitle(String name) {
+    return 'Cancel the analysis of live $name?';
+  }
+
+  @override
+  String get tsCancelBody =>
+      'Nothing is made. Speech that was recognised is kept, so that the next time is faster.';
+
+  @override
+  String get tsKeepGoing => 'Keep analysing';
+
+  @override
+  String get tsBackground => 'Run in the background';
+
+  @override
+  String tsFailed(String reason) {
+    return 'The analysis stopped: $reason. Unfinished results are not used.';
+  }
+
+  @override
+  String get tsRetry => 'Try again';
+
+  @override
+  String get tsErrMissing => 'the source file was not found';
+
+  @override
+  String get tsErrDisk => 'the disk is full';
+
+  @override
+  String get tsErrModel => 'the Vietnamese speech model is missing';
+
+  @override
+  String tsErrOther(String code) {
+    return 'the source could not be read ($code)';
+  }
+
+  @override
+  String get tsOtherSource =>
+      'This file is not the source that was analysed, so it cannot be linked.';
+
+  @override
+  String tsNoSpeechTitle(String name) {
+    return 'No speech in live $name';
+  }
+
+  @override
+  String get tsNoSpeechBody =>
+      'No clips. You can make a 16:9 project with the whole source and edit it yourself.';
+
+  @override
+  String tsNoQTitle(String name) {
+    return 'No question was heard in live $name';
+  }
+
+  @override
+  String get tsNoQBody =>
+      'There is speech, but nothing that sounds like a question.';
+
+  @override
+  String get tsWholeProject => 'Make a project of the whole source';
+
+  @override
+  String tsSeeDropped(int count) {
+    return 'See the dropped ones ($count)';
+  }
+
+  @override
+  String get tsManualClip => 'Clip by hand';
+
+  @override
+  String tsReadyTitle(String name) {
+    return 'Live $name is ready';
+  }
+
+  @override
+  String get tsReview => 'Review';
+
+  @override
+  String get tsOpenHighlight => 'Open the highlight project';
+
+  @override
+  String get tsOpenLong => 'Open the long talkshow';
+
+  @override
+  String get tsOpenSource => 'Open the whole-source project';
+
+  @override
+  String tsMadeNames(String names) {
+    return 'Made: $names';
+  }
+
+  @override
+  String get tsProjectGone => 'This project is no longer in the list';
+
+  @override
+  String tsBarRunning(String name, int percent) {
+    return 'Analysing live $name: $percent%';
+  }
+
+  @override
+  String tsBarReady(String name, int count) {
+    return 'Live $name is ready · $count proposals';
+  }
+
+  @override
+  String tsBarNone(String name) {
+    return 'Live $name: no questions';
+  }
+
+  @override
+  String tsBarFailed(String name) {
+    return 'The analysis of live $name failed';
+  }
+
+  @override
+  String get tsOpen => 'Open';
+
+  @override
+  String get tsRulesTitle => 'Rules';
+
+  @override
+  String get tsRulesNote =>
+      'Used for every live on this machine. A reviewed live only changes when you run the rules again.';
+
+  @override
+  String get tsRBrightness => 'Tell talk from the rest by brightness';
+
+  @override
+  String get tsRDark => 'It is talk when the brightness is below';
+
+  @override
+  String get tsRMin => 'Shortest (seconds)';
+
+  @override
+  String get tsRShort => '“Short” below (seconds)';
+
+  @override
+  String get tsRMax => 'Flagged as long above (seconds)';
+
+  @override
+  String get tsRHead => 'Room before the first word (seconds)';
+
+  @override
+  String get tsRTail => 'Room after the last word (seconds)';
+
+  @override
+  String get tsRLimit => 'Limit the clips that are selected';
+
+  @override
+  String get tsRLimitN => 'At most';
+
+  @override
+  String get tsRCrop => 'Crop of landscape sources wider than 16:9';
+
+  @override
+  String get tsRCropAuto => '16:9 from the middle';
+
+  @override
+  String get tsRCropHand => 'Keep from … to … % of the width';
+
+  @override
+  String get tsRWords => 'Word lists';
+
+  @override
+  String get tsRWordsNote => 'One per line. * stands for 0–3 words.';
+
+  @override
+  String get tsRNames => 'Names';
+
+  @override
+  String get tsRNamesNote =>
+      'One per line: heard = right. Example: Bi Bo, Bee Bo = BiBo';
+
+  @override
+  String tsRNamesBad(int line) {
+    return 'Line $line is not “heard = right”';
+  }
+
+  @override
+  String get tsROrder => 'Needed: shortest ≤ “Short” ≤ long';
+
+  @override
+  String get tsRReset => 'Defaults';
+
+  @override
+  String get tsRSave => 'Save';
+
+  @override
+  String get tsWStrong => 'Sure signs of a question';
+
+  @override
+  String get tsWWeak => 'Weak signs of a question';
+
+  @override
+  String get tsWLead => 'Openings that are dropped';
+
+  @override
+  String get tsWTrail => 'Endings that are dropped';
+
+  @override
+  String get tsWAnswerEnd => 'Moves on (ends the answer)';
+
+  @override
+  String get tsWSong => 'Answers with a song';
+
+  @override
+  String get tsWDrop => 'Dropped (words that come together, joined by +)';
+
+  @override
+  String get tsWSuggest => 'Suggested to drop';
+
+  @override
+  String get tsWPhone => 'Phone calls';
+
+  @override
+  String get tsWEnd => 'End of the talk';
+
+  @override
+  String get tsWLong => 'Left out of the long version';
+
+  @override
+  String get tsProposals => 'Proposals';
+
+  @override
+  String tsTabMain(int count) {
+    return 'Proposals $count';
+  }
+
+  @override
+  String tsTabShort(int count) {
+    return 'Short $count';
+  }
+
+  @override
+  String tsTabDropped(int count) {
+    return 'Dropped $count';
+  }
+
+  @override
+  String get tsTabShortTip => 'Short: your call';
+
+  @override
+  String get tsFAll => 'All';
+
+  @override
+  String tsFFlagged(int count) {
+    return 'Flagged $count';
+  }
+
+  @override
+  String tsFUnseen(int count) {
+    return 'Not opened $count';
+  }
+
+  @override
+  String tsPicked(int count, String length) {
+    return '$count selected · $length in all';
+  }
+
+  @override
+  String get tsPickAll => 'Select all';
+
+  @override
+  String get tsPickNone => 'Select none';
+
+  @override
+  String get tsNoneHere => 'Nothing here';
+
+  @override
+  String get tsNoneFilter => 'Nothing matches the filter';
+
+  @override
+  String get tsRestore => 'Restore';
+
+  @override
+  String tsFlOver(String length) {
+    return 'Longer than $length';
+  }
+
+  @override
+  String get tsFlNext => 'The end touches the next question';
+
+  @override
+  String get tsFlSong => 'Answered with a song';
+
+  @override
+  String get tsFlUnclear => 'Unclear question';
+
+  @override
+  String get tsFlAnti => 'Suggested to drop: anti';
+
+  @override
+  String get tsFlOne => 'Suggested to drop: one-line answer';
+
+  @override
+  String get tsFlPhone => 'Suggested to drop: phone call';
+
+  @override
+  String get tsFlEdge => 'Estimated edge: listen to it';
+
+  @override
+  String get tsFlTitle => 'Long title: shorten it';
+
+  @override
+  String tsFlCuts(int count) {
+    return '$count cut(s)';
+  }
+
+  @override
+  String get tsFlEdited => 'Changed by hand';
+
+  @override
+  String get tsFlManual => 'By hand';
+
+  @override
+  String get tsFlNoTitle => 'No title';
+
+  @override
+  String get tsFlStale => 'Not in the new result';
+
+  @override
+  String tsFlLimit(int count) {
+    return 'Over the limit of $count clips';
+  }
+
+  @override
+  String get tsWhyGame => 'Outside the talk part';
+
+  @override
+  String get tsWhyBefore => 'Before the first question';
+
+  @override
+  String get tsWhyAfter => 'After the end of the talk';
+
+  @override
+  String get tsWhyShort => 'Too short';
+
+  @override
+  String get tsWhyRecruit => 'Recruiting';
+
+  @override
+  String get tsWhySong => 'Music that answers nothing';
+
+  @override
+  String get tsWhyNoQ => 'No question';
+
+  @override
+  String get tsWhyOther => 'Dropped by the rules';
+
+  @override
+  String get tsModeHl => 'Highlight 9:16';
+
+  @override
+  String get tsModeSrc => 'Source 16:9';
+
+  @override
+  String tsPiece(int n, int count, int cuts) {
+    return 'Part $n/$count · $cuts cut(s) are skipped';
+  }
+
+  @override
+  String get tsBuilding => 'Preparing the preview…';
+
+  @override
+  String tsPreviewFailed(String reason) {
+    return 'No preview: $reason';
+  }
+
+  @override
+  String get tsNoPicture => 'No picture can be shown on this machine';
+
+  @override
+  String get tsPlay => 'Play / pause';
+
+  @override
+  String get tsToStart => 'To the start of the clip';
+
+  @override
+  String get tsToEnd => 'To the end of the clip';
+
+  @override
+  String get tsFrameBack => 'One frame back';
+
+  @override
+  String get tsFrameNext => 'One frame on';
+
+  @override
+  String tsPos(String time) {
+    return 'source $time';
+  }
+
+  @override
+  String tsDetail(int n, int count) {
+    return 'Proposal $n / $count';
+  }
+
+  @override
+  String get tsDetailNone =>
+      'Open a proposal, or set I and O on the source to make a clip by hand.';
+
+  @override
+  String get tsPrev => 'Previous proposal';
+
+  @override
+  String get tsNext => 'Next proposal';
+
+  @override
+  String get tsTitleLabel => 'Question on the screen';
+
+  @override
+  String get tsTitleHint => 'Leave empty if there is none yet';
+
+  @override
+  String get tsTitleReset => 'As proposed';
+
+  @override
+  String get tsTitleAuto => 'Take the question from the clip';
+
+  @override
+  String get tsTitleNone => 'No question was heard in this clip';
+
+  @override
+  String tsHeard(String text) {
+    return 'Heard: “$text”';
+  }
+
+  @override
+  String get tsEdgeStart => 'Start';
+
+  @override
+  String get tsEdgeEnd => 'End';
+
+  @override
+  String get tsEdgeBad => 'Type the time as 0:44:05.240';
+
+  @override
+  String get tsMinus10 => '10 ms back';
+
+  @override
+  String get tsPlus10 => '10 ms on';
+
+  @override
+  String get tsHear => 'Listen to the edge';
+
+  @override
+  String get tsAtPlayhead => 'Set at the playhead';
+
+  @override
+  String tsCuts(int count) {
+    return 'Cuts ($count)';
+  }
+
+  @override
+  String get tsCutsHint =>
+      'Drag over the waveform, then press Del to cut a part.';
+
+  @override
+  String get tsCutDonate => 'another donation';
+
+  @override
+  String get tsCutSide => 'side question';
+
+  @override
+  String get tsCutReplay => 'donation read again';
+
+  @override
+  String get tsCutHand => 'by hand';
+
+  @override
+  String get tsCutRemove => 'Keep this part';
+
+  @override
+  String get tsCutDo => 'Cut the selection';
+
+  @override
+  String tsCutAdded(String seconds, String length) {
+    return 'Cut $seconds s · $length left';
+  }
+
+  @override
+  String get tsLength => 'Length';
+
+  @override
+  String tsLengthNote(String source, String cut) {
+    return '$source of the source − $cut s cut';
+  }
+
+  @override
+  String get tsRemoveManual => 'Delete this clip';
+
+  @override
+  String tsManualAdded(String length) {
+    return 'Clip added · $length';
+  }
+
+  @override
+  String tsMarkIn(String time) {
+    return 'Start set at $time. Go to the end and press O.';
+  }
+
+  @override
+  String tsMarkOut(String time) {
+    return 'End set at $time. Go to the start and press I.';
+  }
+
+  @override
+  String get tsWholeLive => 'Whole live';
+
+  @override
+  String get tsTierDetail => 'Detail';
+
+  @override
+  String get tsTalk => 'Talk';
+
+  @override
+  String get tsGame => 'Not talking';
+
+  @override
+  String tsTalkRange(String start, String end) {
+    return 'Main talk $start → $end';
+  }
+
+  @override
+  String get tsTalkRangeNote => 'Drag the brackets. Used for the long version.';
+
+  @override
+  String get tsNoTalk =>
+      'No dark picture was found, so the whole live counts as talk.';
+
+  @override
+  String get tsSnap => 'Edges keep words whole';
+
+  @override
+  String get tsZoomIn => 'Zoom in';
+
+  @override
+  String get tsZoomOut => 'Zoom out';
+
+  @override
+  String get tsZoomClip => 'Fit the clip';
+
+  @override
+  String tsPadStart(String word, String seconds) {
+    return '$seconds s before the first word “$word”';
+  }
+
+  @override
+  String tsPadEnd(String word, String seconds) {
+    return '$seconds s after the last word “$word”';
+  }
+
+  @override
+  String tsGapNext(String seconds) {
+    return '$seconds s to the next word';
+  }
+
+  @override
+  String tsCutsWord(String word) {
+    return 'The edge cuts into “$word”';
+  }
+
+  @override
+  String get tsTouches => 'The end is in the next question.';
+
+  @override
+  String tsMoveBefore(String word) {
+    return 'Move before “$word”';
+  }
+
+  @override
+  String tsMoveAfter(String word) {
+    return 'Move after “$word”';
+  }
+
+  @override
+  String get tsNoWords => 'No words around here';
+
+  @override
+  String get tsGone =>
+      'The analysis of this live was cleared. Run it again to see words and sound; your changes are kept.';
+
+  @override
+  String get tsAgain => 'Analyse again';
+
+  @override
+  String get tsNarrow => 'Make the window wider to review';
+
+  @override
+  String get tsPaneList => 'List';
+
+  @override
+  String get tsPaneDetail => 'Detail';
+
+  @override
+  String get tsRerun => 'Run the rules again…';
+
+  @override
+  String get tsRerunTitle => 'Run the rules again';
+
+  @override
+  String get tsRerunBody =>
+      'Uses the stored analysis; the source is not analysed again. It is one undo step.';
+
+  @override
+  String tsRerunEdited(int count) {
+    return '$count proposal(s) you changed';
+  }
+
+  @override
+  String get tsRerunKeep => 'Keep my changes (recommended)';
+
+  @override
+  String get tsRerunReplace => 'Replace with the new result';
+
+  @override
+  String get tsRerunManual => 'Clips made by hand always stay.';
+
+  @override
+  String get tsRerunDo => 'Run again';
+
+  @override
+  String tsRerunDone(int count) {
+    return 'Done: $count proposals';
+  }
+
+  @override
+  String tsCreate(int count) {
+    return 'Make projects ($count)';
+  }
+
+  @override
+  String tsCreateTitle(String name) {
+    return 'Make projects from live $name';
+  }
+
+  @override
+  String tsCreateHl(String name) {
+    return 'Highlight 9:16 · $name';
+  }
+
+  @override
+  String tsCreateHlNote(int count, String length) {
+    return '$count clips · $length in all · 1080×1920 30 fps · title and captions of the highlight look';
+  }
+
+  @override
+  String tsCreateLong(String name) {
+    return 'Long talkshow 16:9 · $name';
+  }
+
+  @override
+  String tsCreateLongNote(String start, String end, String length) {
+    return '$start → $end · $length without parts that are no talk, passwords, waiting and calls · no text';
+  }
+
+  @override
+  String get tsCreateNoHl => 'No proposal is selected';
+
+  @override
+  String get tsCreateNoLong => 'There is no talk for the long version';
+
+  @override
+  String tsCreateMany(int count) {
+    return 'A project holds $count clips at most. Unselect some.';
+  }
+
+  @override
+  String tsCreateUnseen(int count) {
+    return '$count flagged proposal(s) not opened';
+  }
+
+  @override
+  String get tsCreateSee => 'See them';
+
+  @override
+  String tsCreateTaken(String wanted, String name) {
+    return '$wanted is taken → $name is used';
+  }
+
+  @override
+  String tsCreateUntitled(int count) {
+    return '$count clip(s) by hand have no title: the app looks for the question (nothing is blocked)';
+  }
+
+  @override
+  String get tsCreateCopy => 'The media is not copied';
+
+  @override
+  String get tsCreateScan =>
+      'The first time the highlight project is opened, swear words are looked for and shown. Nothing is applied by itself.';
+
+  @override
+  String tsCreateDo(int count) {
+    return 'Make $count project(s)';
+  }
+
+  @override
+  String get tsCreating => 'Making the projects…';
+
+  @override
+  String tsDone(int count) {
+    return '$count project(s) made';
+  }
+
+  @override
+  String tsDoneHl(String name, int count) {
+    return '$name · $count highlights';
+  }
+
+  @override
+  String tsDoneLong(String name, String length) {
+    return '$name · $length · 16:9';
+  }
+
+  @override
+  String tsDoneRenamed(String wanted, String name) {
+    return 'Renamed, the name was taken: $wanted → $name';
+  }
+
+  @override
+  String tsDoneUntitled(String codes) {
+    return 'Without a title: $codes';
+  }
+
+  @override
+  String get tsDoneBack => 'Back to the lives';
+
+  @override
+  String tsCreateError(String reason) {
+    return 'The project could not be made: $reason';
+  }
+
+  @override
+  String get tsSaveError =>
+      'Your changes could not be saved. The app tries again with the next change.';
+
+  @override
+  String get tsKeys => 'Shortcuts';
+
+  @override
+  String get tsKeysBody =>
+      '↑ ↓ change proposal · X select · Space play · ← → one frame (Shift 1 second) · I O set edges · E switch edge · Alt ← → 10 ms (Alt Shift 50 ms) · P listen to the edge · Del cut · F2 title · Mod Enter make projects';
+
+  @override
+  String get tsCutSong => 'music';
 }

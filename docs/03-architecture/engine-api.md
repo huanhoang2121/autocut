@@ -1,7 +1,7 @@
 # Đặc tả API engine (hợp đồng Dev BE ↔ Dev FE)
 
-> Phiên bản: **0.14 — BẢN NHÁP** · Ngày: 2026-12-26 · Người viết: Dev BE
-> Header: `engine/include/autocut_engine.h` (ABI 0.14 — điểm âm lượng và âm lượng nhạc theo cảnh chạy thật, §6.5, §14). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu; BE-3: sửa tài liệu, giao dịch, undo/redo; BE-4: tạo/mở/lưu/autosave/đóng, tóm tắt, nhân bản, xoá dự án (§6.6). Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
+> Phiên bản: **0.15 — BẢN NHÁP** · Ngày: 2026-12-26 · Người viết: Dev BE
+> Header: `engine/include/autocut_engine.h` (ABI 0.15 — tự dựng talkshow, §17). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu; BE-3: sửa tài liệu, giao dịch, undo/redo; BE-4: tạo/mở/lưu/autosave/đóng, tóm tắt, nhân bản, xoá dự án (§6.6). Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
 > Mọi thay đổi API phải cập nhật tài liệu này (mục 12 "Nhật ký thay đổi") và báo trong báo cáo cho PM/Dev FE.
 
 ## 1. Mức ổn định
@@ -9,7 +9,7 @@
 | Nhãn | Ý nghĩa | Phạm vi hiện tại |
 |---|---|---|
 | **STABLE-M1** | Dự định đóng băng cho M1 sau spike S2; đổi phải có nhật ký + Dev FE đồng ý | Phiên bản/ABI, mã lỗi, quy tắc bộ nhớ, vòng đời engine, sự kiện wakeup+poll, task, probe, vòng đời dự án |
-| **DRAFT** | Hình dạng có thể đổi trong M1 | Lệnh sửa tài liệu (JSON), thumbnail, waveform, preview (đợi S2), export, **gói dự án F-073 (§13; đã cài đặt "Đầy đủ" ở 0.12, "Chỉ đoạn được dùng" ở 0.13)**, điểm âm lượng + cảnh F-071 (§6.5, §14; đã cài đặt ở 0.14), **hàng đợi job xuất + xuất nền mobile (§16, ADR-011)** |
+| **DRAFT** | Hình dạng có thể đổi trong M1 | Lệnh sửa tài liệu (JSON), thumbnail, waveform, preview (đợi S2), export, **gói dự án F-073 (§13; đã cài đặt "Đầy đủ" ở 0.12, "Chỉ đoạn được dùng" ở 0.13)**, điểm âm lượng + cảnh F-071 (§6.5, §14; đã cài đặt ở 0.14), tự dựng talkshow F-063 (§17; đã cài đặt ở 0.15), **hàng đợi job xuất + xuất nền mobile (§16, ADR-011)** |
 | **SKETCH** | Phác thảo M2/M3, chắc chắn đổi | Biên từ, nghe thử vùng, âm thay thế, mô hình AI, tách nguồn, ASR, khớp từ cấm, remux/transcode |
 
 Dev FE nên bắt đầu với **engine giả (mock)** phía Dart cài đặt cùng giao diện lớp bọc (§11) để làm UI song song.
@@ -274,7 +274,7 @@ Kết quả (`out_result_json`): `{"ok":true,"revision":57,"changed":true,...}` 
 | `text.add` | `content` **hoặc** `words[]` (`{text,startFl,endFl}`, mốc tính từ đầu clip), `preset?` (`hl_yellow_v1` mặc định / `hl_sub_karaoke_v1`), `font?`, `atFl?` (0), `durationFl?` (3,0 s; karaoke: hết từ cuối), `trackId?` | F-015, F-074 4a, F-036 | **BE-TEXT (0.6).** Tạo clip `text` trên track text (chưa có thì tạo; chồng → track text khác). Kết quả: `clipId`, `trackId`, `startFl`, `created`, **`textLayout`** (§6.7). Lỗi: `empty_text`, `text_too_long` (> 1000 ký tự), `unknown_preset`, `bad_words`, `bad_text` |
 | `text.update` | `clipId`, các trường như `text.add` (giá trị `null` = bỏ trường, ví dụ `"font":null` về font của preset) | F-015 | Gộp vào `text` hiện có rồi kiểm lại; kết quả có `textLayout`. Clip không phải text → `not_text` |
 
-Lệnh tốc độ, fade, nền canvas: §6.11. Chữ động, độ đục, hình chồng: §6.14. Lệnh M2 (phác thảo): `region.add|update|delete|set_kind|set_scope|set_sound|set_syllables|add_batch` (F-051/F-053/F-054/F-055), `text.*` (F-015). M3: `subtitle.*` (F-036), `stem.set` (F-056). Điểm âm lượng, loại cảnh, âm lượng nhạc tự động (F-071): §6.5, §14.
+Lệnh `talkshow.build` (F-063): §17.5. Lệnh tốc độ, fade, nền canvas: §6.11. Chữ động, độ đục, hình chồng: §6.14. Lệnh M2 (phác thảo): `region.add|update|delete|set_kind|set_scope|set_sound|set_syllables|add_batch` (F-051/F-053/F-054/F-055), `text.*` (F-015). M3: `subtitle.*` (F-036), `stem.set` (F-056). Điểm âm lượng, loại cảnh, âm lượng nhạc tự động (F-071): §6.5, §14.
 
 **Media một phần (0.13, F-073 7b).** Dự án nhập từ gói "Chỉ đoạn được dùng" có media chỉ còn một số khoảng. JSON media có thêm `"partial": {"ranges": [[startFl, endFl], …], "originalBytes": n}` (tăng dần, không chạm nhau, tính bằng flick của file gốc); **không có khoá** = media đủ. `srcInFl`, `srcOutFl`, `durationFl`, `fingerprint` vẫn là của file gốc. `ac_project_get_json(.., "summary")` và `summary.json` có `"partialMedia": true` khi còn media như vậy.
 - **Clip luôn nằm trọn trong một khoảng.** Lệnh làm khoảng nguồn rộng ra (`clip.trim`, `clip.set_speed`, `clip.fit_duration`, `music.fit_end`, `music.set_loop`, `music.replace`, nhạc thay trong vùng tắt tiếng…) dừng ở mép khoảng, trả `AC_OK` với `"clamped": "partial_media_range"`. FE hiện *"Gói chỉ chứa một phần media — cần media gốc để làm thao tác này"*. Mép khoảng trùng cuối file gốc thì lý do vẫn là `source_end`/`source_start`.
@@ -728,6 +728,7 @@ Mỗi ảnh một `AC_EVENT_THUMBNAIL_READY` (buffer RGBA/BGRA, `json` có `widt
 | Phụ đề | lệnh `subtitle.*`, `ac_subtitle_export_srt` (dự kiến) | F-036 | |
 | Gói dự án | `ac_package_export_estimate_start`, `ac_package_export_start`, `ac_package_inspect_start`, `ac_package_import_start`, `ac_package_import_finish`, `ac_project_query_owned_media`, `ac_project_delete` | F-073 | **Đã cài đặt**: "Đầy đủ" (0.12), "Chỉ đoạn được dùng" (0.13) — §13, ADR-010 |
 | Âm lượng nhạc theo cảnh | `ac_music_scene_analyze_start`, `ac_clip_sample_volume_keyframes`, lệnh §6.5 | F-071 | **Đã cài đặt** (0.14), §14 |
+| Tự dựng talkshow | `ac_talkshow_analyze_start`, `ac_talkshow_default_rules`, `ac_talkshow_propose`, `ac_talkshow_window`, `ac_talkshow_overview`, lệnh `talkshow.build` | F-063 | **Đã cài đặt** (0.15), §17 |
 
 ## 10. Mã lỗi → hành vi FE (gợi ý)
 
@@ -769,6 +770,7 @@ app/lib/core/engine/
 | 0.5 (cài đặt BE-8) | 2026-12-10 | Không đổi ABI/chữ ký. **Đã cài đặt** `ac_export_estimate`, `ac_export_start` (Windows), `capabilities.encode`, sự kiện `EXPORT_ENCODER_FALLBACK` (§7.2 "Đã cài đặt"). **Hành vi cần FE biết:** encoder phần mềm của bản LGPL trên Windows là MFT phần mềm của Windows (`used:"h264_mf_software"`), HEVC không có phần mềm dự phòng; kết quả có thêm `frames/width/height`; estimate có thêm `frames/durationFl/videoBitrate`; lý do lỗi cài đặt nằm trong `ac_last_error_message` (dạng `"<mã>: <lý do>"`); lần đầu gọi `ac_engine_get_capabilities` chậm ~100–300 ms (thử mở encoder) — gọi ngoài luồng UI; xuất ghi đè file trùng tên |
 | 0.5 (sửa BUG-001) | 2026-12-16 | Không đổi ABI/chữ ký, chỉ đổi hành vi. Nguồn audio **mono** (kể cả layout không khai báo) được đưa ra **cả hai kênh L/R ở đúng mức gốc (0 dB)** thay cho mặc định −3 dB của swresample; áp chung cho phát preview và export (cùng bộ đọc audio). Nguồn ≥ 2 kênh không đổi |
 | 0.7 (F-036) | 2026-12-23 | ABI 0.7 (chỉ thêm). `ac_asr_start` có cài đặt thật (Windows, cần FFmpeg và bộ mô hình), thêm `ac_asr_info`; lệnh `captions.*`, truy vấn `captions`, `captions.srt` (§6.9). |
+| 0.15 (F-063) | 2026-12-26 | ABI 0.15 (chỉ thêm). **Thêm** 5 hàm `ac_talkshow_*` và lệnh `talkshow.build` (§17). Khác giao kèo `m3-talkshow-auto.md`: `cuts[].reason` có thêm `"song"`; `question`, `reason`, `notSelected` có thể là `null`; kết quả `talkshow.build` có thêm `mediaId`, `warnings`. Số đo buổi live nằm cạnh transcript, tính vào `cacheBytes` và bị xoá cùng nó. |
 | 0.14 (F-071) | 2026-12-26 | ABI 0.14, không thêm hàm. **Đã cài đặt** `ac_music_scene_analyze_start` (tham số chỉ còn `mode`), `ac_clip_sample_volume_keyframes`, lệnh `clip.volume_kf.*`, `scene.*`, `music.auto_volume.apply`, truy vấn `music_volume` (§6.5, §14). Thay bản phác 0.3: bỏ `set`, `move`, `hold`, `sceneOverrides`, `timing`, `analysisRevision`. **Mới:** `ac_project_execute` có thể trả JSON kèm mã lỗi (hiện chỉ `user_points_exist` → `{"userPoints": n}`). Kho giọng nói nằm cạnh kho transcript, tính vào `cacheBytes` và bị xoá cùng nó. |
 | 0.13 (F-073 đợt 2) | 2026-12-26 | ABI 0.13, không thêm hàm. **Gói "Chỉ đoạn được dùng"** (§13): ước tính `kinds.used_ranges` (`wholeMedia`), `destination.fits`/`fileTooLarge` theo loại, `partialMedia` đúng thật; xuất nhận `kind:"used_ranges"`; `inspect`, `import` trả `kind`, `partialMedia`. **Dự án:** media có `partial`, lệnh trả `clamped:"partial_media_range"` hoặc lỗi `AC_ERR_MEDIA_OFFLINE` `"partial_media_range"` (§6); thay bản nháp `storage.availableFl`. **Đổi hành vi nhỏ:** `media.add` file gốc thay cho bản một phần cùng vân tay. |
 | 0.12 (F-073 đợt 1) | 2026-12-26 | ABI 0.12, không thêm hàm. **Đã cài đặt** 5 hàm `ac_package_*`, `ac_project_query_owned_media` và xoá media kho trong `ac_project_delete` cho gói loại "Đầy đủ" (§13). **Thêm trường:** ước tính `project.systemFonts`, `project.mediaBytes`; kết quả nhập `name`, `missingMedia`, `missingFonts`; `ac_project_query_owned_media.complete`; `summary.json` của dự án nhập có `lineageId`, `importedFrom`; tuỳ chọn xuất `appVersion`. **Đổi so với bản nháp:** `projectsDir` bắt buộc ở `inspect` và `import`; "Kiểm kỹ" sai lệch thì đổi tên gói thành `_HONG`, huỷ lúc đang kiểm thì giữ gói (`verified:"skipped"`); ước tính chưa có `kinds.used_ranges`. |
@@ -1028,3 +1030,101 @@ Tự tiếp tục: chỉ lý do `app_background` **khi process vẫn sống**. L
 | iOS (mọi bản 15+; **không** `BGContinuedProcessingTask` — chốt 2026-12-05) | FE báo "giữ app mở; rời app sẽ tạm dừng"; `isIdleTimerDisabled = true` khi có job chạy | `beginBackgroundTask` (chỉ để chốt checkpoint) → `set_app_state(BACKGROUND)` → chờ observer `paused(app_background)` (≤ 2 s) → hẹn thông báo cục bộ "Đã tạm dừng xuất (3/12 xong) — mở app để tiếp tục" → `endBackgroundTask` | sự kiện Dart (chỉ foreground) | Quay lại → `set_app_state(FOREGROUND)` (engine tự chạy tiếp), huỷ thông báo đã hẹn |
 | Android | `ExportService` FGS (`mediaProcessing` API 35+ / `dataSync` 29–34) + `PARTIAL_WAKE_LOCK` | `set_app_state(BACKGROUND_GRANTED)` | observer → notification (≤ 1/s), nút Tạm dừng/Huỷ | `stopForeground` + `stopSelf`; `onTimeout` → `ac_export_job_pause(…,1)` → `stopSelf` |
 | Desktop | — | (không gọi) | sự kiện Dart | — |
+
+## 17. Tự dựng talkshow (F-063 phần 1, ABI 0.15)
+
+Chỉ Windows + macOS về mặt sản phẩm; engine không tự chặn theo nền tảng. Bản không có FFmpeg trả `AC_ERR_NOT_IMPLEMENTED` ở `ac_talkshow_analyze_start`; các hàm còn lại vẫn chạy trên dữ liệu đã có trong kho.
+
+### 17.1 Luồng
+1. `ac_talkshow_analyze_start` một lần cho mỗi buổi live → task.
+2. `ac_talkshow_propose` mỗi khi quy tắc đổi (hàm đồng bộ, gọi ngoài luồng UI). Chạy lại không đọc media.
+3. Người dùng duyệt. `ac_talkshow_window` cho kính lúp mép và chữ chạy, `ac_talkshow_overview` cho tầng Cả buổi.
+4. Lệnh `talkshow.build` qua `ac_project_execute`.
+
+Mọi thời gian trong 17.2–17.4 là **thời gian nguồn** (flicks).
+
+### 17.2 Phân tích
+`{"locator","fingerprint","durationFl","names"?}` → `{"fingerprint","reused":{"transcript","measures"},"wordCount","hasSpeech"}`. Tiến độ gộp 0–1, `{"stage":"transcribing"|"measuring"|"saving"}`, có `etaMs` của sự kiện task.
+- Nhận dạng và đo chạy song song. Kho transcript F-036 dùng lại, thiếu khối nào nhận dạng khối đó.
+- Độ to: RMS mỗi 10 ms, dBFS, bước 0,5 dB. Độ sáng: mỗi 5 s một khung khoá, thu về 32×18, luma 0–255 dải đầy đủ.
+- Số đo nằm cạnh transcript, khoá theo vân tay và phiên bản mô hình, tính vào `cacheBytes`, bị xoá cùng nút xoá kho. Chỉ ghi khi đã đo trọn; huỷ thì giữ khối transcript đã xong và không có gì khác.
+- `names` ở đây chỉ được kiểm cú pháp: transcript lưu đúng chữ đã nghe, tên riêng áp ở `propose` và `build`. Ở hai hàm đó `names` **cộng thêm** vào từ điển mặc định; trùng `right` thì thay mục mặc định.
+- Hàm mở tệp để kiểm có tiếng: đừng gọi từ luồng UI.
+- Tệp chỉ có tiếng vẫn phân tích được (không có độ sáng, cả buổi là nói chuyện).
+
+### 17.3 Đề xuất
+`{"fingerprint","rules"?,"names"?}`. `rules` thiếu trường nào dùng mặc định; bản đầy đủ lấy từ `ac_talkshow_default_rules`. Danh sách gửi lên thay hẳn danh sách mặc định. Số: `minSec ≤ shortSec ≤ maxSec`, `headPadSec`/`tailPadSec` 0–5, `maxSelected` 1–100 hoặc `null`; sai → `bad_rules: <trường>`.
+```json
+{ "durationFl": 0, "hasSpeech": true, "warnings": ["no_talk_layout"],
+  "sections": [ {"startFl": 0, "endFl": 0, "kind": "talk|game"} ],
+  "talk": {"startFl": 0, "endFl": 0},
+  "proposals": [ { "id": "q_61250", "list": "main|short|dropped", "selected": true,
+      "startFl": 0, "endFl": 0, "durationFl": 0,
+      "cuts": [ {"startFl": 0, "endFl": 0, "reason": "donate|side_question|replay|song"} ],
+      "title": "…", "question": {"startFl": 0, "endFl": 0, "text": "…"},
+      "flags": ["over_3_min","end_touches_next","song","unclear_question","anti","one_liner","phone_call","estimated_edge","title_long"],
+      "reason": null, "notSelected": "flag|limit|short|null" } ],
+  "longRanges": [ {"startFl": 0, "endFl": 0} ] }
+```
+- `durationFl` của mục đã trừ `cuts`. `question` là `null` ở mục không có câu hỏi. `reason` khác `null` chỉ ở `dropped`: `game`, `before_first`, `after_end`, `short_chat`, `recruiting`, `song_no_question`, `no_question`.
+- `id`: `q_<ms>` theo chữ đầu của **câu mở câu hỏi** (kể cả lời đọc donate), nên đổi `leadIn`, khoảng lùi hay giới hạn không đổi `id`. Mục không có câu hỏi: `x_<ms>`.
+- **Mở câu hỏi** (chỉnh 2026-12-26 theo một buổi live thật):
+  - Lời đọc donate nhận bằng "`<số tiền>` đồng cho bạn", vì chữ "donate" hay bị nghe sai; được tách ra khỏi câu nói đứng trước nó và luôn mở câu hỏi mới.
+  - "anh ơi / chú ơi" chỉ tính khi ở đầu câu hoặc có em/cháu/con trong 3 chữ sau. Câu tự giới thiệu ("em 26 tuổi", "em đang là", "cho em hỏi") cũng là dấu hiệu mạnh.
+  - Khi đang có câu trả lời, dấu hiệu yếu chỉ mở câu mới nếu nghe như người xem hỏi (có em/cháu/ạ, không có "mày", "tao", "anh em"). Riêng dấu "?" không đủ.
+  - Câu không giống người xem hỏi → `unclear_question`. Một tin được đọc lại từ đầu → lấy lần đọc sau.
+  - Câu trả lời kết thúc khi gặp chữ trong `answerEnd` ("tiếp tục này", "thôi được rồi"…) hoặc im ≥ 5 s sau khi đã trả lời ≥ `shortSec`. Phần còn lại vẫn được tìm tiếp và luôn hiện trong danh sách.
+- Không có điểm số. `notSelected: "flag"` chỉ do `unclear_question`, `anti`, `one_liner`, `phone_call`; clip `over_3_min` vẫn được chọn sẵn.
+- **Phần nói chuyện:** không xét từng mẫu riêng lẻ. Engine chọn cách chia ít mâu thuẫn nhất với cả dãy: mẫu sáng trong phần nói chuyện bị phạt nặng (chỉ hơi quá `darkBelow` thì phạt nhẹ hơn), mẫu tối ở phần khác bị phạt nhẹ, mỗi lần chuyển bị phạt một mức cố định. Kết quả: khoảng sáng rõ ≤ 30 s không cắt phần nói chuyện, khoảng tối < 75 s không tạo phần nói chuyện giả, trang nền tối dao động quanh ngưỡng thành một khoảng. Sau cùng nói chuyện < 60 s và khoảng khác < 30 s bị gộp. Mép dời ra ranh giới câu; lời đọc donate nằm < 5 s trước mép được tính vào phần nói chuyện.
+- `sections.kind` `"game"` nghĩa là "không phải nói chuyện", gồm cả xem clip và màn hình kết thúc. `talk` bao từ câu hỏi đầu tới câu trả lời cuối nên có thể chứa khoảng `game` ở giữa; `proposals` và `longRanges` không lấy từ khoảng đó.
+- **Bài hát** (kết luận từ chữ và độ to, không có bộ phân loại nhạc): (a) khoảng ≥ 4 s không chữ, hoặc chỉ có câu ảo giác, mà vẫn to; "to" = trên mức tiếng nói của chính buổi đó trừ 18 dB và trên −55 dB; hoặc (b) nốt kéo dài: trung bình ≥ 0,55 s mỗi chữ trên 5 chữ liền và ≥ 85 % thời gian to. Cộng lại ≥ 8 s là một bài. Là câu trả lời khi bắt đầu ≤ 15 s sau câu hỏi, hoặc ≤ 30 s sau chữ trong `songAnswer`. Vượt `maxSec` thì đoạn bỏ `reason:"song"` cắt phần đầu bài. Nhạc ≥ 20 s không trả lời câu nào kết thúc câu trả lời trước nó và thành mục `song_no_question`. Hạn chế: bài hát nhanh, nhiều chữ được coi là lời nói; nhạc nền nhỏ dưới giọng nói không bị nhận.
+- **Cuộc gọi:** dấu hiệu duy nhất là chữ trong `phoneCall` (mặc định "alo") nằm trong câu trả lời → cờ `phone_call`, không chọn sẵn. `longRanges` bỏ từ câu có chữ đó tới hết câu trả lời. Không dùng dải tần điện thoại; cuộc gọi không ai nói "alo" sẽ không bị bắt.
+- `longDrop`: bỏ từ câu có chữ đó tới khoảng nghỉ ≥ 1,5 s kế tiếp, tối đa 30 s.
+
+### 17.4 Truy vấn
+- `ac_talkshow_window({"fingerprint","startFl","endFl"})` ≤ 10 phút, dài hơn hoặc ngược → `bad_range`. `loudness.startFl` đã làm tròn xuống bước 10 ms. `words` là chữ thô (chưa áp `names`).
+- `ac_talkshow_overview(engine, fingerprint, count)` → `{"durationFl","loudnessDb":[đỉnh mỗi phần],"brightness":[trung bình mỗi phần]}`, mỗi mảng `count` số (1–20000); `brightness` rỗng khi nguồn không có hình.
+
+### 17.5 Lệnh `talkshow.build`
+```json
+{ "cmd": "talkshow.build", "mode": "highlight|long|source", "replace": false,
+  "media": { "locator": "…", "probe": {} }, "liveDate": "2026-11-28",
+  "crop": {"x": 0.0899, "y": 0, "w": 0.8202, "h": 1},
+  "clips": [ {"startFl": 0, "endFl": 0, "cuts": [ {"startFl": 0, "endFl": 0} ], "title": "…"} ],
+  "captions": true, "names": [] }
+```
+→ `{"mediaId","subclipIds":[…],"clips":[{"startFl","endFl","titleClipId","flags"}],"captions":n,"warnings":[…]}` (thời gian **timeline**).
+- `media` như `media.add`. `clips` 1–200 mục, theo đúng thứ tự gửi; `cuts` chồng nhau được gộp. `mode:"source"` không cần `clips`.
+- `highlight`: 1080×1920, 30 fps, nền đen; mỗi mục là các mảnh nối liền + một chữ tiêu đề phủ cả mục + một clip con. `long`, `source`: 1920×1080, giữ fps của dự án, không chữ, không phụ đề, không clip con.
+- Mép làm tròn khung **ra ngoài**; đoạn bỏ ngắn hơn một khung không tạo mảnh mới. Trong `long`, hai đoạn sát nhau không lặp khung.
+- `flags` mỗi mục: `no_title` (title rỗng; `titleClipId: null`), `title_too_long`. `warnings`: `no_transcript` khi `captions:true` mà kho không có transcript của nguồn (vẫn dựng, `captions: 0`).
+- Phụ đề: kiểu `hl_sub_karaoke_v1`, 3 từ mỗi câu, tách ở chỗ nối mảnh; engine tự lấy chữ từ kho.
+- Clip con có `talkshow: {"sourceStartFl","sourceEndFl"}`. `liveDate` lưu trong `highlight.liveDate` dạng `MMDDYYYY`.
+- `replace:true` xoá mọi track, clip con, vùng; media cùng vân tay giữ nguyên `mediaId`; tuỳ chọn highlight giữ nguyên.
+- Nguyên tử, 1 bước undo.
+- Lỗi: `project_not_empty` (`INVALID_STATE`), `subclip_limit` (`INVALID_STATE`), `bad_command`, `no_video`, `subclip_too_short`, `clip_too_short`, `crop_*` (`INVALID_ARGUMENT`).
+
+### 17.6 Lỗi
+
+| Hàm | Mã | Lý do trong `ac_last_error_message` / JSON của task |
+|---|---|---|
+| `analyze_start` (ngay) | `INVALID_ARGUMENT` | `too_long` (> 4:00:00), `bad_params` |
+| | `INVALID_STATE` | `no_audio` |
+| `analyze_start` (task) | `MODEL_MISSING`, `NOT_FOUND`, `DISK_FULL`, `BUSY` | `model_missing`, `media_not_found`, `disk_full`, `busy` (chỉ khi còn khối phải nhận dạng) |
+| `propose`, `window`, `overview` | `INVALID_STATE` | `not_analyzed` |
+| `propose` | `INVALID_ARGUMENT` | `bad_params`, `bad_rules` |
+| `window` | `INVALID_ARGUMENT` | `bad_params`, `bad_range` |
+
+### 17.7 Số đo
+Laptop phát triển Windows, bản Release.
+
+| Việc | Đo được | Mục tiêu |
+|---|---|---|
+| `analyze` lần đầu, buổi live 1080p60 dài 2:40:55 | 703 s (13,7× thời gian thực) | 2 giờ ≤ 30 phút |
+| `analyze` lần sau, cùng buổi | 0,35–0,76 s | ≤ 2 s |
+| `propose` cùng buổi (22 405 chữ), gồm đo chữ tiêu đề | 0,36–0,67 s | ≤ 1 s |
+| `propose` 4 giờ tổng hợp (47 435 chữ) | 0,50–0,87 s | ≤ 1 s |
+| `window` 30 s / 10 phút | 2 ms / 21 ms | ≤ 20 ms |
+| `overview` 2000 phần | 3 ms | |
+| `talkshow.build` 40 mục, 3900 phụ đề | 0,27 s | ≤ 2 s |
+| `talkshow.build` 1 mục, `replace` | 22 ms | |

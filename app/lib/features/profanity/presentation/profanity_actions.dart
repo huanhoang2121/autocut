@@ -36,25 +36,28 @@ class ProfanityActions {
       .read(inspectorUiProvider(projectId).notifier)
       .showLeft(LeftPanel.profanity);
 
-  /// Scans [clipIds], else the marked range, else the whole project.
-  Future<void> scan({List<String>? clipIds}) async {
+  /// Scans [clipIds], else the marked range, else the whole project. True =
+  /// it ran to its end, or the user stopped it.
+  Future<bool> scan({List<String>? clipIds}) async {
     final s = ref.read(editorControllerProvider(projectId)).value;
-    if (s == null) return;
+    if (s == null) return false;
     showPanel();
     final scan = ref.read(scanProvider(projectId).notifier);
-    if (ref.read(scanProvider(projectId)).job.running) return;
+    if (ref.read(scanProvider(projectId)).job.running) return false;
     try {
       final done = await scan.scan(
         clipIds: clipIds,
         range: clipIds == null ? s.range : null,
       );
-      if (!done || !context.mounted) return;
+      if (!done || !context.mounted) return context.mounted;
       final n = s.timeline
           .pending(ref.read(scanProvider(projectId)).found ?? const [])
           .length;
       _say(n == 0 ? _l.badNone : _l.badFound('$n'));
+      return true;
     } on EngineException catch (e) {
       if (context.mounted) _say(engineErrorText(_l, e));
+      return false;
     }
   }
 

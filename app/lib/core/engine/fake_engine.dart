@@ -22,6 +22,7 @@ import 'fake_partial.dart';
 import 'media_ranges.dart';
 import 'fake_regions.dart' hide FakeMap;
 import 'fake_subclips.dart';
+import 'fake_talkshow.dart';
 import 'fake_text.dart';
 
 /// Timing knobs; tests use small values.
@@ -99,6 +100,7 @@ class FakeEngine implements EngineApi {
   final FakeMic mic = FakeMic();
   final FakePackages packages = FakePackages();
   final FakeAutoVolume autoVolume = FakeAutoVolume();
+  final FakeTalkshow talkshow = FakeTalkshow();
 
   /// Error of every [saveProjectNow], e.g. a full disk.
   AcError? saveError;
@@ -1868,6 +1870,138 @@ class FakeEngine implements EngineApi {
     return task;
   }
 
+  // --- Automatic talkshow (F-063) ---
+
+  @override
+  bool get canTalkshow => talkshow.available;
+
+  void _needTalkshow() {
+    _check();
+    if (!talkshow.available) {
+      throw const EngineException(AcError.notImplemented, 'not_implemented');
+    }
+  }
+
+  int _analysed(String fingerprint) =>
+      talkshow.analysed[fingerprint] ??
+      (throw const EngineException(AcError.invalidState, 'not_analyzed'));
+
+  @override
+  EngineTask<TalkshowAnalysis> analyzeTalkshow({
+    required String locator,
+    required String fingerprint,
+    required int durationFl,
+    List<TalkshowName> names = const [],
+  }) {
+    EngineTask<TalkshowAnalysis> fail(AcError e, String m) => EngineTask(
+      id: 0,
+      progress: const Stream.empty(),
+      result: Future.error(EngineException(e, m)),
+    );
+    if (!talkshow.available) {
+      return fail(AcError.notImplemented, 'not_implemented');
+    }
+    if (durationFl > talkshowMaxFl) {
+      return fail(AcError.invalidArgument, 'too_long');
+    }
+    if (talkshow.modelMissing || options.asrMissing != null) {
+      return fail(AcError.modelMissing, 'model_missing');
+    }
+    if (_runningAsr != null) return fail(AcError.busy, 'asr_running');
+    talkshow.analyses++;
+    final reused = talkshow.analysed.containsKey(fingerprint);
+    final id = _newTask();
+    _runningAsr = id;
+    final task = _tracker.track<TalkshowAnalysis>(
+      id,
+      (j) => TalkshowAnalysis.fromJson(j!),
+    );
+    final total = reused ? 0 : talkshow.duration.inMilliseconds;
+    var elapsed = 0;
+    void tick() {
+      elapsed += options.progressInterval.inMilliseconds;
+      if (talkshow.failWith case final error? when elapsed * 2 >= total) {
+        talkshow.failWith = null;
+        _runningAsr = null;
+        return _failTask(id, error.$1, error.$2);
+      }
+      if (elapsed >= total) {
+        _runningAsr = null;
+        talkshow.analysed[fingerprint] = durationFl;
+        return _completeTask(id, {
+          'fingerprint': fingerprint,
+          'reused': {'transcript': reused, 'measures': reused},
+          'wordCount': talkshow.noSpeech ? 0 : 1200,
+          'hasSpeech': !talkshow.noSpeech,
+        });
+      }
+      final p = elapsed / total;
+      _emit(
+        EngineEvent(
+          type: EngineEventType.taskProgress,
+          taskId: id,
+          progress: p,
+          etaMs: total - elapsed,
+          json: jsonEncode({
+            'stage': p < 0.7
+                ? 'transcribing'
+                : p < 0.95
+                ? 'measuring'
+                : 'saving',
+          }),
+        ),
+      );
+      _taskTimers[id] = Timer(options.progressInterval, tick);
+    }
+
+    _taskTimers[id] = Timer(options.progressInterval, tick);
+    return task;
+  }
+
+  @override
+  Future<TalkshowRules> talkshowDefaultRules() async {
+    _needTalkshow();
+    return TalkshowRules(_deepCopy(fakeTalkshowRules));
+  }
+
+  @override
+  Future<TalkshowResult> proposeTalkshow(
+    String fingerprint, {
+    TalkshowRules? rules,
+    List<TalkshowName> names = const [],
+  }) async {
+    _needTalkshow();
+    return fakePropose(talkshow, _analysed(fingerprint), rules, names);
+  }
+
+  @override
+  Future<TalkshowWindow> talkshowWindow(
+    String fingerprint,
+    SourceSpan span,
+  ) async {
+    _needTalkshow();
+    if (span.lengthFl > talkshowWindowMaxFl) {
+      throw const EngineException(AcError.invalidArgument, 'bad_range');
+    }
+    return fakeTalkshowWindow(talkshow, _analysed(fingerprint), span);
+  }
+
+  @override
+  Future<TalkshowOverview> talkshowOverview(
+    String fingerprint,
+    int count,
+  ) async {
+    _needTalkshow();
+    return fakeTalkshowOverview(talkshow, _analysed(fingerprint), count);
+  }
+
+  @override
+  Future<JsonMap> buildTalkshow(ProjectHandle project, JsonMap command) async {
+    _needTalkshow();
+    // Like the wire: what is not JSON does not get through.
+    return execute(project, _deepCopy(command));
+  }
+
   int? _runningAsr;
   int _transcriptBytes = 0;
 
@@ -1882,6 +2016,7 @@ class FakeEngine implements EngineApi {
       return fail(AcError.modelMissing, reason);
     }
     if (_runningAsr != null) return fail(AcError.busy, 'asr_running');
+    asrRuns++;
     final JsonMap result;
     try {
       final heard = fakeRecognize(_deepCopy(_get(project).doc), scope);
@@ -1918,12 +2053,16 @@ class FakeEngine implements EngineApi {
     return task;
   }
 
+  /// Recognitions and swear word scans that were started.
+  int asrRuns = 0;
+
   @override
   Future<JsonMap> asrInfo({bool clearCache = false}) async {
     if (clearCache) _transcriptBytes = 0;
     return {
-      'available': options.asrMissing == null,
-      'reason': options.asrMissing,
+      'available': options.asrMissing == null && !talkshow.modelMissing,
+      'reason':
+          options.asrMissing ?? (talkshow.modelMissing ? 'no_model' : null),
       'version': 'fake',
       'cacheBytes': _transcriptBytes,
     };
@@ -2342,6 +2481,37 @@ class FakeEngine implements EngineApi {
           final title = ch.result['titleClipId'];
           if (title is String) _findClip(doc, title)?.$2.remove('motion');
         }
+      case 'talkshow.build':
+        if (!talkshow.available) {
+          throw const EngineException(AcError.notImplemented, 'unknown_cmd');
+        }
+        fakeTalkshowBuild(
+          talkshow,
+          doc,
+          a,
+          ch.result,
+          newId: _newId,
+          addMedia: (m) {
+            final c = _Change();
+            _apply(doc, 'media.add', m, c);
+            return c.result['mediaId']! as String;
+          },
+          addClip: (media, s, e) => _insertClip(doc, {
+            'mediaId': media,
+            'srcInFl': s,
+            'srcOutFl': e,
+          }, _Change()),
+          addTitle: (content, start, dur) {
+            final c = _Change();
+            _textAdd(doc, {
+              'content': content,
+              'atFl': start,
+              'durationFl': dur,
+            }, c);
+            return c.created.single;
+          },
+        );
+        ch.structure = true;
       case 'text.set_motion' || 'text.apply_motion_to_track':
         ch.noop = !fakeMotionCommand(doc, cmd, a, ch.result);
         ch.structure = true;

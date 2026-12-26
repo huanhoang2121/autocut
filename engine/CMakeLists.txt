@@ -144,6 +144,10 @@ set(AC_ENGINE_SOURCES
   src/audio/recorder.cpp
   src/api/api_audio.cpp
   src/api/api_package.cpp
+  src/talkshow/rules.cpp
+  src/talkshow/analysis.cpp
+  src/api/api_talkshow.cpp
+  src/model/talkshow.cpp
 )
 
 add_library(autocut_engine_obj OBJECT ${AC_ENGINE_SOURCES})

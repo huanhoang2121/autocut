@@ -222,10 +222,7 @@ void cmd_apply(Editor& ed, const Json& cmd, Json& result) {
       if (removed > 0) ed.track_mut(ti).items = std::move(keep);
     }
     // In with the new ones.
-    const int64_t end = ed.doc().duration_fl();
-    std::vector<Clip> add;
-    size_t dropped = 0;
-    std::vector<std::pair<Id, std::vector<Word>>> rows;
+    std::vector<CaptionRow> rows;
     for (const auto& c : in.at("captions")) {
       const auto it = pieces.find(c.at("clipId").get<std::string>());
       if (it == pieces.end()) continue;
@@ -234,30 +231,14 @@ void cmd_apply(Editor& ed, const Json& cmd, Json& result) {
         w.start_fl += it->second.delta;
         w.end_fl += it->second.delta;
       }
-      if (!words.empty()) rows.emplace_back(it->second.track, std::move(words));
+      if (!words.empty()) rows.push_back({it->second.track, std::move(words)});
     }
-    std::stable_sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) {
-      return a.second.front().start_fl < b.second.front().start_fl;
-    });
-    for (size_t i = 0; i < rows.size(); ++i) {
-      std::vector<Word>& words = rows[i].second;
-      int64_t a = ed.snap(words.front().start_fl);
-      int64_t b = std::max(ed.snap(words.back().end_fl), a + ed.frame());
-      if (!add.empty()) a = std::max(a, add.back().end_fl());
-      if (end > 0) b = std::min(b, end);
-      if (i + 1 < rows.size()) b = std::min(b, std::max(ed.snap(rows[i + 1].second.front().start_fl), a + ed.frame()));
-      if (b <= a || overlaps_any(ed.doc(), a, b)) {  // two voices at once, or an edited caption that stays
-        ++dropped;
-        continue;
-      }
-      add.push_back(make_caption(ed, a, b, std::move(words), look, Json{{"source", "auto"}, {"trackId", rows[i].first}}));
-    }
-    result["count"] = add.size();
+    size_t dropped = 0;
+    const size_t count = place_captions(ed, std::move(rows), look, &dropped, result);
+    result["count"] = count;
     result["removed"] = removed;
     result["dropped"] = dropped;
     result["staleClipIds"] = stale;
-    add_captions(ed, std::move(add), result);
-    result.erase("created");  // may be thousands
   } catch (const nlohmann::json::exception& e) {
     bad(std::string("asr result: ") + e.what());
   }
@@ -695,6 +676,32 @@ std::vector<std::vector<Word>> split_phrases(const std::vector<Word>& words, int
     if (next - out[i].back().end_fl < kCloseGap) out[i].back().end_fl = std::max(next, out[i].back().start_fl + 1);
   }
   return out;
+}
+
+size_t place_captions(Editor& ed, std::vector<CaptionRow> rows, const Json& look, size_t* dropped, Json& result) {
+  const int64_t end = ed.doc().duration_fl();
+  std::vector<Clip> add;
+  std::stable_sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) {
+    return a.words.front().start_fl < b.words.front().start_fl;
+  });
+  for (size_t i = 0; i < rows.size(); ++i) {
+    std::vector<Word>& words = rows[i].words;
+    int64_t a = ed.snap(words.front().start_fl);
+    int64_t b = std::max(ed.snap(words.back().end_fl), a + ed.frame());
+    if (!add.empty()) a = std::max(a, add.back().end_fl());
+    if (end > 0) b = std::min(b, end);
+    if (i + 1 < rows.size()) b = std::min(b, std::max(ed.snap(rows[i + 1].words.front().start_fl), a + ed.frame()));
+    if (b <= a || overlaps_any(ed.doc(), a, b)) {  // two voices at once, or an edited caption that stays
+      ++*dropped;
+      continue;
+    }
+    add.push_back(make_caption(ed, a, b, std::move(words), look, Json{{"source", "auto"}, {"trackId", rows[i].track}}));
+  }
+  const size_t count = add.size();
+  Json placed = Json::object();  // the ids may be thousands
+  add_captions(ed, std::move(add), placed);
+  if (placed.contains("trackId")) result["trackId"] = placed["trackId"];
+  return count;
 }
 
 bool is_caption_command(const std::string& cmd) { return handlers().count(cmd) > 0; }

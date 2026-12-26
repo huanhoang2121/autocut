@@ -13,6 +13,7 @@
 #include "autocut_engine.h"
 #include "core/cancel.h"
 #include "core/flicks.h"
+#include "persist/file_io.h"
 
 namespace ac::asr {
 
@@ -57,9 +58,12 @@ class TranscriptStore {
   int64_t usage_bytes() const;
   const std::filesystem::path& root() const { return root_; }
   void clear() const;
+  // Where data about a media file is kept; empty for a bad fingerprint.
+  std::filesystem::path file(const std::string& version, const std::string& fingerprint, const char* extension = ".json") const;
+  // Replaces a file of the store in one step, then applies the size limit.
+  persist::IoStatus write(const std::filesystem::path& file, const std::string& data) const;
 
  private:
-  std::filesystem::path file(const std::string& version, const std::string& fingerprint) const;
   void enforce_limit(const std::filesystem::path& keep) const;
   std::filesystem::path root_;
   int64_t limit_;

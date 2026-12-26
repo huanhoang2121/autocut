@@ -944,3 +944,54 @@ class AcAutoVolumeBindings {
   final int Function(AcProjectPtr, Pointer<Utf8>, int, int, int, Pointer<Float>)
   ac_clip_sample_volume_keyframes;
 }
+
+/// Automatic talkshow (m3-talkshow-auto.md); ABI 0.15.
+class AcTalkshowBindings {
+  AcTalkshowBindings(DynamicLibrary lib)
+    : ac_talkshow_analyze_start = lib
+          .lookupFunction<
+            Int32 Function(AcEnginePtr, Pointer<Utf8>, Pointer<Uint64>),
+            int Function(AcEnginePtr, Pointer<Utf8>, Pointer<Uint64>)
+          >('ac_talkshow_analyze_start'),
+      ac_talkshow_propose = lib
+          .lookupFunction<
+            Int32 Function(AcEnginePtr, Pointer<Utf8>, Pointer<Pointer<Utf8>>),
+            int Function(AcEnginePtr, Pointer<Utf8>, Pointer<Pointer<Utf8>>)
+          >('ac_talkshow_propose'),
+      ac_talkshow_default_rules = lib
+          .lookupFunction<
+            Int32 Function(AcEnginePtr, Pointer<Pointer<Utf8>>),
+            int Function(AcEnginePtr, Pointer<Pointer<Utf8>>)
+          >('ac_talkshow_default_rules'),
+      ac_talkshow_window = lib
+          .lookupFunction<
+            Int32 Function(AcEnginePtr, Pointer<Utf8>, Pointer<Pointer<Utf8>>),
+            int Function(AcEnginePtr, Pointer<Utf8>, Pointer<Pointer<Utf8>>)
+          >('ac_talkshow_window'),
+      ac_talkshow_overview = lib
+          .lookupFunction<
+            Int32 Function(
+              AcEnginePtr,
+              Pointer<Utf8>,
+              Int32,
+              Pointer<Pointer<Utf8>>,
+            ),
+            int Function(
+              AcEnginePtr,
+              Pointer<Utf8>,
+              int,
+              Pointer<Pointer<Utf8>>,
+            )
+          >('ac_talkshow_overview');
+
+  final int Function(AcEnginePtr, Pointer<Utf8>, Pointer<Uint64>)
+  ac_talkshow_analyze_start;
+  final int Function(AcEnginePtr, Pointer<Utf8>, Pointer<Pointer<Utf8>>)
+  ac_talkshow_propose;
+  final int Function(AcEnginePtr, Pointer<Pointer<Utf8>>)
+  ac_talkshow_default_rules;
+  final int Function(AcEnginePtr, Pointer<Utf8>, Pointer<Pointer<Utf8>>)
+  ac_talkshow_window;
+  final int Function(AcEnginePtr, Pointer<Utf8>, int, Pointer<Pointer<Utf8>>)
+  ac_talkshow_overview;
+}

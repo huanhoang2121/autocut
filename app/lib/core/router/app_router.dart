@@ -9,6 +9,8 @@ import '../../features/export/presentation/export_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/music/domain/music_log.dart';
 import '../../features/music/presentation/music_log_screen.dart';
+import '../../features/talkshow/presentation/review_screen.dart';
+import '../../features/talkshow/presentation/talkshow_screen.dart';
 
 abstract final class AppRoutes {
   static const home = '/';
@@ -16,6 +18,11 @@ abstract final class AppRoutes {
   /// The list of banned songs and sources (F-058); pushed over what is open,
   /// with the record to begin with as `extra`.
   static const musicLog = '/music-log';
+
+  /// Automatic talkshow (F-063): the lives, and the review of one.
+  static const talkshow = '/talkshow';
+  static String talkshowReview(String id) =>
+      '$talkshow/${Uri.encodeComponent(id)}';
 
   /// [projectId] is the project folder name under `projects/`.
   static String editor(String projectId) =>
@@ -44,6 +51,19 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) => GoRouter(
                 ? state.extra! as SongRecord
                 : null,
           ),
+        ),
+        GoRoute(
+          path: 'talkshow',
+          name: 'talkshow',
+          builder: (context, state) => const TalkshowScreen(),
+          routes: [
+            GoRoute(
+              path: ':liveId',
+              name: 'talkshow-review',
+              builder: (context, state) =>
+                  ReviewScreen(id: state.pathParameters['liveId']!),
+            ),
+          ],
         ),
         GoRoute(
           path: 'editor/:projectId',

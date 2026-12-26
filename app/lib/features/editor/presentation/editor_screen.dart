@@ -57,6 +57,7 @@ import 'preview/preview_canvas.dart';
 import '../../captions/application/captions_controller.dart';
 import '../../captions/presentation/caption_actions.dart';
 import '../../captions/presentation/caption_panel.dart';
+import '../../talkshow/application/talkshow_settings.dart';
 import 'subclips/subclip_actions.dart';
 import 'subclips/subclip_panels.dart';
 import 'text/missing_fonts.dart';
@@ -126,6 +127,19 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     _goneSub?.cancel();
     _partialSub?.cancel();
     super.dispose();
+  }
+
+  /// The first time a project of the automatic talkshow is open, swear words
+  /// are looked for and shown; nothing is applied (F-063 12). It is tried
+  /// again the next time when it could not be done.
+  Future<void> _firstScan() async {
+    final pending = ref.read(pendingScansProvider);
+    if (!pending.contains(widget.projectId)) return;
+    final scans = ref.read(pendingScansProvider.notifier);
+    // After this frame: the panel must not open while the page is built.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    if (await _profanity.scan()) scans.done(widget.projectId);
   }
 
   Future<void> _openExport() async {
@@ -485,6 +499,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     ref.listen(editorControllerProvider(widget.projectId), (prev, next) {
       if (prev?.hasValue != true && next.hasValue) {
         _voice.findLost();
+        unawaited(_firstScan());
         _errorSub?.cancel();
         _errorSub = _ctrl.errors.listen((e) {
           if (!mounted) return;
