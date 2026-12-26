@@ -179,6 +179,7 @@ class MediaImportController extends Notifier<ImportState> {
           mediaIds.add((r['mediaId'] as String, pr));
         }
         EngineException? full;
+        final answers = <JsonMap>[];
         if (layersAt != null) {
           for (final (id, pr) in mediaIds) {
             if (!pr.hasVideo && !pr.isImage) {
@@ -192,6 +193,7 @@ class MediaImportController extends Notifier<ImportState> {
                 'atFl': layersAt,
                 'trackId': ?layerTrackId,
               });
+              answers.add(r);
               layerIds.add(r['clipId'] as String);
             } on EngineException catch (e) {
               // No room for more layers: the files still are imported.
@@ -201,10 +203,13 @@ class MediaImportController extends Notifier<ImportState> {
             }
           }
         } else if (toTimeline) {
-          await _insertAll(engine, h, mediaIds);
+          answers.addAll(await _insertAll(engine, h, mediaIds));
         }
         await engine.commitTransaction(h);
         if (full != null) editor.reportError(full);
+        if (EditorController.heldToPartial(answers)) {
+          editor.reportPartialMedia();
+        }
       } on EngineException catch (e) {
         try {
           await engine.rollbackTransaction(h);
@@ -238,7 +243,7 @@ class MediaImportController extends Notifier<ImportState> {
     return result;
   }
 
-  Future<void> _insertAll(
+  Future<List<JsonMap>> _insertAll(
     EngineApi engine,
     ProjectHandle h,
     List<(String, ProbeResult)> media,
@@ -246,6 +251,7 @@ class MediaImportController extends Notifier<ImportState> {
     final s = ref.read(editorControllerProvider(projectFolder)).requireValue;
     var mainAt = _editor.insertPointAtPlayhead();
     var audioAt = s.playheadFl;
+    final answers = <JsonMap>[];
     for (final (mediaId, pr) in media) {
       final audioOnly = !pr.hasVideo && !pr.isImage;
       final r = await engine.execute(h, {
@@ -253,6 +259,7 @@ class MediaImportController extends Notifier<ImportState> {
         'mediaId': mediaId,
         'atFl': audioOnly ? audioAt : mainAt,
       });
+      answers.add(r);
       final created = (r['created'] as List).cast<String>();
       if (created.isEmpty) continue;
       final clip = await engine.getJson(h, 'object:${created.first}');
@@ -263,6 +270,7 @@ class MediaImportController extends Notifier<ImportState> {
         mainAt += dur;
       }
     }
+    return answers;
   }
 
   /// Stops probing; files already probed are still added (F-002 3).

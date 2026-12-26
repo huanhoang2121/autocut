@@ -146,6 +146,46 @@ void main() {
   });
 
   group('EngineVisuals on FfiEngine', skip: skip, () {
+    testWidgets('a relinked file is asked again (F-001 6)', (tester) async {
+      await tester.runAsync(start);
+      final v = (await tester.runAsync(() async => EngineVisuals(engine)))!;
+      Future<void> until(bool Function() done) async {
+        for (var i = 0; i < 250 && !done(); i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 40)),
+          );
+          await tester.pump();
+        }
+      }
+
+      VisualMedia at(String locator) => VisualMedia(
+        locator: locator,
+        fingerprint: 'fp-moved',
+        isImage: false,
+      );
+      Float32List? ask(String locator) {
+        v.beginTimelineFrame();
+        v.thumbnail(at(locator), 0.2, tileSeconds: 0.5);
+        return v.peaks(at(locator), 0, 0.01, 50);
+      }
+
+      final gone = '${_fixture(_mp4)}.khong-co';
+      ask(gone);
+      await tester.pump();
+      await until(() => v.runningTasks == 0);
+      ask(gone);
+      await tester.pump();
+      expect(v.runningTasks, 0); // given up
+      Float32List? peaks;
+      await until(() {
+        peaks = ask(_fixture(_mp4));
+        return v.cachedImages > 0 && peaks != null;
+      });
+      expect(v.cachedImages, greaterThan(0));
+      expect(peaks, isNotNull);
+      await tester.runAsync(() async => v.dispose());
+    });
+
     testWidgets('timeline tiles load, cache, and cancel off-screen', (
       tester,
     ) async {

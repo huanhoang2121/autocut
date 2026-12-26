@@ -403,6 +403,51 @@ void main() {
       expect('$bad', contains('speed_out_of_range'));
     });
 
+    test('partial media: held back and refused in the engine words', () async {
+      final engine = app.engine as FakeEngine;
+      engine.registerMedia('/v.mp4', {'durationFl': Flicks.fromSeconds(60)});
+      final media = await engine.execute(app.editor.handle, {
+        'cmd': 'media.add',
+        'locator': '/v.mp4',
+        'probe': engine.probeSync('/v.mp4'),
+      });
+      engine.setPartial(app.editor.handle, '${media['mediaId']}', [
+        (Flicks.fromSeconds(10), Flicks.fromSeconds(20)),
+      ]);
+      final insert = await c.call('command_execute', {
+        'command': {
+          'cmd': 'clip.insert',
+          'mediaId': media['mediaId'],
+          'srcInSec': 12,
+          'srcOutSec': 15,
+        },
+      });
+      expect(insert['ok'], isTrue, reason: '$insert');
+      var told = 0;
+      app.editor.partialMedia.listen((_) => told++);
+      final r = await c.call('command_execute', {
+        'command': {
+          'cmd': 'clip.trim',
+          'clipId': (insert['created']! as List).single,
+          'edge': 'end',
+          'deltaSec': 30,
+        },
+      });
+      expect(r['ok'], isTrue, reason: '$r');
+      expect((r['result']! as Map)['clamped'], 'partial_media_range');
+      final bad = await c.call('command_execute', {
+        'command': {
+          'cmd': 'clip.insert',
+          'mediaId': media['mediaId'],
+          'srcInSec': 40,
+          'srcOutSec': 45,
+        },
+      });
+      expect(bad['code'], 'partial_media_range');
+      // Told to the assistant, not to the user.
+      expect(told, 0);
+    });
+
     test('music and roles; the microphone is out of reach', () async {
       final engine = app.engine as FakeEngine;
       Future<Object?> add(String path) async => (await engine.execute(

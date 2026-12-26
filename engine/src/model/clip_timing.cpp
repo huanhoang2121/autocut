@@ -6,6 +6,7 @@
 #include <set>
 
 #include "model/music.h"
+#include "model/source_ranges.h"
 
 namespace ac::model {
 namespace {
@@ -60,19 +61,27 @@ int64_t full_src_out(const Clip& c) {
 }
 
 // Sets the speed of `c`; its length becomes whole frames. Returns false when
-// the speed had to be limited so that at least 0.1 s is left.
-bool apply_speed(const Editor& ed, Clip& c, Speed s) {
-  const int64_t full = std::max(full_src_out(c), c.src_in_fl + 1);
+// the speed had to be limited so that at least 0.1 s is left. *clamped: the end
+// moved because the media is not there beyond it.
+bool apply_speed(const Editor& ed, Clip& c, Speed s, bool* clamped) {
+  const SourceRoom room = source_room(c, ed.media(c.media_id));
+  int64_t full = std::max(full_src_out(c), c.src_in_fl + 1);
+  if (room.out_partial && full > room.max_out_fl) {
+    full = std::max(room.max_out_fl, c.src_in_fl + 1);
+    *clamped = true;
+  }
   const int64_t src = full - c.src_in_fl;
-  const MediaRef& m = ed.media(c.media_id);
-  const int64_t limit = is_looped(c) ? INT64_MAX : std::max(m.duration_fl, full);
+  const int64_t limit = std::max(room.max_out_fl, full);
   bool as_asked = true;
   const auto length = [&] {
     Clip probe = c;
     probe.speed = s;
     probe.src_out_fl = full;
     int64_t dur = ed.snap(probe.duration_fl());
-    if (c.src_in_fl + to_source(probe, dur) > limit) dur -= ed.frame();
+    if (c.src_in_fl + to_source(probe, dur) > limit) {
+      dur -= ed.frame();
+      *clamped = *clamped || room.out_partial;
+    }
     return dur;
   };
   int64_t dur = length();
@@ -119,6 +128,7 @@ void cmd_set_speed(Editor& ed, const Json& cmd, Json& result) {
   std::optional<bool> keep;
   if (cmd.contains("keepPitch") && !cmd["keepPitch"].is_null()) keep = cmd["keepPitch"].get<bool>();
   size_t count = 0, skipped = 0, limited = 0;
+  bool clamped = false;
   for (const Id& id : ids) {
     Clip c = ed.clip(id);
     if (!c.has_source_time()) {
@@ -127,11 +137,12 @@ void cmd_set_speed(Editor& ed, const Json& cmd, Json& result) {
     }
     Speed next = s;
     next.keep_pitch = keep.value_or(c.speed.keep_pitch);
-    if (!apply_speed(ed, c, next)) ++limited;
+    if (!apply_speed(ed, c, next, &clamped)) ++limited;
     put_back(ed, c);
     ++count;
   }
   if (count == 0) no_speed(ids.front());
+  if (clamped) set_clamped(result);
   result["count"] = count;
   result["skipped"] = skipped;
   if (limited > 0) result["limited"] = limited;
@@ -151,7 +162,9 @@ void cmd_fit_duration(Editor& ed, const Json& cmd, Json& result) {
   s.num /= g;
   s.den /= g;
   s.keep_pitch = c.speed.keep_pitch;
-  const bool ok = apply_speed(ed, c, s) && target == asked;
+  bool clamped = false;
+  const bool ok = apply_speed(ed, c, s, &clamped) && target == asked;
+  if (clamped) set_clamped(result);
   put_back(ed, c);
   result["num"] = c.speed.num;
   result["den"] = c.speed.den;

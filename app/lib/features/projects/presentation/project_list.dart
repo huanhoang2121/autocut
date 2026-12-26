@@ -12,6 +12,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/ac_theme.dart';
+import '../../../core/design_system/partial_media_chip.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../core/design_system/widgets.dart';
 import '../../../core/engine/engine_api.dart';
@@ -418,19 +419,21 @@ class _ProjectCardState extends ConsumerState<ProjectCard> {
                                       : l.projectUnreadable,
                                 ),
                               )
-                            else if (p.importedFrom case final from?)
+                            else if (p.importedFrom != null || p.partialMedia)
                               Positioned(
                                 left: AcSpace.s3,
                                 top: AcSpace.s3,
                                 child: Tooltip(
-                                  message: from.at == null
-                                      ? ''
-                                      : l.pkgImportedAt(
-                                          DateFormat('dd/MM/yyyy HH:mm')
-                                              .format(from.at!),
-                                        ),
+                                  message: [
+                                    if (p.importedFrom?.at case final at?)
+                                      l.pkgImportedAt(
+                                        DateFormat('dd/MM/yyyy HH:mm')
+                                            .format(at),
+                                      ),
+                                    if (p.partialMedia) l.partialMediaTip,
+                                  ].join('\n'),
                                   child: AcChip(
-                                    '${from.partial ? '◐ ' : ''}'
+                                    '${p.partialMedia ? '$partialGlyph ' : ''}'
                                     '${l.pkgFromPackage}',
                                     key: ValueKey('from-package-${p.folder}'),
                                   ),

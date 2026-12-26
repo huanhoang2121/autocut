@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/engine/engine_api.dart';
 import '../../../core/engine/engine_providers.dart';
 import '../../../core/engine/fake_engine.dart';
+import '../../../core/engine/media_ranges.dart';
 import '../../../core/platform/app_paths.dart';
 import '../../media/domain/media_item.dart';
 import '../domain/canvas_background.dart';
@@ -85,6 +86,9 @@ class EditorState {
   /// never selected at the same time.
   final String? subclipId;
   final String? creatorId;
+
+  /// Some media are only partly on this machine (F-073 7b).
+  bool get partialMedia => media.any((m) => m.partial);
 
   Subclip? get subclip => subclipById(subclipId);
 
@@ -178,6 +182,20 @@ class EditorController extends AsyncNotifier<EditorState> {
   /// Engine errors from user actions (UI shows a snackbar).
   Stream<EngineException> get errors => _errors.stream;
 
+  final _partialMedia = StreamController<void>.broadcast();
+
+  /// An edit was held back because the package held only a part of the media
+  /// (F-073 7b). Once per operation.
+  Stream<void> get partialMedia => _partialMedia.stream;
+
+  void reportPartialMedia() {
+    if (!_partialMedia.isClosed) _partialMedia.add(null);
+  }
+
+  /// Whether one of the engine's answers says so.
+  static bool heldToPartial(Iterable<JsonMap> results) =>
+      results.any((r) => r['clamped'] == partialMediaRange);
+
   final _subclipsGone = StreamController<int>.broadcast();
 
   /// An edit removed all content of that many child clips (F-074 5e).
@@ -196,6 +214,7 @@ class EditorController extends AsyncNotifier<EditorState> {
       open.remove(this);
       _errors.close();
       _subclipsGone.close();
+      _partialMedia.close();
       _typingTimer?.cancel();
       // The engine discards an open transaction on close: commit a gesture
       // or batch still in flight first, then save and release the lock.
@@ -212,12 +231,30 @@ class EditorController extends AsyncNotifier<EditorState> {
         )
         .listen((_) => _reload());
     ref.onDispose(sub.cancel);
+    final files = engine.events
+        .where((e) => e.type == EngineEventType.mediaStatus)
+        .listen((e) {
+          final item = state.value?.media
+              .where((m) => m.id == e.objectId)
+              .firstOrNull;
+          if (!state.hasValue) _statusDue = true;
+          // Told for every file after opening; most are where they were.
+          if (item == null ||
+              (e.data?['status'] == 'offline') == item.offline) {
+            return;
+          }
+          _reload();
+        });
+    ref.onDispose(files.cancel);
+    await _addStatus(handle, doc);
     final ui = (doc['ui'] as Map?) ?? const {};
     await _measureTexts(doc);
     final history = await engine.getHistory(handle);
     // The project is already on screen when a collaborator hears of it.
     Timer.run(() {
-      if (!_closed) open.add(this);
+      if (_closed) return;
+      open.add(this);
+      if (_statusDue) _reload();
     });
     return _fromDoc(
       EditorState(
@@ -236,6 +273,27 @@ class EditorController extends AsyncNotifier<EditorState> {
   }
 
   bool _closed = false;
+
+  /// A file's status came while the project was still being read.
+  bool _statusDue = false;
+
+  /// Whether each file is there (F-001 6): the project JSON does not say.
+  Future<void> _addStatus(ProjectHandle h, JsonMap doc) async {
+    final media = (doc['media'] as List? ?? const []).cast<Map>();
+    if (media.isEmpty) return;
+    try {
+      final list = (await _engine.getJson(h, 'media'))['media'];
+      final status = {
+        if (list is List)
+          for (final m in list.cast<Map>()) m['id']: m['status'],
+      };
+      for (final m in media) {
+        m['status'] = status[m['id']];
+      }
+    } on EngineException {
+      // Shown as if they were there.
+    }
+  }
 
   /// Engine layouts by `text` JSON: only edited texts are measured again.
   final _layouts = <String, TextLayoutInfo?>{};
@@ -322,6 +380,7 @@ class EditorController extends AsyncNotifier<EditorState> {
       final doc = await _engine.getJson(s.handle, 'project');
       final history = await _engine.getHistory(s.handle);
       final rev = await _engine.getRevision(s.handle);
+      await _addStatus(s.handle, doc);
       await _measureTexts(doc);
       final cur = state.value;
       if (cur == null || !ref.mounted) return;
@@ -349,10 +408,12 @@ class EditorController extends AsyncNotifier<EditorState> {
   Future<void> refresh() => _reload();
 
   /// Runs one edit command; reports failures on [errors] and returns null.
-  /// [codes] replaces error codes that need another text here.
+  /// [codes] replaces error codes that need another text here. [quiet] = the
+  /// user was already told that the media is partial.
   Future<JsonMap?> execute(
     JsonMap command, {
     Map<String, String> codes = const {},
+    bool quiet = false,
   }) async {
     if (_textBusy) await settleText();
     final begin = _gestureBegin;
@@ -361,6 +422,10 @@ class EditorController extends AsyncNotifier<EditorState> {
       final r = await _engine.execute(_s.handle, command);
       await _reload();
       _reportGone(r);
+      if (!quiet && heldToPartial([r]) && !_heldInGesture) {
+        _heldInGesture = _inGesture;
+        reportPartialMedia();
+      }
       return r;
     } on EngineException catch (e) {
       final code = codes[(e.message ?? '').split(':').first.trim()];
@@ -595,6 +660,9 @@ class EditorController extends AsyncNotifier<EditorState> {
 
   bool _inGesture = false;
 
+  /// Told once in this gesture that the media is partial.
+  bool _heldInGesture = false;
+
   /// Drags drawn by the UI that send their command only on release.
   int _drags = 0;
 
@@ -614,6 +682,7 @@ class EditorController extends AsyncNotifier<EditorState> {
   Future<void> beginGesture(String label) {
     if (_inGesture) return _gestureBegin ?? Future.value();
     _inGesture = true;
+    _heldInGesture = false;
     return _gestureBegin = () async {
       if (_textBusy) await settleText();
       try {
@@ -629,7 +698,7 @@ class EditorController extends AsyncNotifier<EditorState> {
     await _gestureBegin;
     _gestureBegin = null;
     if (!_inGesture) return;
-    _inGesture = false;
+    _inGesture = _heldInGesture = false;
     try {
       await _engine.commitTransaction(_s.handle);
     } on EngineException catch (e) {
@@ -643,7 +712,7 @@ class EditorController extends AsyncNotifier<EditorState> {
     await _gestureBegin;
     _gestureBegin = null;
     if (!_inGesture) return;
-    _inGesture = false;
+    _inGesture = _heldInGesture = false;
     try {
       await _engine.rollbackTransaction(_s.handle);
     } on EngineException catch (e) {
@@ -661,8 +730,14 @@ class EditorController extends AsyncNotifier<EditorState> {
     final h = _s.handle;
     try {
       await _engine.beginTransaction(h, label);
-      final result = await body((c) => _engine.execute(h, c));
+      var held = false;
+      final result = await body((c) async {
+        final r = await _engine.execute(h, c);
+        held |= heldToPartial([r]);
+        return r;
+      });
       await _engine.commitTransaction(h);
+      if (held) reportPartialMedia();
       return result;
     } on EngineException catch (e) {
       try {
@@ -696,6 +771,7 @@ class EditorController extends AsyncNotifier<EditorState> {
         _reportGone(results.last);
       }
       await _engine.commitTransaction(h);
+      if (heldToPartial(results)) reportPartialMedia();
       return results;
     } on EngineException catch (e) {
       try {
@@ -1325,12 +1401,17 @@ class EditorController extends AsyncNotifier<EditorState> {
     'trackDelta': 0,
   });
 
-  Future<void> trimClip(String clipId, String edge, int deltaFl) => execute({
+  Future<void> trimClip(
+    String clipId,
+    String edge,
+    int deltaFl, {
+    bool quiet = false,
+  }) => execute({
     'cmd': 'clip.trim',
     'clipId': clipId,
     'edge': edge,
     'deltaFl': deltaFl,
-  });
+  }, quiet: quiet);
 
   /// Fake-engine helper until import (FE-5) exists: adds [count] sample
   /// clips (every 4th is music on an audio track), each [seconds] long or

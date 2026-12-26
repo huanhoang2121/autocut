@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design_system/partial_media_chip.dart';
 import '../../../../core/design_system/tokens.dart';
 import '../../../../core/engine/engine_api.dart';
 import '../../application/media_visuals.dart';
@@ -44,6 +45,7 @@ class TimelinePreview {
     this.marquee,
     this.mute,
     this.fade,
+    this.trim,
   });
 
   static const none = TimelinePreview();
@@ -63,6 +65,37 @@ class TimelinePreview {
 
   /// Fades being dragged: (clip id, in, out, start edge, floating label).
   final (String, int, int, bool, String)? fade;
+
+  /// Clip of a partial media being trimmed.
+  final TrimPreview? trim;
+}
+
+/// `PartialMediaLimit` (F-073 7b): how far a clip can still grow in the part
+/// of the media that came with the package. Timeline flicks.
+class TrimPreview {
+  const TrimPreview({
+    required this.clipId,
+    required this.atStart,
+    required this.fromFl,
+    required this.toFl,
+    required this.edgeWasFl,
+    this.limitLabel,
+  });
+
+  final String clipId;
+
+  /// The edge being dragged.
+  final bool atStart;
+
+  /// Where the media that is there begins and ends.
+  final int fromFl;
+  final int toFl;
+
+  /// The dragged edge before the drag.
+  final int edgeWasFl;
+
+  /// Set while the edge is held at the end of the media.
+  final String? limitLabel;
 }
 
 class TimelinePalette {
@@ -240,6 +273,7 @@ class TimelineTracksPainter extends CustomPainter {
     }
 
     _drawDraft(canvas);
+    if (preview.trim case final trim?) _drawTrim(canvas, size, trim);
 
     // Snap guide: 1 px accent line + 6 px diamond (7.3).
     final snap = preview.snapFl;
@@ -599,9 +633,11 @@ class TimelineTracksPainter extends CustomPainter {
       final tp = _LabelCache.get(
         text != null
             ? 'T  ${clip.name}'
-            : clip.kind == 'audio'
-            ? '${clip.role.glyph}  ${clip.name}'
-            : clip.name,
+            : [
+                if (clip.isPartial) '$partialGlyph ',
+                if (clip.kind == 'audio') '${clip.role.glyph}  ',
+                clip.name,
+              ].join(),
         labelStyle,
       );
       final lx = math.max(x0, 0.0) + 6;
@@ -884,6 +920,125 @@ class TimelineTracksPainter extends CustomPainter {
           ..drawLine(mid - const Offset(0, 6), mid + const Offset(0, 6), grip);
       }
     }
+  }
+
+  /// Width of one ready-made piece of hatching.
+  static const double _hatchW = 420;
+
+  /// Lines of [_hatchW] by the height of a lane, made once per height.
+  static final Map<double, Path> _hatches = {};
+  static final Paint _hatchPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2;
+
+  static Path _hatch(double height) => _hatches.putIfAbsent(height, () {
+    if (_hatches.length > 8) _hatches.clear();
+    final path = Path();
+    // The step divides the width, so pieces join up.
+    for (var x = 0.0; x < _hatchW; x += 7) {
+      path
+        ..moveTo(x, height)
+        ..lineTo(x + height, 0);
+    }
+    return path;
+  });
+
+  /// Hatching over [area], tied to [anchor] so it stands still while the
+  /// edge moves. Only what is in the view is drawn.
+  void _drawHatch(Canvas canvas, Size size, Rect area, double anchor) {
+    final seen = area.intersect(
+      Rect.fromLTRB(-2, area.top, size.width + 2, area.bottom),
+    );
+    if (seen.width <= 0 || seen.height <= 0) return;
+    final c = palette.colors;
+    canvas
+      ..save()
+      ..clipRect(seen);
+    final path = _hatch(area.height);
+    _hatchPaint.color = c.text3.withValues(alpha: 0.35);
+    // The lines lean over to the right by the height of the lane.
+    var x =
+        anchor +
+        ((seen.left - area.height - anchor) / _hatchW).floor() * _hatchW;
+    for (; x < seen.right; x += _hatchW) {
+      canvas
+        ..save()
+        ..translate(x, area.top)
+        ..drawPath(path, _hatchPaint)
+        ..restore();
+    }
+    canvas
+      ..restore()
+      ..drawRect(
+        seen.deflate(0.5),
+        Paint()
+          ..color = c.borderStrong
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
+  }
+
+  void _drawTrim(Canvas canvas, Size size, TrimPreview trim) {
+    final place = preview.placements[trim.clipId];
+    final lane = place == null ? null : layout.laneOf(place.trackId);
+    if (place == null || lane == null) return;
+    final c = palette.colors;
+    final top = lane.top - viewport.scrollY + 1;
+    final bottom = lane.top - viewport.scrollY + lane.height - 2;
+    if (bottom < 0 || top > size.height) return;
+    final x0 = viewport.xOf(place.startFl);
+    final x1 = viewport.xOf(place.startFl + place.durationFl);
+    final from = viewport.xOf(trim.fromFl);
+    final to = viewport.xOf(trim.toFl);
+    if (x0 - from >= 1) {
+      _drawHatch(canvas, size, Rect.fromLTRB(from, top, x0, bottom), from);
+    }
+    if (to - x1 >= 1) {
+      _drawHatch(canvas, size, Rect.fromLTRB(x1, top, to, bottom), to);
+    }
+
+    final edge = trim.atStart ? x0 : x1;
+    final was = viewport.xOf(trim.edgeWasFl);
+    if ((was - edge).abs() >= 2) {
+      final line = Paint()
+        ..color = c.text2
+        ..strokeWidth = 1.5;
+      for (var y = top + 1; y < bottom; y += 7) {
+        canvas.drawLine(
+          Offset(was, y),
+          Offset(was, math.min(y + 4, bottom)),
+          line,
+        );
+      }
+    }
+    final label = trim.limitLabel;
+    if (label == null) return;
+    canvas.drawRect(
+      Rect.fromLTRB(edge - 1.5, top - 4, edge + 1.5, bottom + 4),
+      Paint()..color = c.warning,
+    );
+    final tp = _LabelCache.get(label, labelStyle);
+    final w = tp.width + 12, h = tp.height + 6;
+    final below = bottom + 6 + h <= size.height;
+    final box = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        (edge - w / 2).clamp(0.0, math.max(0.0, size.width - w)),
+        below ? bottom + 6 : math.max(0, top - 6 - h),
+        w,
+        h,
+      ),
+      const Radius.circular(AcRadius.xs),
+    );
+    canvas
+      ..drawRRect(box, Paint()..color = c.surface4)
+      ..drawRRect(
+        box.deflate(0.5),
+        Paint()
+          ..color = c.warning
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
+    tp.paint(canvas, Offset(box.left + 6, box.top + 3));
   }
 
   void _drawFadeHandles(

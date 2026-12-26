@@ -184,16 +184,16 @@ AC_API ac_result ac_waveform_open(ac_engine* engine, const char* locator, ac_wav
     if (src.code != AC_OK) return set_error(src.code, "ac_waveform_open: %s", src.message.c_str());
     std::shared_ptr<ac::cache::CacheManager> cache = engine->cache;
     const std::string path(locator);
-    std::shared_ptr<ac::media::WaveformData> data = engine->waveforms->find_or_create(src.fingerprint, [&] {
-      auto d = std::make_shared<ac::media::WaveformData>(src.fingerprint, path, src.duration_fl);
-      const std::filesystem::path dir = cache->media_dir(src.fingerprint);
+    std::shared_ptr<ac::media::WaveformData> data = engine->waveforms->find_or_create(src.key, [&] {
+      auto d = std::make_shared<ac::media::WaveformData>(src.fingerprint, path, src.duration_fl, src.key, src.parts);
+      const std::filesystem::path dir = cache->media_dir(src.key);
       if (!dir.empty()) d->attach_file(dir / "waveform.acwf");
       return d;
     });
     auto handle = std::make_unique<ac_waveform>();
     handle->data = data;
     handle->cache = cache;
-    cache->pin(src.fingerprint);
+    cache->pin(src.key);
     data->handles.fetch_add(1);
     {
       std::lock_guard<std::mutex> lock(waveform_mutex());
@@ -216,7 +216,7 @@ AC_API void ac_waveform_close(ac_waveform* waveform) {
       }
     }
     waveform->data->handles.fetch_sub(1);  // generation stops at its next tile when 0
-    waveform->cache->unpin(waveform->data->fingerprint());
+    waveform->cache->unpin(waveform->data->key());
     delete waveform;
   });
 }

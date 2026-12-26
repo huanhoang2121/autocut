@@ -4,9 +4,15 @@
 #include <cctype>
 #include <chrono>
 #include <ctime>
+#include <optional>
 #include <set>
 #include <system_error>
 
+#include "media/partial_file.h"
+#include "media/partial_plan.h"
+#include "media/probe.h"
+#include "model/json_io.h"
+#include "model/source_ranges.h"
 #include "package/byte_io.h"
 #include "package/package_writer.h"
 #include "package/zip64.h"
@@ -57,12 +63,19 @@ std::string base_name(const std::string& path) {
   return slash == std::string::npos ? path : path.substr(slash + 1);
 }
 
+// "clip.mp4" of "clip.mp4.acpart".
+std::string without_partial(std::string name) {
+  const std::string e = media::kPartialExtension;
+  if (name.size() > e.size() && name.compare(name.size() - e.size(), e.size(), e) == 0) name.resize(name.size() - e.size());
+  return name;
+}
+
 // Name to show for a media item whose file is not known here.
 std::string name_from_locator(const Json& media) {
   const Json loc = media.is_object() ? media.value("locator", Json()) : Json();
   for (const char* key : {"name", "absolute", "relative"}) {
     const std::string s = string_at(loc, key);
-    if (!s.empty() && s.rfind(kPkg, 0) != 0) return base_name(s);
+    if (!s.empty() && s.rfind(kPkg, 0) != 0) return without_partial(base_name(s));
   }
   return string_at(media, "name");
 }
@@ -148,13 +161,27 @@ struct SourceFile {
   std::string media_id;
   std::string original_name;
   FileSource::Stamp stamp;
+  bool partial = false;                    // a partial file already
+  std::optional<media::PartialInfo> plan;  // goes into the package like this
+  uint64_t packed_bytes() const { return plan ? plan->file_bytes() : stamp.size; }
 };
 struct SourceProject {
   persist::StoredProject stored;
   std::vector<MediaUse> media;
   std::vector<std::string> entry_of;  // per media item, empty = missing
   std::vector<SourceFile> files;      // every file once
-  uint64_t media_bytes = 0;
+  std::vector<WholeMedia> whole;      // see plan_used()
+  bool partial_media = false;         // an item is partial, or its file is
+  uint64_t media_bytes() const {
+    uint64_t sum = 0;
+    for (const auto& f : files) sum += f.packed_bytes();
+    return sum;
+  }
+  const SourceFile* file_of(size_t item) const {
+    for (const auto& f : files)
+      if (f.entry == entry_of[item]) return &f;
+    return nullptr;
+  }
   uint64_t thumbnail_bytes = 0;
   std::vector<MediaUse> missing() const {
     std::vector<MediaUse> out;
@@ -178,7 +205,7 @@ SourceProject read_source(const fs::path& dir) {
     std::unique_ptr<FileSource> probe;
     SourceFile f;
     if (!FileSource::open(file, &probe).ok() || !probe->stamp(&f.stamp)) continue;  // there, but not for us
-    m.name = to_u8(file.filename());
+    m.name = without_partial(to_u8(file.filename()));
     std::string& entry = entry_by_file[canonical_key(file)];
     if (entry.empty()) {
       const bool plain = !m.id.empty() && m.id.size() <= 64 &&
@@ -191,20 +218,115 @@ SourceProject read_source(const fs::path& dir) {
       f.entry = entry;
       f.media_id = m.id;
       f.original_name = m.name;
-      s.media_bytes += f.stamp.size;
+      f.partial = media::is_partial_file(file);
+      s.partial_media = s.partial_media || f.partial;
       s.files.push_back(std::move(f));
     }
     s.entry_of[i] = entry;
   }
+  for (const auto& m : s.stored.doc.media) s.partial_media = s.partial_media || !m->partial.empty();
   std::error_code ec;
   s.thumbnail_bytes = fs::file_size(dir / "thumbnail.jpg", ec);
   if (ec || s.thumbnail_bytes > kMaxThumbnailBytes) s.thumbnail_bytes = 0;
   return s;
 }
 
+// Ids of media named anywhere in the project but in "mediaId" of a clip.
+std::set<std::string> named_elsewhere(const Json& project) {
+  std::set<std::string> ids, found;
+  for (const auto& m : project.value("media", Json::array())) ids.insert(m.at("id").get<std::string>());
+  for (const auto& [key, value] : project.items()) {
+    if (key == "media") continue;
+    if (key != "tracks") {
+      find_ids(value, ids, &found);
+      continue;
+    }
+    for (Json t : value) {
+      if (t.contains("items"))
+        for (Json& c : t["items"]) c.erase("mediaId");
+      find_ids(t, ids, &found);
+    }
+  }
+  return found;
+}
+
+// Turns a project that was read into what a "used_ranges" package holds: media
+// nothing uses go, of the others only the bytes needed are kept.
+void plan_used(SourceProject* s, const TaskControl& control) {
+  const std::set<std::string> elsewhere = named_elsewhere(s->stored.json);
+  const model::Document& doc = s->stored.doc;
+  struct Need {
+    std::vector<media::TimeRange> ranges;
+    std::string whole;  // reason
+    bool image = false;
+    bool used = false;
+  };
+  std::map<std::string, Need> needs;  // entry -> what of it
+  Json media = Json::array();
+  std::vector<MediaUse> kept;
+  std::vector<std::string> kept_entries;
+  for (size_t i = 0; i < s->media.size(); ++i) {
+    if (!s->media[i].used) continue;
+    const model::MediaRef* m = doc.find_media(s->media[i].id);
+    if (!s->entry_of[i].empty() && m != nullptr) {
+      Need& n = needs[s->entry_of[i]];
+      n.used = true;
+      n.image = n.image || m->kind == model::MediaKind::Image;
+      // Something this version cannot follow, or a recording: the app looks for
+      // those by their name.
+      if (elsewhere.count(m->id) != 0 || (m->extra.is_object() && m->extra.contains("recordingId"))) n.whole = "unsupported";
+      for (const auto& t : doc.tracks)
+        for (const auto& c : t->items)
+          if (c->media_id == m->id)
+            for (const auto& r : model::clip_source(*c, *m)) n.ranges.push_back({r.start_fl, r.end_fl});
+    }
+    media.push_back(s->stored.json["media"][i]);
+    kept.push_back(s->media[i]);
+    kept_entries.push_back(s->entry_of[i]);
+  }
+  s->stored.json["media"] = std::move(media);
+  s->media = std::move(kept);
+  s->entry_of = std::move(kept_entries);
+
+  std::vector<SourceFile> files;
+  for (SourceFile& f : s->files) {
+    stop_if_cancelled(control);
+    const Need& n = needs[f.entry];
+    if (!n.used) continue;
+    if (!n.image && (n.whole.empty() || f.partial)) {
+      std::vector<media::TimeRange> ranges = n.ranges;
+      if (!n.whole.empty() || ranges.empty()) ranges.push_back({0, kMaxTimeFl});  // all there is
+      media::PartialPlan p = media::plan_partial(f.path, ranges, control.token);
+      if (p.code != AC_OK) {
+        Json detail{{"mediaId", f.media_id}, {"name", f.original_name}};
+        if (p.code == AC_ERR_NOT_FOUND)
+          throw PackageError(AC_ERR_IO, "source_changed: '" + to_u8(f.path) + "' is gone", std::move(detail));
+        throw PackageError(p.code, p.message, std::move(detail));
+      }
+      if (!p.whole.empty() && f.partial) {  // cannot be cut again: all it has
+        bool partial = false;
+        need(media::read_partial_info(f.path, &partial, &p.info));
+        p.whole.clear();
+      }
+      if (p.whole.empty()) {
+        f.plan = std::move(p.info);
+        f.entry += media::kPartialExtension;
+        for (std::string& e : s->entry_of)
+          if (e + media::kPartialExtension == f.entry) e = f.entry;
+      } else {
+        s->whole.push_back({f.media_id, f.original_name, p.whole});
+      }
+    } else if (!n.image) {
+      s->whole.push_back({f.media_id, f.original_name, n.whole});
+    }
+    files.push_back(std::move(f));
+  }
+  s->files = std::move(files);
+}
+
 // Records of an entry: local header, central directory, manifest, alignment.
 uint64_t package_size(const SourceProject& s) {
-  return s.media_bytes + s.thumbnail_bytes + 4096 + s.stored.json.dump(1, '\t', false, Json::error_handler_t::replace).size() +
+  return s.media_bytes() + s.thumbnail_bytes + 4096 + s.stored.json.dump(1, '\t', false, Json::error_handler_t::replace).size() +
          (s.files.size() + s.media.size() + 6) * uint64_t{700} + s.files.size() * uint64_t{2048};
 }
 
@@ -320,15 +442,23 @@ Destination destination_info(const fs::path& dir) {
   return d;
 }
 
-Estimate estimate_package(const fs::path& project_dir) {
+const char* to_string(Kind kind) noexcept { return kind == Kind::Full ? "full" : "used_ranges"; }
+
+Estimate estimate_package(const fs::path& project_dir, const TaskControl& control) {
   SourceProject s = read_source(project_dir);
   Estimate e;
   e.name = s.stored.doc.name;
   e.media_count = s.media.size();
   e.clip_count = s.stored.doc.clip_count();
-  e.media_bytes = s.media_bytes;
+  e.media_bytes = s.media_bytes();
   e.package_bytes = package_size(s);
   e.missing = s.missing();
+  e.partial_media = s.partial_media;
+  if (media::ffmpeg_available()) {
+    plan_used(&s, control);
+    e.has_used = true;
+    e.used = {package_size(s), s.whole};
+  }
   e.doc = std::move(s.stored.doc);
   return e;
 }
@@ -355,6 +485,11 @@ std::string default_file_name(const std::string& name) {
 Json export_package(const fs::path& project_dir, const ExportOptions& o, const TaskControl& control) {
   const auto t0 = std::chrono::steady_clock::now();
   SourceProject s = read_source(project_dir);
+  const bool used_only = o.kind == Kind::UsedRanges;
+  if (used_only && !media::ffmpeg_available())
+    throw PackageError(AC_ERR_NOT_IMPLEMENTED, "used_ranges: engine built without FFmpeg");
+  if (!used_only && s.partial_media)
+    throw PackageError(AC_ERR_INVALID_STATE, "partial_media: the project has only parts of its media");
   const std::vector<MediaUse> missing = s.missing();
   if (!missing.empty() && !o.mark_missing)
     throw PackageError(AC_ERR_MEDIA_OFFLINE, "media_offline: " + std::to_string(missing.size()) + " files are missing",
@@ -364,6 +499,7 @@ Json export_package(const fs::path& project_dir, const ExportOptions& o, const T
     if (fs::equivalent(f.path, o.output, ec) || canonical_key(f.path) == canonical_key(o.output))
       throw PackageError(AC_ERR_INVALID_ARGUMENT, "output_is_media: '" + to_u8(o.output) + "' is a file of the project");
 
+  if (used_only) plan_used(&s, control);
   const uint64_t estimate = package_size(s);
   const Destination dest = destination_info(o.output.has_parent_path() ? o.output.parent_path() : fs::path("."));
   if (dest.max_file_bytes != 0 && estimate > dest.max_file_bytes)
@@ -376,32 +512,43 @@ Json export_package(const fs::path& project_dir, const ExportOptions& o, const T
   // The documents that go into the package.
   Json project = s.stored.json;
   strip_font_paths(&project);
+  bool partial = false;
   Json manifest_media = Json::array(), manifest_missing = Json::array(), missing_ids = Json::array();
   for (size_t i = 0; i < s.media.size(); ++i) {
     Json& m = project["media"][i];
     const MediaUse& u = s.media[i];
+    m.erase("storage");
     if (s.entry_of[i].empty()) {
+      partial = partial || (m.contains("partial") && !m["partial"].is_null());
       set_locator(&m, nullptr, u.name);
       manifest_missing.push_back(Json{{"id", u.id}, {"originalName", u.name}, {"clipCount", u.clips}});
       continue;
     }
     set_locator(&m, nullptr, kPkg + s.entry_of[i]);
     m["locator"]["name"] = u.name;
-    manifest_media.push_back(Json{{"id", u.id}, {"originalName", u.name}, {"storage", "whole"}, {"entry", s.entry_of[i]},
+    const SourceFile& f = *s.file_of(i);
+    m.erase("partial");
+    if (m.contains("probe") && m["probe"].is_object()) m["probe"].erase("partial");
+    if (f.plan) {
+      partial = true;
+      m["storage"] = "partial";
+      m["partial"] = media::to_json(*f.plan);
+    }
+    manifest_media.push_back(Json{{"id", u.id}, {"originalName", u.name}, {"storage", f.plan ? "partial" : "whole"}, {"entry", s.entry_of[i]},
                                   {"originalFingerprint", string_at(m, "fingerprint")}});
   }
   for (const auto& m : missing) missing_ids.push_back(m.id);
   const model::Document& doc = s.stored.doc;
   const std::string lineage = string_at(doc.extra, "lineageId").empty() ? doc.id : string_at(doc.extra, "lineageId");
   const Json header{
-      {"kind", "full"},
-      {"partialMedia", false},
+      {"kind", to_string(o.kind)},
+      {"partialMedia", partial},
       {"createdAt", persist::now_iso8601_utc()},
       {"writer", {{"app", o.app_version}, {"engine", o.engine_version}, {"platform", o.platform}}},
       {"project",
        {{"id", doc.id}, {"lineageId", lineage}, {"name", doc.name}, {"formatVersion", int_at(project, "formatVersion", 1)}}},
       {"counts", {{"media", s.media.size()}, {"clips", doc.clip_count()}, {"missingMedia", missing.size()}}},
-      {"estimate", {{"packageBytes", estimate}, {"requiredBytesAfterImport", s.media_bytes}}},
+      {"estimate", {{"packageBytes", estimate}, {"requiredBytesAfterImport", s.media_bytes()}}},
       {"features", Json::array()}};
 
   // A name nobody uses, and a note of the .part for the case that we are killed.
@@ -444,7 +591,11 @@ Json export_package(const fs::path& project_dir, const ExportOptions& o, const T
   };
   if (const IoStatus st = w.begin(header); !st.ok()) write_failed(st);
   small(kProjectEntry, "project", dump(project), true);
-  small(kSummaryEntry, "project_summary", dump(persist::make_summary(doc)), false);
+  Json summary = persist::make_summary(doc);
+  summary["mediaCount"] = s.media.size();
+  summary.erase("partialMedia");
+  if (partial) summary["partialMedia"] = true;
+  small(kSummaryEntry, "project_summary", dump(summary), false);
   std::string thumbnail;
   if (s.thumbnail_bytes != 0 && persist::read_file(project_dir / "thumbnail.jpg", &thumbnail).ok())
     small(kThumbnailEntry, "thumbnail", thumbnail, false);
@@ -458,18 +609,22 @@ Json export_package(const fs::path& project_dir, const ExportOptions& o, const T
                          Json{{"mediaId", f.media_id}, {"name", f.original_name}});
     };
     std::unique_ptr<FileSource> src;
-    const IoStatus open = FileSource::open(f.path, &src);
+    std::unique_ptr<media::MediaBytes> bytes;
+    const IoStatus open = f.plan ? media::MediaBytes::open(f.path, &bytes) : FileSource::open(f.path, &src);
     if (open.code == AC_ERR_NOT_FOUND) changed();
     need(open);
+    const FileSource& read = f.plan ? bytes->file() : *src;
     FileSource::Stamp now;
-    if (src->size() != f.stamp.size || !src->stamp(&now) || !(now == f.stamp)) changed();
+    if (read.size() != f.stamp.size || !read.stamp(&now) || !(now == f.stamp)) changed();
+    std::optional<media::PartialWriterSource> parts;
+    if (f.plan) parts.emplace(*bytes, *f.plan);
     checkpoint("export.media", f.path);
     EntryOptions eo;
     eo.role = "media";
     eo.align = true;
     eo.zip64 = true;
     eo.meta = Json{{"mediaId", f.media_id}};
-    const IoStatus st = w.add_from_source(f.entry, *src, eo, [&](uint64_t done) {
+    const IoStatus st = w.add_from_source(f.entry, parts ? static_cast<ByteSource&>(*parts) : *src, eo, [&](uint64_t done) {
       report("copy", done, f.entry);
       if (done - synced >= kSyncEvery) {
         synced = done;
@@ -480,7 +635,7 @@ Json export_package(const fs::path& project_dir, const ExportOptions& o, const T
     // Another file under the same name counts as a change, too.
     std::unique_ptr<FileSource> again;
     FileSource::Stamp after, by_name;
-    const bool same = src->stamp(&after) && after == f.stamp && FileSource::open(f.path, &again).ok() &&
+    const bool same = read.stamp(&after) && after == f.stamp && FileSource::open(f.path, &again).ok() &&
                       again->stamp(&by_name) && by_name == f.stamp;
     if (st.code == AC_ERR_CANCELLED) throw PackageError(st);
     if (!same && (st.ok() || st.code == AC_ERR_IO)) changed();
@@ -489,8 +644,8 @@ Json export_package(const fs::path& project_dir, const ExportOptions& o, const T
   stop_if_cancelled(control);
   checkpoint("export.finalize", file->part_path());
   report("finalize", w.bytes_written(), "");
-  if (const IoStatus st = w.finish(Json{{"kind", "full"},
-                                        {"partialMedia", false},
+  if (const IoStatus st = w.finish(Json{{"kind", to_string(o.kind)},
+                                        {"partialMedia", partial},
                                         {"media", manifest_media},
                                         {"missingMedia", manifest_missing},
                                         {"excluded", {"asr_cache", "voice_profiles", "app_wordlist", "banned_music",
@@ -542,8 +697,8 @@ Json export_package(const fs::path& project_dir, const ExportOptions& o, const T
   need(st);
   return Json{{"path", to_u8(target)},
               {"bytes", bytes},
-              {"kind", "full"},
-              {"partialMedia", false},
+              {"kind", to_string(o.kind)},
+              {"partialMedia", partial},
               {"entries", w.entries().size()},
               {"elapsedMs", std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count()},
               {"reencodedMedia", Json::array()},
@@ -574,8 +729,12 @@ Package open_package(const fs::path& path) {
   }
   if (!p.truncated) need(st);
   const Json& manifest = r.manifest();
-  if (string_at(p.header, "kind") != "full" || p.header.value("partialMedia", Json(false)) != false ||
-      (!p.truncated && (string_at(manifest, "kind") != "full" || manifest.value("partialMedia", Json(false)) != false)))
+  const std::string kind = string_at(p.header, "kind");
+  const Json partial = p.header.value("partialMedia", Json(false));
+  if (kind == to_string(Kind::UsedRanges)) p.kind = Kind::UsedRanges;
+  p.partial_media = partial == true;
+  if (kind != to_string(p.kind) || !partial.is_boolean() || (p.kind == Kind::Full && p.partial_media) ||
+      (!p.truncated && (string_at(manifest, "kind") != kind || manifest.value("partialMedia", Json(false)) != partial)))
     too_new(p.header, "this kind of package needs a newer app");
 
   // The project.
@@ -591,15 +750,23 @@ Package open_package(const fs::path& path) {
   if (rc == AC_ERR_VERSION_TOO_NEW) too_new(p.header, why);
   if (rc != AC_OK) damaged_project(why);
   check_values(p.doc, ui);
+  for (const auto& t : p.doc.tracks)
+    for (const auto& c : t->items)
+      if (const model::MediaRef* m = c->has_source_time() ? p.doc.find_media(c->media_id) : nullptr)
+        if (!model::source_is_there(*c, *m)) damaged_project("a clip uses media that is not there");
   p.lineage = string_at(p.project, "lineageId").empty() ? p.doc.id : string_at(p.project, "lineageId");
 
   try {
     const std::vector<MediaUse> uses = media_of(p.project);
     for (size_t i = 0; i < uses.size(); ++i) {
       const Json& m = p.project["media"][i];
-      if (m.contains("storage")) too_new(p.header, "parts of media need a newer app");
       PackagedMedia item;
       static_cast<MediaUse&>(item) = uses[i];
+      const Json storage = m.value("storage", Json("whole"));
+      item.partial = storage == "partial";
+      if (!item.partial && storage != "whole") too_new(p.header, "this kind of media needs a newer app");
+      if (item.partial && !p.partial_media) damaged_project("parts of media in a package without them");
+      if (const model::MediaRef* ref = p.doc.find_media(item.id)) item.described = *ref;
       const std::string locator = string_at(m.value("locator", Json()), "absolute");
       if (locator.rfind(kPkg, 0) == 0) {
         item.entry = locator.substr(4);
@@ -611,6 +778,7 @@ Package open_package(const fs::path& path) {
           item.xxh3 = e->xxh3;
         }
       }
+      if (item.partial && item.described.partial.empty()) item.damaged = true;
       p.media.push_back(std::move(item));
     }
   } catch (const nlohmann::json::exception& e) {
@@ -697,6 +865,7 @@ std::unique_ptr<StagedImport> StagedImport::start(const ImportOptions& options, 
   s->package_bytes_ = p.bytes;
   s->header_ = p.header;
   s->lineage_ = p.lineage;
+  s->kind_ = p.kind;
   s->copy_media(p, control);
   // Optional, so a damaged one is simply left out.
   if (!p.reader->read_small(kThumbnailEntry, kMaxThumbnailBytes, &s->thumbnail_).ok()) s->thumbnail_.clear();
@@ -717,6 +886,24 @@ void StagedImport::write_state(const std::vector<std::string>& placed) {
   need(persist::write_file_durable(dir_ / "state.tmp", dump(j)));
   need(persist::rename_over(dir_ / "state.tmp", dir_ / "state.json"));
 }
+
+namespace {
+
+// The file is what the project says it is: whole, or with exactly these parts.
+bool as_described(const fs::path& file, const PackagedMedia& m) {
+  bool partial = false;
+  media::PartialInfo info;
+  if (!media::is_partial_file(file)) return !m.partial;
+  if (!m.partial || !media::read_partial_info(file, &partial, &info).ok() || !partial) return false;
+  const model::MediaRef& d = m.described;
+  return info.original_bytes == static_cast<uint64_t>(d.original_bytes) &&
+         std::equal(info.ranges.begin(), info.ranges.end(), d.partial.begin(), d.partial.end(),
+                    [](const media::TimeRange& a, const model::SourceRange& b) {
+                      return a.start_fl == b.start_fl && a.end_fl == b.end_fl;
+                    });
+}
+
+}  // namespace
 
 void StagedImport::copy_media(Package& p, const TaskControl& control) {
   uint64_t total = 0, before = 0;
@@ -783,6 +970,11 @@ void StagedImport::copy_media(Package& p, const TaskControl& control) {
     m.xxh3 = from.xxh3;
     m.staged = from.staged;
   }
+  for (Item& m : media_) {
+    if (m.entry.empty() || m.damaged) continue;
+    const fs::path file = m.staged.empty() ? find_in_store(paths_, m.xxh3, m.bytes) : m.staged;
+    if (!file.empty() && !as_described(file, m)) m.damaged = true;
+  }
 }
 
 std::vector<MediaUse> StagedImport::damaged() const {
@@ -804,11 +996,13 @@ Json StagedImport::packed_project(const std::map<std::string, fs::path>& files) 
   const Json writer = header_.value("writer", Json());
   j["importedFrom"] = Json{{"packageCreatedAt", string_at(header_, "createdAt")},
                            {"writerPlatform", string_at(writer, "platform")},
-                           {"kind", "full"},
+                           {"kind", to_string(kind_)},
                            {"importedAt", persist::now_iso8601_utc()}};
   const fs::path dir = opt_.projects_dir / u8_path(opt_.project_id);
   for (size_t i = 0; i < media_.size(); ++i) {
-    const auto it = files.find(media_[i].entry);
+    j["media"][i].erase("storage");
+    const auto it = media_[i].damaged ? files.end() : files.find(media_[i].entry);
+    if (it != files.end() && !media_[i].partial) j["media"][i].erase("partial");
     if (it == files.end()) {
       const std::string shown = store_file_name(media_[i].name.empty() ? media_[i].id : media_[i].name);
       set_locator(&j["media"][i], nullptr, shown);
@@ -849,7 +1043,7 @@ Json StagedImport::finish(const Cancelled& cancelled) {
         fs::create_directory(dir, ec);
         if (is_link(dir) || !fs::is_directory(dir, ec))
           throw PackageError(AC_ERR_IO, "io_error: cannot create '" + to_u8(dir) + "'");
-        stored = free_name(dir / u8_path(store_file_name(m.name)), [](const fs::path& p) {
+        stored = free_name(dir / u8_path(store_file_name(m.partial ? m.name + media::kPartialExtension : m.name)), [](const fs::path& p) {
           std::error_code e;
           return fs::exists(fs::symlink_status(p, e));
         });
@@ -894,6 +1088,9 @@ Json StagedImport::finish(const Cancelled& cancelled) {
   return Json{{"state", "done"},
               {"projectDir", to_u8(target)},
               {"projectId", opt_.project_id},
+              {"kind", to_string(kind_)},
+              {"partialMedia", std::any_of(doc_.media.begin(), doc_.media.end(),
+                                           [](const model::MediaPtr& m) { return !m->partial.empty(); })},
               {"name", doc_.name},
               {"importedBytes", copied_bytes_},
               {"reusedMedia", reused},

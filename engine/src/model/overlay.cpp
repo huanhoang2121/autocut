@@ -6,6 +6,7 @@
 #include <set>
 
 #include "model/region_layout.h"
+#include "model/source_ranges.h"
 #include "render/layout.h"
 
 namespace ac::model {
@@ -211,8 +212,11 @@ void cmd_overlay_add(Editor& ed, const Json& cmd, Json& result) {
     dur = std::min(asked.value_or(ed.snap(kDefaultImageDurationFl)), kMaxStillDurationFl);
   } else {
     c.type = ClipType::Video;
-    const int64_t whole = ed.floor_frames(m.duration_fl);
+    const SourceRange part = first_part(m);
+    const int64_t whole = ed.floor_frames(part.end_fl - part.start_fl);
+    c.src_in_fl = part.start_fl;
     dur = std::min(asked.value_or(whole), whole);
+    if (asked.value_or(0) > whole && part.end_fl < m.duration_fl) set_clamped(result);
   }
   if (dur < ed.min_clip()) throw CommandError(AC_ERR_INVALID_ARGUMENT, "clip_too_short", "shorter than 0.1 s");
   set_duration(c, dur);

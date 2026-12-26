@@ -21,6 +21,10 @@ class SchemaError : public std::runtime_error {
 Json to_json(const Clip& c);
 Json to_json(const Track& t);
 Json to_json(const MediaRef& m);
+// "partial" of a media item or of a probe result: {"ranges":[[startFl,endFl],...],
+// "originalBytes":n}. null = the whole media. Throws SchemaError.
+Json partial_to_json(const MediaRef& m);
+void partial_from_json(const Json& j, MediaRef* m);
 Json to_json(const Settings& s);
 // Whole document in file format (without "ui", which the Project adds).
 Json to_json(const Document& d);

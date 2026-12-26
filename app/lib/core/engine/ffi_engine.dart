@@ -143,9 +143,13 @@ class FfiEngine implements EngineApi {
     return text;
   }
 
-  static JsonMap _decode(String? json) => json == null || json.isEmpty
-      ? <String, Object?>{}
-      : (jsonDecode(json) as Map).cast<String, Object?>();
+  static JsonMap _decode(String? json) {
+    if (json == null || json.isEmpty) return <String, Object?>{};
+    final v = jsonDecode(json);
+    // The only query answered with a bare list (engine-api.md 6.2).
+    if (v is List) return {'media': v};
+    return (v as Map).cast<String, Object?>();
+  }
 
   /// Calls [f] with a `char**` and returns the decoded JSON it produced.
   JsonMap _json(int Function(Pointer<Pointer<Utf8>> out, Arena a) f) =>

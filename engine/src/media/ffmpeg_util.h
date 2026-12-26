@@ -6,6 +6,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -17,11 +18,13 @@ extern "C" {
 
 #include "core/cancel.h"
 #include "core/flicks.h"
+#include "media/partial_file.h"
 
 namespace ac::media {
 
+// Also frees the reader of a partial file (open_input).
 struct FormatCloser {
-  void operator()(AVFormatContext* c) const noexcept { avformat_close_input(&c); }
+  void operator()(AVFormatContext* c) const noexcept;
 };
 struct CodecCloser {
   void operator()(AVCodecContext* c) const noexcept { avcodec_free_context(&c); }
@@ -59,7 +62,22 @@ void init_ffmpeg_once();
 
 // Opens `path_utf8` for demuxing. `cancel` (may be null) is polled by FFmpeg's
 // interrupt callback and must outlive the returned context.
-int open_input(const std::string& path_utf8, const ac::core::CancelToken* cancel, FormatPtr* out);
+// Partial files (media/partial_file.h) read like the original with gaps.
+// `log` (may be null) gets the bytes read through the context from now on.
+int open_input(const std::string& path_utf8, const ac::core::CancelToken* cancel, FormatPtr* out,
+               std::vector<ByteRange>* log = nullptr);
+
+// What an open partial file has; null for a whole file. Valid while fmt is open.
+const PartialInfo* partial_info(const AVFormatContext* fmt);
+
+// av_read_frame() for everything that decodes: a gap of a partial file is the
+// end of the data (AVERROR_EOF), until the next seek_input().
+int read_packet(AVFormatContext* fmt, AVPacket* pkt);
+// av_seek_frame(AVSEEK_FLAG_BACKWARD) to `ts` of `stream`. Containers that
+// index only their video are entered through the video, a little earlier for sound.
+int seek_input(AVFormatContext* fmt, int stream, int64_t ts);
+// The stream whose index leads to the packets of `stream`.
+int index_stream(AVFormatContext* fmt, int stream);
 
 // Platform hardware decode device type: D3D11VA (Windows), VideoToolbox (Apple),
 // MediaCodec (Android), NONE elsewhere.

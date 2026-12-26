@@ -122,6 +122,12 @@ struct Track {
 };
 using TrackPtr = std::shared_ptr<const Track>;
 
+struct SourceRange {  // flicks of the media, [start, end)
+  int64_t start_fl = 0;
+  int64_t end_fl = 0;
+  bool operator==(const SourceRange& o) const { return start_fl == o.start_fl && end_fl == o.end_fl; }
+};
+
 struct MediaRef {
   Id id;
   MediaKind kind = MediaKind::Video;
@@ -131,6 +137,10 @@ struct MediaRef {
   bool has_video = false;
   bool has_audio = false;
   Json probe = Json::object();    // probe result as given (ac_media_probe_start)
+  // F-073: only these parts of the media are there (media/partial_file.h);
+  // ascending, never touching. Empty = the whole media.
+  std::vector<SourceRange> partial;
+  int64_t original_bytes = 0;     // size of the whole media, when partial
   Json extra = Json::object();
 };
 using MediaPtr = std::shared_ptr<const MediaRef>;

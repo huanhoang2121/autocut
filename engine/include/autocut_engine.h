@@ -54,7 +54,7 @@ extern "C" {
 /* ------------------------------------------------------------------------- */
 /* ABI major changes break binary compatibility; minor changes only add. */
 #define AC_ABI_VERSION_MAJOR 0
-#define AC_ABI_VERSION_MINOR 12
+#define AC_ABI_VERSION_MINOR 13
 
 #define AC_FLICKS_PER_SECOND 705600000LL
 
@@ -794,7 +794,7 @@ AC_API ac_result ac_media_transcode_start(ac_engine* engine, const char* input_l
                                           ac_task_id* out_task);
 
 /* ------------------------------------------------------------------------- */
-/* Project package .acpkg (F-073, ADR-010) [kind "full" works since 0.12]    */
+/* Project package .acpkg (F-073, ADR-010) ["full" since 0.12, "used_ranges" since 0.13] */
 /* ------------------------------------------------------------------------- */
 /* All package functions work on a project DIRECTORY (closed, or open - then the
  * last SAVED state is used, like ac_project_duplicate). If the project is open
@@ -803,7 +803,16 @@ AC_API ac_result ac_media_transcode_start(ac_engine* engine, const char* input_l
  * BACKGROUND (mobile keep-alive is the platform plugin's job, ADR-010 sec. 9).
  * Wrong arguments are returned at once; everything else ends in TASK_FAILED
  * with json {"message":"<reason>: ..."}. Not there yet (AC_ERR_NOT_IMPLEMENTED):
- * kind "used_ranges", includeStems, "fd:" and "content://" locators, mediaStoreDir.
+ * includeStems, "fd:" and "content://" locators, mediaStoreDir; kind "used_ranges"
+ * in builds without FFmpeg.
+ * Kind "used_ranges" (only the parts used): of each media file only the bytes
+ * needed for the source ranges of the clips +-2 s, nothing is cut or encoded.
+ * Such media is "partial": media JSON has "partial":{"ranges":[[startFl,endFl],..],
+ * "originalBytes":n}, all times are those of the original. Commands never make a
+ * clip reach outside of a range: they stop there ("clamped":"partial_media_range")
+ * or fail with AC_ERR_MEDIA_OFFLINE "partial_media_range". Waveforms are silent and
+ * thumbnails are left out where nothing is there. media.relink to the original
+ * ends it.
  * Full description: engine-api.md sec. 13. */
 
 /* Estimates the package and checks the destination.
@@ -811,17 +820,21 @@ AC_API ac_result ac_media_transcode_start(ac_engine* engine, const char* input_l
  * Result: {"project":{"name":..,"mediaCount":..,"clipCount":..,"mediaBytes":..,
  *                     "missingMedia":[{"mediaId":..,"name":..,"clipCount":..}],
  *                     "systemFonts":["<family>",..]},
- *          "partialMedia":false,
- *          "kinds":{"full":{"bytes":..,"confidence":"high"}},   (no "used_ranges" key yet)
+ *          "partialMedia":false,        (true: some media is partial already, no "full" key)
+ *          "kinds":{"full":{"bytes":..,"confidence":"high"},
+ *                   "used_ranges":{"bytes":..,"confidence":"high",   (no key without FFmpeg)
+ *                     "wholeMedia":[{"mediaId":..,"name":..,         (files kept as they are)
+ *                                    "reason":"no_index"|"mostly_used"|"unsupported"}]}},
  *          "destination":{"freeBytes":..|null,"fsType":"ntfs|exfat|fat32|apfs|..|unknown",
  *                         "maxFileBytes":4294967295|null,"seekable":true,
- *                         "fits":{"full":true},"fileTooLarge":{"full":false}}|null,
+ *                         "fits":{"full":true,"used_ranges":true},
+ *                         "fileTooLarge":{"full":false,"used_ranges":false}}|null,
  *          "defaultFileName":"Talkshow 01-12_20261205-1030.acpkg"} */
 AC_API ac_result ac_package_export_estimate_start(ac_engine* engine, const char* project_dir,
                                                   const char* options_json, ac_task_id* out_task);
 
 /* Writes the package. options_json:
- *   {"kind":"full",
+ *   {"kind":"full"|"used_ranges",             (default "full")
  *    "missingMedia":"fail"|"mark_missing",   (default "fail" -> AC_ERR_MEDIA_OFFLINE, json.missingMedia)
  *    "uniqueName":true,                       (add " (2)", " (3)"...; false: "target_exists")
  *    "verify":"structure"|"full",             (default "structure"; "full" = thorough check: reads
@@ -830,7 +843,7 @@ AC_API ac_result ac_package_export_estimate_start(ac_engine* engine, const char*
  * Writes "<output>.part", flushes, renames on success; never replaces a file.
  * Progress json: {"phase":"copy|finalize|verify","bytesDone":..,"bytesTotal":..,"entry":".."}
  *   (bytesTotal counts the second reading, too)
- * Result: {"path":..,"bytes":..,"kind":"full","partialMedia":false,"entries":..,"elapsedMs":..,
+ * Result: {"path":..,"bytes":..,"kind":"full"|"used_ranges","partialMedia":false,"entries":..,"elapsedMs":..,
  *          "reencodedMedia":[],"missingMedia":["<id>"],"verified":"structure"|"full"|"skipped"}
  * Cancel: the .part is deleted -> TASK_CANCELLED. Cancel during "verify": the
  * package is kept -> TASK_COMPLETED with verified "skipped".
@@ -839,14 +852,15 @@ AC_API ac_result ac_package_export_estimate_start(ac_engine* engine, const char*
  * Failures: AC_ERR_DISK_FULL, AC_ERR_FILE_TOO_LARGE, AC_ERR_MEDIA_OFFLINE,
  * AC_ERR_IO ("source_changed": a media file changed meanwhile),
  * AC_ERR_INVALID_ARGUMENT ("output_is_media", "target_exists"),
- * AC_ERR_BUSY (uniqueName false and "<output>.part" exists). */
+ * AC_ERR_BUSY (uniqueName false and "<output>.part" exists),
+ * AC_ERR_INVALID_STATE ("partial_media": kind "full" of a project with partial media). */
 AC_API ac_result ac_package_export_start(ac_engine* engine, const char* project_dir,
                                          const char* options_json, const char* output_locator,
                                          ac_task_id* out_task);
 
 /* Reads the tables and the project of a package, no media.
  * options_json: {"projectsDir":"<dir>" (required), "reserveBytes":1073741824}
- * Result: {"valid":true,"formatVersion":1,"minReaderVersion":1,"kind":"full",
+ * Result: {"valid":true,"formatVersion":1,"minReaderVersion":1,"kind":"full"|"used_ranges",
  *          "partialMedia":false,"writer":{"app":..,"engine":..,"platform":..},
  *          "createdAt":..,"project":{"name":..,"lineageId":..,"formatVersion":1},
  *          "mediaCount":..,"packageBytes":..,"requiredBytes":..,"dedupBytes":..,
@@ -855,7 +869,7 @@ AC_API ac_result ac_package_export_start(ac_engine* engine, const char* project_
  *          "unsupportedFeatures":[..],"missingMedia":<count>,
  *          "integrity":"structure_ok"|"truncated"}
  * Failures: AC_ERR_UNSUPPORTED_FORMAT "not_a_package", AC_ERR_VERSION_TOO_NEW
- * (json.writer.app; also packages with parts of media), AC_ERR_CORRUPT_FILE
+ * (json.writer.app), AC_ERR_CORRUPT_FILE
  * "truncated"|"bad_manifest"|"project_damaged". */
 AC_API ac_result ac_package_inspect_start(ac_engine* engine, const char* package_locator,
                                           const char* options_json, ac_task_id* out_task);
@@ -865,6 +879,7 @@ AC_API ac_result ac_package_inspect_start(ac_engine* engine, const char* package
  *                "name":".."|null, "reserveBytes":1073741824,
  *                "onDamagedMedia":"ask"|"import_rest"|"fail"}
  * Result: {"state":"done","projectDir":..,"projectId":..,"name":..,"importedBytes":..,
+ *          "kind":"full"|"used_ranges","partialMedia":false,
  *          "reusedMedia":["<id>"],"missingMedia":[{"mediaId":..,"name":..,"clipCount":..}],
  *          "missingFonts":["<family>"],"warnings":[],"creatorConflicts":[],
  *          "unsupportedFeatures":[..],"packageBytes":..,"packageReleased":true}

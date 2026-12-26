@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/ac_theme.dart';
+import '../../../core/design_system/partial_media_chip.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../core/design_system/widgets.dart';
 import '../../../core/engine/engine_api.dart';
@@ -175,7 +176,9 @@ class _PackageImportPageState extends ConsumerState<PackageImportPage> {
       Align(
         alignment: Alignment.centerLeft,
         child: AcChip(
-          r.kind == PackageKind.full ? l.pkgFull : '◐ ${l.pkgUsed}',
+          '${r.partialMedia ? '$partialGlyph ' : ''}'
+          '${r.kind == PackageKind.full ? l.pkgFull : l.pkgUsed}',
+          key: const ValueKey('pkg-inspected-kind'),
         ),
       ),
       const SizedBox(height: AcSpace.s5),

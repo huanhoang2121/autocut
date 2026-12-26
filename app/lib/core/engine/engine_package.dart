@@ -21,8 +21,11 @@ enum PackageKind {
   const PackageKind(this.wire);
   final String wire;
 
-  static PackageKind fromWire(Object? s) =>
-      s == usedRanges.wire ? usedRanges : full;
+  static PackageKind fromWire(Object? s) => tryParse(s) ?? full;
+
+  /// Null for a kind this app does not know.
+  static PackageKind? tryParse(Object? s) =>
+      values.where((k) => k.wire == s).firstOrNull;
 }
 
 /// A media file that is not there, or damaged inside a package.
@@ -47,6 +50,40 @@ class PackageMedia {
   final int bytes;
 }
 
+/// Why a file goes into a "used parts only" package whole.
+enum WholeMediaReason {
+  /// The format does not tell where its parts are.
+  noIndex('no_index'),
+
+  /// Nearly all of it is used.
+  mostlyUsed('mostly_used'),
+  unsupported('unsupported');
+
+  const WholeMediaReason(this.wire);
+  final String wire;
+
+  static WholeMediaReason fromWire(Object? s) =>
+      values.firstWhere((r) => r.wire == s, orElse: () => unsupported);
+}
+
+class WholeMedia {
+  const WholeMedia({
+    required this.mediaId,
+    required this.name,
+    required this.reason,
+  });
+
+  factory WholeMedia.fromJson(Map<String, Object?> j) => WholeMedia(
+    mediaId: j['mediaId'] as String? ?? '',
+    name: j['name'] as String? ?? '',
+    reason: WholeMediaReason.fromWire(j['reason']),
+  );
+
+  final String mediaId;
+  final String name;
+  final WholeMediaReason reason;
+}
+
 /// Where the package goes, as measured by the engine.
 class PackageDestination {
   const PackageDestination({
@@ -59,7 +96,7 @@ class PackageDestination {
   factory PackageDestination.fromJson(Map<String, Object?> j) {
     Set<PackageKind> kinds(Object? v, bool want) => {
       for (final MapEntry(:key, :value) in _map(v).entries)
-        if (value == want) PackageKind.fromWire(key),
+        if (value == want) ?PackageKind.tryParse(key),
     };
     return PackageDestination(
       freeBytes: (j['freeBytes'] as num?)?.toInt(),
@@ -88,15 +125,18 @@ class PackageEstimate {
     this.missingMedia = const [],
     this.systemFonts = const [],
     this.partialMedia = false,
+    this.wholeMedia = const [],
     this.destination,
   });
 
   factory PackageEstimate.fromJson(Map<String, Object?> j) {
     final project = _map(j['project']);
+    final kinds = _map(j['kinds']);
     return PackageEstimate(
       bytes: {
-        for (final MapEntry(:key, :value) in _map(j['kinds']).entries)
-          PackageKind.fromWire(key): _int(_map(value)['bytes']),
+        for (final kind in PackageKind.values)
+          if (kinds[kind.wire] case final Map<Object?, Object?> m)
+            kind: _int(m['bytes']),
       },
       mediaCount: _int(project['mediaCount']),
       clipCount: _int(project['clipCount']),
@@ -106,6 +146,12 @@ class PackageEstimate {
       ],
       systemFonts: _strings(project['systemFonts']),
       partialMedia: j['partialMedia'] == true,
+      wholeMedia: [
+        for (final m in _maps(
+          _map(kinds[PackageKind.usedRanges.wire])['wholeMedia'],
+        ))
+          WholeMedia.fromJson(m),
+      ],
       destination: j['destination'] is Map
           ? PackageDestination.fromJson(_map(j['destination']))
           : null,
@@ -120,7 +166,13 @@ class PackageEstimate {
 
   /// Fonts of this machine the texts use; they do not go into the package.
   final List<String> systemFonts;
+
+  /// The project itself has only parts of some media.
   final bool partialMedia;
+
+  /// Files a [PackageKind.usedRanges] package still takes whole (pictures
+  /// are not listed).
+  final List<WholeMedia> wholeMedia;
   final PackageDestination? destination;
 }
 
@@ -170,6 +222,7 @@ class PackageExportResult {
     required this.path,
     required this.bytes,
     this.verified = PackageVerified.structure,
+    this.partialMedia = false,
   });
 
   factory PackageExportResult.fromJson(Map<String, Object?> j) =>
@@ -180,11 +233,16 @@ class PackageExportResult {
           (v) => v.name == j['verified'],
           orElse: () => PackageVerified.structure,
         ),
+        partialMedia: j['partialMedia'] == true,
       );
 
   final String path;
   final int bytes;
   final PackageVerified verified;
+
+  /// Some media are not in it whole. False also for a "used parts only"
+  /// package when every file had to be taken whole.
+  final bool partialMedia;
 }
 
 /// `ac_package_inspect_start`: what is in a package, before anything is
@@ -193,6 +251,7 @@ class PackageInspection {
   const PackageInspection({
     required this.projectName,
     this.kind = PackageKind.full,
+    this.partialMedia = false,
     this.writerApp = '',
     this.writerPlatform = '',
     this.createdAt,
@@ -212,6 +271,7 @@ class PackageInspection {
     return PackageInspection(
       projectName: _map(j['project'])['name'] as String? ?? '',
       kind: PackageKind.fromWire(j['kind']),
+      partialMedia: j['partialMedia'] == true,
       writerApp: writer['app'] as String? ?? '',
       writerPlatform: writer['platform'] as String? ?? '',
       createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '')?.toLocal(),
@@ -232,6 +292,7 @@ class PackageInspection {
 
   final String projectName;
   final PackageKind kind;
+  final bool partialMedia;
   final String writerApp;
   final String writerPlatform;
   final DateTime? createdAt;
@@ -268,6 +329,7 @@ class PackageImportResult {
     this.missingFonts = const [],
     this.packageBytes = 0,
     this.packageReleased = false,
+    this.partialMedia = false,
   });
 
   factory PackageImportResult.fromJson(Map<String, Object?> j) =>
@@ -288,6 +350,7 @@ class PackageImportResult {
         missingFonts: _strings(j['missingFonts']),
         packageBytes: _int(j['packageBytes']),
         packageReleased: j['packageReleased'] == true,
+        partialMedia: j['partialMedia'] == true,
       );
 
   final String projectDir;
@@ -304,6 +367,9 @@ class PackageImportResult {
 
   /// The engine does not read the package any more: it may be deleted.
   final bool packageReleased;
+
+  /// The new project has only parts of some media.
+  final bool partialMedia;
 
   bool get awaiting => stagingId != null;
 }

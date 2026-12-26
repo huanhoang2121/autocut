@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'engine_api.dart';
+import 'fake_partial.dart';
 
 const _gb = 1000 * 1000 * 1000;
 
@@ -12,6 +13,12 @@ const _gb = 1000 * 1000 * 1000;
 class FakePackages {
   /// False plays an engine from before ABI 0.12.
   bool supported = true;
+
+  /// False plays an engine from before ABI 0.13: full packages only.
+  bool usedRanges = true;
+
+  /// Names of media files whose parts cannot be told apart.
+  Set<String> noIndex = {};
 
   /// Time of one of the [steps] of a task.
   Duration step = const Duration(milliseconds: 100);
@@ -76,9 +83,12 @@ class FakePackages {
     'clipCount': clipsOf(doc, m['id']),
   };
 
+  bool _gone(Map<Object?, Object?> m) =>
+      m['status'] == 'offline' || missing.contains(nameOf(m));
+
   List<JsonMap> missingIn(JsonMap doc) => [
     for (final m in mediaOf(doc))
-      if (missing.contains(nameOf(m))) _mediaJson(doc, m),
+      if (_gone(m)) _mediaJson(doc, m),
   ];
 
   List<JsonMap> damagedIn(JsonMap doc) => [
@@ -88,11 +98,36 @@ class FakePackages {
 
   int sizeOf(JsonMap doc) =>
       20000 +
-      bytesPerMedia *
-          mediaOf(doc).where((m) => !missing.contains(nameOf(m))).length;
+      mediaOf(doc)
+          .where((m) => !_gone(m))
+          .fold(0, (n, m) => n + (bytesPerMedia * fakeKeptPart(m)).round());
+
+  /// [doc] as a "used parts only" package holds it, and the files it takes
+  /// whole.
+  (JsonMap, List<JsonMap>) usedOf(JsonMap doc) {
+    final copy = (jsonDecode(jsonEncode(doc)) as Map).cast<String, Object?>();
+    final whole = fakeKeepUsed(
+      copy,
+      bytesPerMedia,
+      (m) => noIndex.contains(nameOf(m)),
+    );
+    final names = {for (final m in mediaOf(doc)) m['id']: nameOf(m)};
+    return (
+      copy,
+      [
+        for (final m in whole) {...m, 'name': names[m['mediaId']]},
+      ],
+    );
+  }
 
   JsonMap estimate(JsonMap doc, String? destination) {
     final bytes = sizeOf(doc);
+    final partial = fakeHasPartial(doc);
+    final used = usedRanges ? usedOf(doc) : null;
+    final kinds = {
+      if (!partial) 'full': bytes,
+      if (used != null) 'used_ranges': sizeOf(used.$1),
+    };
     var clips = 0;
     for (final t in (doc['tracks'] as List).cast<Map>()) {
       clips += (t['items'] as List).length;
@@ -106,9 +141,14 @@ class FakePackages {
         'systemFonts': systemFonts,
         'mediaBytes': bytes - 20000,
       },
-      'partialMedia': false,
+      'partialMedia': partial,
       'kinds': {
-        'full': {'bytes': bytes, 'confidence': 'high'},
+        for (final MapEntry(:key, :value) in kinds.entries)
+          key: {
+            'bytes': value,
+            'confidence': 'high',
+            if (key == 'used_ranges') 'wholeMedia': used!.$2,
+          },
       },
       if (destination != null)
         'destination': {
@@ -116,10 +156,10 @@ class FakePackages {
           'fsType': maxFileBytes == null ? 'ntfs' : 'fat32',
           'maxFileBytes': maxFileBytes,
           'seekable': true,
-          'fits': {'full': freeBytes >= bytes * 1.05},
-          'fileTooLarge': {
-            'full': maxFileBytes != null && bytes > maxFileBytes!,
-          },
+          'fits': kinds.map((k, v) => MapEntry(k, freeBytes >= v * 1.05)),
+          'fileTooLarge': kinds.map(
+            (k, v) => MapEntry(k, maxFileBytes != null && v > maxFileBytes!),
+          ),
         },
     };
   }
@@ -135,7 +175,12 @@ class FakePackages {
   }
 
   /// Content of a package file.
-  static String pack(JsonMap doc, int bytes) => jsonEncode({
+  static String pack(
+    JsonMap doc,
+    int bytes, {
+    PackageKind kind = PackageKind.full,
+  }) => jsonEncode({
+    'kind': kind.wire,
     'format': 'autocut.package.fake',
     'writer': {'app': '0.1.0', 'engine': 'fake', 'platform': 'windows'},
     'createdAt': DateTime.now().toUtc().toIso8601String(),

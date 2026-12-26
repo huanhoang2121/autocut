@@ -1,9 +1,8 @@
 // Read model of one project media entry (`media[]` in the project JSON,
 // F-002 6): what the media panel lists and the timeline inserts.
 
-import 'package:path/path.dart' as p;
-
 import '../../../core/engine/engine_api.dart';
+import '../../../core/engine/media_ranges.dart';
 
 enum MediaKind {
   video,
@@ -30,6 +29,7 @@ class MediaItem {
     this.hasAudio = false,
     this.offline = false,
     this.useCount = 0,
+    this.partial = false,
   });
 
   final String id;
@@ -49,6 +49,12 @@ class MediaItem {
   /// Engine reports the file as missing (`status: offline`, F-001 6).
   final bool offline;
 
+  /// Only the parts a package needed are here (F-073 7b).
+  final bool partial;
+
+  /// The original file is wanted: gone, or only partly here (F-001 6).
+  bool get needsFile => offline || partial;
+
   /// Clips and canvas backgrounds that use this media ("Đang dùng").
   final int useCount;
 
@@ -63,7 +69,7 @@ class MediaItem {
         decoded = locator;
       }
     }
-    final base = p.basename(decoded.replaceAll(r'\', '/'));
+    final base = mediaFileName(decoded.replaceAll(r'\', '/'));
     return base.isEmpty ? id : base;
   }
 
@@ -116,6 +122,7 @@ class MediaItem {
       hasAudio: probe['audio'] != null,
       offline: m['status'] == 'offline',
       useCount: useCount,
+      partial: partialRangesOf(m) != null,
     );
   }
 }

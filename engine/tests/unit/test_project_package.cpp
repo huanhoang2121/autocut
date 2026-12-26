@@ -20,6 +20,7 @@
 #include <nlohmann/json.hpp>
 
 #include "autocut_engine.h"
+#include "media/probe.h"
 #include "package/byte_io.h"
 #include "package/hash.h"
 #include "package/media_store.h"
@@ -38,7 +39,9 @@
 #include <mach-o/dyld.h>
 #endif
 #if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#include "audio/audio_reader.h"
 #include "media/decoder.h"
+#include "partial_test_util.h"
 #endif
 
 using namespace std::chrono_literals;
@@ -339,7 +342,7 @@ TEST_F(ProjectPackage, RoundTripKeepsEverything) {
   EXPECT_EQ(e.json["project"]["clipCount"], 4);
   EXPECT_EQ(e.json["project"]["mediaBytes"], 545000);  // the first video counts once
   EXPECT_TRUE(e.json["project"]["missingMedia"].empty());
-  EXPECT_FALSE(e.json["kinds"].contains("used_ranges"));
+  EXPECT_EQ(e.json["kinds"].contains("used_ranges"), ac::media::ffmpeg_available());
   EXPECT_TRUE(e.json["destination"]["fits"]["full"].get<bool>());
   EXPECT_GT(e.json["destination"]["freeBytes"].get<int64_t>(), 0);
 
@@ -480,6 +483,46 @@ TEST_F(ProjectPackage, OrdinaryProjectsAreWrittenAsBefore) {
   EXPECT_FALSE(stored(dir).contains("lineageId"));
 }
 
+// A full package of a project that never changes has the bytes it had in 0.12:
+// the second kind (0.13) did not touch the first.
+TEST_F(ProjectPackage, FullPackagesAreWrittenAsBefore) {
+  const fs::path dir = a_->projects() / "p_fixed";
+  fs::create_directories(dir);
+  fs::copy_file(fs::u8path(AC_TEST_FIXTURES_DIR) / "projects" / "v1" / "basic" / "project.acproj", dir / "project.acproj");
+  Json j = stored(dir);
+  uint32_t n = 0;
+  for (Json& m : j["media"]) {
+    const std::string name = "m" + std::to_string(++n) + ".mp4";
+    spit(root_ / name, noise(20000, n));
+    m["locator"] = {{"relative", nullptr}, {"absolute", u8s(root_ / name)}, {"platformRef", nullptr}};
+    if (m.contains("probe") && m["probe"].contains("locator")) m["probe"]["locator"] = "x";
+  }
+  spit(dir / "project.acproj", j.dump());
+  const Done d = a_->pack(dir, out_ / "x.acpkg", {{"appVersion", "1"}});
+  ASSERT_TRUE(d.ok()) << d.json.dump();
+  std::unique_ptr<pkg::FileSource> src;
+  ASSERT_TRUE(pkg::FileSource::open(out_ / "x.acpkg", &src).ok());
+  pkg::PackageReader r(*src);
+  ASSERT_TRUE(r.open().ok());
+  std::string all;
+  for (const auto& e : r.entries()) {
+    if (e.name == pkg::kHeaderEntry || e.name == pkg::kManifestEntry) continue;
+    std::string data;
+    ASSERT_TRUE(r.read_small(e.name, 1 << 20, &data).ok());
+    if (e.name == "project/summary.json") {
+      Json summary = Json::parse(data);
+      summary.erase("modifiedAt");
+      data = summary.dump();
+    }
+    all += e.name + "\n" + data + "\n";
+  }
+  for (Json doc : {r.header(), r.manifest()}) {
+    for (const char* k : {"createdAt", "writer", "entries", "estimate"}) doc.erase(k);  // times, this machine, its paths
+    all += doc.dump() + "\n";
+  }
+  EXPECT_EQ(pkg::xxh3_128_hex(all.data(), all.size()), "c2794cdbe95f05937f475bcf358a8159") << all.substr(0, 3500);
+}
+
 // The app: the project is open while it is packed, and goes back into the same list.
 TEST_F(ProjectPackage, OpenProjectPackedAndImportedOnOneMachine) {
   const fs::path src = make_project(*a_);
@@ -507,7 +550,10 @@ TEST_F(ProjectPackage, ExportArguments) {
   const auto start = [&](const char* options, const fs::path& out) {
     return ac_package_export_start(a_->engine, u8s(src).c_str(), options, u8s(out).c_str(), &t);
   };
-  EXPECT_EQ(start(R"({"kind":"used_ranges"})", out_ / "x"), AC_ERR_NOT_IMPLEMENTED);
+  if (!ac::media::ffmpeg_available()) {
+    EXPECT_EQ(start(R"({"kind":"used_ranges"})", out_ / "x"), AC_ERR_NOT_IMPLEMENTED);
+    EXPECT_NE(std::string(ac_last_error_message()).find("without FFmpeg"), std::string::npos);
+  }
   EXPECT_EQ(start(R"({"kind":"other"})", out_ / "x"), AC_ERR_INVALID_ARGUMENT);
   EXPECT_EQ(start("{oops", out_ / "x"), AC_ERR_INVALID_ARGUMENT);
   EXPECT_EQ(start(R"({"verify":1})", out_ / "x"), AC_ERR_INVALID_ARGUMENT);
@@ -1236,6 +1282,339 @@ TEST_F(ProjectPackage, SamePicturesAndSoundAfterImport) {
   const auto is = frames(*b_, fs::u8path(d.json["projectDir"].get<std::string>()), "is.mp4");
   EXPECT_EQ(was.size(), 60u);
   EXPECT_EQ(was, is);
+}
+
+// --- only the parts used --------------------------------------------------------------------
+
+class UsedRanges : public ProjectPackage {
+ protected:
+  static Json probe_of(Machine& m, const fs::path& file) {
+    ac_task_id t = 0;
+    EXPECT_EQ(ac_media_probe_start(m.engine, u8s(file).c_str(), &t), AC_OK) << ac_last_error_message();
+    const Done d = m.wait(t);
+    EXPECT_TRUE(d.ok()) << d.json.dump();
+    return d.json;
+  }
+  static std::string add(Machine& m, ac_project* p, const fs::path& file) {
+    return run(p, {{"cmd", "media.add"}, {"locator", u8s(file)}, {"probe", probe_of(m, file)}})["mediaId"];
+  }
+  static Json insert(ac_project* p, const std::string& media, int64_t a, int64_t b) {
+    return run(p, {{"cmd", "clip.insert"}, {"mediaId", media}, {"srcInFl", a}, {"srcOutFl", b}});
+  }
+  static ac_project* open(Machine& m, const fs::path& dir) {
+    ac_project* p = nullptr;
+    EXPECT_EQ(ac_project_open(m.engine, u8s(dir).c_str(), &p, nullptr), AC_OK) << ac_last_error_message();
+    return p;
+  }
+
+  // Three clips of one video on two tracks, looped music from a WAV, a picture,
+  // and a video that nothing uses.
+  void make() {
+    film_ = root_ / fs::u8path(u8"phim dài.mov");
+    song_ = root_ / "song.wav";
+    const fs::path unused = root_ / "unused.mov", picture = root_ / "logo.png";
+    ac::testing::Recipe r;
+    ac::testing::synthesize("h264_bframes_2s.mp4", r, film_);
+    r.seconds = 10;
+    ac::testing::synthesize("hevc_opengop_2s.mp4", r, unused);
+    r.seconds = 60;
+    r.format = "wav";
+    r.video = r.audio = false;
+    ac::testing::synthesize("h264_bframes_2s.mp4", r, song_);
+    fs::copy_file(fs::u8path(AC_TEST_FIXTURES_DIR) / "media" / "still_64x48.png", picture);
+    src_ = a_->projects() / "p_film";
+    ac_project* p = nullptr;
+    ASSERT_EQ(ac_project_create(a_->engine, u8s(src_).c_str(), R"({"name":"film","aspect":"16:9"})", &p), AC_OK);
+    film_id_ = add(*a_, p, film_);
+    song_id_ = add(*a_, p, song_);
+    add(*a_, p, unused);
+    const std::string logo = add(*a_, p, picture);
+    insert(p, film_id_, 10 * S, 11 * S + S / 2);
+    insert(p, film_id_, 40 * S, 41 * S);
+    run(p, {{"cmd", "clip.insert"}, {"mediaId", logo}, {"durationFl", S / 2}});
+    run(p, {{"cmd", "overlay.add"}, {"mediaId", film_id_}, {"atFl", 0}, {"durationFl", S}});
+    const std::string music = run(p, {{"cmd", "music.add"}, {"mediaIds", {song_id_}}, {"atFl", 0}})["created"][0];
+    run(p, {{"cmd", "music.set_loop"}, {"clipId", music}, {"loop", true}});
+    ASSERT_EQ(ac_project_close(p), AC_OK);
+  }
+
+  // Every picture and all of the sound of the exported video.
+  std::vector<std::string> film(Machine& m, const fs::path& dir) {
+    ac_project* q = open(m, dir);
+    ac_task_id task = 0;
+    const std::string file = u8s(out_ / ("film" + std::to_string(++films_) + ".mp4"));
+    EXPECT_EQ(ac_export_start(q, R"({"shortSide":360,"quality":"low"})", file.c_str(), &task), AC_OK) << ac_last_error_message();
+    const Done d = m.wait(task);
+    EXPECT_TRUE(d.ok()) << d.json.dump();
+    ac_project_close(q);
+    std::vector<std::string> hashes;
+    std::unique_ptr<ac::media::VideoDecoder> dec;
+    std::string msg;
+    ac::media::DecoderOptions o;
+    o.prefer_hw = false;
+    EXPECT_EQ(ac::media::VideoDecoder::open(file, o, &dec, &msg), AC_OK) << msg;
+    while (dec && dec->next(&msg) == ac::media::VideoDecoder::Status::Frame) {
+      const AVFrame* f = dec->frame();
+      std::string all;
+      for (int plane = 0; plane < 3 && f->data[plane] != nullptr; ++plane) {
+        const int h = plane == 0 ? f->height : f->height / 2, w = f->format == AV_PIX_FMT_NV12 || plane == 0 ? f->width : f->width / 2;
+        for (int y = 0; y < h; ++y)
+          all.append(reinterpret_cast<const char*>(f->data[plane]) + y * f->linesize[plane], static_cast<size_t>(w));
+      }
+      hashes.push_back(pkg::xxh3_128_hex(all.data(), all.size()));
+    }
+    std::unique_ptr<ac::audio::FfmpegAudioReader> r;
+    EXPECT_EQ(ac::audio::FfmpegAudioReader::open(file, &r, &msg), AC_OK) << msg;
+    std::vector<float> sound(2 * 48000 * 3);
+    EXPECT_TRUE(r && r->read(0, 48000 * 3, sound.data()));
+    EXPECT_GT(*std::max_element(sound.begin(), sound.end()), 0.0f);
+    hashes.push_back(pkg::xxh3_128_hex(sound.data(), sound.size() * sizeof(float)));
+    return hashes;
+  }
+  static Json media_of(const Json& project, const std::string& id) {
+    for (const auto& m : project["media"])
+      if (m["id"] == id) return m;
+    return {};
+  }
+
+  fs::path src_, film_, song_;
+  std::string film_id_, song_id_;
+  int films_ = 0;
+};
+const Json kUsed{{"kind", "used_ranges"}};
+
+TEST_F(UsedRanges, RoundTrip) {
+  make();
+  if (HasFatalFailure()) return;
+  const std::string film_was = slurp(film_), project_was = slurp(src_ / "project.acproj");
+  const Done e = a_->estimate(src_, {{"destination", u8s(out_)}});
+  ASSERT_TRUE(e.ok()) << e.json.dump();
+  EXPECT_EQ(e.json["partialMedia"], false);
+  const Json kinds = e.json["kinds"];
+  EXPECT_LT(kinds["used_ranges"]["bytes"].get<int64_t>(), kinds["full"]["bytes"].get<int64_t>() / 2);
+  EXPECT_EQ(kinds["used_ranges"]["wholeMedia"], Json::array());
+  EXPECT_EQ(e.json["destination"]["fits"], (Json{{"full", true}, {"used_ranges", true}}));
+
+  const Done d = a_->pack(src_, out_ / "x.acpkg", {{"kind", "used_ranges"}, {"verify", "full"}});
+  ASSERT_TRUE(d.ok()) << d.json.dump();
+  EXPECT_EQ(d.json["kind"], "used_ranges");
+  EXPECT_EQ(d.json["partialMedia"], true);
+  const double size = static_cast<double>(fs::file_size(out_ / "x.acpkg"));
+  EXPECT_NEAR(size / kinds["used_ranges"]["bytes"].get<double>(), 1.0, 0.02);
+  EXPECT_TRUE(slurp(film_) == film_was);
+  EXPECT_EQ(slurp(src_ / "project.acproj"), project_was);
+
+  const Done i = b_->inspect(out_ / "x.acpkg");
+  ASSERT_TRUE(i.ok()) << i.json.dump();
+  EXPECT_EQ(i.json["kind"], "used_ranges");
+  EXPECT_EQ(i.json["partialMedia"], true);
+  const Done u = b_->unpack(out_ / "x.acpkg");
+  ASSERT_TRUE(u.ok()) << u.json.dump();
+  EXPECT_EQ(u.json["kind"], "used_ranges");
+  EXPECT_EQ(u.json["partialMedia"], true);
+  const fs::path dir = fs::u8path(u.json["projectDir"].get<std::string>());
+  const Json was = stored(src_), is = stored(dir);
+  EXPECT_EQ(is["tracks"], was["tracks"]);
+  EXPECT_EQ(was["media"].size(), 4u);
+  EXPECT_EQ(is["media"].size(), 3u);  // without the unused one
+  const Json m = media_of(is, film_id_);
+  ASSERT_TRUE(m.is_object()) << film_id_ << is["media"].dump(1);
+  EXPECT_EQ(m["fingerprint"], media_of(was, film_id_)["fingerprint"]);
+  EXPECT_EQ(m["durationFl"], media_of(was, film_id_)["durationFl"]);
+  Json probe_was = media_of(was, film_id_)["probe"], probe_is = m["probe"];
+  EXPECT_NE(probe_is["locator"], probe_was["locator"]);
+  probe_was.erase("locator");
+  probe_is.erase("locator");
+  EXPECT_EQ(probe_is, probe_was);
+  EXPECT_EQ(m["partial"]["originalBytes"], fs::file_size(film_));
+  EXPECT_EQ(m["partial"]["ranges"], Json::array({{0, 3 * S}, {8 * S, 13 * S + S / 2}, {38 * S, 43 * S}}));
+  EXPECT_FALSE(m.contains("storage"));
+  EXPECT_EQ(Json::parse(slurp(dir / "summary.json"))["partialMedia"], true);
+  // The full files must be gone for this to mean anything.
+  fs::rename(film_, root_ / "away.mov");
+  fs::rename(song_, root_ / "away.wav");
+  const auto copy = film(*b_, dir);
+  fs::rename(root_ / "away.mov", film_);
+  fs::rename(root_ / "away.wav", song_);
+  EXPECT_EQ(copy.size(), 91u);
+  EXPECT_EQ(film(*a_, src_), copy);
+
+  // Editing goes on inside of what is there.
+  ac_project* p = open(*b_, dir);
+  const std::string first = is["tracks"][0]["items"][0]["id"];
+  Json r = run(p, {{"cmd", "clip.trim"}, {"clipId", first}, {"edge", "end"}, {"deltaFl", 20 * S}});
+  EXPECT_EQ(r["clamped"], "partial_media_range");
+  EXPECT_NE(ac_project_execute(p, Json{{"cmd", "clip.insert"}, {"mediaId", film_id_}, {"srcInFl", 20 * S}, {"srcOutFl", 21 * S}}.dump().c_str(), nullptr), AC_OK);
+  EXPECT_NE(std::string(ac_last_error_message()).find("partial_media_range"), std::string::npos);
+  run(p, {{"cmd", "clip.trim"}, {"clipId", first}, {"edge", "end"}, {"deltaFl", -3 * S}});
+  ASSERT_EQ(ac_project_close(p), AC_OK);
+
+  // Packed again: from the bytes that are there.
+  const Done e2 = b_->estimate(dir);
+  EXPECT_EQ(e2.json["partialMedia"], true);
+  EXPECT_FALSE(e2.json["kinds"].contains("full"));
+  const Done full = b_->pack(dir, out_ / "no.acpkg");
+  EXPECT_EQ(full.code, AC_ERR_INVALID_STATE);
+  EXPECT_EQ(full.json["message"].get<std::string>().rfind("partial_media", 0), 0u) << full.json.dump();
+  const Done again = b_->pack(dir, out_ / "y.acpkg", kUsed);
+  ASSERT_TRUE(again.ok()) << again.json.dump();
+  EXPECT_LT(fs::file_size(out_ / "y.acpkg"), fs::file_size(out_ / "x.acpkg"));
+  Machine c(root_ / "c");
+  const Done v = c.unpack(out_ / "y.acpkg");
+  ASSERT_TRUE(v.ok()) << v.json.dump();
+  const fs::path third = fs::u8path(v.json["projectDir"].get<std::string>());
+  EXPECT_EQ(film(c, third), film(*b_, dir));
+
+  // The original takes the place of the parts.
+  p = open(c, third);
+  run(p, {{"cmd", "media.relink"}, {"mediaId", film_id_}, {"locator", u8s(film_)}, {"probe", probe_of(c, film_)}});
+  r = run(p, {{"cmd", "clip.trim"}, {"clipId", first}, {"edge", "end"}, {"deltaFl", 20 * S}});
+  EXPECT_TRUE(r["clamped"].is_null()) << r.dump();
+  ASSERT_EQ(ac_project_close(p), AC_OK);
+}
+
+TEST_F(UsedRanges, WhatStaysWhole) {
+  const fs::path src = make_project(*a_);  // noise instead of videos
+  const Done e = a_->estimate(src);
+  ASSERT_TRUE(e.ok()) << e.json.dump();
+  const Json whole = e.json["kinds"]["used_ranges"]["wholeMedia"];
+  ASSERT_GE(whole.size(), 2u) << whole.dump();
+  for (const auto& m : whole) EXPECT_EQ(m["reason"], "unsupported");
+  EXPECT_EQ(whole[0]["name"], u8s(first_.filename()));
+  const Done d = a_->pack(src, out_ / "x.acpkg", kUsed);
+  ASSERT_TRUE(d.ok()) << d.json.dump();
+  EXPECT_EQ(d.json["kind"], "used_ranges");
+  EXPECT_EQ(d.json["partialMedia"], false);
+  const Done u = b_->unpack(out_ / "x.acpkg");
+  ASSERT_TRUE(u.ok()) << u.json.dump();
+  EXPECT_EQ(u.json["partialMedia"], false);
+  const Json is = stored(fs::u8path(u.json["projectDir"].get<std::string>()));
+  EXPECT_EQ(is["fromTheFuture"], stored(src)["fromTheFuture"]);
+  for (const auto& m : is["media"]) EXPECT_FALSE(m.contains("partial"));
+}
+
+TEST_F(UsedRanges, CancelledAndChanged) {
+  make();
+  if (HasFatalFailure()) return;
+  pkg::ExportOptions o;
+  o.kind = pkg::Kind::UsedRanges;
+  o.app_data = a_->app_data();
+  o.output = out_ / "x.acpkg";
+  int steps = 0;
+  for (int stop = 0; stop < 200; stop += 7) {
+    int left = stop;
+    pkg::TaskControl c;
+    c.cancelled = [&] { return left-- <= 0; };
+    try {
+      pkg::export_package(src_, o, c);
+      break;
+    } catch (const pkg::PackageError& e) {
+      EXPECT_EQ(e.code(), AC_ERR_CANCELLED) << e.what();
+    }
+    EXPECT_EQ(entries_in(out_), 0u);
+    ++steps;
+  }
+  EXPECT_GT(steps, 0);
+  for (const auto& f : fs::directory_iterator(out_)) fs::remove(f.path());
+  bool once = false;
+  pkg::TaskControl c;
+  c.progress = [&](const char* phase, uint64_t, uint64_t, const std::string& entry) {
+    if (once || std::string(phase) != "copy" || entry.find(film_id_) == std::string::npos) return;
+    once = true;
+    std::ofstream(film_, std::ios::binary | std::ios::app) << "more";
+  };
+  try {
+    pkg::export_package(src_, o, c);
+    ADD_FAILURE() << "not noticed";
+  } catch (const pkg::PackageError& e) {
+    EXPECT_EQ(std::string(e.what()).rfind("source_changed", 0), 0u) << e.what();
+  }
+  EXPECT_EQ(entries_in(out_), 0u);
+}
+
+TEST_F(UsedRanges, NothingIsTrusted) {
+  make();
+  if (HasFatalFailure()) return;
+  const fs::path file = out_ / "x.acpkg";
+  ASSERT_TRUE(a_->pack(src_, file, kUsed).ok());
+  const std::string film = film_id_;
+  const auto edit_film = [&](const std::function<void(Json&)>& f) {
+    return rewrite(file, [&](Json& j) {
+      for (Json& m : j["media"])
+        if (m["id"] == film) f(m);
+    });
+  };
+  // The project says something else than the file: that media is damaged.
+  for (const fs::path& p : {edit_film([](Json& m) { m["partial"]["ranges"][0][1] = 4 * S; }),
+                            edit_film([](Json& m) { m["partial"]["originalBytes"] = 5; }),
+                            edit_film([](Json& m) { m.erase("partial"); m.erase("storage"); })}) {
+    const Done d = b_->unpack(p, {{"onDamagedMedia", "import_rest"}});
+    ASSERT_TRUE(d.ok()) << d.json.dump();
+    ASSERT_EQ(d.json["missingMedia"].size(), 1u) << d.json.dump();
+    EXPECT_EQ(d.json["missingMedia"][0]["mediaId"], film);
+    fs::remove_all(fs::u8path(d.json["projectDir"].get<std::string>()));
+  }
+  // A clip in a gap, ranges that make no sense.
+  for (const fs::path& p : {rewrite(file, [](Json& j) {
+                              Json& c = j["tracks"][0]["items"][0];
+                              const int64_t len = c["srcOutFl"].get<int64_t>() - c["srcInFl"].get<int64_t>();
+                              c["srcInFl"] = 20 * S;
+                              c["srcOutFl"] = 20 * S + len;
+                            }),
+                            edit_film([](Json& m) { m["partial"]["ranges"] = Json::array({{5, 1}}); }),
+                            edit_film([](Json& m) { m["partial"] = "x"; })}) {
+    const Done d = b_->unpack(p);
+    EXPECT_EQ(d.code, AC_ERR_CORRUPT_FILE) << d.json.dump();
+  }
+  EXPECT_EQ(entries_in(b_->projects()), 0u);
+  EXPECT_EQ(entries_in(b_->staging()), 0u);
+}
+
+// AUTOCUT_USED_BENCH=<a recording>[|<rounds>]: 15 clips spread over it, a sixth of
+// its length together (2 minutes each of 3 hours). Both kinds of package.
+TEST_F(UsedRanges, BenchLongRecording) {
+  const char* spec = std::getenv("AUTOCUT_USED_BENCH");
+  if (spec == nullptr) GTEST_SKIP() << "set AUTOCUT_USED_BENCH=<file>[|<rounds>]";
+  std::string name = spec;
+  int rounds = 1;
+  if (const size_t bar = name.find('|'); bar != std::string::npos) {
+    rounds = std::atoi(name.c_str() + bar + 1);
+    name.resize(bar);
+  }
+  const fs::path file = fs::u8path(name), src = a_->projects() / "p_long";
+  ac_project* p = nullptr;
+  ASSERT_EQ(ac_project_create(a_->engine, u8s(src).c_str(), R"({"name":"long"})", &p), AC_OK);
+  const Json probe = probe_of(*a_, file);
+  const std::string id = run(p, {{"cmd", "media.add"}, {"locator", u8s(file)}, {"probe", probe}})["mediaId"];
+  const int64_t d = probe["durationFl"].get<int64_t>();
+  for (int i = 0; i < 15; ++i) insert(p, id, d / 15 * i + d / 60, d / 15 * i + d / 60 + d / 90);
+  ASSERT_EQ(ac_project_close(p), AC_OK);
+  const auto timed = [&](const char* what, const fs::path& reads, const std::function<void()>& f) {
+    pkg::drop_file_cache(reads);
+    const auto t0 = std::chrono::steady_clock::now();
+    f();
+    std::printf("[ info ] %-20s %8.3f s\n", what, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+    std::fflush(stdout);
+  };
+  for (int i = 0; i < rounds; ++i) {
+    Done e;
+    timed("estimate", file, [&] { e = a_->estimate(src); });
+    ASSERT_TRUE(e.ok()) << e.json.dump();
+    const fs::path x = out_ / "used.acpkg", y = out_ / "full.acpkg";
+    timed("export, used ranges", file, [&] { EXPECT_TRUE(a_->pack(src, x, kUsed).ok()); });
+    timed("import, used ranges", x, [&] { EXPECT_TRUE(b_->unpack(x).ok()); });
+    const double used = static_cast<double>(fs::file_size(x));
+    std::printf("[ info ] used ranges: %.1f MB, estimate %+.2f %%\n", used / 1e6,
+                100.0 * (e.json["kinds"]["used_ranges"]["bytes"].get<double>() / used - 1));
+    PROCESS_MEMORY_COUNTERS c;
+    GetProcessMemoryInfo(GetCurrentProcess(), &c, sizeof(c));
+    std::printf("[ info ] memory at most %.0f MB\n", static_cast<double>(c.PeakPagefileUsage) / 1048576.0);
+    fs::remove(x);
+    timed("export, full", file, [&] { EXPECT_TRUE(a_->pack(src, y).ok()); });
+    std::printf("[ info ] full: %.1f MB, used ranges are %.1f %%\n", static_cast<double>(fs::file_size(y)) / 1e6,
+                100.0 * used / static_cast<double>(fs::file_size(y)));
+    fs::remove(y);
+  }
 }
 #endif
 

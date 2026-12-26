@@ -64,7 +64,7 @@ ac_result build_keyframe_index(const std::string& path, const ac::core::CancelTo
   if (!pkt) return AC_ERR_NO_MEMORY;
   for (;;) {
     if (cancel.cancelled()) return AC_ERR_CANCELLED;
-    const int r = av_read_frame(fmt.get(), pkt.get());
+    const int r = read_packet(fmt.get(), pkt.get());
     if (r == AVERROR_EOF) break;
     if (r < 0) {
       if (cancel.cancelled()) return AC_ERR_CANCELLED;
@@ -205,14 +205,14 @@ VideoDecoder::Status VideoDecoder::next(std::string* message) {
       if (hw_requested_ && frames_ == 0) {
         hw_fell_back_ = true;
         if (open_codec(false, message) != AC_OK) return Status::Error;
-        av_seek_frame(fmt_.get(), stream_, start_pts_, AVSEEK_FLAG_BACKWARD);
+        seek_input(fmt_.get(), stream_, start_pts_);
         continue;
       }
       if (message != nullptr) *message = "decode failed: " + av_error_text(r);
       return Status::Error;
     }
     if (eof_sent_) return Status::End;
-    r = av_read_frame(fmt_.get(), packet_.get());
+    r = read_packet(fmt_.get(), packet_.get());
     if (r == AVERROR_EOF) {
       avcodec_send_packet(codec_.get(), nullptr);  // drain
       eof_sent_ = true;
@@ -237,7 +237,7 @@ VideoDecoder::Status VideoDecoder::next(std::string* message) {
 ac_result VideoDecoder::seek(int64_t time_fl, std::string* message) {
   const AVStream* st = fmt_->streams[stream_];
   const int64_t ts = start_pts_ + from_flicks(std::max<int64_t>(0, time_fl), st->time_base);
-  const int r = av_seek_frame(fmt_.get(), stream_, ts, AVSEEK_FLAG_BACKWARD);
+  const int r = seek_input(fmt_.get(), stream_, ts);
   if (r < 0) {
     if (message != nullptr) *message = "seek failed: " + av_error_text(r);
     return AC_ERR_DECODER;

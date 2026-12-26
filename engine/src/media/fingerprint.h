@@ -1,7 +1,8 @@
 // Fast media fingerprint (overview.md "Van tay media"): XXH3-128 over the file
 // size, the first and last 1 MiB and the probed duration. Not a full-file hash:
 // a 4 h recording is fingerprinted in a few milliseconds. Used as the media
-// dedup key (media.add), cache key and relink check.
+// dedup key (media.add), cache key and relink check. A partial file
+// (media/partial_file.h) has the fingerprint of its original.
 #pragma once
 
 #include <cstdint>

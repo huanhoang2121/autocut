@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 
 import 'package:autocut/core/design_system/tokens.dart';
 import 'package:autocut/core/design_system/typography.dart';
+import 'package:autocut/core/engine/engine_api.dart';
 import 'package:autocut/features/editor/application/media_visuals.dart';
 import 'package:autocut/features/editor/domain/timeline_geometry.dart';
 import 'package:autocut/features/editor/domain/timeline_model.dart';
@@ -74,5 +75,49 @@ void main() {
     );
     expect(avg, lessThan(16));
     expect(p95, lessThan(33));
+  });
+
+  test('hatching of a long rest of partial media: only what is seen', () {
+    final model = TimelineModel.fromProjectJson(projectJson(1));
+    final clip = model.trackById('t_main')!.clips.single;
+    int paths(int restSeconds) {
+      final canvas = TestRecordingCanvas();
+      TimelineTracksPainter(
+        model: model,
+        layout: TrackLayout(model, TrackMetrics.medium),
+        viewport: const TimelineViewport(pxPerSecond: 480, scrollSeconds: 0),
+        selection: const {},
+        playheadFl: 0,
+        palette: TimelinePalette(AcColors.dark, Brightness.dark),
+        metrics: TrackMetrics.medium,
+        visuals: FakeVisuals(),
+        labelStyle: AcTypography.desktop.caption,
+        preview: TimelinePreview(
+          placements: {
+            clip.id: ClipPlacement(
+              trackId: clip.trackId,
+              startFl: 0,
+              durationFl: Flicks.perSecond ~/ 2,
+              srcInFl: clip.srcInFl,
+            ),
+          },
+          trim: TrimPreview(
+            clipId: clip.id,
+            atStart: false,
+            fromFl: -Flicks.perSecond * restSeconds,
+            toFl: Flicks.perSecond * restSeconds,
+            edgeWasFl: Flicks.perSecond,
+          ),
+        ),
+      ).paint(canvas, const Size(1200, 300));
+      return canvas.invocations
+          .where((i) => i.invocation.memberName == #drawPath)
+          .length;
+    }
+
+    expect(paths(10), greaterThan(0));
+    // Four hours cost as much as ten seconds.
+    expect(paths(4 * 3600), paths(10));
+    expect(paths(4 * 3600), lessThan(12));
   });
 }

@@ -3853,7 +3853,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get pkgUsed => 'Chỉ đoạn được dùng';
 
   @override
-  String get pkgUsedNote => 'Chỉ phần timeline dùng, thêm 2 giây đệm mỗi bên.';
+  String get pkgUsedNote =>
+      'Chỉ phần timeline dùng, thêm 2 giây đệm mỗi bên. Ở máy kia không kéo clip dài hơn phần đệm và không chạy lại tự dựng được.';
 
   @override
   String get pkgNotYet => 'Chưa có ở bản này';
@@ -3924,6 +3925,53 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get pkgPartial =>
       'Dự án này chỉ có một phần media nên không xuất được gói Đầy đủ.';
+
+  @override
+  String get pkgFullGone => 'Máy này không có media gốc đầy đủ';
+
+  @override
+  String get pkgUsedHere => 'Phần media đang có trên máy';
+
+  @override
+  String get pkgPartialKept =>
+      'Dự án đang dùng media một phần, gói vẫn ghi loại “media một phần”. Liên kết lại về media gốc ở máy có tệp gốc để bỏ giới hạn.';
+
+  @override
+  String pkgWhole(int count, String names) {
+    return '$count tệp vẫn đóng gói nguyên cả tệp, vì được dùng gần hết hoặc định dạng không tách được: $names';
+  }
+
+  @override
+  String pkgSwitchUsed(String size) {
+    return 'Dùng “Chỉ đoạn được dùng” ($size)';
+  }
+
+  @override
+  String get pkgDonePartial =>
+      'Gói chỉ có phần media quanh các đoạn được dùng. Muốn kéo clip dài hơn phần đệm cần media gốc.';
+
+  @override
+  String get pkgDoneWhole =>
+      'Mọi tệp đều được đóng gói nguyên nên gói có đủ media.';
+
+  @override
+  String get partialMedia => 'Media một phần';
+
+  @override
+  String get partialMediaTip =>
+      'Dự án nhập từ gói “Chỉ đoạn được dùng”, chỉ có phần media quanh đoạn đang dùng';
+
+  @override
+  String get partialMediaLimit =>
+      'Gói chỉ chứa một phần media — cần media gốc để làm thao tác này';
+
+  @override
+  String get trimPackageEnd => 'hết media trong gói';
+
+  @override
+  String trimPackageEndBy(String seconds) {
+    return '+$seconds s · hết media trong gói';
+  }
 
   @override
   String pkgFonts(int count, String names) {
@@ -4320,4 +4368,90 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get projectInfo => 'Thông tin dự án';
+
+  @override
+  String get relink => 'Liên kết lại';
+
+  @override
+  String get relinkMenu => 'Liên kết lại…';
+
+  @override
+  String get relinkTitle => 'Liên kết lại tệp media';
+
+  @override
+  String get relinkHint =>
+      'Chọn tệp gốc của từng media. Các media khác có tệp gốc nằm cùng thư mục được liên kết luôn.';
+
+  @override
+  String get relinkPick => 'Chọn tệp…';
+
+  @override
+  String get relinkRowDone => 'Đã liên kết';
+
+  @override
+  String relinkDone(int count) {
+    return 'Đã liên kết $count tệp';
+  }
+
+  @override
+  String relinkCut(int count) {
+    return '$count clip bị cắt ngắn vì tệp mới ngắn hơn, cần kiểm tra lại';
+  }
+
+  @override
+  String get relinkReading => 'Đang kiểm tra tệp…';
+
+  @override
+  String get relinkFailed => 'Không liên kết được';
+
+  @override
+  String relinkUnreadable(String name, String reason) {
+    return '$name: $reason.';
+  }
+
+  @override
+  String get relinkOtherLengthTitle => 'Thời lượng khác file cũ';
+
+  @override
+  String relinkOtherLength(String now, String was, String seconds) {
+    return 'File mới dài $now — khác file cũ $was (lệch $seconds giây). Điểm cắt có thể không còn đúng nội dung.';
+  }
+
+  @override
+  String get relinkOtherFileTitle => 'Đây là tệp khác';
+
+  @override
+  String relinkOtherFile(String file, String name) {
+    return '$file không phải tệp gốc của $name, chỉ có thời lượng khớp. Hình và tiếng có thể khác với lúc dựng.';
+  }
+
+  @override
+  String relinkOtherKind(String name, String want, String file, String got) {
+    return '$name là $want, còn $file là $got. Hãy chọn tệp cùng loại.';
+  }
+
+  @override
+  String get relinkUse => 'Vẫn dùng';
+
+  @override
+  String get relinkOther => 'Chọn file khác';
+
+  @override
+  String get relinkExporting =>
+      'Đang xuất video. Chờ xuất xong hoặc huỷ rồi liên kết lại.';
+
+  @override
+  String get relinkPacking =>
+      'Đang xuất gói dự án này. Chờ xong hoặc huỷ rồi liên kết lại.';
+
+  @override
+  String missingMediaBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clip thiếu tệp',
+      zero: 'Thiếu tệp media',
+    );
+    return '$_temp0';
+  }
 }

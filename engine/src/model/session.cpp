@@ -410,6 +410,8 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
                 {"mediaCount", doc->media.size()},
                 {"creatorId", doc->extra.value("creatorId", Json(nullptr))},
                 {"revision", rev}};
+    if (std::any_of(doc->media.begin(), doc->media.end(), [](const MediaPtr& m) { return !m->partial.empty(); }))
+      (*out)["partialMedia"] = true;
     return true;
   }
   if (q == "subclips") {

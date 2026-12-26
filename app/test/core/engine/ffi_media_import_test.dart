@@ -12,6 +12,7 @@ import 'package:autocut/core/platform/app_paths.dart';
 import 'package:autocut/features/editor/application/editor_controller.dart';
 import 'package:autocut/features/editor/domain/timeline_model.dart';
 import 'package:autocut/features/media/application/media_import_controller.dart';
+import 'package:autocut/features/media/application/media_relink.dart';
 import 'package:autocut/features/media/domain/media_item.dart';
 import 'package:autocut/features/projects/data/project_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -168,6 +169,78 @@ void main() {
         container.read(editorControllerProvider(folder)).requireValue.media,
         hasLength(3),
       );
+    });
+
+    test('a file that is gone is told and can be relinked (F-001 6)', () async {
+      final container = ProviderContainer(
+        overrides: [
+          ...tempAppOverrides(Directory(p.join(root.path, 'app2'))),
+          engineProvider.overrideWith((ref) async => engine),
+        ],
+      );
+      addTearDown(container.dispose);
+      final paths = await container.read(appPathsProvider.future);
+      final repo = ProjectRepository(engine, paths.projectsDir);
+      final folder = await repo.create(
+        name: 'Thiếu tệp',
+        aspect: ProjectAspect.landscape,
+      );
+      final old = Directory(p.join(root.path, 'cu'))..createSync();
+      final moved = Directory(p.join(root.path, 'moi'))..createSync();
+      const names = ['h264_aac_320x180_2s.mp4', 'tone_pcm_1s.wav'];
+      for (final n in names) {
+        File(_fixture(n)).copySync(p.join(old.path, n));
+        File(_fixture(n)).copySync(p.join(moved.path, n));
+      }
+      final provider = editorControllerProvider(folder);
+      var sub = container.listen(provider, (_, _) {});
+      await container.read(provider.future);
+      final importSub = container.listen(
+        mediaImportProvider(folder),
+        (_, _) {},
+      );
+      await container.read(mediaImportProvider(folder).notifier).importLocators(
+        [for (final n in names) p.join(old.path, n)],
+        toTimeline: true,
+      );
+      importSub.close();
+      sub.close();
+      container.invalidate(provider);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      old.deleteSync(recursive: true);
+
+      sub = container.listen(provider, (_, _) {});
+      addTearDown(sub.close);
+      await container.read(provider.future);
+      List<MediaItem> media() => container.read(provider).requireValue.media;
+      Future<void> until(bool Function() done) async {
+        for (var i = 0; i < 100 && !done(); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      }
+
+      await until(() => media().every((m) => m.offline));
+      expect(media().map((m) => m.offline), [true, true]);
+
+      final relinker = MediaRelinker(container.read(provider.notifier));
+      final file = p.join(moved.path, names.first);
+      final probe = await relinker.probe(file);
+      expect(relinkMatch(media().first, probe), RelinkMatch.same);
+      final others = await relinker.others([media().last], file);
+      expect(others.single.mediaId, media().last.id);
+      final cut = await relinker.apply([
+        (mediaId: media().first.id, locator: file, probe: probe, force: false),
+        ...others,
+      ]);
+      expect(cut, 0);
+      await until(() => media().every((m) => !m.offline));
+      expect(media().map((m) => m.offline), [false, false]);
+      expect(media().first.locator, file);
+
+      // One step back: both are gone again.
+      await container.read(provider.notifier).undo();
+      await until(() => media().every((m) => m.offline));
+      expect(media().map((m) => m.offline), [true, true]);
     });
   });
 }

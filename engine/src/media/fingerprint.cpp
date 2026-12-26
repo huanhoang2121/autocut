@@ -5,6 +5,7 @@
 #include <memory>
 #include <vector>
 
+#include "media/partial_file.h"
 #include "package/hash.h"
 #include "persist/file_io.h"
 
@@ -29,6 +30,15 @@ FingerprintResult media_fingerprint(const std::filesystem::path& file, int64_t d
   if (ec) {
     r.code = AC_ERR_NOT_FOUND;
     r.message = "cannot stat file: " + ac::persist::to_u8(file);
+    return r;
+  }
+  if (is_partial_file(file)) {
+    bool partial = false;
+    PartialInfo info;
+    const auto st = read_partial_info(file, &partial, &info);
+    r.code = st.code;
+    r.message = st.message;
+    r.value = info.fingerprint;
     return r;
   }
 #if defined(_WIN32)

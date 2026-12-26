@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/ac_theme.dart';
+import '../../../core/design_system/partial_media_chip.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../core/design_system/widgets.dart';
 import '../../../core/engine/engine_api.dart';
@@ -22,6 +23,7 @@ import '../../editor/application/media_visuals.dart';
 import '../application/media_import_controller.dart';
 import '../domain/media_item.dart';
 import 'media_actions.dart';
+import 'relink_actions.dart';
 
 class MediaPanel extends ConsumerStatefulWidget {
   const MediaPanel({
@@ -75,6 +77,9 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
     widget.onAdded?.call();
   }
 
+  void _relink(MediaItem item) =>
+      relinkInEditor(context, widget.projectId, only: {item.id});
+
   /// Right click on an item.
   Future<void> _menu(Offset at, MediaItem item) async {
     final l = AppLocalizations.of(context);
@@ -92,10 +97,12 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
       items: [
         entry('add', l.mediaAddToTimeline),
         if (item.kind != MediaKind.audio) entry('layer', l.mediaAddAsLayer),
+        if (item.needsFile) entry('relink', l.relinkMenu),
       ],
     );
     if (!mounted) return;
     if (action == 'layer') _addLayer(item);
+    if (action == 'relink') _relink(item);
     if (action == 'add') {
       await ref
           .read(editorControllerProvider(widget.projectId).notifier)
@@ -222,6 +229,7 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
                           .read(inspectorUiProvider(widget.projectId).notifier)
                           .pickMedia(shown[i].id),
                       onMenu: (at) => _menu(at, shown[i]),
+                      onRelink: () => _relink(shown[i]),
                       onAdd: widget.layers
                           ? () => _addLayer(shown[i])
                           : () => ref
@@ -368,12 +376,14 @@ class _MediaRow extends StatelessWidget {
     required this.onAdd,
     required this.onPick,
     required this.onMenu,
+    required this.onRelink,
     this.selected = false,
   });
 
   final bool selected;
   final VoidCallback onPick;
   final ValueChanged<Offset> onMenu;
+  final VoidCallback onRelink;
 
   final MediaItem item;
   final String projectId;
@@ -416,7 +426,7 @@ class _MediaRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item.name,
+                  '${item.partial ? '$partialGlyph ' : ''}${item.name}',
                   style: t.text.bodyS,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -436,6 +446,14 @@ class _MediaRow extends StatelessWidget {
             const SizedBox(width: AcSpace.s2),
             AcChip(l.mediaInUse, accent: true),
           ],
+          // No right click on a phone.
+          if (compact && item.needsFile)
+            AcIconButton(
+              key: ValueKey('media-relink-${item.id}'),
+              icon: Icons.link,
+              tooltip: l.relinkMenu,
+              onPressed: onRelink,
+            ),
           if (!compact)
             AcIconButton(
               key: ValueKey('media-add-${item.id}'),

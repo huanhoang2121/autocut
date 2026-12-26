@@ -388,10 +388,12 @@ MusicSpan span_of(const Editor& ed, const Id& music, const MuteRegion& r) {
 void put_music(Editor& ed, Clip c, const MusicSpan& span, bool exists, Json& result) {
   const int64_t start = std::max<int64_t>(0, ed.snap(span.start_fl));
   int64_t dur = std::max(ed.min_clip(), ed.snap(span.end_fl) - start);
+  const MediaRef& song = ed.media(c.media_id);
   if (!is_looped(c)) {
-    const int64_t have = ed.floor_frames(to_timeline(c, ed.media(c.media_id).duration_fl - c.src_in_fl));
+    const int64_t have = ed.floor_frames(to_timeline(c, song.duration_fl - c.src_in_fl));
     dur = std::min(dur, std::max(have, ed.min_clip()));
   }
+  dur = within_room(ed, c, song, dur, result);
   c.start_fl = start;
   set_duration(c, dur);
   c.audio.fade_in_fl = c.audio.fade_out_fl = span.fade_fl;

@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 
 #include "media/fingerprint.h"
+#include "media/partial_file.h"
 #include "persist/file_io.h"
 
 #if defined(AC_HAVE_FFMPEG)
@@ -88,6 +89,12 @@ Json fps_json(AVRational r) { return Json{{"num", r.num}, {"den", r.den}}; }
 
 ProbeOutcome probe_with_ffmpeg(const std::string& path, const fs::path& file,
                                const ac::core::CancelToken& cancel) {
+  bool partial = false;
+  PartialInfo part;
+  if (is_partial_file(file)) {
+    const auto st = read_partial_info(file, &partial, &part);
+    if (!st.ok()) return fail(st.code, st.message);
+  }
   FormatPtr fmt;
   int err = open_input(path, &cancel, &fmt);
   if (cancel.cancelled()) return fail(AC_ERR_CANCELLED, "cancelled");
@@ -212,6 +219,10 @@ ProbeOutcome probe_with_ffmpeg(const std::string& path, const fs::path& file,
                         {"streamCount", audio_streams}};
   }
   out["warnings"] = std::move(warnings);
+  if (partial) {
+    if (part.duration_fl != duration_fl) return fail(AC_ERR_CORRUPT_FILE, "partial_damaged: another duration");
+    out["partial"] = to_json(part);
+  }
   ProbeOutcome o;
   o.json = out.dump();
   return o;

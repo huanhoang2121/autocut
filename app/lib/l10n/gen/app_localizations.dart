@@ -6745,7 +6745,7 @@ abstract class AppLocalizations {
   /// No description provided for @pkgUsedNote.
   ///
   /// In vi, this message translates to:
-  /// **'Chỉ phần timeline dùng, thêm 2 giây đệm mỗi bên.'**
+  /// **'Chỉ phần timeline dùng, thêm 2 giây đệm mỗi bên. Ở máy kia không kéo clip dài hơn phần đệm và không chạy lại tự dựng được.'**
   String get pkgUsedNote;
 
   /// No description provided for @pkgNotYet.
@@ -6855,6 +6855,78 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Dự án này chỉ có một phần media nên không xuất được gói Đầy đủ.'**
   String get pkgPartial;
+
+  /// No description provided for @pkgFullGone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này không có media gốc đầy đủ'**
+  String get pkgFullGone;
+
+  /// No description provided for @pkgUsedHere.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phần media đang có trên máy'**
+  String get pkgUsedHere;
+
+  /// No description provided for @pkgPartialKept.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án đang dùng media một phần, gói vẫn ghi loại “media một phần”. Liên kết lại về media gốc ở máy có tệp gốc để bỏ giới hạn.'**
+  String get pkgPartialKept;
+
+  /// No description provided for @pkgWhole.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tệp vẫn đóng gói nguyên cả tệp, vì được dùng gần hết hoặc định dạng không tách được: {names}'**
+  String pkgWhole(int count, String names);
+
+  /// No description provided for @pkgSwitchUsed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng “Chỉ đoạn được dùng” ({size})'**
+  String pkgSwitchUsed(String size);
+
+  /// No description provided for @pkgDonePartial.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói chỉ có phần media quanh các đoạn được dùng. Muốn kéo clip dài hơn phần đệm cần media gốc.'**
+  String get pkgDonePartial;
+
+  /// No description provided for @pkgDoneWhole.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mọi tệp đều được đóng gói nguyên nên gói có đủ media.'**
+  String get pkgDoneWhole;
+
+  /// No description provided for @partialMedia.
+  ///
+  /// In vi, this message translates to:
+  /// **'Media một phần'**
+  String get partialMedia;
+
+  /// No description provided for @partialMediaTip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án nhập từ gói “Chỉ đoạn được dùng”, chỉ có phần media quanh đoạn đang dùng'**
+  String get partialMediaTip;
+
+  /// No description provided for @partialMediaLimit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói chỉ chứa một phần media — cần media gốc để làm thao tác này'**
+  String get partialMediaLimit;
+
+  /// No description provided for @trimPackageEnd.
+  ///
+  /// In vi, this message translates to:
+  /// **'hết media trong gói'**
+  String get trimPackageEnd;
+
+  /// No description provided for @trimPackageEndBy.
+  ///
+  /// In vi, this message translates to:
+  /// **'+{seconds} s · hết media trong gói'**
+  String trimPackageEndBy(String seconds);
 
   /// No description provided for @pkgFonts.
   ///
@@ -7455,6 +7527,132 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Thông tin dự án'**
   String get projectInfo;
+
+  /// No description provided for @relink.
+  ///
+  /// In vi, this message translates to:
+  /// **'Liên kết lại'**
+  String get relink;
+
+  /// No description provided for @relinkMenu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Liên kết lại…'**
+  String get relinkMenu;
+
+  /// No description provided for @relinkTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Liên kết lại tệp media'**
+  String get relinkTitle;
+
+  /// No description provided for @relinkHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn tệp gốc của từng media. Các media khác có tệp gốc nằm cùng thư mục được liên kết luôn.'**
+  String get relinkHint;
+
+  /// No description provided for @relinkPick.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn tệp…'**
+  String get relinkPick;
+
+  /// No description provided for @relinkRowDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã liên kết'**
+  String get relinkRowDone;
+
+  /// No description provided for @relinkDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã liên kết {count} tệp'**
+  String relinkDone(int count);
+
+  /// No description provided for @relinkCut.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} clip bị cắt ngắn vì tệp mới ngắn hơn, cần kiểm tra lại'**
+  String relinkCut(int count);
+
+  /// No description provided for @relinkReading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang kiểm tra tệp…'**
+  String get relinkReading;
+
+  /// No description provided for @relinkFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không liên kết được'**
+  String get relinkFailed;
+
+  /// No description provided for @relinkUnreadable.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name}: {reason}.'**
+  String relinkUnreadable(String name, String reason);
+
+  /// No description provided for @relinkOtherLengthTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời lượng khác file cũ'**
+  String get relinkOtherLengthTitle;
+
+  /// No description provided for @relinkOtherLength.
+  ///
+  /// In vi, this message translates to:
+  /// **'File mới dài {now} — khác file cũ {was} (lệch {seconds} giây). Điểm cắt có thể không còn đúng nội dung.'**
+  String relinkOtherLength(String now, String was, String seconds);
+
+  /// No description provided for @relinkOtherFileTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đây là tệp khác'**
+  String get relinkOtherFileTitle;
+
+  /// No description provided for @relinkOtherFile.
+  ///
+  /// In vi, this message translates to:
+  /// **'{file} không phải tệp gốc của {name}, chỉ có thời lượng khớp. Hình và tiếng có thể khác với lúc dựng.'**
+  String relinkOtherFile(String file, String name);
+
+  /// No description provided for @relinkOtherKind.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} là {want}, còn {file} là {got}. Hãy chọn tệp cùng loại.'**
+  String relinkOtherKind(String name, String want, String file, String got);
+
+  /// No description provided for @relinkUse.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vẫn dùng'**
+  String get relinkUse;
+
+  /// No description provided for @relinkOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn file khác'**
+  String get relinkOther;
+
+  /// No description provided for @relinkExporting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xuất video. Chờ xuất xong hoặc huỷ rồi liên kết lại.'**
+  String get relinkExporting;
+
+  /// No description provided for @relinkPacking.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xuất gói dự án này. Chờ xong hoặc huỷ rồi liên kết lại.'**
+  String get relinkPacking;
+
+  /// No description provided for @missingMediaBanner.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, =0{Thiếu tệp media} other{{count} clip thiếu tệp}}'**
+  String missingMediaBanner(int count);
 }
 
 class _AppLocalizationsDelegate

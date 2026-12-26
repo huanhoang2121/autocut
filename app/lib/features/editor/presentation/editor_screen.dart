@@ -15,6 +15,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/ac_theme.dart';
+import '../../../core/design_system/partial_media_chip.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../core/design_system/widgets.dart';
 import '../../../core/engine/engine_api.dart';
@@ -24,6 +25,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../media/application/media_import_controller.dart';
 import '../../media/presentation/media_actions.dart';
 import '../../media/presentation/media_panel.dart';
+import '../../media/presentation/relink_actions.dart';
 import '../../music/presentation/banned_music_notice.dart';
 import '../../music/presentation/music_panel.dart';
 import '../../music_region/application/region_edit.dart';
@@ -73,6 +75,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   final _timelineAreaKey = GlobalKey();
   StreamSubscription<EngineException>? _errorSub;
   StreamSubscription<int>? _goneSub;
+  StreamSubscription<void>? _partialSub;
+  bool _partialShown = false;
   bool _dragging = false;
   bool _dragOverTimeline = false;
   bool _dragOverLayers = false;
@@ -118,6 +122,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     _keys.dispose();
     _errorSub?.cancel();
     _goneSub?.cancel();
+    _partialSub?.cancel();
     super.dispose();
   }
 
@@ -489,6 +494,21 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             ),
           );
         });
+        _partialSub?.cancel();
+        _partialSub = _ctrl.partialMedia.listen((_) {
+          // Already on screen, or waiting to be: no second one behind it.
+          if (!mounted || _partialShown) return;
+          _partialShown = true;
+          _messenger
+              .showSnackBar(
+                SnackBar(
+                  key: const ValueKey('partial-media-limit'),
+                  content: Text(l.partialMediaLimit),
+                ),
+              )
+              .closed
+              .whenComplete(() => _partialShown = false);
+        });
         _goneSub?.cancel();
         _goneSub = _ctrl.subclipsGone.listen((n) {
           if (!mounted) return;
@@ -546,22 +566,36 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                     ],
                   ),
                 );
-                final timeline = KeyedSubtree(
-                  key: _timelineAreaKey,
-                  child: VoiceShield(
-                    projectId: widget.projectId,
-                    child: TimelineView(
-                      key: _timelineKey,
-                      projectFolder: widget.projectId,
-                      compact: wc.isCompact,
-                      onAddTitle: _addTitle,
-                      onRecord: _openVoice,
-                      emptyState: _EmptyTimeline(
-                        onImport: () => _import(toTimeline: true),
-                        desktop: _desktop,
+                final timeline = Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    VoiceShield(
+                      projectId: widget.projectId,
+                      child: MissingMediaBanner(
+                        projectId: widget.projectId,
+                        state: value,
                       ),
                     ),
-                  ),
+                    Expanded(
+                      child: KeyedSubtree(
+                        key: _timelineAreaKey,
+                        child: VoiceShield(
+                          projectId: widget.projectId,
+                          child: TimelineView(
+                            key: _timelineKey,
+                            projectFolder: widget.projectId,
+                            compact: wc.isCompact,
+                            onAddTitle: _addTitle,
+                            onRecord: _openVoice,
+                            emptyState: _EmptyTimeline(
+                              onImport: () => _import(toTimeline: true),
+                              desktop: _desktop,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 );
                 if (wc.isCompact) {
                   return _CompactLayout(
@@ -1003,7 +1037,7 @@ class _CompactLayout extends ConsumerWidget {
 
 // ------------------------------------------------------------------ title bar
 
-class _TitleBar extends StatelessWidget {
+class _TitleBar extends StatefulWidget {
   const _TitleBar({
     required this.state,
     required this.compact,
@@ -1027,9 +1061,17 @@ class _TitleBar extends StatelessWidget {
   final VoidCallback onRedo;
 
   @override
+  State<_TitleBar> createState() => _TitleBarState();
+}
+
+class _TitleBarState extends State<_TitleBar> {
+  final _infoMenu = GlobalKey<PopupMenuButtonState<void>>();
+
+  @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.ac;
+    final _TitleBar(:state, :compact) = widget;
     final aspect = state.aspect;
     return SizedBox(
       height: AcLayout.titleBar,
@@ -1040,24 +1082,48 @@ class _TitleBar extends StatelessWidget {
           children: [
             TextButton.icon(
               key: const ValueKey('editor-back'),
-              onPressed: onBack,
+              onPressed: widget.onBack,
               icon: const Icon(Icons.chevron_left, size: 18),
               label: Text(compact ? '' : l.backToProjects),
             ),
             const SizedBox(width: AcSpace.s3),
+            // Name and menu share all the room there is on a phone.
             Flexible(
-              child: Text(
-                state.name,
-                key: const ValueKey('editor-project-name'),
-                style: t.text.titleS,
-                overflow: TextOverflow.ellipsis,
+              fit: compact ? FlexFit.tight : FlexFit.loose,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          state.name,
+                          key: const ValueKey('editor-project-name'),
+                          style: t.text.titleS,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (state.partialMedia)
+                          PartialMediaChip(
+                            key: const ValueKey('partial-media'),
+                            onTap: () =>
+                                _infoMenu.currentState?.showButtonMenu(),
+                          ),
+                      ],
+                    ),
+                  ),
+                  _ProjectInfoMenu(
+                    menuKey: _infoMenu,
+                    projectId: widget.projectId,
+                    state: state,
+                    compact: compact,
+                    onExportPackage: widget.onExportPackage,
+                    onRelink: () => relinkInEditor(context, widget.projectId),
+                  ),
+                ],
               ),
-            ),
-            _ProjectInfoMenu(
-              projectId: projectId,
-              state: state,
-              compact: compact,
-              onExportPackage: onExportPackage,
             ),
             if (!compact) ...[
               const SizedBox(width: AcSpace.s4),
@@ -1071,7 +1137,7 @@ class _TitleBar extends StatelessWidget {
                 tooltip: '',
                 itemBuilder: (_) => [
                   PopupMenuItem(
-                    onTap: onBackground,
+                    onTap: widget.onBackground,
                     child: Text(
                       l.menuBackground,
                       key: const ValueKey('canvas-menu-background'),
@@ -1085,21 +1151,20 @@ class _TitleBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AcSpace.s4),
-            ] else
-              const Spacer(),
+            ],
             AcIconButton(
               key: const ValueKey('editor-undo'),
               icon: Icons.undo,
               tooltip: l.undo,
               shortcut: 'Mod+Z',
-              onPressed: state.canUndo ? onUndo : null,
+              onPressed: state.canUndo ? widget.onUndo : null,
             ),
             AcIconButton(
               key: const ValueKey('editor-redo'),
               icon: Icons.redo,
               tooltip: l.redo,
               shortcut: 'Mod+Shift+Z',
-              onPressed: state.canRedo ? onRedo : null,
+              onPressed: state.canRedo ? widget.onRedo : null,
             ),
             const SizedBox(width: AcSpace.s3),
             Tooltip(
@@ -1107,7 +1172,7 @@ class _TitleBar extends StatelessWidget {
                   '${l.export}  ${AcKbd.format('Mod+E', defaultTargetPlatform)}',
               child: FilledButton(
                 key: const ValueKey('editor-export'),
-                onPressed: onExport,
+                onPressed: widget.onExport,
                 child: Text(l.export),
               ),
             ),
@@ -1122,24 +1187,28 @@ class _TitleBar extends StatelessWidget {
 /// project comes from, and the package export.
 class _ProjectInfoMenu extends ConsumerWidget {
   const _ProjectInfoMenu({
+    required this.menuKey,
     required this.projectId,
     required this.state,
     required this.compact,
     required this.onExportPackage,
+    required this.onRelink,
   });
 
   final String projectId;
+  final GlobalKey<PopupMenuButtonState<void>> menuKey;
   final EditorState state;
   final bool compact;
   final VoidCallback onExportPackage;
+  final VoidCallback onRelink;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = context.ac;
     final packages = ref.watch(packageSupportProvider);
-    return PopupMenuButton<void>(
-      key: const ValueKey('project-info'),
+    final menu = PopupMenuButton<void>(
+      key: menuKey,
       tooltip: l.projectInfo,
       padding: EdgeInsets.zero,
       icon: Icon(
@@ -1165,13 +1234,22 @@ class _ProjectInfoMenu extends ConsumerWidget {
                   state.aspect.wire,
                   '${state.timeline.fps.value.round()} fps',
                 ].join(' · '),
-                if (from?.at case final at?)
-                  l.pkgImportedAt(DateFormat('dd/MM/yyyy HH:mm').format(at)),
-              ].join('\n'),
+                [
+                  if (from?.at case final at?)
+                    l.pkgImportedAt(DateFormat('dd/MM/yyyy HH:mm').format(at)),
+                  if (state.partialMedia) '$partialGlyph ${l.partialMedia}',
+                ].join(' · '),
+              ].where((s) => s.isNotEmpty).join('\n'),
               style: t.text.bodyS.copyWith(color: t.colors.text2),
             ),
           ),
           const PopupMenuDivider(),
+          if (state.media.any((m) => m.needsFile))
+            PopupMenuItem(
+              key: const ValueKey('editor-relink'),
+              onTap: onRelink,
+              child: Text(l.relinkMenu),
+            ),
           PopupMenuItem(
             key: const ValueKey('editor-export-package'),
             enabled: packages ?? false,
@@ -1185,6 +1263,7 @@ class _ProjectInfoMenu extends ConsumerWidget {
         ];
       },
     );
+    return KeyedSubtree(key: const ValueKey('project-info'), child: menu);
   }
 }
 

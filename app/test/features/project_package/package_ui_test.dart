@@ -48,13 +48,6 @@ void main() {
       expect(rig.textOf('pkg-contents'), '2 clip · 2 tệp media');
       expect(rig.key('pkg-check-diskOk'), findsOneWidget);
       expect(rig.key('pkg-check-projectOpen'), findsNothing);
-      expect(
-        find.descendant(
-          of: rig.key('pkg-kind-used'),
-          matching: find.text('Chưa có ở bản này'),
-        ),
-        findsOneWidget,
-      );
       await rig.press(LogicalKeyboardKey.enter);
       expect(rig.key('pkg-page-running'), findsOneWidget);
       expect(rig.textOf('pkg-status'), startsWith('Đang đóng gói…'));

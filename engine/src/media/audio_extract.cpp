@@ -238,19 +238,11 @@ class Source {
     codec_->pkt_timebase = st->time_base;
     if ((err = avcodec_open2(codec_.get(), dec, nullptr)) < 0) fail(AC_ERR_DECODER, "bad_media: " + av_error_text(err));
     start_pts_ = st->start_time != AV_NOPTS_VALUE ? st->start_time : 0;
-    // Recordings in Matroska and FLV index their video only: a jump by the sound
-    // would read the whole file.
-    const std::string container = fmt_->iformat->name;
-    const int video = av_find_best_stream(fmt_.get(), AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
-    const bool video_index = container.rfind("matroska", 0) == 0 || container == "flv" || container == "live_flv";
-    seek_index_ = video >= 0 && video_index ? video : index_;
   }
 
   // Next frames come from at or before `fl` when the container allows it.
   void seek(int64_t fl) {
-    const AVRational tb = fmt_->streams[seek_index_]->time_base;
-    const int64_t start = av_rescale_q(start_pts_, stream()->time_base, tb);
-    av_seek_frame(fmt_.get(), seek_index_, start + from_flicks(fl, tb), AVSEEK_FLAG_BACKWARD);
+    seek_input(fmt_.get(), index_, start_pts_ + from_flicks(fl, stream()->time_base));
     avcodec_flush_buffers(codec_.get());
     eof_ = false;
   }
@@ -263,7 +255,7 @@ class Source {
       int r = avcodec_receive_frame(codec_.get(), frame_.get());
       if (r >= 0) return frame_.get();
       if (r != AVERROR(EAGAIN) || eof_) return nullptr;
-      r = av_read_frame(fmt_.get(), pkt_.get());
+      r = read_packet(fmt_.get(), pkt_.get());
       if (r < 0) {
         if (cancel_.cancelled()) fail(AC_ERR_CANCELLED, "cancelled");
         if (r == AVERROR(EIO)) fail(AC_ERR_IO, "io_error: " + av_error_text(r));
@@ -295,7 +287,7 @@ class Source {
   CodecPtr codec_;
   PacketPtr pkt_;
   FramePtr frame_;
-  int index_ = -1, seek_index_ = -1;
+  int index_ = -1;
   int64_t start_pts_ = 0;
   bool eof_ = false;
 };
@@ -479,6 +471,15 @@ ExtractOutcome extract_audio(const ExtractRequest& req, const core::CancelToken&
     std::error_code ec;
     if (fs::exists(target, ec)) fail(AC_ERR_INVALID_ARGUMENT, "target_exists: " + path);
     int rate = 0, channels = 0;
+    const fs::path source = persist::u8_path(req.locator);
+    bool partial = false;
+    PartialInfo part;
+    if (is_partial_file(source) && read_partial_info(source, &partial, &part).ok() && partial) {
+      const int64_t end = std::min(req.end_fl, part.duration_fl);
+      if (std::none_of(part.ranges.begin(), part.ranges.end(),
+                       [&](const TimeRange& r) { return r.start_fl <= req.start_fl && end <= r.end_fl; }))
+        fail(AC_ERR_MEDIA_OFFLINE, "partial_media_range: this part of the media is not in the project");
+    }
     {
       Source src(req.locator, cancel);
       Extractor x(req, tmp);

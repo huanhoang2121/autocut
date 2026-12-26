@@ -21,7 +21,10 @@ import '../../../core/settings/prefs_store.dart';
 import '../../ai_control/application/ai_control.dart' show kAppVersion;
 import '../../../l10n/gen/app_localizations.dart';
 import '../../editor/application/editor_controller.dart';
+import '../../editor/presentation/engine_error_text.dart';
 import '../../export/presentation/export_fields.dart';
+import '../../media/presentation/relink_actions.dart';
+import '../../projects/application/projects_controller.dart';
 import '../application/package_job.dart';
 import '../domain/package_check.dart';
 import '../domain/package_names.dart';
@@ -68,6 +71,10 @@ class _PackageExportPageState extends ConsumerState<PackageExportPage> {
   bool _thorough = false;
   PrefsStore? _prefs;
 
+  /// Picked here; never remembered, the full package always comes first.
+  PackageKind? _chosen;
+  final _kinds = FocusNode(debugLabel: 'package kind');
+
   /// Where the package goes; null while it is looked up.
   String? _place;
 
@@ -76,6 +83,10 @@ class _PackageExportPageState extends ConsumerState<PackageExportPage> {
   int _run = 0;
   PackageEstimate? _estimate;
   EngineException? _error;
+
+  /// Files are being relinked; what came of it.
+  bool _relinking = false;
+  RelinkDone? _relinked;
 
   bool get _open =>
       ref.read(openEditorsProvider).current?.projectFolder == widget.folder;
@@ -90,6 +101,7 @@ class _PackageExportPageState extends ConsumerState<PackageExportPage> {
   void dispose() {
     _stopTask();
     _name.dispose();
+    _kinds.dispose();
     super.dispose();
   }
 
@@ -152,6 +164,46 @@ class _PackageExportPageState extends ConsumerState<PackageExportPage> {
     }
   }
 
+  /// "Liên kết lại…" at the missing files (D1): opens the project for it when
+  /// it is not on screen, then measures again.
+  Future<void> _relink() async {
+    if (_relinking) return;
+    setState(() => _relinking = true);
+    final provider = editorControllerProvider(widget.folder);
+    final open = ref.listenManual(provider, (_, _) {});
+    try {
+      await ref.read(provider.future);
+      if (!mounted) return;
+      final done = await relinkMedia(
+        context,
+        widget.folder,
+        only: {for (final m in _estimate!.missingMedia) m.mediaId},
+      );
+      if (!mounted || done.ids.isEmpty) return;
+      final editor = ref.read(provider.notifier);
+      await editor.engine.saveProjectNow(editor.handle);
+      if (!mounted) return;
+      final before = _relinked;
+      _relinked = (
+        ids: {...?before?.ids, ...done.ids},
+        cut: (before?.cut ?? 0) + done.cut,
+      );
+      unawaited(ref.read(projectsControllerProvider.notifier).refresh());
+      unawaited(_measure());
+    } on EngineException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const ValueKey('pkg-relink-error'),
+          content: Text(engineErrorText(AppLocalizations.of(context), e)),
+        ),
+      );
+    } finally {
+      open.close();
+      if (mounted) setState(() => _relinking = false);
+    }
+  }
+
   Future<void> _pickPlace() async {
     final l = AppLocalizations.of(context);
     final dir = await ref
@@ -165,11 +217,41 @@ class _PackageExportPageState extends ConsumerState<PackageExportPage> {
 
   List<PackageCheckKind> get _checks => _estimate == null
       ? const []
-      : checkPackageExport(_estimate!, PackageKind.full, projectOpen: _open);
+      : checkPackageExport(_estimate!, _kind, projectOpen: _open);
+
+  PackageKind get _kind => packageKindFor(_estimate, _chosen);
+
+  void _choose(PackageKind kind) {
+    if (_estimate?.bytes.containsKey(kind) ?? false) {
+      setState(() => _chosen = kind);
+    }
+  }
+
+  /// Arrow keys go from one kind to the other; Enter exports as it does
+  /// everywhere in the dialog.
+  KeyEventResult _onKindKey(FocusNode _, KeyEvent e) {
+    if (e is KeyDownEvent &&
+        (e.logicalKey == LogicalKeyboardKey.enter ||
+            e.logicalKey == LogicalKeyboardKey.numpadEnter)) {
+      _start();
+      return KeyEventResult.handled;
+    }
+    final kind = switch (e.logicalKey) {
+      LogicalKeyboardKey.arrowLeft ||
+      LogicalKeyboardKey.arrowUp => PackageKind.full,
+      LogicalKeyboardKey.arrowRight ||
+      LogicalKeyboardKey.arrowDown => PackageKind.usedRanges,
+      _ => null,
+    };
+    if (kind == null) return KeyEventResult.ignored;
+    if (e is KeyDownEvent) _choose(kind);
+    return KeyEventResult.handled;
+  }
 
   String get _stem => cleanPackageStem(_name.text);
 
   bool get _ready =>
+      !_relinking &&
       _estimate != null &&
       _place != null &&
       _stem.isNotEmpty &&
@@ -182,6 +264,7 @@ class _PackageExportPageState extends ConsumerState<PackageExportPage> {
         folder: widget.folder,
         projectName: widget.projectName,
         request: PackageExportRequest(
+          kind: _kind,
           appVersion: kAppVersion,
           outputPath: p.join(_place!, '$_stem$packageExtension'),
           // The missing files were on screen.
@@ -227,27 +310,20 @@ class _PackageExportPageState extends ConsumerState<PackageExportPage> {
         // On top: on a phone the rest of the checks may be out of sight.
         for (final c in checks)
           if (_urgent(c)) _checkLine(l, c),
+        if (_relinked case final r?)
+          PackageLine(
+            key: const ValueKey('pkg-relinked'),
+            PackageLineKind.ok,
+            relinkDoneText(l, r),
+          ),
         const SizedBox(height: AcSpace.s5),
         ExportRow(
           l.pkgKind,
-          Column(
-            children: [
-              _KindCard(
-                key: const ValueKey('pkg-kind-full'),
-                title: l.pkgFull,
-                note: l.pkgFullNote,
-                size: _sizeText(l, PackageKind.full),
-                selected: true,
-              ),
-              const SizedBox(height: AcSpace.s3),
-              _KindCard(
-                key: const ValueKey('pkg-kind-used'),
-                title: l.pkgUsed,
-                note: l.pkgUsedNote,
-                size: l.pkgNotYet,
-                selected: false,
-              ),
-            ],
+          Focus(
+            focusNode: _kinds,
+            onKeyEvent: _onKindKey,
+            onFocusChange: (_) => setState(() {}),
+            child: _kindCards(l),
           ),
         ),
         ExportRow(
@@ -345,16 +421,117 @@ class _PackageExportPageState extends ConsumerState<PackageExportPage> {
     );
   }
 
+  Widget _kindCards(AppLocalizations l) {
+    final e = _estimate;
+    final partial = e?.partialMedia ?? false;
+    Widget card(PackageKind kind, Key key, String title, String note) {
+      final made = e?.bytes.containsKey(kind) ?? false;
+      return _KindCard(
+        key: key,
+        title: title,
+        note: note,
+        size: e == null || made
+            ? _sizeText(l, kind)
+            : kind == PackageKind.full
+            ? '—'
+            : l.pkgNotYet,
+        selected: _kind == kind,
+        focused: _kind == kind && _kinds.hasFocus,
+        onTap: made
+            ? () {
+                _kinds.requestFocus();
+                _choose(kind);
+              }
+            : null,
+      );
+    }
+
+    final cards = [
+      card(
+        PackageKind.full,
+        const ValueKey('pkg-kind-full'),
+        l.pkgFull,
+        partial && !e!.bytes.containsKey(PackageKind.full)
+            ? l.pkgFullGone
+            : l.pkgFullNote,
+      ),
+      card(
+        PackageKind.usedRanges,
+        const ValueKey('pkg-kind-used'),
+        l.pkgUsed,
+        partial ? '${l.pkgUsedHere}. ${l.pkgUsedNote}' : l.pkgUsedNote,
+      ),
+    ];
+    if (AcWindowClass.of(MediaQuery.sizeOf(context).width).isCompact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          cards[0],
+          const SizedBox(height: AcSpace.s3),
+          cards[1],
+        ],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: cards[0]),
+          const SizedBox(width: AcSpace.s3),
+          Expanded(child: cards[1]),
+        ],
+      ),
+    );
+  }
+
   static bool _urgent(PackageCheckKind c) =>
       c.blocks || c == PackageCheckKind.missingMedia;
 
   Widget _checkLine(AppLocalizations l, PackageCheckKind c) {
     final (kind, text) = _lineOf(l, c);
-    return PackageLine(
+    final line = PackageLine(
       key: ValueKey('pkg-check-${c.name}'),
       kind,
       text,
       note: c == PackageCheckKind.missingMedia ? l.pkgMissingNote : null,
+    );
+    final other =
+        c == PackageCheckKind.diskLow || c == PackageCheckKind.fileTooLarge
+        ? packageKindThatFits(_estimate!, _kind)
+        : null;
+    if (c == PackageCheckKind.missingMedia) {
+      return _withButton(
+        line,
+        OutlinedButton(
+          key: const ValueKey('pkg-relink'),
+          onPressed: _relinking ? null : _relink,
+          child: Text(l.relinkMenu),
+        ),
+      );
+    }
+    if (other == null) return line;
+    return _withButton(
+      line,
+      OutlinedButton(
+        key: const ValueKey('pkg-switch-used'),
+        onPressed: () => _choose(other),
+        child: Text(
+          l.pkgSwitchUsed(bytesText(context, _estimate!.bytes[other]!)),
+        ),
+      ),
+    );
+  }
+
+  static Widget _withButton(Widget line, Widget button) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        line,
+        Padding(
+          padding: const EdgeInsets.only(left: 16 + AcSpace.s3),
+          child: button,
+        ),
+      ],
     );
   }
 
@@ -366,7 +543,7 @@ class _PackageExportPageState extends ConsumerState<PackageExportPage> {
   (PackageLineKind, String) _lineOf(AppLocalizations l, PackageCheckKind c) {
     final e = _estimate!;
     String size(int? b) => bytesText(context, b ?? 0);
-    final bytes = e.bytes[PackageKind.full] ?? 0;
+    final bytes = e.bytes[_kind] ?? 0;
     final need = size(bytesWithReserve(bytes));
     final free = size(e.destination?.freeBytes);
     return switch (c) {
@@ -388,6 +565,14 @@ class _PackageExportPageState extends ConsumerState<PackageExportPage> {
         l.pkgTooLarge(size(e.destination?.maxFileBytes), size(bytes)),
       ),
       PackageCheckKind.partialMedia => (PackageLineKind.block, l.pkgPartial),
+      PackageCheckKind.partialKept => (PackageLineKind.info, l.pkgPartialKept),
+      PackageCheckKind.wholeMedia => (
+        PackageLineKind.info,
+        l.pkgWhole(
+          e.wholeMedia.length,
+          someNames([for (final m in e.wholeMedia) m.name]),
+        ),
+      ),
       PackageCheckKind.systemFonts => (
         PackageLineKind.info,
         l.pkgFonts(e.systemFonts.length, someNames(e.systemFonts)),
@@ -397,8 +582,8 @@ class _PackageExportPageState extends ConsumerState<PackageExportPage> {
   }
 }
 
-/// Radio card of a package type. Only the first can be chosen in this
-/// version, so the cards do not react.
+/// `PackageTypeOption`: radio card of a package type; without [onTap] it
+/// cannot be chosen.
 class _KindCard extends StatelessWidget {
   const _KindCard({
     super.key,
@@ -406,59 +591,77 @@ class _KindCard extends StatelessWidget {
     required this.note,
     required this.size,
     required this.selected,
+    required this.focused,
+    this.onTap,
   });
 
   final String title;
   final String note;
   final String size;
   final bool selected;
+  final bool focused;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = context.ac;
+    // The chosen one stays lit while the size is measured again.
+    final on = selected || onTap != null;
     return Semantics(
       container: true,
       inMutuallyExclusiveGroup: true,
       checked: selected,
-      enabled: selected,
+      enabled: on,
       child: Opacity(
-        opacity: selected ? 1 : 0.5,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 64),
-          padding: const EdgeInsets.all(AcSpace.s4),
-          decoration: BoxDecoration(
-            color: selected ? t.colors.accentSoft : t.colors.surface2,
+        opacity: on ? 1 : 0.5,
+        child: Material(
+          color: selected ? t.colors.accentSoft : t.colors.surface2,
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AcRadius.md),
-            border: Border.all(
-              color: selected ? t.colors.accent : t.colors.border,
+            side: BorderSide(
+              color: focused
+                  ? t.colors.text1
+                  : selected
+                  ? t.colors.accent
+                  : t.colors.border,
               width: selected ? 2 : 1,
             ),
           ),
-          child: Row(
-            children: [
-              Icon(
-                selected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-                size: 18,
-                color: selected ? t.colors.accent : t.colors.text3,
-              ),
-              const SizedBox(width: AcSpace.s4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: t.text.titleS),
-                    Text(
-                      note,
-                      style: t.text.bodyS.copyWith(color: t.colors.text2),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            canRequestFocus: false,
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 64),
+              padding: const EdgeInsets.all(AcSpace.s4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    selected
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                    size: 18,
+                    color: selected ? t.colors.accent : t.colors.text3,
+                  ),
+                  const SizedBox(width: AcSpace.s3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: t.text.titleS),
+                        Text(size, style: t.text.label),
+                        const SizedBox(height: AcSpace.s1),
+                        Text(
+                          note,
+                          style: t.text.bodyS.copyWith(color: t.colors.text2),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(width: AcSpace.s3),
-              Text(size, style: t.text.label),
-            ],
+            ),
           ),
         ),
       ),

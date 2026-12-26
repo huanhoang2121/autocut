@@ -109,6 +109,74 @@ void main() {
       expect(r.any((k) => k.blocks), isFalse);
     });
 
+    test('kinds of an older and of a newer engine', () {
+      PackageEstimate of(Map<String, Object?> kinds, {bool partial = false}) =>
+          PackageEstimate.fromJson({
+            'kinds': kinds,
+            'partialMedia': partial,
+            'destination': {
+              'freeBytes': 60,
+              'fits': {'full': false, 'used_ranges': true},
+            },
+          });
+      const full = PackageKind.full, used = PackageKind.usedRanges;
+      // Before ABI 0.13.
+      final old = of({
+        'full': {'bytes': 100},
+      });
+      expect(old.bytes, {full: 100});
+      expect(old.wholeMedia, isEmpty);
+      expect(packageKindFor(old, null), full);
+      expect(packageKindFor(old, used), full);
+      expect(packageKindThatFits(old, full), isNull);
+      // A kind from the future is not taken for the full one.
+      expect(
+        of({
+          'full': {'bytes': 100},
+          'cloud': {'bytes': 1},
+        }).bytes,
+        {full: 100},
+      );
+
+      final both = of({
+        'full': {'bytes': 100},
+        'used_ranges': {
+          'bytes': 40,
+          'wholeMedia': [
+            {'mediaId': 'm', 'name': 'a.ts', 'reason': 'no_index'},
+            {'mediaId': 'n', 'name': 'b.mp4', 'reason': 'brand_new'},
+          ],
+        },
+      });
+      expect(packageKindFor(both, null), full);
+      expect(packageKindFor(both, used), used);
+      expect(packageKindThatFits(both, full), used);
+      expect(packageKindThatFits(both, used), isNull);
+      expect(both.wholeMedia.map((m) => m.reason), [
+        WholeMediaReason.noIndex,
+        WholeMediaReason.unsupported,
+      ]);
+      expect(checkPackageExport(both, full, projectOpen: false), [
+        PackageCheckKind.diskLow,
+      ]);
+      expect(checkPackageExport(both, used, projectOpen: false), [
+        PackageCheckKind.diskOk,
+        PackageCheckKind.wholeMedia,
+      ]);
+
+      // Only parts of the media are here.
+      final parts = of({
+        'used_ranges': {'bytes': 40},
+      }, partial: true);
+      expect(packageKindFor(parts, null), used);
+      final checks = checkPackageExport(parts, used, projectOpen: false);
+      expect(checks, [PackageCheckKind.partialKept, PackageCheckKind.diskOk]);
+      expect(checks.any((c) => c.blocks), isFalse);
+      expect(checkPackageExport(parts, full, projectOpen: false), [
+        PackageCheckKind.partialMedia,
+      ]);
+    });
+
     test('5% to spare', () => expect(bytesWithReserve(1000), 1050));
   });
 
@@ -119,8 +187,12 @@ void main() {
     }).importedFrom;
     expect(from(null), isNull);
     final full = from({'kind': 'full', 'importedAt': '2026-12-05T09:07:00Z'})!;
-    expect(full.partial, isFalse);
     expect(full.at, DateTime.utc(2026, 12, 5, 9, 7).toLocal());
-    expect(from({'kind': 'used_ranges'})!.partial, isTrue);
+    // The mark follows the media, not where the project came from: it goes
+    // away once they are linked to the originals.
+    bool partial(Object? j) =>
+        ProjectSummary.fromJson('p', '/p', {'partialMedia': ?j}).partialMedia;
+    expect(partial(null), isFalse);
+    expect(partial(true), isTrue);
   });
 }

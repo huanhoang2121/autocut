@@ -2,6 +2,7 @@
 // 6.2) to Vietnamese/English UI text.
 
 import '../../../core/engine/engine_api.dart';
+import '../../../core/engine/media_ranges.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/subclip.dart';
 
@@ -29,6 +30,7 @@ String engineErrorText(
     'speed_out_of_range' => l.speedRange,
     'not_main_track' || 'bad_background' => l.errBadBackground,
     'media_not_found' => l.errMediaNotFound,
+    partialMediaRange => l.partialMediaLimit,
     'already_detached' => l.errAlreadyDetached,
     'empty_text' => l.titleEmpty,
     'text_too_long' => l.errTextTooLong,

@@ -17,6 +17,8 @@
 #include <string>
 #include <vector>
 
+#include "core/cancel.h"
+#include "media/partial_file.h"
 #include "model/types.h"
 #include "package/media_store.h"
 #include "package/package_reader.h"
@@ -25,6 +27,7 @@ namespace ac::package {
 
 struct TaskControl {
   Cancelled cancelled;  // may be empty
+  core::CancelToken token;  // same, for what works on media files
   std::function<void(const char* phase, uint64_t done, uint64_t total, const std::string& entry)> progress;
 };
 
@@ -46,6 +49,21 @@ struct Destination {
 };
 Destination destination_info(const fs::path& dir);  // AC_ERR_NOT_FOUND when it is not a folder
 
+// "full": every file. "used_ranges": of each file only what the clips use and
+// a little more, without cutting or encoding (media/partial_file.h).
+enum class Kind { Full, UsedRanges };
+const char* to_string(Kind kind) noexcept;
+
+struct WholeMedia {  // kept as a whole in a "used_ranges" package
+  std::string id;
+  std::string name;
+  std::string reason;  // "no_index", "mostly_used", "unsupported"
+};
+struct UsedEstimate {
+  uint64_t package_bytes = 0;
+  std::vector<WholeMedia> whole;  // without pictures
+};
+
 struct Estimate {
   std::string name;
   size_t media_count = 0;
@@ -53,13 +71,17 @@ struct Estimate {
   uint64_t media_bytes = 0;    // every file once
   uint64_t package_bytes = 0;
   std::vector<MediaUse> missing;
+  bool partial_media = false;  // some media is partial already: no full package
+  bool has_used = false;       // false in builds without FFmpeg
+  UsedEstimate used;
   model::Document doc;
 };
-Estimate estimate_package(const fs::path& project_dir);
+Estimate estimate_package(const fs::path& project_dir, const TaskControl& control = {});
 // "<project>_<yyyyMMdd-HHmm>.acpkg", local time.
 std::string default_file_name(const std::string& project_name);
 
 struct ExportOptions {
+  Kind kind = Kind::Full;
   fs::path app_data;
   fs::path output;
   bool mark_missing = false;
@@ -78,6 +100,8 @@ struct PackagedMedia : MediaUse {
   uint64_t bytes = 0;
   std::string xxh3;    // empty when the package was cut off
   bool damaged = false;
+  bool partial = false;           // entry is a partial file
+  model::MediaRef described;      // what the project says about it
 };
 
 // A package opened for reading; the file is closed with the object.
@@ -89,6 +113,8 @@ struct Package {
   model::Document doc;
   std::string lineage;
   uint64_t bytes = 0;
+  Kind kind = Kind::Full;
+  bool partial_media = false;
   bool truncated = false;
   std::vector<PackagedMedia> media;
 };
@@ -149,6 +175,7 @@ class StagedImport {
   persist::FileLock lock_;
   Json project_;
   Json header_;
+  Kind kind_ = Kind::Full;
   std::string lineage_;
   std::string thumbnail_;
   std::vector<Item> media_;

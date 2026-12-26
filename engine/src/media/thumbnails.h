@@ -56,7 +56,7 @@ std::vector<uint8_t> encode_thumbnail_file(const Thumbnail& t, int32_t pixel_for
 bool decode_thumbnail_file(const std::vector<uint8_t>& file, int32_t pixel_format, Thumbnail* out);
 
 // Produces one Thumbnail per requested time through `sink` (in ascending time
-// order, `index` tells the request slot). `cache` may be null (no disk cache).
+// order, `index` tells the request slot), none for times a partial file does not have. `cache` may be null (no disk cache).
 ThumbnailOutcome generate_thumbnails(const ThumbnailRequest& request, ac::cache::CacheManager* cache,
                                      const ac::core::CancelToken& cancel,
                                      const std::function<void(Thumbnail&&)>& sink,

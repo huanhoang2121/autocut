@@ -17,6 +17,8 @@ import 'fake_layout.dart';
 import 'fake_motion.dart';
 import 'fake_overlay.dart';
 import 'fake_packages.dart';
+import 'fake_partial.dart';
+import 'media_ranges.dart';
 import 'fake_regions.dart' hide FakeMap;
 import 'fake_subclips.dart';
 import 'fake_text.dart';
@@ -1065,6 +1067,7 @@ class FakeEngine implements EngineApi {
       'mediaCount': (doc['media'] as List).length,
       'modifiedAt': doc['modifiedAt'],
       'importedFrom': ?doc['importedFrom'],
+      if (fakeHasPartial(doc)) 'partialMedia': true,
     };
   }
 
@@ -1278,15 +1281,22 @@ class FakeEngine implements EngineApi {
   ) {
     packages.exports.add((projectDir, request));
     return _packageTask(PackageExportResult.fromJson, (id) {
-      if (request.kind != PackageKind.full) throw _noPackages;
-      final doc = _deepCopy(savedDoc(projectDir));
+      final saved = savedDoc(projectDir);
+      final used = request.kind == PackageKind.usedRanges;
+      if (used && !packages.usedRanges) throw _noPackages;
+      if (!used && fakeHasPartial(saved)) {
+        throw const EngineException(AcError.invalidState, partialMediaRange);
+      }
+      final doc = used ? packages.usedOf(saved).$1 : _deepCopy(saved);
       if (packages.missingIn(doc).isNotEmpty && !request.acceptMissing) {
         throw const EngineException(AcError.mediaOffline, 'media_offline');
       }
       final bytes = packages.sizeOf(doc);
       final part = File('${request.outputPath}.part');
       try {
-        part.writeAsStringSync(FakePackages.pack(doc, bytes));
+        part.writeAsStringSync(
+          FakePackages.pack(doc, bytes, kind: request.kind),
+        );
       } on FileSystemException {
         throw const EngineException(AcError.io, 'open_failed');
       }
@@ -1300,8 +1310,8 @@ class FakeEngine implements EngineApi {
         _completeTask(id, {
           'path': path,
           'bytes': bytes,
-          'kind': 'full',
-          'partialMedia': false,
+          'kind': request.kind.wire,
+          'partialMedia': fakeHasPartial(doc),
           'verified': verified,
         });
       }
@@ -1348,8 +1358,8 @@ class FakeEngine implements EngineApi {
     _completeTask(id, {
       'valid': true,
       'formatVersion': 1,
-      'kind': 'full',
-      'partialMedia': false,
+      'kind': package['kind'] ?? 'full',
+      'partialMedia': fakeHasPartial(doc),
       'writer': package['writer'],
       'createdAt': package['createdAt'],
       'project': {'name': doc['name'], 'lineageId': lineage},
@@ -1434,7 +1444,7 @@ class FakeEngine implements EngineApi {
       ..['importedFrom'] = {
         'packageCreatedAt': s.package['createdAt'],
         'writerPlatform': (s.package['writer']! as Map)['platform'],
-        'kind': 'full',
+        'kind': s.package['kind'] ?? 'full',
         'importedAt': DateTime.now().toUtc().toIso8601String(),
       };
     final dir = '${s.projectsDir}/$id';
@@ -1444,12 +1454,41 @@ class FakeEngine implements EngineApi {
       'projectDir': dir,
       'projectId': id,
       'name': doc['name'],
+      'kind': s.package['kind'] ?? 'full',
+      'partialMedia': fakeHasPartial(doc),
       'importedBytes': s.package['bytes'],
       'reusedMedia': <Object?>[],
       'missingMedia': [...missing, ...damaged],
       'missingFonts': packages.missingFonts,
       'packageBytes': s.package['bytes'],
       'packageReleased': true,
+    };
+  }
+
+  /// For tests: the file of a media item is gone.
+  void setOffline(ProjectHandle h, String mediaId) {
+    final doc = _get(h).doc;
+    _media(doc, mediaId)['status'] = 'offline';
+    _emit(
+      EngineEvent(
+        type: EngineEventType.mediaStatus,
+        objectId: mediaId,
+        json: jsonEncode({
+          'projectId': doc['id'],
+          'mediaId': mediaId,
+          'status': 'offline',
+        }),
+      ),
+    );
+  }
+
+  /// For tests: only [ranges] of a media file are on this machine.
+  void setPartial(ProjectHandle h, String mediaId, List<SourceRange> ranges) {
+    _media(_get(h).doc, mediaId)['partial'] = {
+      'ranges': [
+        for (final (a, b) in ranges) [a, b],
+      ],
+      'originalBytes': packages.bytesPerMedia,
     };
   }
 
@@ -1481,6 +1520,14 @@ class FakeEngine implements EngineApi {
     final change = _Change();
     try {
       _apply(p.doc, cmd, command, change);
+      if (fakeHoldToRanges(
+        before,
+        p.doc,
+        explicit: () => jsonEncode(command).contains('"srcInFl"'),
+        ripple: _ripple,
+      )) {
+        change.result['clamped'] = partialMediaRange;
+      }
       if (!cmd.startsWith('subclip.') &&
           cmd != 'clip.split' &&
           fakeSubclips(p.doc).isNotEmpty) {
@@ -1654,6 +1701,10 @@ class FakeEngine implements EngineApi {
       });
       for (final t in _tracks(view)) {
         (t['items'] as List).cast<JsonMap>().forEach(fakeMotionActive);
+      }
+      // Like the engine: only the "media" query says which files are there.
+      for (final m in (view['media'] as List).cast<Map>()) {
+        m.remove('status');
       }
       return view;
     }
@@ -2077,6 +2128,12 @@ class FakeEngine implements EngineApi {
         ch.result
           ..['mediaId'] = id
           ..['existing'] = false;
+        ch.structure = true;
+      case 'media.relink':
+        final media = _media(doc, _arg<String>(a, 'mediaId'));
+        final was = FakePackages.nameOf(media);
+        ch.result['truncatedClips'] = fakeRelink(doc, media, a, _ripple);
+        packages.missing = {...packages.missing}..remove(was);
         ch.structure = true;
       case 'clip.insert':
         _insertClip(doc, a, ch);
@@ -2827,7 +2884,7 @@ class FakeEngine implements EngineApi {
     }
     final (track, clip) = found;
     final edge = _arg<String>(a, 'edge');
-    final delta = _arg<int>(a, 'deltaFl');
+    var delta = _arg<int>(a, 'deltaFl');
     if (clip['type'] == 'text') {
       _trimText(track, clip, edge, delta, ch);
       return;
@@ -2842,6 +2899,20 @@ class FakeEngine implements EngineApi {
         : ((media['probe'] as Map)['durationFl'] as int);
     final srcIn = clip['srcInFl'] as int;
     final srcOut = clip['srcOutFl'] as int;
+    if (track['type'] != 'main') {
+      // Such clips stay between their neighbours, and after the beginning.
+      final (lo, hi) = _room(track, clip);
+      final start = clip['startFl'] as int;
+      final held = edge == 'start'
+          ? max(delta, lo - start)
+          : min(delta, hi - _endOf(clip));
+      if (held != delta) {
+        ch.result['clamped'] = edge == 'start' && lo == 0
+            ? 'timeline_start'
+            : 'neighbor';
+        delta = held;
+      }
+    }
     switch (edge) {
       case 'start':
         // Positive delta moves the start later (shorter clip).
@@ -2868,6 +2939,20 @@ class FakeEngine implements EngineApi {
       ..add(track['id'] as String);
   }
 
+  /// Free time around [clip] on its track.
+  static (int, int) _room(JsonMap track, JsonMap clip) {
+    final start = clip['startFl'] as int;
+    final end = _endOf(clip);
+    var lo = 0;
+    var hi = 1 << 52;
+    for (final c in (track['items'] as List).cast<JsonMap>()) {
+      if (identical(c, clip)) continue;
+      if (_endOf(c) <= start) lo = max(lo, _endOf(c));
+      if ((c['startFl'] as int) >= end) hi = min(hi, c['startFl'] as int);
+    }
+    return (lo, hi);
+  }
+
   /// Text has no source: both edges are free up to the neighbours.
   void _trimText(
     JsonMap track,
@@ -2878,13 +2963,7 @@ class FakeEngine implements EngineApi {
   ) {
     final start = clip['startFl'] as int;
     final end = _endOf(clip);
-    var lo = 0;
-    var hi = 1 << 52;
-    for (final c in (track['items'] as List).cast<JsonMap>()) {
-      if (identical(c, clip)) continue;
-      if (_endOf(c) <= start) lo = max(lo, _endOf(c));
-      if ((c['startFl'] as int) >= end) hi = min(hi, c['startFl'] as int);
-    }
+    final (lo, hi) = _room(track, clip);
     var s = start;
     var e = end;
     if (edge == 'start') {

@@ -10,6 +10,7 @@
 
 #include "cache/cache_manager.h"
 #include "media/fingerprint.h"
+#include "media/partial_file.h"
 #include "persist/file_io.h"
 
 #if defined(AC_HAVE_FFMPEG)
@@ -277,7 +278,7 @@ ThumbnailOutcome generate_thumbnails(const ThumbnailRequest& req, ac::cache::Cac
   if (cache != nullptr) {
     const FingerprintResult fp = media_fingerprint(file, duration);
     if (fp.code == AC_OK) {
-      fingerprint = fp.value;
+      fingerprint = cache_key(file, fp.value);
       media_dir = cache->media_dir(fingerprint);
     }
   }
@@ -295,6 +296,16 @@ ThumbnailOutcome generate_thumbnails(const ThumbnailRequest& req, ac::cache::Cac
 
   std::vector<int32_t> order(req.times.size());
   std::iota(order.begin(), order.end(), 0);
+  bool partial = false;
+  PartialInfo part;
+  if (is_partial_file(file) && read_partial_info(file, &partial, &part).ok() && partial) {
+    order.erase(std::remove_if(order.begin(), order.end(), [&](int32_t i) {
+                  const int64_t t = std::max<int64_t>(0, req.times[i]);
+                  return std::none_of(part.ranges.begin(), part.ranges.end(), [&](const TimeRange& r) {
+                    return (t >= r.start_fl && t < r.end_fl) || (r.end_fl == part.duration_fl && t >= r.end_fl);
+                  });
+                }), order.end());
+  }
   std::stable_sort(order.begin(), order.end(), [&](int32_t a, int32_t b) { return req.times[a] < req.times[b]; });
 
   Converter conv;

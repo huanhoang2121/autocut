@@ -14,6 +14,7 @@
 #include "api/project_impl.h"
 #include "api/text_api.h"
 #include "autocut_engine.h"
+#include "media/probe.h"
 #include "package/project_package.h"
 #include "persist/project_store.h"
 #include "text/text_layer.h"
@@ -155,6 +156,7 @@ ac_result start(const char* fn, const char* kind, ac_engine* engine, const char*
           const auto t0 = std::chrono::steady_clock::now();
           pkg::TaskControl control;
           control.cancelled = [&] { return ctx.cancelled(); };
+          control.token = ctx.token();
           std::string last_phase;
           control.progress = [&](const char* phase, uint64_t done, uint64_t total, const std::string& entry) {
             const double p = total == 0 ? 0.0 : std::min(0.999, static_cast<double>(done) / static_cast<double>(total));
@@ -235,8 +237,15 @@ AC_API ac_result ac_package_export_estimate_start(ac_engine* engine, const char*
     const Options o(options_json);
     const std::string destination = o.text("destination");
     no_descriptors(destination);
-    return [dir = u8_path(project_dir), destination](const pkg::TaskControl&) {
-      const pkg::Estimate e = pkg::estimate_package(dir);
+    return [dir = u8_path(project_dir), destination](const pkg::TaskControl& control) {
+      const pkg::Estimate e = pkg::estimate_package(dir, control);
+      Json kinds = Json::object(), fits = Json::object(), too_large = Json::object();
+      if (!e.partial_media) kinds["full"] = Json{{"bytes", e.package_bytes}, {"confidence", "high"}};
+      if (e.has_used) {
+        Json whole = Json::array();
+        for (const auto& m : e.used.whole) whole.push_back(Json{{"mediaId", m.id}, {"name", m.name}, {"reason", m.reason}});
+        kinds["used_ranges"] = Json{{"bytes", e.used.package_bytes}, {"confidence", "high"}, {"wholeMedia", std::move(whole)}};
+      }
       Json j{{"project",
               {{"name", e.name},
                {"mediaCount", e.media_count},
@@ -244,19 +253,24 @@ AC_API ac_result ac_package_export_estimate_start(ac_engine* engine, const char*
                {"mediaBytes", e.media_bytes},
                {"missingMedia", pkg::to_json(e.missing)},
                {"systemFonts", system_fonts(e.doc)}}},
-             {"partialMedia", false},
-             {"kinds", {{"full", {{"bytes", e.package_bytes}, {"confidence", "high"}}}}},
+             {"partialMedia", e.partial_media},
+             {"kinds", kinds},
              {"destination", nullptr},
              {"defaultFileName", pkg::default_file_name(e.name)}};
       if (!destination.empty()) {
         const pkg::Destination d = pkg::destination_info(u8_path(destination));
+        for (const auto& [kind, k] : kinds.items()) {
+          const auto bytes = k["bytes"].get<uint64_t>();
+          fits[kind] = !d.free_known || d.free_bytes >= bytes + bytes / 20;
+          too_large[kind] = d.max_file_bytes != 0 && bytes > d.max_file_bytes;
+        }
         j["destination"] =
             Json{{"freeBytes", d.free_known ? Json(d.free_bytes) : Json(nullptr)},
                  {"fsType", d.fs_type},
                  {"maxFileBytes", d.max_file_bytes != 0 ? Json(d.max_file_bytes) : Json(nullptr)},
                  {"seekable", true},
-                 {"fits", {{"full", !d.free_known || d.free_bytes >= e.package_bytes + e.package_bytes / 20}}},
-                 {"fileTooLarge", {{"full", d.max_file_bytes != 0 && e.package_bytes > d.max_file_bytes}}}};
+                 {"fits", std::move(fits)},
+                 {"fileTooLarge", std::move(too_large)}};
       }
       return j;
     };
@@ -267,13 +281,15 @@ AC_API ac_result ac_package_export_start(ac_engine* engine, const char* project_
                                          const char* output_locator, ac_task_id* out_task) {
   return start(__func__, "package.export", engine, project_dir, out_task, [&]() -> Body {
     const Options o(options_json);
-    if (o.choice("kind", {"full", "used_ranges"}) != "full")
-      throw BadOption{AC_ERR_NOT_IMPLEMENTED, "used_ranges: not implemented yet"};
+    const bool used_only = o.choice("kind", {"full", "used_ranges"}) != "full";
+    if (used_only && !ac::media::ffmpeg_available())
+      throw BadOption{AC_ERR_NOT_IMPLEMENTED, "used_ranges: engine built without FFmpeg"};
     if (o.flag("includeStems", false)) throw BadOption{AC_ERR_NOT_IMPLEMENTED, "includeStems: not implemented yet"};
     if (output_locator == nullptr || *output_locator == '\0')
       throw BadOption{AC_ERR_INVALID_ARGUMENT, "ac_package_export_start: output_locator is required"};
     no_descriptors(output_locator);
     pkg::ExportOptions x;
+    x.kind = used_only ? pkg::Kind::UsedRanges : pkg::Kind::Full;
     x.app_data = u8_path(engine->app_data_dir);
     x.output = u8_path(output_locator);
     x.mark_missing = o.choice("missingMedia", {"fail", "mark_missing"}) == "mark_missing";
@@ -308,8 +324,8 @@ AC_API ac_result ac_package_inspect_start(ac_engine* engine, const char* package
       return Json{{"valid", true},
                   {"formatVersion", p.header.value("formatVersion", Json(1))},
                   {"minReaderVersion", p.header.value("minReaderVersion", Json(1))},
-                  {"kind", "full"},
-                  {"partialMedia", false},
+                  {"kind", pkg::to_string(p.kind)},
+                  {"partialMedia", p.partial_media},
                   {"writer", writer.is_object() ? writer : Json::object()},
                   {"createdAt", p.header.value("createdAt", Json())},
                   {"project",

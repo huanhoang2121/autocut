@@ -11,17 +11,12 @@ import '../../editor/application/editor_controller.dart';
 import '../application/media_import_controller.dart';
 import '../domain/media_item.dart';
 
-/// Opens the platform picker and imports the picked files. With
-/// [toTimeline] the clips are also placed at the playhead (F-002 2), with
-/// [layersAt] pictures and videos become layers there (F-031).
-Future<ImportResult?> pickAndImportMedia(
+/// Asks where to look when there is a choice, then for the files. Null =
+/// cancelled, or refused (then it was told).
+Future<List<String>?> pickMediaFiles(
   BuildContext context,
-  WidgetRef ref,
-  String projectId, {
-  bool toTimeline = false,
-  int? layersAt,
-}) async {
-  final picker = ref.read(mediaPickerProvider);
+  MediaPicker picker,
+) async {
   final l = AppLocalizations.of(context);
   var source = picker.sources.first;
   if (picker.sources.length > 1) {
@@ -53,14 +48,26 @@ Future<ImportResult?> pickAndImportMedia(
     if (chosen == null) return null;
     source = chosen;
   }
-  final List<String> picked;
   try {
-    picked = await picker.pick(source);
+    return await picker.pick(source);
   } on MediaPermissionDenied {
     if (context.mounted) await showPhotoPermissionHint(context);
     return null;
   }
-  if (picked.isEmpty || !context.mounted) return null;
+}
+
+/// Opens the platform picker and imports the picked files. With
+/// [toTimeline] the clips are also placed at the playhead (F-002 2), with
+/// [layersAt] pictures and videos become layers there (F-031).
+Future<ImportResult?> pickAndImportMedia(
+  BuildContext context,
+  WidgetRef ref,
+  String projectId, {
+  bool toTimeline = false,
+  int? layersAt,
+}) async {
+  final picked = await pickMediaFiles(context, ref.read(mediaPickerProvider));
+  if (picked == null || picked.isEmpty || !context.mounted) return null;
   return importMediaLocators(
     context,
     ref,

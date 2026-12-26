@@ -124,20 +124,25 @@ class PackageRig {
     Map<String, List<String>> projects = const {},
     void Function(FakePackages p)? setUp,
   }) async {
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
     final rig = await create()
       ..tester = tester;
     setUp?.call(rig.packages);
     for (final e in projects.entries) {
       await rig.project(e.key, e.value);
     }
+    await rig.show(size: size);
+    return rig;
+  }
+
+  /// The app with the projects made so far.
+  Future<void> show({Size size = const Size(1440, 900)}) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      UncontrolledProviderScope(container: rig.c, child: const AutocutApp()),
+      UncontrolledProviderScope(container: c, child: const AutocutApp()),
     );
     await tester.pumpAndSettle();
-    return rig;
   }
 
   var _n = 0;
@@ -170,8 +175,21 @@ class PackageRig {
         packages.bytesPerMedia * media.length,
       ),
     );
-    if (!keepProject) await engine.deleteProject(dir);
+    if (!keepProject) await deleteProject(dir);
     return path;
+  }
+
+  /// Windows may hold a file just written for a moment (virus scanner), and
+  /// then the folder cannot be deleted yet.
+  Future<void> deleteProject(String dir) async {
+    for (var left = 20; ; left--) {
+      try {
+        return await engine.deleteProject(dir);
+      } on FileSystemException {
+        if (left == 0) rethrow;
+        sleep(const Duration(milliseconds: 50));
+      }
+    }
   }
 
   List<ProjectSummary> get projects =>
@@ -216,15 +234,17 @@ class PackageRig {
 
   /// Opens the card menu of the first project and picks an entry.
   Future<void> cardMenu(String item) async {
-    await tester.tap(
-      find
-          .byWidgetPredicate(
-            (w) =>
-                w.key is ValueKey<String> &&
-                (w.key! as ValueKey<String>).value.startsWith('project-menu-'),
-          )
-          .first,
-    );
+    final menu = find
+        .byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith('project-menu-'),
+        )
+        .first;
+    await tester.ensureVisible(menu);
+    // One frame only: a running task must not get further.
+    await tester.pump();
+    await tester.tap(menu);
     await settle();
     await tester.tap(
       key(item).evaluate().isEmpty ? find.text(item).last : key(item),

@@ -32,7 +32,7 @@ cũ cho test migrate: `tests/fixtures/projects/v<N>/`.
 
 ```
 engine/
-  include/autocut_engine.h   API C công khai (ABI 0.12)
+  include/autocut_engine.h   API C công khai (ABI 0.13)
   src/api/                   Lớp vỏ C: guard exception, lỗi thread-local, handle, hàng đợi sự kiện, stub
   src/core/                  flicks, task_queue + cancel, logger, json_util
   src/model/                 Tài liệu dự án, lệnh, giao dịch, undo/redo (BE-3)

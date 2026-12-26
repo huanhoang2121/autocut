@@ -49,6 +49,10 @@ ac_result FfmpegAudioReader::open(const std::string& path, std::unique_ptr<Ffmpe
     if (message != nullptr) *message = "cannot open audio decoder: " + ac::media::av_error_text(err);
     return AC_ERR_DECODER;
   }
+  if (const ac::media::PartialInfo* info = ac::media::partial_info(r->fmt_.get())) {
+    for (const auto& p : info->ranges)
+      r->parts_.emplace_back(fl_to_sample(p.start_fl), p.end_fl >= info->duration_fl ? INT64_MAX : fl_to_sample(p.end_fl));
+  }
   r->pkt_.reset(av_packet_alloc());
   r->frame_.reset(av_frame_alloc());
   if (!r->pkt_ || !r->frame_ || !r->reset_resampler()) return AC_ERR_NO_MEMORY;
@@ -84,7 +88,7 @@ bool FfmpegAudioReader::seek_to(int64_t pos) {
   ++seeks_;
   AVStream* st = fmt_->streams[stream_];
   const int64_t ts = start_pts_ + av_rescale_q(std::max<int64_t>(0, pos), AVRational{1, kRate}, st->time_base);
-  av_seek_frame(fmt_.get(), stream_, ts, AVSEEK_FLAG_BACKWARD);
+  ac::media::seek_input(fmt_.get(), stream_, ts);
   avcodec_flush_buffers(codec_.get());
   fifo_.clear();
   fifo_start_ = -1;
@@ -125,7 +129,7 @@ bool FfmpegAudioReader::decode_more() {
     }
     if (r != AVERROR(EAGAIN)) return false;
     if (eof_) return false;
-    r = av_read_frame(fmt_.get(), pkt_.get());
+    r = ac::media::read_packet(fmt_.get(), pkt_.get());
     if (r < 0) {
       avcodec_send_packet(codec_.get(), nullptr);
       eof_ = true;
@@ -136,8 +140,33 @@ bool FfmpegAudioReader::decode_more() {
   }
 }
 
+bool FfmpegAudioReader::part_at(int64_t pos, int64_t* start, int64_t* end) const {
+  *start = 0;
+  *end = INT64_MAX;
+  if (parts_.empty()) return true;
+  for (const auto& p : parts_) {
+    if (pos >= p.second) continue;
+    *start = p.first;
+    *end = p.second;
+    return true;
+  }
+  return false;
+}
+
 bool FfmpegAudioReader::read(int64_t pos, int frames, float* out) {
   std::fill(out, out + static_cast<ptrdiff_t>(frames) * kChannels, 0.0f);
+  if (parts_.empty()) return read_part(pos, frames, out);
+  for (size_t i = 0; i < parts_.size(); ++i) {
+    const int64_t a = std::max(pos, parts_[i].first), b = std::min(pos + frames, parts_[i].second);
+    if (a >= b) continue;
+    if (i != part_) fifo_start_ = -1;  // never decode through a gap
+    part_ = i;
+    if (!read_part(a, static_cast<int>(b - a), out + (a - pos) * kChannels)) return false;
+  }
+  return true;
+}
+
+bool FfmpegAudioReader::read_part(int64_t pos, int frames, float* out) {
   const int64_t fifo_end = fifo_start_ < 0 ? -1 : fifo_start_ + static_cast<int64_t>(fifo_.size() / kChannels);
   if (fifo_start_ < 0 || pos < fifo_start_ || pos > fifo_end + kMaxForwardGap) {
     if (!seek_to(pos)) return false;

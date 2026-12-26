@@ -24,6 +24,7 @@ import '../../../music/presentation/extract_dialog.dart';
 import '../../../music/presentation/music_actions.dart';
 import '../../../voiceover/presentation/voice_page.dart';
 import '../../../media/domain/media_item.dart';
+import '../../../media/presentation/relink_actions.dart';
 import '../../../music_region/application/region_edit.dart';
 import '../../../music_region/application/region_ui.dart';
 import '../../../music_region/domain/music_region.dart';
@@ -35,6 +36,7 @@ import '../../application/playback_controller.dart';
 import '../../domain/clip_transform.dart';
 import '../../domain/timeline_geometry.dart';
 import '../../domain/timeline_model.dart';
+import '../../domain/trim_limits.dart';
 import '../subclips/subclip_strip.dart';
 import '../../../region_layout/presentation/layout_actions.dart';
 import '../inspector/inspector_fields.dart';
@@ -768,56 +770,61 @@ class TimelineViewState extends ConsumerState<TimelineView> {
   /// Pending trim delta (timeline flicks).
   int? _trimDelta;
 
+  /// The end of a partial media was reached in this drag.
+  bool _limitTold = false;
+
   void _updateTrim(Offset pos, EditorState s) {
     final hit = _hit;
     if (hit == null) return;
     final c = hit.clip;
     final vp = _vp!;
-    final minDur = Flicks.fromSeconds(0.1);
-    var delta = Flicks.fromSeconds((pos.dx - _start.dx) / vp.pxPerSecond);
-    // A song that repeats never ends (F-018 10).
-    final srcMax = c.kind == 'image' || c.srcDurationFl == 0 || c.loop
-        ? 1 << 52
-        : c.srcDurationFl;
+    final wanted = Flicks.fromSeconds((pos.dx - _start.dx) / vp.pxPerSecond);
+    final clips = hit.lane.track.clips;
+    final i = clips.indexWhere((x) => x.id == c.id);
+    final isMain = hit.lane.track.kind == TrackKind.main;
+    final limits = trimLimitsOf(
+      c,
+      frameFl: s.timeline.frameFl,
+      ripples: isMain,
+      previousEndFl: i > 0 ? clips[i - 1].endFl : 0,
+      nextStartFl: i >= 0 && i + 1 < clips.length ? clips[i + 1].startFl : null,
+    );
     final points = _snapPoints(s, {c.id});
     int? snapped;
-    final isMain = hit.lane.track.kind == TrackKind.main;
-    late int newIn, newDuration, newStart;
-    // Text has no source: the start may extend to the previous neighbour,
-    // the end to the next one (engine-api.md 6.3).
-    var minStartDelta = -c.toLine(c.srcInFl);
-    var maxEndDelta = c.toLine(srcMax - c.srcOutFl);
-    if (c.isText) {
-      final clips = hit.lane.track.clips;
-      final i = clips.indexWhere((x) => x.id == c.id);
-      minStartDelta = (i > 0 ? clips[i - 1].endFl : 0) - c.startFl;
-      if (i >= 0 && i + 1 < clips.length) {
-        maxEndDelta = clips[i + 1].startFl - c.endFl;
-      }
-    }
+    late int delta, newIn, newDuration, newStart;
+    late bool atLimit;
     if (_mode == _DragMode.trimStart) {
-      delta = delta.clamp(minStartDelta, c.durationFl - minDur);
+      delta = limits.clampStart(wanted);
       if (!isMain) {
         final sn = _snap(c.startFl + delta, points);
         if (sn != null) {
-          delta = (sn - c.startFl).clamp(minStartDelta, c.durationFl - minDur);
-          snapped = sn;
+          delta = limits.clampStart(sn - c.startFl);
+          if (c.startFl + delta == sn) snapped = sn;
         }
       }
+      atLimit =
+          limits.startPartial && delta == limits.start.$1 && wanted <= delta;
       newIn = c.srcInFl + c.toSource(delta);
       newDuration = c.durationFl - delta;
       // Main track ripples: the clip keeps its start, the rest shifts.
       newStart = isMain ? c.startFl : c.startFl + delta;
     } else {
-      delta = delta.clamp(minDur - c.durationFl, maxEndDelta);
+      delta = limits.clampEnd(wanted);
       final sn = _snap(c.endFl + delta, points);
       if (sn != null) {
-        delta = (sn - c.endFl).clamp(minDur - c.durationFl, maxEndDelta);
-        snapped = sn;
+        delta = limits.clampEnd(sn - c.endFl);
+        if (c.endFl + delta == sn) snapped = sn;
       }
+      atLimit = limits.endPartial && delta == limits.end.$2 && wanted >= delta;
       newIn = c.srcInFl;
       newDuration = c.durationFl + delta;
       newStart = c.startFl;
+    }
+    if (atLimit && !_limitTold) {
+      // Once for the whole drag.
+      _limitTold = true;
+      if (_mobile) HapticFeedback.lightImpact();
+      _ctrl.reportPartialMedia();
     }
     _trimDelta = delta;
     final placements = <String, ClipPlacement>{
@@ -842,7 +849,44 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       }
     }
     setState(
-      () => _preview = TimelinePreview(placements: placements, snapFl: snapped),
+      () => _preview = TimelinePreview(
+        placements: placements,
+        snapFl: snapped,
+        trim: c.isPartial
+            ? _trimPreview(c, limits, delta, newStart, newDuration, atLimit)
+            : null,
+      ),
+    );
+  }
+
+  /// What is left of a partial media around the clip being trimmed.
+  TrimPreview _trimPreview(
+    TimelineClip c,
+    TrimLimits limits,
+    int delta,
+    int startFl,
+    int durationFl,
+    bool atLimit,
+  ) {
+    final l = AppLocalizations.of(context);
+    final atStart = _mode == _DragMode.trimStart;
+    final endFl = startFl + durationFl;
+    return TrimPreview(
+      clipId: c.id,
+      atStart: atStart,
+      fromFl: startFl + limits.start.$1 - (atStart ? delta : 0),
+      // A song that repeats has no far end to show.
+      toFl: limits.endPartial || !c.loop
+          ? endFl + limits.end.$2 - (atStart ? 0 : delta)
+          : endFl,
+      edgeWasFl: atStart ? c.startFl : c.endFl,
+      limitLabel: !atLimit
+          ? null
+          : delta == 0
+          ? l.trimPackageEnd
+          : l.trimPackageEndBy(
+              formatDecimal(context, Flicks.toSeconds(delta.abs()), 2),
+            ),
     );
   }
 
@@ -873,6 +917,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
             hit.clip.id,
             mode == _DragMode.trimStart ? 'start' : 'end',
             delta,
+            quiet: _limitTold,
           );
         }
       case _DragMode.mute:
@@ -912,6 +957,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     _release();
     _moveResult = null;
     _trimDelta = null;
+    _limitTold = false;
     _mute = null;
     _muteResult = null;
     _handleAtStart = null;
@@ -1434,6 +1480,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     if (region != null && region.isMusic) {
       return _regionMenu(clip, region, position, (v, text) => item(v, text));
     }
+    final needsFile = s.media.any((m) => m.id == clip.mediaId && m.needsFile);
     final action = await showMenu<String>(
       context: context,
       position: position,
@@ -1441,6 +1488,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         item('split', l.actionSplit, on: sel.length == 1),
         item('duplicate', l.actionDuplicate, on: sel.length == 1),
         item('delete', l.actionDelete),
+        if (needsFile) item('relink', l.relinkMenu),
         const PopupMenuDivider(),
         item(
           'mute',
@@ -1554,6 +1602,12 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         await _ctrl.execute({'cmd': 'clip.duplicate', 'clipId': clip.id});
       case 'delete':
         await _ctrl.deleteSelection();
+      case 'relink':
+        await relinkInEditor(
+          context,
+          widget.projectFolder,
+          only: {clip.mediaId},
+        );
       case 'mute':
         await _ctrl.setMuted([for (final c in audible) c.id], !allMuted);
       case 'detach':

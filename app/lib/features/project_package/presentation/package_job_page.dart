@@ -265,6 +265,12 @@ class PackageJobPage extends ConsumerWidget {
             PackageLineKind.info,
             l.pkgDoneRenamed(name),
           ),
+        if ((job.order as ExportOrder).request.kind == PackageKind.usedRanges)
+          PackageLine(
+            key: const ValueKey('pkg-exported-parts'),
+            PackageLineKind.info,
+            r.partialMedia ? l.pkgDonePartial : l.pkgDoneWhole,
+          ),
         if (r.verified == PackageVerified.full)
           PackageLine(PackageLineKind.ok, l.pkgVerified)
         else if (r.verified == PackageVerified.skipped)
@@ -398,6 +404,12 @@ class _ImportedState extends State<_Imported> {
             bytesText(context, r.importedBytes),
           ),
         ),
+        if (r.partialMedia)
+          PackageLine(
+            key: const ValueKey('pkg-imported-partial'),
+            PackageLineKind.info,
+            l.partialMediaTip,
+          ),
         if (r.reusedMedia > 0)
           PackageLine(PackageLineKind.info, l.pkgReused(r.reusedMedia)),
         if (r.missingMedia.isNotEmpty)

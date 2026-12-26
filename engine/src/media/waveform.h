@@ -19,6 +19,7 @@
 
 #include "autocut_engine.h"
 #include "core/cancel.h"
+#include "media/partial_file.h"
 
 namespace ac::media {
 
@@ -32,12 +33,17 @@ int64_t wave_samples_for(int64_t duration_fl) noexcept;  // ceil(duration * 4800
 
 class WaveformData {
  public:
-  WaveformData(std::string fingerprint, std::string locator, int64_t duration_fl);
+  // key: of the registry and the cache folder, the fingerprint when empty.
+  // parts: what is there of a partial file; the rest stays silent.
+  WaveformData(std::string fingerprint, std::string locator, int64_t duration_fl, std::string key = {},
+               std::vector<TimeRange> parts = {});
   ~WaveformData();
   WaveformData(const WaveformData&) = delete;
   WaveformData& operator=(const WaveformData&) = delete;
 
   const std::string& fingerprint() const noexcept { return fingerprint_; }
+  const std::string& key() const noexcept { return key_; }
+  const std::vector<TimeRange>& parts() const noexcept { return parts_; }
   const std::string& locator() const noexcept { return locator_; }
   int64_t duration_fl() const noexcept { return duration_fl_; }
   int64_t bucket_count0() const noexcept { return count0_; }
@@ -75,6 +81,8 @@ class WaveformData {
   const std::string fingerprint_;
   const std::string locator_;
   const int64_t duration_fl_;
+  const std::string key_;
+  const std::vector<TimeRange> parts_;
   const int64_t count0_;
   const int64_t tile_count_;
 
@@ -89,10 +97,10 @@ class WaveformData {
   int64_t data_offset_ = 0;
 };
 
-// Engine-wide map fingerprint -> live WaveformData (weak).
+// Engine-wide map key -> live WaveformData (weak).
 class WaveformRegistry {
  public:
-  std::shared_ptr<WaveformData> find_or_create(const std::string& fingerprint,
+  std::shared_ptr<WaveformData> find_or_create(const std::string& key,
                                                const std::function<std::shared_ptr<WaveformData>()>& make);
 
  private:
@@ -104,6 +112,8 @@ struct WaveformSource {
   ac_result code = AC_OK;
   std::string message;
   std::string fingerprint;
+  std::string key;               // cache_key()
+  std::vector<TimeRange> parts;  // partial files only
   int64_t duration_fl = 0;
 };
 

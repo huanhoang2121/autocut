@@ -185,7 +185,32 @@ Json to_json(const MediaRef& m) {
   j["hasVideo"] = m.has_video;
   j["hasAudio"] = m.has_audio;
   j["probe"] = m.probe;
+  if (!m.partial.empty()) j["partial"] = partial_to_json(m);
   return j;
+}
+
+Json partial_to_json(const MediaRef& m) {
+  Json ranges = Json::array();
+  for (const SourceRange& r : m.partial) ranges.push_back(Json::array({r.start_fl, r.end_fl}));
+  return Json{{"ranges", std::move(ranges)}, {"originalBytes", m.original_bytes}};
+}
+
+void partial_from_json(const Json& j, MediaRef* m) {
+  const auto bad = [&]() -> SchemaError { return SchemaError("bad 'partial' of media " + m->id); };
+  m->partial.clear();
+  m->original_bytes = 0;
+  if (j.is_null()) return;
+  const auto ranges = j.is_object() ? j.find("ranges") : j.end();
+  if (!j.is_object() || ranges == j.end() || !ranges->is_array() || ranges->empty()) throw bad();
+  int64_t last = -1;
+  for (const Json& r : *ranges) {
+    if (!r.is_array() || r.size() != 2 || !r[0].is_number_integer() || !r[1].is_number_integer()) throw bad();
+    const SourceRange s{r[0].get<int64_t>(), r[1].get<int64_t>()};
+    if (s.start_fl <= last || s.end_fl <= s.start_fl) throw bad();
+    last = s.end_fl;
+    m->partial.push_back(s);
+  }
+  m->original_bytes = std::max<int64_t>(0, get_or<int64_t>(j, "originalBytes", 0));
 }
 
 MediaRef media_from_json(const Json& j) {
@@ -201,7 +226,8 @@ MediaRef media_from_json(const Json& j) {
   m.duration_fl = get_or<int64_t>(j, "durationFl", get_or<int64_t>(m.probe, "durationFl", 0));
   m.has_video = get_or<bool>(j, "hasVideo", m.kind != MediaKind::Audio);
   m.has_audio = get_or<bool>(j, "hasAudio", m.kind == MediaKind::Audio);
-  m.extra = strip(j, {"id", "kind", "locator", "fingerprint", "durationFl", "hasVideo", "hasAudio", "probe"});
+  partial_from_json(j.contains("partial") ? j["partial"] : Json(), &m);
+  m.extra = strip(j, {"id", "kind", "locator", "fingerprint", "durationFl", "hasVideo", "hasAudio", "probe", "partial"});
   return m;
 }
 

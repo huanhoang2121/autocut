@@ -66,10 +66,13 @@ int64_t wave_samples_for(int64_t duration_fl) noexcept {
   return duration_fl <= 0 ? 0 : (duration_fl + kFlicksPerSample - 1) / kFlicksPerSample;
 }
 
-WaveformData::WaveformData(std::string fingerprint, std::string locator, int64_t duration_fl)
+WaveformData::WaveformData(std::string fingerprint, std::string locator, int64_t duration_fl, std::string key,
+                           std::vector<TimeRange> parts)
     : fingerprint_(std::move(fingerprint)),
       locator_(std::move(locator)),
       duration_fl_(duration_fl),
+      key_(key.empty() ? fingerprint_ : std::move(key)),
+      parts_(std::move(parts)),
       count0_((wave_samples_for(duration_fl) + kWaveBaseSamples - 1) / kWaveBaseSamples),
       tile_count_((count0_ + kWaveTileBuckets - 1) / kWaveTileBuckets) {
   peaks_.resize(kWaveLevels);
@@ -289,14 +292,14 @@ int64_t WaveformData::next_tile(int64_t cursor) const {
 }
 
 std::shared_ptr<WaveformData> WaveformRegistry::find_or_create(
-    const std::string& fingerprint, const std::function<std::shared_ptr<WaveformData>()>& make) {
+    const std::string& key, const std::function<std::shared_ptr<WaveformData>()>& make) {
   std::lock_guard<std::mutex> lock(mutex_);
-  auto it = map_.find(fingerprint);
+  auto it = map_.find(key);
   if (it != map_.end()) {
     if (auto live = it->second.lock()) return live;
   }
   std::shared_ptr<WaveformData> d = make();
-  if (d) map_[fingerprint] = d;
+  if (d) map_[key] = d;
   for (auto i = map_.begin(); i != map_.end();) i = i->second.expired() ? map_.erase(i) : std::next(i);
   return d;
 }
@@ -393,7 +396,13 @@ WaveformSource identify_waveform_source(const std::string& locator) {
     r.message = fp.message;
     return r;
   }
-  r.fingerprint = fp.value;
+  r.fingerprint = r.key = fp.value;
+  bool partial = false;
+  PartialInfo info;
+  if (is_partial_file(file) && read_partial_info(file, &partial, &info).ok() && partial) {
+    r.key = cache_key(file, fp.value);
+    r.parts = info.ranges;
+  }
   return r;
 }
 
@@ -470,6 +479,59 @@ ac_result generate_waveform(WaveformData& data, const ac::core::CancelToken& can
   };
 
   int64_t cursor = 0;
+  if (!data.parts().empty()) {
+    // A partial file: every tile on its own, only from what is there.
+    const auto read_part = [&](int64_t from, int64_t to, int64_t lead) {
+      seek_input(fmt.get(), ai, start + av_rescale_q(from - lead, sample_tb, st->time_base));
+      avcodec_flush_buffers(codec.get());
+      if (!reset_swr()) return;
+      int64_t pos = -1;
+      const auto take = [&](const AVFrame* f) {
+        const int cap = swr_get_out_samples(swr.get(), f != nullptr ? f->nb_samples : 0);
+        if (cap <= 0) return;
+        buf.resize(static_cast<size_t>(cap) * channels);
+        uint8_t* out = reinterpret_cast<uint8_t*>(buf.data());
+        const int n = swr_convert(swr.get(), &out, cap, f != nullptr ? const_cast<const uint8_t**>(f->extended_data) : nullptr,
+                                  f != nullptr ? f->nb_samples : 0);
+        if (pos < 0 && f != nullptr)
+          pos = f->pts != AV_NOPTS_VALUE ? std::max<int64_t>(0, av_rescale_q(f->pts - start, st->time_base, sample_tb)) : 0;
+        for (int i = 0; i < n; ++i, ++pos) {
+          if (pos < from || pos >= to) continue;
+          float m = 0.0f;
+          for (int c = 0; c < channels; ++c) m += buf[static_cast<size_t>(i) * channels + c];
+          acc.add(pos, m / static_cast<float>(channels));
+        }
+      };
+      while (pos < to && !cancel.cancelled()) {
+        const int got = read_packet(fmt.get(), pkt.get());
+        avcodec_send_packet(codec.get(), got < 0 ? nullptr : pkt.get());
+        if (got >= 0) av_packet_unref(pkt.get());
+        while (avcodec_receive_frame(codec.get(), frame.get()) >= 0) {
+          take(frame.get());
+          av_frame_unref(frame.get());
+        }
+        if (got >= 0) continue;
+        if (pos >= 0) take(nullptr);  // the rest in the resampler
+        break;
+      }
+    };
+    while (!cancel.cancelled() && keep_going()) {
+      const int64_t tile = data.next_tile(cursor);
+      if (tile < 0) break;
+      acc.start(tile, total);
+      for (const TimeRange& p : data.parts()) {
+        const int64_t p0 = p.start_fl / kFlicksPerSample;
+        const int64_t a = std::max(acc.first(), p0), b = std::min(acc.end(), p.end_fl / kFlicksPerSample);
+        // The run-up of the decoder is there, too: see media/partial_plan.cpp.
+        if (a < b) read_part(a, b, std::min<int64_t>(a, kWaveSampleRate / 10));
+      }
+      if (cancel.cancelled()) break;
+      commit();
+      cursor = tile + 1;
+    }
+    flush(true);
+    return cancel.cancelled() ? AC_ERR_CANCELLED : AC_OK;
+  }
   for (;;) {
     if (cancel.cancelled()) {
       flush(true);
@@ -481,7 +543,7 @@ ac_result generate_waveform(WaveformData& data, const ac::core::CancelToken& can
 
     // Position the demuxer at the tile start.
     const int64_t ts = start + av_rescale_q(tile * kTileSamples, sample_tb, st->time_base);
-    if (av_seek_frame(fmt.get(), ai, ts, AVSEEK_FLAG_BACKWARD) < 0 && tile != 0) {
+    if (seek_input(fmt.get(), ai, ts) < 0 && tile != 0) {
       // Unseekable input: decode from where we are (sequential order still completes).
     }
     avcodec_flush_buffers(codec.get());
@@ -535,7 +597,7 @@ ac_result generate_waveform(WaveformData& data, const ac::core::CancelToken& can
         flush(true);
         return AC_ERR_CANCELLED;
       }
-      err = av_read_frame(fmt.get(), pkt.get());
+      err = read_packet(fmt.get(), pkt.get());
       if (err == AVERROR_EOF) {
         avcodec_send_packet(codec.get(), nullptr);
         eof = true;

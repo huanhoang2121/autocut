@@ -115,6 +115,8 @@ Json make_summary(const model::Document& doc) {
   // Projects that came from a package (F-073).
   for (const char* k : {"lineageId", "importedFrom"})
     if (doc.extra.contains(k)) j[k] = doc.extra[k];
+  if (std::any_of(doc.media.begin(), doc.media.end(), [](const model::MediaPtr& m) { return !m->partial.empty(); }))
+    j["partialMedia"] = true;
   return j;
 }
 

@@ -66,8 +66,12 @@ void Audition::run(const std::string& path, int64_t start_fl) {
   if (FfmpegAudioReader::open(path, &reader, &message) != AC_OK) return fail("no_audio");
   const int64_t duration = reader->duration_fl();
   duration_.store(duration);
-  const int64_t end = duration > 0 ? fl_to_sample(duration) : INT64_MAX;
+  int64_t end = duration > 0 ? fl_to_sample(duration) : INT64_MAX;
   int64_t at = std::min(fl_to_sample(start_fl), end);
+  int64_t part_start = 0, part_end = 0;  // of a file with gaps: only up to the next one
+  if (!reader->part_at(at, &part_start, &part_end)) return fail("no_audio");
+  at = std::max(at, part_start);
+  end = std::min(end, part_end);
   const int64_t first = at;
   std::unique_ptr<AudioOutput> out = AudioOutput::open(AudioOutput::null_device(), &message);
   if (!out) return fail("no_output");
@@ -86,7 +90,7 @@ void Audition::run(const std::string& path, int64_t start_fl) {
     if (at >= end && played >= end - first) {
       // Handed over completely: let the device play its last buffer.
       std::this_thread::sleep_for(std::chrono::milliseconds(out->latency_frames() * 1000 / kRate));
-      position_.store(duration);
+      position_.store(part_end == INT64_MAX ? duration : sample_to_fl(end));
       break;
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(5));

@@ -79,6 +79,8 @@ set(AC_ENGINE_SOURCES
   src/media/thumbnails.cpp
   src/media/waveform.cpp
   src/media/audio_extract.cpp
+  src/media/partial_file.cpp
+  src/media/partial_plan.cpp
   src/cache/cache_manager.cpp
   src/render/layout.cpp
   src/render/timeline_renderer.cpp
@@ -128,6 +130,7 @@ set(AC_ENGINE_SOURCES
   src/audio/stretcher.cpp
   src/audio/sounds.cpp
   src/model/music.cpp
+  src/model/source_ranges.cpp
   src/audio/audio_input.cpp
   src/audio/wasapi_input.cpp
   src/audio/audition.cpp

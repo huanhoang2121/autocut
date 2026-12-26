@@ -210,6 +210,9 @@ class EngineVisuals extends MediaVisuals {
   final Map<String, String> _locators = {};
   final Set<String> _pending = {};
   final Set<String> _failedMedia = {};
+
+  /// Places each file was drawn from.
+  final Map<String, Set<String>> _seen = {};
   final Map<int, _ThumbJob> _jobs = {};
 
   // Wanted during the current frame.
@@ -222,6 +225,16 @@ class EngineVisuals extends MediaVisuals {
   final Map<String, (int, int)> _waveWanted = {};
 
   bool _notifyScheduled = false;
+
+  /// The same media from a new place (relinked, F-001 6): ask again for what
+  /// the old one could not give.
+  void _follow(VisualMedia m) {
+    final seen = _seen.putIfAbsent(m.fingerprint, () => {});
+    if (!seen.add(m.locator) || seen.length == 1) return;
+    _failedMedia.remove(m.fingerprint);
+    final handle = _waves.remove(m.fingerprint)?.handle;
+    if (handle != null) engine.closeWaveform(handle);
+  }
 
   static String _key(String fp, int ms) => '$fp@$ms';
 
@@ -246,9 +259,9 @@ class EngineVisuals extends MediaVisuals {
     double tileSeconds = 1,
     bool timeline = true,
   }) {
-    if (m.locator.isEmpty || _failedMedia.contains(m.fingerprint)) {
-      return null;
-    }
+    if (m.locator.isEmpty) return null;
+    _follow(m);
+    if (_failedMedia.contains(m.fingerprint)) return null;
     final int ms;
     if (m.isImage) {
       ms = 0;
@@ -286,6 +299,7 @@ class EngineVisuals extends MediaVisuals {
     int bars,
   ) {
     if (m.locator.isEmpty || bars <= 0) return null;
+    _follow(m);
     final fp = m.fingerprint;
     final w = _waves.putIfAbsent(fp, () => _Wave(m.locator));
     if (w.failed) return null;
@@ -457,7 +471,7 @@ class EngineVisuals extends MediaVisuals {
     w.opening = true;
     try {
       final h = await engine.openWaveform(w.locator);
-      if (_disposed) {
+      if (_disposed || _waves[fp] != w) {
         engine.closeWaveform(h);
         return;
       }

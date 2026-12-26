@@ -13,6 +13,7 @@ class ProjectSummary {
     this.creatorId,
     this.clipCount = 0,
     this.importedFrom,
+    this.partialMedia = false,
     this.error,
   });
 
@@ -28,6 +29,10 @@ class ProjectSummary {
 
   /// Set when the project came with a package (F-073).
   final ImportedFrom? importedFrom;
+
+  /// Some of its media are only partly on this machine; gone once they are
+  /// linked to the original files again.
+  final bool partialMedia;
 
   /// Set when the summary could not be read (e.g. VERSION_TOO_NEW,
   /// CORRUPT_FILE); the card shows a locked/error state.
@@ -50,19 +55,16 @@ class ProjectSummary {
         importedFrom: switch (j['importedFrom']) {
           final Map<Object?, Object?> m => ImportedFrom(
             at: DateTime.tryParse('${m['importedAt']}')?.toLocal(),
-            partial: PackageKind.fromWire(m['kind']) == PackageKind.usedRanges,
           ),
           _ => null,
         },
+        partialMedia: j['partialMedia'] == true,
       );
 }
 
 /// The package a project came with.
 class ImportedFrom {
-  const ImportedFrom({this.at, this.partial = false});
+  const ImportedFrom({this.at});
 
   final DateTime? at;
-
-  /// It held only parts of the media.
-  final bool partial;
 }

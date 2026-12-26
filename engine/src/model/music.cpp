@@ -6,6 +6,7 @@
 
 #include "audio/loop_reader.h"
 #include "model/mutes.h"
+#include "model/source_ranges.h"
 
 namespace ac::model {
 namespace {
@@ -49,6 +50,7 @@ Clip audio_clip(Editor& ed, const MediaRef& m, int64_t start, int64_t dur, const
   c.type = ClipType::Audio;
   c.media_id = m.id;
   c.start_fl = start;
+  c.src_in_fl = first_part(m).start_fl;
   set_duration(c, dur);
   set_role(c, role);
   return c;
@@ -85,6 +87,15 @@ int64_t fade_out_kept(const Editor& ed, const Clip& c, const std::optional<Music
 
 }  // namespace
 
+int64_t within_room(const Editor& ed, const Clip& c, const MediaRef& m, int64_t dur, Json& result) {
+  const SourceRoom room = source_room(c, m);
+  if (!room.out_partial) return dur;
+  const int64_t have = ed.floor_frames(to_timeline(c, room.max_out_fl - c.src_in_fl));
+  if (have >= dur) return dur;
+  set_clamped(result);
+  return std::max(have, ed.min_clip());
+}
+
 const MediaRef& song_media(const Editor& ed, const Id& id) {
   const MediaRef& m = ed.media(id);
   if (!m.has_audio) throw CommandError(AC_ERR_INVALID_ARGUMENT, "no_audio", id + " has no sound");
@@ -92,7 +103,8 @@ const MediaRef& song_media(const Editor& ed, const Id& id) {
 }
 
 int64_t song_length(const Editor& ed, const MediaRef& m) {
-  const int64_t dur = ed.floor_frames(m.duration_fl);
+  const SourceRange part = first_part(m);
+  const int64_t dur = ed.floor_frames(part.end_fl - part.start_fl);
   if (dur < ed.min_clip()) throw CommandError(AC_ERR_INVALID_ARGUMENT, "clip_too_short", "sound shorter than 0.1 s");
   return dur;
 }
@@ -172,7 +184,7 @@ void set_loop_flag(Clip& c, const MediaRef& song, bool loop) {
 void change_song(Clip& c, const MediaRef& m) {
   const int64_t dur = c.duration_fl();
   c.media_id = m.id;
-  c.src_in_fl = 0;
+  c.src_in_fl = first_part(m).start_fl;
   c.speed = Speed{};
   set_duration(c, dur);
   c.detached_from.clear();
@@ -273,12 +285,18 @@ void cmd_music_fit_end(Editor& ed, const Json& cmd, Json& result) {
   const bool looped = is_looped(c);  // never runs out
   int64_t dur = want;
   // What is left of the song; the last part of a frame only when it reaches the end.
-  const int64_t have = to_timeline(c, ed.media(c.media_id).duration_fl - c.src_in_fl);
-  if (!looped && have < want) dur = std::max(c.duration_fl(), ed.floor_frames(have));
+  const SourceRoom room = source_room(c, ed.media(c.media_id));
+  if (!looped || room.out_partial) {
+    const int64_t have = to_timeline(c, room.max_out_fl - c.src_in_fl);
+    if (have < want) {
+      dur = std::max(c.duration_fl(), ed.floor_frames(have));
+      if (room.out_partial) set_clamped(result);
+    }
+  }
   dur = std::min({dur, want, room_after(ed, c)});
   if (dur != c.duration_fl()) {
     set_duration(c, dur);
-    if (!looped) c.src_out_fl = std::min(c.src_out_fl, std::max(ed.media(c.media_id).duration_fl, c.src_in_fl + 1));
+    if (!looped) c.src_out_fl = std::min(c.src_out_fl, std::max(room.max_out_fl, c.src_in_fl + 1));
   }
   c.audio.fade_out_fl = fade_out_for(ed, c);
   ed.replace_clip(c);
@@ -292,9 +310,10 @@ void cmd_music_replace(Editor& ed, const Json& cmd, Json& result) {
   const MediaRef& m = song_media(ed, read_string(cmd, "mediaId"));
   const int64_t length = song_length(ed, m);
   const bool loop = is_looped(c) && loop_period_fl(m) > 0;
-  const int64_t dur = loop ? c.duration_fl() : std::min(c.duration_fl(), length);
+  int64_t dur = loop ? c.duration_fl() : std::min(c.duration_fl(), length);
   change_song(c, m);
   set_loop_flag(c, m, loop);
+  if (loop) dur = within_room(ed, c, m, dur, result);
   set_duration(c, dur);
   c.audio.fade_out_fl = fade_out_kept(ed, c, music_span(ed.doc(), c.id));
   ed.replace_clip(c);
@@ -314,7 +333,7 @@ void cmd_music_set_loop(Editor& ed, const Json& cmd, Json& result) {
       set_loop_flag(c, m, true);
       const int64_t end = span ? ed.snap(span->end_fl) : ed.doc().duration_fl();
       const int64_t dur = std::min(end - c.start_fl, room_after(ed, c));
-      if (dur > c.duration_fl()) set_duration(c, dur);
+      if (dur > c.duration_fl()) set_duration(c, std::max(c.duration_fl(), within_room(ed, c, m, dur, result)));
     } else {
       c = first_pass(ed.doc(), m, c);
     }

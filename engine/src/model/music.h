@@ -53,6 +53,8 @@ void cmd_music_set_loop(Editor& ed, const Json& cmd, Json& result);
 const MediaRef& song_media(const Editor& ed, const Id& id);
 int64_t song_length(const Editor& ed, const MediaRef& m);  // whole frames at 1x
 Clip music_clip_of(Editor& ed, const MediaRef& m, int64_t start_fl, int64_t duration_fl);
+// `dur` or less, so that the clip only reads what is there of its media.
+int64_t within_room(const Editor& ed, const Clip& c, const MediaRef& m, int64_t dur, Json& result);
 // Turns the loop on or off without touching the length; too_short_to_loop.
 void set_loop_flag(Clip& c, const MediaRef& song, bool loop);
 // Puts another song into a music clip: from its start, at 1x, not looped.

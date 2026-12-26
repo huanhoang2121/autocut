@@ -4,6 +4,7 @@
 import 'package:path/path.dart' as p;
 
 import '../../../core/engine/engine_api.dart';
+import '../../../core/engine/media_ranges.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../application/package_job.dart';
 
@@ -15,6 +16,8 @@ String packageExportError(AppLocalizations l, EngineException e) {
   switch (_reason(e)) {
     case packageSaveFailed:
       return l.pkgErrSave;
+    case partialMediaRange:
+      return l.pkgPartial;
     case 'source_changed':
       return l.pkgErrChanged;
     case 'verify_mismatch':

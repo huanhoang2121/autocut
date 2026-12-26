@@ -158,6 +158,8 @@ Quy tắc:
 
 ## 6. Loại gói "Chỉ đoạn được dùng" (F-073 mục 7b)
 
+> **Mục 6.2–6.5 đã được thay (2026-12-26):** không cắt thành file con, không mã hoá lại. Cách đang chạy ở §14.2.
+
 ### 6.1 Tính khoảng cần giữ (hàm thuần, có unit test)
 Với mỗi media có thời gian (video/âm thanh):
 1. Thu thập mọi khoảng **thời gian nguồn** `[srcIn, srcOut)` của clip trên **mọi track** dùng media đó (đã tính tốc độ F-009 — `srcIn/srcOut` vốn ở miền nguồn).
@@ -268,7 +270,7 @@ Hành vi chính thức: `engine-api.md` §13.
 5. **Locator trong gói:** `{"relative":null,"absolute":"pkg:media/<id>/source.<đuôi>","platformRef":null,"name":"<tên gốc>"}`; media thiếu chỉ còn tên file. Đường dẫn trên máy nguồn (cả `probe.locator` và đường dẫn font) không vào gói.
 6. **Locator sau khi nhập** có cả đường tương đối tới kho và đường tuyệt đối: thư mục dữ liệu app trên iOS đổi chỗ sau khi cập nhật vẫn tìm được media.
 7. `projectsDir`, kho và vùng tạm phải cùng ổ đĩa; kiểm ngay lúc bắt đầu nhập.
-8. **Chưa làm:** loại "Chỉ đoạn được dùng", `fd:`, stem, chọn thư mục kho, bộ fixture gói `v1` (test hiện tự dựng gói).
+8. **Chưa làm:** `fd:`, stem, chọn thư mục kho, bộ fixture gói `v1` (test hiện tự dựng gói).
 
 **Số đo** (Windows 11, SSD của máy phát triển, bản release, một tệp media 600 MB, trung vị 5 vòng xen kẽ, máy đang chạy việc khác):
 
@@ -283,3 +285,51 @@ Hành vi chính thức: `engine-api.md` §13.
 | Huỷ xuất | 0,05 s | |
 
 Bộ nhớ của cả tiến trình test cao nhất 21 MB, với tệp 600 MB cũng như 1,9 GB. **Tệp 1,9 GB chưa kết luận được** (3 lần đo): xuất 12–40 s, nhập 50–80 s, trong khi chính phép chép thường dao động 3–79 s (ổ đầy khoảng 94%, tụt tốc độ khi ghi liên tục nhiều GB). Cần đo lại trên ổ còn trống nhiều trước khi coi chỉ tiêu 1,5× là đạt. Đo lại: `AUTOCUT_PACKAGE_BENCH=<MB>,<số vòng>` với test `ProjectPackage.BenchSpeed`.
+
+### 14.2 Loại "Chỉ đoạn được dùng" (2026-12-26, ABI 0.13)
+
+Thay §6.2–6.5. Mã: `engine/src/media/partial_file.*` (định dạng), `partial_plan.*` (chọn byte), `engine/src/model/source_ranges.*` (giới hạn của clip).
+
+**Ý chính.** Giữ đúng các byte cần thiết của file gốc, ở đúng vị trí cũ. Engine đọc tệp đó như file gốc có lỗ trống, nên chỉ mục, dấu thời gian, edit list, hướng xoay đều là của file gốc: không lệch khung, không giảm chất lượng, không cần ghép đoạn.
+
+**Tệp `<tên gốc>.acpart`** (số nguyên little endian):
+
+| Phần | Byte | Nội dung |
+|---|---|---|
+| Mã nhận dạng | 8 | `ACPART\r\n` |
+| Phiên bản, cỡ phần đầu | 4 + 4 | Phiên bản 1; bản mới hơn → `AC_ERR_VERSION_TOO_NEW` |
+| Cỡ file gốc, thời lượng | 8 + 8 | Thời lượng tính bằng flick |
+| Số đoạn, số khoảng | 4 + 4 | Tối đa 2^20 đoạn, 2^16 khoảng |
+| Đuôi file gốc, vân tay gốc | 8 + 40 | ASCII, đệm 0 |
+| Bảng đoạn | 16 × n | `{vị trí trong file gốc, độ dài}` |
+| Bảng khoảng có sẵn | 16 × n | `{đầu, cuối}` tính bằng flick |
+| Băm | 16 | XXH3-128 của mọi thứ phía trên |
+| Dữ liệu | | Các đoạn nối liền |
+
+Mọi giá trị trong bảng được kiểm (tràn số, thứ tự, chồng nhau, tổng độ dài đúng bằng cỡ tệp). Băm chỉ phát hiện hỏng, không phải chữ ký.
+
+**Chọn byte.**
+1. Mọi byte FFmpeg đọc lúc mở file gốc đều được giữ, nên mở tệp một phần cho ra đúng kết quả của file gốc.
+2. MP4/MOV: hình từ điểm bộ giải mã thật sự nhảy tới (hỏi thẳng demuxer), lùi thêm một GOP khi GOP mở; tiếng lùi 0,5 s để bộ giải mã chạy đà. Bản ghi hở tiếng thì giữ thêm phần sau, vì bộ đọc tiếng phát các gói nối tiếp nhau.
+3. MKV: cả cụm giữa hai Cues, cộng 1 s phía sau. Thoáng hơn MP4 nên gói to hơn.
+4. WAV: tính thẳng theo thời gian.
+5. Lỗ trống dưới 256 KB được giữ luôn: FFmpeg đọc xuyên qua khoảng nhỏ thay vì nhảy.
+6. Luôn giữ luồng hình tốt nhất và luồng tiếng tốt nhất của file, kể cả khi dự án chỉ dùng một trong hai; các luồng khác bỏ.
+
+**Đọc.** Đọc vào lỗ trống = hết dữ liệu; gói tin bị lỗ trống cắt ngang thì bỏ. Bộ đọc tiếng trả im lặng ngoài khoảng có sẵn và nhảy tới khoảng kế. Khoá bộ đệm (sóng âm, thumbnail) của tệp một phần khác khoá của file gốc, dù cùng vân tay. Riêng lời nhận dạng dùng chung, vì vị trí theo giờ gốc.
+
+**Khác với kế hoạch ban đầu.** Tua trong MKV và FLV nay luôn theo chỉ mục của luồng hình, cả với file đủ: trước đây tua theo luồng tiếng có thể phải đọc từ đầu file.
+
+**Giới hạn.** MKV có tiếng bị hở hơn 1 s trong một khoảng: vài giây tiếng cuối khoảng có thể im lặng (bộ đọc với file gốc phát sớm tiếng sau chỗ hở). MKV có hai Cues cách nhau quá 20 s được coi là không có chỉ mục.
+
+**Số đo** (Windows 11, bản release, bản ghi tổng hợp 3 giờ 720p khoảng 1,3 Mbps dài 1,8 GB, 15 clip × 2 phút, 3 vòng, máy đang chạy việc khác):
+
+| | MP4 | MKV |
+|---|---|---|
+| Gói "Chỉ đoạn được dùng" so với "Đầy đủ" | 323 MB / 1.796 MB = 18,0% | 318 MB / 1.791 MB = 17,8% |
+| Ước tính lệch so với gói thật | < 0,01% | < 0,01% |
+| Ước tính | 0,4–0,7 s | 0,03–0,08 s |
+| Xuất "Chỉ đoạn được dùng" | 1,4 / 12,9 / 11,2 s | 19,2 / 1,3 / 1,3 s |
+| Xuất "Đầy đủ" | 13,5 / 21,3 / 30,3 s | 7,4 / 10,7 / 11,4 s |
+
+Thời gian xuất dao động mạnh vì ổ thử gần đầy. Trung vị của loại mới nhanh hơn "Đầy đủ" ở cả hai định dạng, nhưng một vòng MKV chậm hơn (19,2 so với 7,4 s). Bộ nhớ cả tiến trình cao nhất 126 MB (MP4) và 61 MB (MKV): việc chép dùng bộ đệm cố định, còn chỉ mục MP4 do FFmpeg nạp hết vào bộ nhớ nên tăng theo số khung hình, không theo cỡ file. Đo lại: `AUTOCUT_USED_BENCH=<file>|<số vòng>` với test `UsedRanges.BenchLongRecording`.

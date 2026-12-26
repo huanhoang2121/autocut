@@ -4,9 +4,8 @@
 
 import 'dart:ui' show Size;
 
-import 'package:path/path.dart' as p;
-
 import '../../../core/engine/engine_api.dart';
+import '../../../core/engine/media_ranges.dart';
 import '../../profanity/domain/mute_region.dart';
 import '../../region_layout/domain/region_layout.dart';
 import 'canvas_background.dart';
@@ -128,8 +127,16 @@ class TimelineClip {
     this.opacity = 1,
     this.frame = ClipFrame.none,
     this.loop = false,
+    this.available,
     this._durationFl,
   });
+
+  /// Part of the source around this clip that is on this machine (F-073 7b);
+  /// null = all of it.
+  final SourceRange? available;
+
+  /// The media came with a "used parts only" package.
+  bool get isPartial => available != null;
 
   /// Speed as a fraction (F-009), 1/1 for pictures and text.
   final int speedNum;
@@ -419,6 +426,9 @@ class TimelineModel {
       for (final m in (doc['media'] as List? ?? const []).cast<Map>())
         m['id'] as String: m.cast<String, Object?>(),
     };
+    final partial = {
+      for (final m in media.values) m['id']: ?partialRangesOf(m),
+    };
     final fps = FrameRate.fromJson(
       ((doc['settings'] as Map?)?['fps']) ?? const {'num': 30, 'den': 1},
     );
@@ -464,7 +474,7 @@ class TimelineModel {
               ? text.content.replaceAll('\n', ' ')
               : c['name'] as String? ??
                     m['name'] as String? ??
-                    (locator.isEmpty ? id : p.basename(locator)),
+                    (locator.isEmpty ? id : mediaFileName(locator)),
           fingerprint:
               m['fingerprint'] as String? ?? c['mediaId'] as String? ?? id,
           volume: (audio['volume'] as num?)?.toDouble() ?? 1,
@@ -496,6 +506,13 @@ class TimelineModel {
           opacity: (c['opacity'] as num?)?.toDouble() ?? 1,
           frame: ClipFrame.fromJson(c['frame']),
           loop: c['loop'] == true,
+          available: switch (partial[c['mediaId']]) {
+            // Outside every range it cannot grow at all.
+            final there? =>
+              rangeHolding(there, c['srcInFl'] as int, c['srcOutFl'] as int) ??
+                  (c['srcInFl'] as int, c['srcOutFl'] as int),
+            _ => null,
+          },
           durationFl: c['durationFl'] as int?,
         );
         clips.add(clip);

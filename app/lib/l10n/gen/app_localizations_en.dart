@@ -3902,7 +3902,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pkgUsedNote =>
-      'Only what the timeline uses, plus 2 seconds on each side.';
+      'Only what the timeline uses, plus 2 seconds on each side. On the other device clips cannot get longer than that, and auto editing cannot run again.';
 
   @override
   String get pkgNotYet => 'Not in this version yet';
@@ -3973,6 +3973,60 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pkgPartial =>
       'This project has only parts of its media, so a complete package cannot be made.';
+
+  @override
+  String get pkgFullGone =>
+      'The complete original media are not on this device';
+
+  @override
+  String get pkgUsedHere => 'The parts of the media that are on this device';
+
+  @override
+  String get pkgPartialKept =>
+      'This project has only parts of its media, and so will the package. Relink the original media on a device that has them to lift the limit.';
+
+  @override
+  String pkgWhole(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files still go in whole',
+      one: '1 file still goes in whole',
+    );
+    return '$_temp0, because nearly all of it is used or its format cannot be split: $names';
+  }
+
+  @override
+  String pkgSwitchUsed(String size) {
+    return 'Use “Used parts only” ($size)';
+  }
+
+  @override
+  String get pkgDonePartial =>
+      'The package has only the media around the used parts. Making a clip longer than that needs the original media.';
+
+  @override
+  String get pkgDoneWhole =>
+      'Every file went in whole, so the package has all the media.';
+
+  @override
+  String get partialMedia => 'Partial media';
+
+  @override
+  String get partialMediaTip =>
+      'Imported from a “Used parts only” package: only the media around the used parts are here';
+
+  @override
+  String get partialMediaLimit =>
+      'The package holds only part of the media. This needs the original media.';
+
+  @override
+  String get trimPackageEnd => 'end of the media in the package';
+
+  @override
+  String trimPackageEndBy(String seconds) {
+    return '+$seconds s · end of the media in the package';
+  }
 
   @override
   String pkgFonts(int count, String names) {
@@ -4372,4 +4426,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projectInfo => 'Project info';
+
+  @override
+  String get relink => 'Relink';
+
+  @override
+  String get relinkMenu => 'Relink…';
+
+  @override
+  String get relinkTitle => 'Relink media files';
+
+  @override
+  String get relinkHint =>
+      'Pick the original file of each media. Others whose original is in the same folder are linked too.';
+
+  @override
+  String get relinkPick => 'Choose file…';
+
+  @override
+  String get relinkRowDone => 'Linked';
+
+  @override
+  String relinkDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files linked',
+      one: '1 file linked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String relinkCut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count clips were cut because the new file is shorter: check them',
+      one: '1 clip was cut because the new file is shorter: check it',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get relinkReading => 'Checking the file…';
+
+  @override
+  String get relinkFailed => 'Could not relink';
+
+  @override
+  String relinkUnreadable(String name, String reason) {
+    return '$name: $reason.';
+  }
+
+  @override
+  String get relinkOtherLengthTitle => 'Different length';
+
+  @override
+  String relinkOtherLength(String now, String was, String seconds) {
+    return 'The new file is $now long, the old one $was ($seconds s apart). Cuts may no longer match the content.';
+  }
+
+  @override
+  String get relinkOtherFileTitle => 'This is another file';
+
+  @override
+  String relinkOtherFile(String file, String name) {
+    return '$file is not the original of $name; only the length matches. Picture and sound may differ from what was edited.';
+  }
+
+  @override
+  String relinkOtherKind(String name, String want, String file, String got) {
+    return '$name is $want, but $file is $got. Choose a file of the same kind.';
+  }
+
+  @override
+  String get relinkUse => 'Use anyway';
+
+  @override
+  String get relinkOther => 'Choose another file';
+
+  @override
+  String get relinkExporting =>
+      'A video is being exported. Wait for it or cancel it, then relink.';
+
+  @override
+  String get relinkPacking =>
+      'This project is being packed. Wait for it or cancel it, then relink.';
+
+  @override
+  String missingMediaBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips are missing their files',
+      one: '1 clip is missing its file',
+      zero: 'Media files are missing',
+    );
+    return '$_temp0';
+  }
 }

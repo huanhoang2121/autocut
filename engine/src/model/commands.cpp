@@ -17,6 +17,7 @@
 #include "model/mutes.h"
 #include "model/overlay.h"
 #include "model/region_layout.h"
+#include "model/source_ranges.h"
 #include "model/subclips.h"
 #include "text/text_layer.h"
 #include "text/unicode.h"
@@ -225,12 +226,34 @@ Json make_locator(const std::string& locator) {
               {"platformRef", platform ? Json(locator) : Json(nullptr)}};
 }
 
+// "partial" of the probe goes to the media item, the rest is kept as it is.
+void take_probe(MediaRef* m, const Json& probe) {
+  try {
+    partial_from_json(probe.value("partial", Json()), m);
+  } catch (const SchemaError& e) {
+    bad(e.what());
+  }
+  if (!m->partial.empty() && m->partial.back().end_fl > probe.value("durationFl", int64_t{0})) bad("bad 'partial' in the probe");
+  m->probe = probe;
+  m->probe.erase("partial");
+}
+
 void cmd_media_add(Ctx& x) {
   const std::string locator = req_str(x.cmd, "locator");
   const Json* probe = field(x.cmd, "probe");
   if (probe == nullptr || !probe->is_object()) bad("missing object 'probe'");
   const std::string fp = probe->value("fingerprint", std::string());
   if (const MediaRef* existing = x.ed.doc().find_media_by_fingerprint(fp)) {
+    if (!existing->partial.empty() && probe->value("partial", Json()).is_null() &&
+        existing->duration_fl == probe->value("durationFl", int64_t{0})) {
+      // The whole file of which only parts were there: it takes their place.
+      MediaRef m = *existing;
+      m.locator = make_locator(locator);
+      take_probe(&m, *probe);
+      for (auto& slot : x.ed.doc_mut().media)
+        if (slot->id == m.id) slot = std::make_shared<const MediaRef>(m);
+      existing = x.ed.doc().find_media(m.id);
+    }
     x.result["mediaId"] = existing->id;
     x.result["existing"] = true;
     return;
@@ -255,7 +278,7 @@ void cmd_media_add(Ctx& x) {
   m.id = x.ed.new_id("m");
   m.locator = make_locator(locator);
   m.fingerprint = fp;
-  m.probe = *probe;
+  take_probe(&m, *probe);
   x.result["mediaId"] = m.id;
   x.result["existing"] = false;
   add_created(x.result, m.id);
@@ -282,7 +305,7 @@ void cmd_media_relink(Ctx& x) {
   }
   m.locator = make_locator(locator);
   m.fingerprint = probe->value("fingerprint", old.fingerprint);
-  m.probe = *probe;
+  take_probe(&m, *probe);
   m.duration_fl = new_dur;
   for (auto& slot : x.ed.doc_mut().media)
     if (slot->id == id) slot = std::make_shared<const MediaRef>(std::move(m));
@@ -328,7 +351,7 @@ void cmd_media_relink(Ctx& x) {
 // clip.insert / insert_many
 // ---------------------------------------------------------------------------
 // Builds a new clip from a media reference according to the insert params.
-Clip build_clip(Editor& ed, const Json& p) {
+Clip build_clip(Editor& ed, const Json& p, Json& result) {
   const MediaRef& media = ed.media(req_str(p, "mediaId"));
   const std::string kind = opt_str(p, "kind").value_or("auto");
   Clip c;
@@ -352,10 +375,23 @@ Clip build_clip(Editor& ed, const Json& p) {
     set_duration(c, dur);
     return c;
   }
-  // Source range: whole media unless srcInFl/srcOutFl are given; duration is
-  // floored to whole project frames so the timeline stays frame-aligned.
-  int64_t in = std::clamp<int64_t>(opt_i64(p, "srcInFl").value_or(0), 0, media.duration_fl);
-  int64_t out = std::clamp<int64_t>(opt_i64(p, "srcOutFl").value_or(media.duration_fl), in, media.duration_fl);
+  // Source range: whole media (or the first part of it that is there) unless
+  // srcInFl/srcOutFl are given; duration is floored to whole project frames so
+  // the timeline stays frame-aligned.
+  const auto asked_in = opt_i64(p, "srcInFl"), asked_out = opt_i64(p, "srcOutFl");
+  int64_t in = std::clamp<int64_t>(asked_in.value_or(0), 0, media.duration_fl);
+  int64_t out = std::clamp<int64_t>(asked_out.value_or(media.duration_fl), in, media.duration_fl);
+  if (!media.partial.empty()) {
+    const bool asked = asked_in.has_value() || asked_out.has_value();
+    const SourceRange* part = asked ? part_with(media, in, out) : &media.partial.front();
+    if (part == nullptr) not_there(media.id);
+    if (asked && (in < part->start_fl || out > part->end_fl)) {
+      if (ed.floor_frames(std::min(out, part->end_fl) - std::max(in, part->start_fl)) < ed.min_clip()) not_there(media.id);
+      set_clamped(result);
+    }
+    in = std::max(in, part->start_fl);
+    out = std::min(out, part->end_fl);
+  }
   c.src_in_fl = in;
   const int64_t dur = ed.floor_frames(out - in);
   if (dur < ed.min_clip()) throw CommandError(AC_ERR_INVALID_ARGUMENT, "clip_too_short", "media shorter than 0.1 s");
@@ -382,7 +418,7 @@ int insert_target(Editor& ed, const Json& p, const Clip& c) {
 // Inserts one clip; returns its id. `after` (optional) = clip to follow
 // (clip.insert_many keeps the selection order).
 Id insert_one(Editor& ed, const Json& p, Json& result, const Id* after) {
-  Clip c = build_clip(ed, p);
+  Clip c = build_clip(ed, p, result);
   const Id id = c.id;
   const bool explicit_target = p.contains("trackId") || p.contains("trackType");
   if (after != nullptr && !p.contains("atFl")) {
@@ -533,10 +569,11 @@ void cmd_clip_trim(Ctx& x) {
     if (v < hi) { hi = v; hi_reason = why; }
   };
 
+  const SourceRoom room = c.has_source_time() ? source_room(c, x.ed.media(c.media_id)) : SourceRoom{};
   if (edge == "start") {
     tighten_hi(dur - min, "min_duration");
     if (c.has_source_time()) {
-      tighten_lo(-x.ed.floor_frames(to_timeline(c, c.src_in_fl)), "source_start");
+      tighten_lo(-x.ed.floor_frames(to_timeline(c, c.src_in_fl - room.min_in_fl)), room.in_partial ? kPartialRange : "source_start");
     } else {
       tighten_lo(dur - kMaxStillDurationFl, "max_duration");
     }
@@ -551,9 +588,9 @@ void cmd_clip_trim(Ctx& x) {
     tighten_lo(min - dur, "min_duration");
     if (is_looped(c)) {  // the song never ends
       tighten_hi(std::max(kMaxStillDurationFl, x.ed.doc().duration_fl()) - dur, "max_duration");
+      if (room.out_partial) tighten_hi(x.ed.floor_frames(to_timeline(c, room.max_out_fl - c.src_out_fl)), kPartialRange);
     } else if (c.has_source_time()) {
-      const MediaRef& m = x.ed.media(c.media_id);
-      tighten_hi(x.ed.floor_frames(to_timeline(c, m.duration_fl - c.src_out_fl)), "source_end");
+      tighten_hi(x.ed.floor_frames(to_timeline(c, room.max_out_fl - c.src_out_fl)), room.out_partial ? kPartialRange : "source_end");
     } else {
       tighten_hi(kMaxStillDurationFl - dur, "max_duration");
     }
@@ -1311,6 +1348,7 @@ CommandOutcome apply_command(const DocumentPtr& base, const Json& command, IdGen
     refit_words(*base, next, name, command, out.result);
     captions_follow(*base, next, name);
   }
+  check_sources(*base, next);
   // Child clips follow their content; a split moves nothing.
   if (!next.subclips.empty() && name.rfind("subclip.", 0) != 0 && name != "clip.split") {
     std::set<Id> moved;
