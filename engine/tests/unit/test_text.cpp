@@ -479,7 +479,7 @@ class TextApi : public ::testing::Test {
   }
   // Waits for the task's completion event; collects other events.
   Json wait_task(ac_task_id task) {
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(100);  // all fonts of a Mac, first time, debug build
     while (std::chrono::steady_clock::now() < deadline) {
       ac_event ev;
       while (ac_engine_poll_event(engine_, &ev) == 1) {

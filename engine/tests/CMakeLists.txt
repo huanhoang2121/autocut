@@ -90,7 +90,7 @@ list(JOIN AC_SERIAL_UNIT_TESTS ":" _ac_serial_filter)
 gtest_discover_tests(ac_engine_unit_tests
   DISCOVERY_MODE PRE_TEST
   TEST_FILTER "-${_ac_serial_filter}"
-  PROPERTIES TIMEOUT 60)
+  PROPERTIES TIMEOUT 120)
 foreach(_t IN LISTS AC_SERIAL_UNIT_TESTS)
   add_test(NAME ${_t} COMMAND ac_engine_unit_tests --gtest_filter=${_t})
   set_tests_properties(${_t} PROPERTIES RUN_SERIAL TRUE TIMEOUT 60)
