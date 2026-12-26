@@ -80,7 +80,7 @@ Editor highlight cần app tự tìm và tắt các từ tục. Mỗi creator/n�
 
    - **Bảng S — từ theo sau làm biến thể "đeo/điếu/đéu/déo" khớp thành "đéo"** (20 từ): gì, nào, biết, có, được, ngủ, đi, phải, hiểu, care, quan, ra, thể, cần, thèm, sao, làm, nói, ai, đâu.
    - **Bảng T — từ đứng trước báo nghĩa đen** (21 từ, áp cho mục 4, 5, 6, 23, 24): bố, ba, ý, của, cho, với, nhà, và, là, thương, gọi, hỏi, bảo, cha, con, cháu, bà, ông, làm, nhớ, đưa.
-   - **Bảng A — từ đứng sau báo nghĩa đen** (22 từ, áp cho mục 23, 24): nào, em, anh, con, cháu, ơi, tôi, bạn, già, vợ, chồng, đẻ, ruột, của, ấy, đấy, cô, chú, bé, bỉm, và, với. **"mình" cố ý không có trong bảng A** (skill: trong đoạn chửi "mẹ mình" thường là "mẹ mày" bị nghe nhầm).
+   - **Bảng A — từ đứng sau báo nghĩa đen** (23 từ, áp cho mục 23, 24): người (thêm 2026-12-26, "mẹ người yêu"), nào, em, anh, con, cháu, ơi, tôi, bạn, già, vợ, chồng, đẻ, ruột, của, ấy, đấy, cô, chú, bé, bỉm, và, với. **"mình" cố ý không có trong bảng A** (skill: trong đoạn chửi "mẹ mình" thường là "mẹ mày" bị nghe nhầm).
    - **Cụm gợi ý nhận dạng mặc định** (mục 9): "Địt mẹ, đéo biết, đéo quan tâm, mẹ mày, đụ má, vãi lồn, fuck, shit, cứt."
    - "mày", "tao" đứng riêng **không** có trong bộ mặc định.
    - Tester dùng bảng trên làm dữ liệu kiểm thử chính thức.

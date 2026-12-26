@@ -112,7 +112,7 @@ const WordList& default_word_list() {
     l.before = {"bố", "ba", "ý", "của", "cho", "với", "nhà", "và", "là", "thương", "gọi",
                 "hỏi", "bảo", "cha", "con", "cháu", "bà", "ông", "làm", "nhớ", "đưa"};
     l.after = {"nào", "em", "anh", "con", "cháu", "ơi", "tôi", "bạn", "già", "vợ", "chồng",
-               "đẻ", "ruột", "của", "ấy", "đấy", "cô", "chú", "bé", "bỉm", "và", "với"};
+               "đẻ", "ruột", "của", "ấy", "đấy", "cô", "chú", "bé", "bỉm", "và", "với", "người"};
     return l;
   }();
   return list;

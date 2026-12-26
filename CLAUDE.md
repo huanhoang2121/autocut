@@ -116,5 +116,8 @@ Mỗi tính năng có mã `F-xxx` (ví dụ `F-001 Cắt clip`) dùng xuyên su�
 - Thumbnail (F-066) có 3 mẫu theo ảnh chủ dự án gửi: "Tâm sự đêm khuya", "Live hằng ngày", "Đi cùng Pew"; tiêu đề Francois One, nhãn talkshow Roboto đậm (F-066 mục 7). Bộ font kèm app thành 17 họ (thêm Francois One).
 - Bản macOS hỗ trợ **cả Mac chip Apple và chip Intel** (macOS 12+): build riêng từng kiến trúc rồi ghép thành một app.
 
+## Quyết định đã chốt (2026-12-26) — tiêu đề talkshow
+- Tự dựng talkshow (F-063): tiêu đề clip tự rút câu hỏi còn vừa đủ ý, tối đa 2 dòng, không chép cả câu (thay cho "dài quá thì gắn cờ để người dùng tự rút gọn" ở riêng phần này). Vẫn không co chữ, không cắt giữa vế câu; người dùng sửa được.
+
 ## Phạm vi
 Nguồn sự thật về tính năng là `docs/01-requirements/backlog.md`.

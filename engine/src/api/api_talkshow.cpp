@@ -40,7 +40,7 @@ std::shared_ptr<const talkshow::Known> AsrService::live(const std::string& finge
     for (const auto& file : {store_.file(version, fingerprint), talkshow::measures_file(store_, version, fingerprint)}) {
       std::error_code ec;
       const auto size = std::filesystem::file_size(file, ec);
-      s += ec ? "|-" : "|" + std::to_string(size) + "@" + std::to_string(std::filesystem::last_write_time(file, ec).time_since_epoch().count());
+      s += ec ? "|-" : "|" + std::to_string(size) + "@" + std::to_string(static_cast<long long>(std::filesystem::last_write_time(file, ec).time_since_epoch().count()));
     }
     return s;
   };

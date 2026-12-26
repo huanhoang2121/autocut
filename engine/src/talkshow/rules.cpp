@@ -40,7 +40,7 @@ constexpr int64_t kStraySongFl = 20 * kFl;       // music inside of an answer th
 constexpr int64_t kSilenceFl = 8 * kFl;
 constexpr int64_t kResumeFl = 90 * kFl;          // how long a donation may interrupt an answer
 constexpr int64_t kSideFl = 45 * kFl;            // .. and a question of the chat
-constexpr int64_t kIntroFl = 10 * kFl;           // thanks for a donation come before its question
+constexpr int64_t kIntroFl = 15 * kFl;           // thanks for a donation come before its question
 constexpr int64_t kAskFl = 30 * kFl;             // a story may come before what is asked
 constexpr int64_t kAskPause = 5 * kFl;
 constexpr int64_t kOverPause = 5 * kFl;          // silent this long after a full answer: it is over
@@ -226,6 +226,7 @@ class Finder {
   void leftover(size_t a, size_t b);
   void drop(const Range& range, const char* reason);
   std::string title(const Question& q, bool* fits) const;
+  std::string shorter_title(std::vector<std::string> words) const;
   void choose();
   void long_version();
   int64_t start_edge(size_t word, bool* clear) const;
@@ -634,6 +635,9 @@ Question Finder::question_at(size_t s, size_t end_s) const {
       break;
     }
   const bool viewer = sign(s).strong;
+  size_t skipped = end_s;  // sentence of the host that asks something
+  bool told = false;
+  Question first;
   for (size_t k = q.end_s; k < end_s; ++k) {
     const size_t a = std::max(q.head, s_[k].first), b = s_[k].last;
     if (k > q.end_s) {
@@ -645,13 +649,34 @@ Question Finder::question_at(size_t s, size_t end_s) const {
         continue;
       }
     }
-    if (!rows_.has(asks_, a, b)) continue;
+    if (!rows_.has(asks_, a, b)) {
+      // Nothing was asked by the viewer so far: what they tell is the question.
+      if (skipped < end_s && !told && b - a >= 8 && by_viewer(a, b) && !by_host(a, b)) {
+        told = true;
+        first.end_s = k;
+        first.tail = b;
+      }
+      continue;
+    }
+    // "Cái gì nhở?": the host, before the message was read.
+    if (viewer && (by_host(a, b) || in(rows_.keys[b - 1], {"nhỉ", "nhở"}) || !(by_viewer(a, b) || rows_.has(only_said_, a, b)))) {
+      if (skipped == end_s) {
+        skipped = k;
+        first = q;
+        first.end_s = k;
+        first.tail = b;
+        first.clear = b - q.head >= 3 && !(by_host(a, b) && !by_viewer(a, b));
+      }
+      continue;
+    }
+    if (skipped < end_s && !rows_.has(viewer_, q.head, s_[skipped].last) && from(k) - from(s) < kIntroFl) q.head = a;
+    skipped = end_s;
     q.end_s = k;
     q.tail = b;
     q.clear = q.tail - q.head >= 3 && (viewer || by_viewer(q.head, q.tail)) && !(by_host(a, b) && !by_viewer(a, b));
     break;
   }
-  return q;
+  return skipped < end_s ? first : q;
 }
 
 bool plain_word(const std::string& k) {
@@ -1070,10 +1095,158 @@ void Finder::leftover(size_t a, size_t b) {
   drop(r, first ? "before_first" : r.b - r.a < sec(r_.min_sec) ? "short_chat" : "no_question");
 }
 
+// A long story in two lines: the part that says most, cut only where a clause
+// begins or ends, and what is asked. "" when nothing fits.
+std::string Finder::shorter_title(std::vector<std::string> words) const {
+  // "Đi nước ngoài, đi nước ngoài để ..": said twice.
+  for (size_t n = 5; n >= 2; --n)
+    for (size_t i = 0; i + 2 * n <= words.size();) {
+      bool same = true;
+      for (size_t k = 0; k < n && same; ++k) same = asr::word_key(words[i + k]) == asr::word_key(words[i + n + k]);
+      if (same) {
+        words.erase(words.begin() + static_cast<std::ptrdiff_t>(i), words.begin() + static_cast<std::ptrdiff_t>(i + n));
+      } else {
+        ++i;
+      }
+    }
+  const size_t n = std::min<size_t>(words.size(), 160);
+  std::vector<std::string> key;
+  for (size_t i = 0; i < n; ++i) key.push_back(asr::word_key(words[i]));
+  const auto at = [&](size_t i, const char* phrase) {
+    for (const std::string& w : split(phrase))
+      if (i >= n || key[i++] != w) return false;
+    return true;
+  };
+  const auto any = [&](size_t a, size_t b, std::initializer_list<const char*> list) {
+    for (size_t i = a; i < b; ++i)
+      for (const char* p : list)
+        if (at(i, p) && i + split(p).size() <= b) return true;
+    return false;
+  };
+  const auto comma = [&](size_t i) { return i == 0 || !marks(words[i - 1]).empty(); };
+  // "có nên ..", "có .. không"
+  const auto asks_here = [&](size_t i) {
+    if (at(i, "nên làm") || at(i, "phải làm") || at(i, "có nên")) return true;
+    if (key[i] != "có" || (i > 0 && in(key[i - 1], {"không", "đã", "cũng", "mới"}))) return false;
+    for (size_t k = i + 2; k < std::min(n, i + 9) && (k == i + 2 || !comma(k)); ++k)
+      if (key[k] == "không" && (!marks(words[k]).empty() || k + 1 == n || in(key[k + 1], {"anh", "chú"}))) return true;
+    return false;
+  };
+  constexpr double kNo = 1e9;
+  std::vector<double> start(n + 1, kNo), end(n + 1, kNo);
+  for (size_t i = 0; i < n; ++i) {
+    const bool joins = !at(i, "như thế nào") && in(key[i], {"nhưng", "mà", "vì", "để", "và", "thì", "như", "do", "tại", "bởi", "dành", "hoặc", "còn"}) || at(i, "cho nên");
+    const bool subject = in(key[i], {"em", "cháu", "mình"});
+    if (comma(i)) start[i] = at(i, "không biết") ? 2 : joins ? 4 : 0;
+    if (key[i] == "nhưng") start[i] = kNo;
+    // Nothing better where somebody speaks without a pause.
+    if (i > 0 && subject && !comma(i) && key[i - 1] != "biết") start[i] = std::min(start[i], 3.0);
+    if (i > 0 && in(key[i - 1], {"nhưng", "mà", "thì", "là"})) start[i] = std::min(start[i], 1.0);
+    if (i > 0 && in(key[i], {"em", "cháu", "anh", "mình", "chú"}) && in(key[i - 1], {"nhưng", "mà", "thì", "là", "nên", "rồi"})) start[i] = std::min(start[i], 0.5);
+    if ((joins && !comma(i)) || (i > 1 && at(i - 2, "hay là"))) start[i] = kNo;
+    if (i > 0 && in(key[i - 1], {"nhưng", "mà", "là", "và", "thì", "vì", "để"})) continue;
+    if (i > 0) end[i] = comma(i) ? 0 : joins || asks_here(i) || at(i, "hay là") ? 1 : at(i, "thế nào") ? 2 : subject ? 3 : kNo;
+  }
+  end[n] = 0;
+  const auto letters = [&](size_t a, size_t b) {
+    double c = 0;
+    for (size_t i = a; i < b; ++i) c += static_cast<double>(text::utf8_decode(words[i]).size() + 1);
+    return c;
+  };
+  constexpr double kLine2 = 64;
+  // Asking for advice says nothing about what it is about.
+  const auto polite = [&](size_t a, size_t b) {
+    return any(a, b, {"lời khuyên", "vài câu", "phải làm sao", "làm sao hả", "chia sẻ", "tư vấn", "xin anh", "xin chú", "có cảm thấy", "giúp em"});
+  };
+  const auto asks = [&](size_t a, size_t b) {
+    if (at(a, "không biết")) return false;  // told, not asked
+    for (size_t i = a; i < b; ++i)
+      if (asks_here(i) || any(i, b, {"làm gì", "thế nào", "tại sao", "vì sao", "bao giờ", "làm sao", "hay là", "hay về"})) return true;
+    return marks(words[b - 1]).find('?') != std::string::npos;
+  };
+  const auto intro = [&](size_t a, size_t b) {
+    if (any(a, b, {"năm nay", "chào", "cảm ơn", "hello", "theo dõi anh"})) return true;
+    for (size_t i = a + 1; i < b; ++i)
+      if (key[i] == "tuổi" && i > a) return true;
+    return false;
+  };
+  struct Pick {
+    double score;
+    size_t a, b, c, d;  // [a, b) and [c, d)
+  };
+  std::vector<Pick> picks;
+  const auto worth = [&](size_t a, size_t b) {
+    double v = -start[a] - end[b] + static_cast<double>(a) / static_cast<double>(n);
+    if (b - a < 6) v -= 1.5 * (6 - static_cast<double>(b - a));
+    if (any(a, b, {"em muốn", "cháu muốn"})) v += 2;
+    if (intro(a, b)) v -= 4;
+    // A new sentence in the middle.
+    for (size_t i = a; i + 1 < b; ++i) v -= asr::ends_sentence(words[i]) ? 3 : 0;
+    return v;
+  };
+  for (size_t a = 0; a < n; ++a) {
+    if (start[a] >= kNo) continue;
+    for (size_t b = a + 3; b <= n; ++b) {
+      if (end[b] >= kNo) continue;
+      const double size = letters(a, b);
+      if (size > kLine2) break;
+      const bool vague = polite(a, b);
+      double v = worth(a, b) + size / kLine2 * 5;
+      if (vague) v -= 3;
+      if (!vague && asks(a, b)) v += 5;
+      picks.push_back({v, a, b, b, b});
+      if (vague) continue;
+      for (size_t c = b + 1; c + 2 <= n; ++c) {
+        const bool advice = in(key[c], {"anh", "chú"}) && at(c + 1, "có");
+        if (!asks_here(c) && !advice && start[c] > 0) continue;
+        for (size_t d = c + 2; d <= n; ++d) {
+          if (end[d] > 0) continue;
+          const double both = size + letters(c, d);
+          if (both > kLine2) break;
+          if (!asks(c, d) || asks(a, b)) continue;
+          picks.push_back({worth(a, b) + both / kLine2 * 5 + (polite(c, d) ? 0.5 : 4) - 1.5 - (asks_here(c) || advice ? 0 : start[c]), a, b, c, d});
+          break;
+        }
+      }
+    }
+  }
+  std::stable_sort(picks.begin(), picks.end(), [](const Pick& x, const Pick& y) { return x.score > y.score; });
+  if (picks.size() > 80) picks.resize(80);
+  for (const Pick& p : picks) {
+    std::string s;
+    const auto add = [&](size_t a, size_t b) {
+      for (size_t i = a; i < b; ++i) s += (s.empty() ? upper_first(words[i]) : " " + words[i]);
+    };
+    const auto trim = [&] {
+      while (!s.empty() && std::string(".,;:- ").find(s.back()) != std::string::npos) s.pop_back();
+    };
+    add(p.a, p.b);
+    trim();
+    if (p.c < p.d) {
+      if (in(key[p.c], {"em", "anh", "chú", "cháu", "mình"}) && s.back() != '?') s += ',';
+      add(p.c, p.d);
+      trim();
+    }
+    if (s.empty()) continue;
+    if (s.back() != '?' && s.back() != '!' && (p.c < p.d ? asks(p.c, p.d) : asks(p.a, p.b))) s += '?';
+    s = text::nfc(s);
+    if (in_.title_fits(s)) return s;
+  }
+  return {};
+}
+
 // The question as the title of the clip. Words are only left out, never moved.
 std::string Finder::title(const Question& q, bool* fits) const {
   std::vector<std::string> words;
-  for (size_t i = q.head; i < q.tail; ++i) words.push_back(w_[i].text);
+  // What the host said in between is not a part of it.
+  for (const bool all : {false, true}) {
+    for (size_t s = q.open; s <= q.end_s; ++s) {
+      const size_t a = std::max(q.head, s_[s].first), b = std::min(q.tail, s_[s].last);
+      if (a < b && (all || !by_host(a, b)))
+        for (size_t i = a; i < b; ++i) words.push_back(w_[i].text);
+    }
+    if (!words.empty()) break;
+  }
   const auto erase = [&](size_t at, size_t count) {
     const std::string end = marks(words[at + count - 1]);
     if (at > 0 && end.find_first_of("?!.") != std::string::npos && marks(words[at - 1]).find_first_of("?!.") == std::string::npos) {
@@ -1121,11 +1294,17 @@ std::string Finder::title(const Question& q, bool* fits) const {
   *fits = ok();
   if (*fits) return text();
   // Too long: first what is only polite, then all but the last sentence.
-  for (const char* s : {"cho em hỏi là", "cho em hỏi", "cho cháu hỏi là", "cho cháu hỏi", "cho con hỏi", "cho mình hỏi", "cho hỏi",
-                        "em muốn hỏi là", "em muốn hỏi", "em xin hỏi", "thì", "ấy", "nhé", "vậy"}) {
+  std::vector<std::string> all_words;
+  for (const std::string s : {"cho em hỏi là", "cho em hỏi", "cho cháu hỏi là", "cho cháu hỏi", "cho con hỏi", "cho mình hỏi", "cho hỏi",
+                              "em muốn hỏi là", "em muốn hỏi", "em xin hỏi", "thì", "ấy", "nhé", "vậy"}) {
+    if (s == "thì") all_words = words;
     const size_t before = words.size();
     leave_out(s);
     if (words.size() < before && (*fits = ok())) return text();
+  }
+  if (std::string s = shorter_title(all_words); !s.empty()) {
+    *fits = true;
+    return s;
   }
   size_t cut = 0;
   for (size_t i = 0; i + 1 < words.size(); ++i)
@@ -1282,11 +1461,11 @@ const Rules& default_rules() {
     // Recognisers write "donate" as "đô thị", "đô hết", ..: what the voice says
     // after the amount is always understood.
     r.question_strong = {"đã donate", "đã ủng hộ", "đồng cho bạn", "đồng cho bản", "đồng cho bằng", "anh ơi", "chú ơi", "anh pew ơi", "chú pew ơi",
-                         "nội dung chứa từ khóa không hợp lệ", "cho em hỏi", "cho cháu hỏi", "cho con hỏi", "em * tuổi", "cháu * tuổi",
+                         "nội dung chứa từ khóa không hợp lệ", "nội dung chứ từ khóa không hợp lệ", "cho em hỏi", "cho cháu hỏi", "cho con hỏi", "em * tuổi", "em hiện tại * tuổi", "em năm nay * tuổi", "cháu * tuổi",
                          "em đang là", "em chào anh", "cháu chào chú"};
     r.question_weak = {"donate", "anh pew", "không ạ", "không anh", "được không", "thế nào", "gì ạ", "sao ạ",
                        "nào ạ",  "chưa ạ",  "làm sao", "có nên",    "lời khuyên", "?"};
-    r.lead_in = {"đã donate", "đã ủng hộ", "đồng cho bạn", "đồng cho bản", "đồng cho bằng", "nội dung chứa từ khóa không hợp lệ", "anh ơi", "chú ơi", "anh pew ơi", "chú pew ơi"};
+    r.lead_in = {"đã donate", "đã ủng hộ", "đồng cho bạn", "đồng cho bản", "đồng cho bằng", "nội dung chứa từ khóa không hợp lệ", "nội dung chứ từ khóa không hợp lệ", "anh ơi", "chú ơi", "anh pew ơi", "chú pew ơi"};
     r.trailing = {"đấy", "ok", "thôi", "rồi", "ờ", "ừ"};
     r.answer_end = {"tiếp tục này", "câu tiếp theo", "thôi được rồi", "quay trở lại xem"};
     r.song_answer = {"tặng * bài", "mở bài", "tìm bài", "bài hát", "bài này"};

@@ -40,11 +40,11 @@ TEST(BadWords, DefaultListFollowsTheTeamsRules) {
   EXPECT_EQ(asr::default_word_list().entries.size(), 27u);
   EXPECT_EQ(asr::default_word_list().next.size(), 20u);
   EXPECT_EQ(asr::default_word_list().before.size(), 21u);
-  EXPECT_EQ(asr::default_word_list().after.size(), 22u);
+  EXPECT_EQ(asr::default_word_list().after.size(), 23u);
   EXPECT_EQ(found("Địt mẹ mày, nói gì vậy"), "*địt mẹ mày;");  // longest wins, marks ignored
   for (const char* t : {"kinh mẹ", "múc mẹ", "đúng mẹ", "mẹ luôn", "mẹ nó", "mẹ mà"}) EXPECT_EQ(found(t), "*mẹ;") << t;
   EXPECT_EQ(found("má nó"), "*má;");
-  for (const char* t : {"mẹ ơi", "mẹ anh"}) EXPECT_EQ(found(t), "mẹ/literal;") << t;
+  for (const char* t : {"mẹ ơi", "mẹ anh", "mẹ người yêu"}) EXPECT_EQ(found(t), "mẹ/literal;") << t;
   EXPECT_EQ(found("má ơi"), "má/literal;");
   EXPECT_EQ(found("bố mẹ mày"), "mẹ mày/literal;");
   EXPECT_EQ(found("bố mẹ tao đi chợ"), "mẹ tao/literal;");
