@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'engine_api.dart';
+import 'fake_auto_volume.dart';
 import 'fake_clip_props.dart';
 
 const _maxAudioTracks = 10;
@@ -380,9 +381,12 @@ List<String> fakeAudioCommand(
         // Back to one pass of the song.
         final whole = _length(media), period = whole - _loopFade;
         final passed = from ~/ period * period;
-        c
-          ..['srcInFl'] = from - passed
-          ..['srcOutFl'] = min(whole, (c['srcOutFl']! as int) - passed);
+        fakeKeepPoints(
+          c,
+          () => c
+            ..['srcInFl'] = from - passed
+            ..['srcOutFl'] = min(whole, (c['srcOutFl']! as int) - passed),
+        );
       }
       _refade(doc, c);
       result.addAll({
@@ -397,13 +401,16 @@ List<String> fakeAudioCommand(
       if (c['type'] != 'audio') _fail('not_audio');
       final m = _sound(doc, a['mediaId']);
       if (_length(m) < Flicks.perSecond) c.remove('loop');
-      c
-        ..['mediaId'] = m['id']
-        ..['srcOutFl'] = c['loop'] == true
-            ? fakeDurOf(c)
-            : min(_length(m), fakeDurOf(c))
-        ..['srcInFl'] = 0
-        ..['speed'] = {'num': 1, 'den': 1, 'keepPitch': true};
+      fakeKeepPoints(
+        c,
+        () => c
+          ..['mediaId'] = m['id']
+          ..['srcOutFl'] = c['loop'] == true
+              ? fakeDurOf(c)
+              : min(_length(m), fakeDurOf(c))
+          ..['srcInFl'] = 0
+          ..['speed'] = {'num': 1, 'den': 1, 'keepPitch': true},
+      );
       _refade(doc, c);
       result.addAll({'clipId': c['id'], 'durationFl': fakeDurOf(c)});
       return const [];

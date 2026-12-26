@@ -10,6 +10,7 @@
 #include "model/music.h"
 #include "model/mutes.h"
 #include "model/region_layout.h"
+#include "model/volume_curve.h"
 #include "text/text_layer.h"
 
 namespace ac::model {
@@ -213,6 +214,8 @@ std::string content_hash(const Document& doc, int64_t start_fl, int64_t end_fl) 
       if (c->type == ClipType::Video || c->type == ClipType::Audio) {
         const bool silent = c->audio.muted || c->audio.detached;
         look["volume"] = silent ? 0.0 : c->audio.volume;
+        const Json levels = silent ? Json() : heard_points(*c, start_fl, end_fl);
+        if (!levels.is_null()) look["levels"] = levels;
       }
       if (is_looped(*c)) look["loop"] = true;
       if (t->type == TrackType::Main && !clip_background(*c).is_null()) look["background"] = clip_background(*c);

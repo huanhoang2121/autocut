@@ -54,7 +54,7 @@ extern "C" {
 /* ------------------------------------------------------------------------- */
 /* ABI major changes break binary compatibility; minor changes only add. */
 #define AC_ABI_VERSION_MAJOR 0
-#define AC_ABI_VERSION_MINOR 13
+#define AC_ABI_VERSION_MINOR 14
 
 #define AC_FLICKS_PER_SECOND 705600000LL
 
@@ -407,7 +407,8 @@ AC_API ac_result ac_project_duplicate(ac_engine* engine, const char* src_dir, co
 /* ------------------------------------------------------------------------- */
 /* Executes one edit command. command_json = {"cmd":"clip.split", ...}; command
  * catalogue and schemas in engine-api.md sec. 6. Fast (in-memory), never blocks.
- * out_result_json (may be NULL) receives e.g. ids of created objects.
+ * out_result_json (may be NULL) receives e.g. ids of created objects. A few errors
+ * set it as well (user_points_exist): free it whatever the result is.
  * Outside a transaction each successful command is one undo step. */
 AC_API ac_result ac_project_execute(ac_project* project, const char* command_json, char** out_result_json);
 
@@ -917,32 +918,40 @@ AC_API ac_result ac_project_query_owned_media(ac_engine* engine, const char* pro
 AC_API ac_result ac_project_delete(ac_engine* engine, const char* project_dir, int32_t delete_owned_media);
 
 /* ------------------------------------------------------------------------- */
-/* Volume keyframes + music level by scene (F-071, M3) [SKETCH, added in 0.3]*/
+/* Volume keyframes + music level by scene (F-071)      [IMPLEMENTED in 0.14]*/
 /* ------------------------------------------------------------------------- */
 /* Volume keyframes live in the document (clip.audio.volumeKeyframes) and are
- * edited with commands (engine-api.md sec. 6.5): clip.volume_kf.set|add|update|
- * move|delete|clear, scene.set_kind|clear_kind, music.auto_volume.apply.
+ * edited with commands (engine-api.md sec. 6.5): clip.volume_kf.add|update|
+ * delete|clear|set_enabled, scene.set_kind|clear_kind, music.auto_volume.apply.
  * Keyframe gain is linear (0..2), multiplied after the clip volume (F-014),
- * evaluated per sample in preview and export (same audio graph). */
+ * evaluated per sample in preview and export (same audio graph).
+ * State of every music clip: ac_project_get_json(project, "music_volume", ..). */
 
-/* Detects scene kinds over the timeline for music leveling.
- * params_json: {"musicTrackIds":[..]|null, "rangeFl":[start,end]|null,
- *               "useAsr":"cached_only"|"run_if_missing", "speedTimelapse":1.5,
- *               "mergeShortSpeechMs":1000, "mergeGapMs":2000}
- * Speech = ASR words (F-036, minus hallucination and filler-only segments) with
- * edges refined by VAD/energy (ADR-008) on all NON-music audio; timelapse =
- * clip speed > speedTimelapse; user overrides (scene.set_kind) win; rest = b-roll.
- * Cut points = clip boundaries of the main track.
- * Result: {"revision":..,"scenes":[{"startFl":..,"endFl":..,"kind":"speech|timelapse|broll|
- *          teaser|montage|magic|film","source":"auto|user","confidence":0.9}],
- *          "cutsFl":[..],"speechSource":"asr|vad_only"} */
+/* Finds the scenes of the video for the level of the music. Changes nothing in
+ * the project, which can be edited meanwhile; cancellable.
+ * params_json: {"mode":"voice"|"scenes"}. voice: speech and b-roll only.
+ * Speech = all sound that is heard and is not music: words of stored transcripts
+ * (F-036) where there are some, else voice activity, stored per media for the
+ * next time. Speech recognition is never started.
+ * Progress json: {"stage":"scanning"}.
+ * Result, passed on to music.auto_volume.apply:
+ * {"signature":"..","speechSource":"transcript|vad|mixed|none",
+ *  "scenes":[{"startFl":..,"endFl":..,"kind":"speech|broll|timelapse|teaser|montage|
+ *            magic|film","source":"auto|user"}],   from 0 to the end of the main track
+ *  "cutsFl":[..],                                  clip boundaries of the main track
+ *  "skipped":[{"clipId":..,"reason":"offline|unreadable"}]}   taken as silent
+ * Errors: AC_ERR_INVALID_STATE no_main_clip; the task fails with
+ * AC_ERR_MODEL_MISSING "model_missing: <reason>" when something has to be listened
+ * to and the model is not there. */
 AC_API ac_result ac_music_scene_analyze_start(ac_project* project, const char* params_json,
                                               ac_task_id* out_task);
 
-/* Samples the effective keyframe gain (linear, keyframes only - excludes clip
- * volume/mute/fades) of a clip at `count` evenly spaced TIMELINE times in
- * [t0, t1] into gains_out (caller-allocated). Non-blocking; Dart leaf call OK.
- * Used by the FE to draw the volume line exactly as the engine plays it. */
+/* Samples the keyframe gain (linear, keyframes only: no clip volume, mute or
+ * fades) of a clip at `count` evenly spaced TIMELINE times from t0 to t1, both
+ * included, into gains_out (caller-allocated). 1.0 without keyframes or while
+ * they are switched off. Non-blocking; Dart leaf call OK. Used by the FE to draw
+ * the volume line exactly as the engine plays it.
+ * Errors: AC_ERR_NOT_FOUND clip_not_found, AC_ERR_INVALID_ARGUMENT no_audio. */
 AC_API ac_result ac_clip_sample_volume_keyframes(ac_project* project, const char* clip_id,
                                                  int64_t t0, int64_t t1, int32_t count,
                                                  float* gains_out);

@@ -28,6 +28,12 @@ class AsrService {
     }
     return hinted_;
   }
+  // Voice activity only (F-071), without the big models. Null + *message.
+  std::shared_ptr<asr::SpeechDetector> detector(std::string* message) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!detector_) detector_ = asr::load_sherpa_detector(bundle_dir_, message);
+    return detector_;
+  }
   // Low memory: a running recognition keeps its own reference.
   void unload() {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -43,6 +49,7 @@ class AsrService {
   asr::TranscriptStore store_;
   std::mutex mutex_;
   std::shared_ptr<asr::Recognizer> recognizer_, hinted_;
+  std::shared_ptr<asr::SpeechDetector> detector_;
   std::vector<std::string> hinted_for_;
 };
 

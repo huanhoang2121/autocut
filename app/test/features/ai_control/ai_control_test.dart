@@ -944,6 +944,113 @@ void main() {
       expect(none['code'], 'no_region_music', reason: '$none');
     });
 
+    test('music volume: one call, one undo step, points by hand', () async {
+      Future<Json> run(Json command, [Json more = const {}]) =>
+          c.call('command_execute', {'command': command, ...more});
+      Future<Json> good(Json command) async {
+        final r = await run(command);
+        expect(r['ok'], isTrue, reason: '$r');
+        return (r['result']! as Map).cast();
+      }
+
+      final fake = app.engine as FakeEngine;
+      fake.autoVolume.duration = const Duration(milliseconds: 60);
+      unawaited(app.editor.addSampleClips(6));
+      await _until(
+        () =>
+            (app.c
+                    .read(editorControllerProvider('P'))
+                    .value
+                    ?.timeline
+                    .mainEndFl ??
+                0) >
+            Flicks.fromSeconds(12),
+      );
+      final media = await c.call('media_import', {
+        'paths': [app.file('song.mp3')],
+      });
+      final added = await good({
+        'cmd': 'music.add',
+        'mediaIds': [((media['media']! as List).single as Map)['mediaId']],
+        'atSec': 0,
+      });
+      final song = (added['clipIds']! as List).first as String;
+
+      // Only alone, only for music, and only what the catalogue has.
+      final batch = await c.call('command_batch', {
+        'commands': [
+          {'cmd': 'music.auto_volume', 'mode': 'voice'},
+        ],
+      });
+      expect(batch['code'], 'bad_params');
+      expect(
+        (await run({'cmd': 'music.auto_volume', 'mode': 'loud'}))['code'],
+        'bad_params',
+      );
+      expect(
+        (await run({
+          'cmd': 'music.auto_volume.apply',
+          'mode': 'voice',
+        }))['code'],
+        'unknown_command',
+      );
+      expect(
+        (await run(
+          {'cmd': 'music.auto_volume', 'mode': 'voice'},
+          {'expectRevision': 1},
+        ))['code'],
+        'revision_conflict',
+      );
+
+      final before = await app.depth();
+      final r = await run({'cmd': 'music.auto_volume', 'mode': 'voice'});
+      expect(r['ok'], isTrue, reason: '$r');
+      expect((r['result']! as Map)['points'], greaterThan(1));
+      expect(r['undoLabel'], contains('Âm lượng nhạc tự động'));
+      expect(await app.depth(), before + 1);
+
+      final full = await c.call('timeline_query', {
+        'ids': [song],
+        'detail': 'full',
+      });
+      final clip = (full['clips']! as List).single as Map;
+      final points =
+          ((clip['audio'] as Map)['volumeKeyframes'] as Map)['points'] as List;
+      await good({
+        'cmd': 'clip.volume_kf.update',
+        'clipId': song,
+        'pointId': (points.first as Map)['id'],
+        'gain': 0.5,
+      });
+      final short = jsonEncode(
+        await c.call('timeline_query', {
+          'ids': [song],
+        }),
+      );
+      expect(short, contains('"manual":1'));
+
+      final asked = await run({'cmd': 'music.auto_volume', 'mode': 'voice'});
+      expect(asked['code'], 'user_points_exist', reason: '$asked');
+      expect((asked['details']! as Map)['userPoints'], 1);
+      final kept = await good({
+        'cmd': 'music.auto_volume',
+        'mode': 'voice',
+        'userPoints': 'keep',
+      });
+      expect(kept['keptUserPoints'], 1);
+
+      fake.autoVolume.modelMissing = true;
+      expect(
+        (await run({'cmd': 'music.auto_volume', 'mode': 'scenes'}))['code'],
+        contains('model'),
+      );
+      fake.autoVolume.available = false;
+      expect(
+        (await run({'cmd': 'music.auto_volume', 'mode': 'scenes'}))['code'],
+        'unknown_command',
+      );
+    });
+
     test('changes are pushed with their author', () async {
       final events = <Json>[];
       c.events.listen(events.add);
@@ -1014,8 +1121,15 @@ void main() {
     test('every example of the catalogue runs', () async {
       final (_, minor) = app.engine.abiVersion;
       for (final spec in controlCommands) {
+        final volume =
+            spec.name.startsWith('clip.volume_kf.') ||
+            spec.name.startsWith('scene.') ||
+            spec.name == 'music.auto_volume';
+        if (volume && !app.engine.canAutoVolume) continue; // before F-071
         final music =
-            spec.name.startsWith('music.') || spec.name == 'clip.set_role';
+            spec.name.startsWith('music.') ||
+            spec.name.startsWith('clip.volume_kf.') ||
+            spec.name == 'clip.set_role';
         if (music && minor < 9) continue; // engine from before F-018
         // ... and from before F-016 and F-031.
         if (_motionAndLayers(spec.name) && minor < 10) continue;
@@ -1105,6 +1219,21 @@ void main() {
           song = ((r['result']! as Map)['clipIds']! as List).first;
         }
 
+        Object? point;
+        if (spec.name.startsWith('clip.volume_kf.') &&
+            spec.name != 'clip.volume_kf.add') {
+          final r = await c.call('command_execute', {
+            'command': {
+              'cmd': 'clip.volume_kf.add',
+              'clipId': song,
+              'timelineSec': 0.5,
+              'gain': 0.6,
+            },
+          });
+          expect(r['ok'], isTrue, reason: '$r');
+          point = (r['result']! as Map)['pointId'];
+        }
+
         Object? layer;
         if ('${spec.example}'.contains('c_layer')) {
           final picture = await c.call('media_import', {
@@ -1133,6 +1262,7 @@ void main() {
           'c_layer' => layer,
           's_1' => subclip,
           'r_1' => region,
+          'p_1' => point,
           final Map<String, Object?> m => {
             for (final e in m.entries) e.key: fit(e.value, e.key),
           },
@@ -1151,7 +1281,10 @@ void main() {
         });
         final r = await done;
         ask.cancel();
-        expect(r['ok'], isTrue, reason: '${spec.name}: $r');
+        // A build without the speech models.
+        if (r['code'] != 'model_missing') {
+          expect(r['ok'], isTrue, reason: '${spec.name}: $r');
+        }
         // Clean up for the next one, as the user would.
         while (await app.depth() > 0) {
           await app.engine.undo(app.editor.handle);

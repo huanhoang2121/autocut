@@ -4996,12 +4996,6 @@ abstract class AppLocalizations {
   /// **'Âm lượng theo cảnh…'**
   String get musicScenes;
 
-  /// No description provided for @musicScenesSoon.
-  ///
-  /// In vi, this message translates to:
-  /// **'Sắp có · M3'**
-  String get musicScenesSoon;
-
   /// No description provided for @musicLonger.
   ///
   /// In vi, this message translates to:
@@ -7653,6 +7647,516 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{count, plural, =0{Thiếu tệp media} other{{count} clip thiếu tệp}}'**
   String missingMediaBanner(int count);
+
+  /// No description provided for @avolVoice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giảm nhạc khi có giọng'**
+  String get avolVoice;
+
+  /// No description provided for @avolVoiceHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khi có người nói, nhạc còn {level}'**
+  String avolVoiceHint(String level);
+
+  /// No description provided for @avolTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm lượng theo cảnh'**
+  String get avolTitle;
+
+  /// No description provided for @avolModeVoice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khi có giọng'**
+  String get avolModeVoice;
+
+  /// No description provided for @avolModeScenes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo cảnh'**
+  String get avolModeScenes;
+
+  /// No description provided for @avolNeedUpdate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần cập nhật app để tự chỉnh âm lượng nhạc'**
+  String get avolNeedUpdate;
+
+  /// No description provided for @avolSearching.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tìm đoạn nói… {percent}%'**
+  String avolSearching(String percent);
+
+  /// No description provided for @avolApplied.
+  ///
+  /// In vi, this message translates to:
+  /// **'✓ Đã áp · {count} điểm'**
+  String avolApplied(int count);
+
+  /// No description provided for @avolManual.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} điểm đặt tay'**
+  String avolManual(int count);
+
+  /// No description provided for @avolEdited.
+  ///
+  /// In vi, this message translates to:
+  /// **'đã chỉnh tay'**
+  String get avolEdited;
+
+  /// No description provided for @avolIntroVoice.
+  ///
+  /// In vi, this message translates to:
+  /// **'App tìm những đoạn có người nói rồi hạ nhạc ở đó. Việc này chạy trên máy, trong lúc đó vẫn dựng được.'**
+  String get avolIntroVoice;
+
+  /// No description provided for @avolIntroScenes.
+  ///
+  /// In vi, this message translates to:
+  /// **'App chia video thành đoạn nói, timelapse và b-roll rồi đặt mức nhạc cho từng đoạn. Việc này chạy trên máy, trong lúc đó vẫn dựng được.'**
+  String get avolIntroScenes;
+
+  /// No description provided for @avolApply.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp mức theo cảnh'**
+  String get avolApply;
+
+  /// No description provided for @avolReapply.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp lại'**
+  String get avolReapply;
+
+  /// No description provided for @avolClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá toàn bộ điểm'**
+  String get avolClear;
+
+  /// No description provided for @avolStale.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cảnh đã thay đổi'**
+  String get avolStale;
+
+  /// No description provided for @avolStepNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi lần áp = 1 bước hoàn tác'**
+  String get avolStepNote;
+
+  /// No description provided for @avolLevels.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng mức'**
+  String get avolLevels;
+
+  /// No description provided for @avolLevelsEdit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa ›'**
+  String get avolLevelsEdit;
+
+  /// No description provided for @avolLevelsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mức nhạc theo cảnh'**
+  String get avolLevelsTitle;
+
+  /// No description provided for @avolLevelsNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhân với âm lượng clip hiện có.'**
+  String get avolLevelsNote;
+
+  /// No description provided for @avolLevelsScope.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng chung cho mọi dự án. Clip đã áp giữ mức cũ tới khi bấm Áp lại.'**
+  String get avolLevelsScope;
+
+  /// No description provided for @avolLevelsDefault.
+  ///
+  /// In vi, this message translates to:
+  /// **'Về mặc định'**
+  String get avolLevelsDefault;
+
+  /// No description provided for @avolLevelsLow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mức \"dưới lời nói\" {level} thấp hơn 0,1: nhạc gần như mất. Khi tự áp, app không đặt dưới 0,1.'**
+  String avolLevelsLow(String level);
+
+  /// No description provided for @avolRowSpeech.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dưới lời nói'**
+  String get avolRowSpeech;
+
+  /// No description provided for @avolRowBroll.
+  ///
+  /// In vi, this message translates to:
+  /// **'B-roll không lời'**
+  String get avolRowBroll;
+
+  /// No description provided for @avolRowQuiet.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có lời nói'**
+  String get avolRowQuiet;
+
+  /// No description provided for @avolRowFilm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cảnh \"phim\"'**
+  String get avolRowFilm;
+
+  /// No description provided for @avolKindSpeech.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nói'**
+  String get avolKindSpeech;
+
+  /// No description provided for @avolKindQuiet.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không nói'**
+  String get avolKindQuiet;
+
+  /// No description provided for @avolKindBroll.
+  ///
+  /// In vi, this message translates to:
+  /// **'B-roll'**
+  String get avolKindBroll;
+
+  /// No description provided for @avolKindTimelapse.
+  ///
+  /// In vi, this message translates to:
+  /// **'Timelapse'**
+  String get avolKindTimelapse;
+
+  /// No description provided for @avolKindTeaser.
+  ///
+  /// In vi, this message translates to:
+  /// **'Teaser'**
+  String get avolKindTeaser;
+
+  /// No description provided for @avolKindMontage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Montage'**
+  String get avolKindMontage;
+
+  /// No description provided for @avolKindMagic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Magic'**
+  String get avolKindMagic;
+
+  /// No description provided for @avolKindFilm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phim'**
+  String get avolKindFilm;
+
+  /// No description provided for @avolStrip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cảnh'**
+  String get avolStrip;
+
+  /// No description provided for @avolSceneHere.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cảnh ở playhead'**
+  String get avolSceneHere;
+
+  /// No description provided for @avolSceneAuto.
+  ///
+  /// In vi, this message translates to:
+  /// **'tự nhận'**
+  String get avolSceneAuto;
+
+  /// No description provided for @avolSceneManual.
+  ///
+  /// In vi, this message translates to:
+  /// **'đặt tay'**
+  String get avolSceneManual;
+
+  /// No description provided for @avolSceneReset.
+  ///
+  /// In vi, this message translates to:
+  /// **'Về tự nhận'**
+  String get avolSceneReset;
+
+  /// No description provided for @avolSceneNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi = đặt tay cho đoạn này (dấu ◤ trên dải Cảnh). Bấm Áp lại để nhạc đổi theo.'**
+  String get avolSceneNote;
+
+  /// No description provided for @avolSceneNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có cảnh ở playhead'**
+  String get avolSceneNone;
+
+  /// No description provided for @avolPoint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm đang chọn'**
+  String get avolPoint;
+
+  /// No description provided for @avolPointNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bấm một điểm trên đường âm lượng để sửa. Alt+nhấp để thêm điểm.'**
+  String get avolPointNone;
+
+  /// No description provided for @avolPointNoneTouch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạm một điểm trên đường âm lượng để sửa. Nhấn giữ trên đường để thêm điểm.'**
+  String get avolPointNoneTouch;
+
+  /// No description provided for @avolPointTime.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời điểm'**
+  String get avolPointTime;
+
+  /// No description provided for @avolPointLevel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mức'**
+  String get avolPointLevel;
+
+  /// No description provided for @avolPointDelete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá điểm'**
+  String get avolPointDelete;
+
+  /// No description provided for @avolPointSet.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt mức…'**
+  String get avolPointSet;
+
+  /// No description provided for @avolPointScene.
+  ///
+  /// In vi, this message translates to:
+  /// **'Về mức theo cảnh'**
+  String get avolPointScene;
+
+  /// No description provided for @avolPointPrev.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm trước'**
+  String get avolPointPrev;
+
+  /// No description provided for @avolPointNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm sau'**
+  String get avolPointNext;
+
+  /// No description provided for @avolPointAdd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm điểm ở playhead'**
+  String get avolPointAdd;
+
+  /// No description provided for @avolLess.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giảm 0,05'**
+  String get avolLess;
+
+  /// No description provided for @avolMore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tăng 0,05'**
+  String get avolMore;
+
+  /// No description provided for @avolSilent.
+  ///
+  /// In vi, this message translates to:
+  /// **'im lặng'**
+  String get avolSilent;
+
+  /// No description provided for @avolLevelAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mức nhạc tại playhead: {level}'**
+  String avolLevelAt(String level);
+
+  /// No description provided for @avolChipScenes.
+  ///
+  /// In vi, this message translates to:
+  /// **'theo cảnh · {count} điểm'**
+  String avolChipScenes(int count);
+
+  /// No description provided for @avolChipVoice.
+  ///
+  /// In vi, this message translates to:
+  /// **'khi có giọng · {count} điểm'**
+  String avolChipVoice(int count);
+
+  /// No description provided for @avolChipManual.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} điểm'**
+  String avolChipManual(int count);
+
+  /// No description provided for @avolChipStale.
+  ///
+  /// In vi, this message translates to:
+  /// **'cảnh đã đổi'**
+  String get avolChipStale;
+
+  /// No description provided for @avolDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đặt {count} điểm âm lượng'**
+  String avolDone(int count);
+
+  /// No description provided for @avolNoSpeech.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thấy đoạn nói nào'**
+  String get avolNoSpeech;
+
+  /// No description provided for @avolUnheard.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không nghe được {count} clip (mất tệp hoặc không đọc được), coi như im lặng: {names}'**
+  String avolUnheard(int count, String names);
+
+  /// No description provided for @avolSkipped.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} clip nhạc thay thế của vùng được giữ nguyên'**
+  String avolSkipped(int count);
+
+  /// No description provided for @avolKept.
+  ///
+  /// In vi, this message translates to:
+  /// **'giữ {count} điểm sửa tay'**
+  String avolKept(int count);
+
+  /// No description provided for @avolClamped.
+  ///
+  /// In vi, this message translates to:
+  /// **'mức dưới lời nói được nâng lên 0,1'**
+  String get avolClamped;
+
+  /// No description provided for @avolCleared.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá các điểm âm lượng'**
+  String get avolCleared;
+
+  /// No description provided for @avolResetTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa âm lượng clip nhạc về 100%?'**
+  String get avolResetTitle;
+
+  /// No description provided for @avolResetBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip nhạc đang ở {percent}%. Mức tự áp nhân với âm lượng này, nên nhạc sẽ nhỏ hơn bảng mức.'**
+  String avolResetBody(String percent);
+
+  /// No description provided for @avolResetYes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa về 100%'**
+  String get avolResetYes;
+
+  /// No description provided for @avolResetNo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ {percent}%'**
+  String avolResetNo(String percent);
+
+  /// No description provided for @avolKeepTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp lại theo cảnh hiện tại?'**
+  String get avolKeepTitle;
+
+  /// No description provided for @avolKeepBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} điểm bạn đã sửa tay. Giữ các điểm đó hay dựng lại toàn bộ?'**
+  String avolKeepBody(int count);
+
+  /// No description provided for @avolOverwrite.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi đè tất cả'**
+  String get avolOverwrite;
+
+  /// No description provided for @avolKeep.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ điểm sửa tay'**
+  String get avolKeep;
+
+  /// No description provided for @avolEnabled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng đường âm lượng'**
+  String get avolEnabled;
+
+  /// No description provided for @avolAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp cho mọi clip nhạc'**
+  String get avolAll;
+
+  /// No description provided for @avolSceneItem.
+  ///
+  /// In vi, this message translates to:
+  /// **'{kind} · mức {level}'**
+  String avolSceneItem(String kind, String level);
+
+  /// No description provided for @errAvolOutdated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video vẫn đang thay đổi. Dừng sửa rồi bấm Áp lại.'**
+  String get errAvolOutdated;
+
+  /// No description provided for @errAvolRunning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tìm đoạn nói cho lần áp trước'**
+  String get errAvolRunning;
+
+  /// No description provided for @errBadGain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mức phải từ 0 đến 2'**
+  String get errBadGain;
+
+  /// No description provided for @errPointGone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm âm lượng này không còn nữa'**
+  String get errPointGone;
+
+  /// No description provided for @errNoKeyframes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Clip chưa có điểm âm lượng'**
+  String get errNoKeyframes;
 }
 
 class _AppLocalizationsDelegate

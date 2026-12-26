@@ -8,8 +8,10 @@
 #include "model/editor.h"
 #include "model/json_io.h"
 #include "model/motion.h"
+#include "model/auto_volume.h"
 #include "model/mutes.h"
 #include "model/subclips.h"
+#include "model/volume_curve.h"
 
 namespace ac::model {
 
@@ -184,6 +186,7 @@ ExecResult Session::execute(const Json& command) {
     } catch (const CommandError& e) {
       r.code = e.code();
       r.error = e.what();
+      r.result = e.data();
       return r;
     } catch (const nlohmann::json::exception& e) {
       r.code = AC_ERR_INVALID_ARGUMENT;
@@ -384,6 +387,7 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
     Json j = to_json(*doc);
     for (size_t ti = 0; ti < doc->tracks.size(); ++ti)
       if (doc->tracks[ti]->type == TrackType::Text) add_active_motions(*doc->tracks[ti], &j["tracks"][ti]);
+    for (size_t ti = 0; ti < doc->tracks.size(); ++ti) add_curve_views(*doc->tracks[ti], &j["tracks"][ti]);
     // Captions as shown, where the sound under them is muted (F-036 item 7).
     for (size_t ti = 0; ti < doc->tracks.size(); ++ti) {
       if (doc->tracks[ti]->type != TrackType::Subtitle) continue;
@@ -422,6 +426,10 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
     *out = mutes_view(*doc);
     return true;
   }
+  if (q == "music_volume") {
+    *out = music_volume_view(*doc);
+    return true;
+  }
   if (q == "captions") {
     *out = captions_view(*doc);
     return true;
@@ -441,6 +449,7 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
     if (ti < 0) return fail(AC_ERR_NOT_FOUND, "track_not_found: " + q.substr(6));
     *out = to_json(*doc->tracks[static_cast<size_t>(ti)]);
     add_active_motions(*doc->tracks[static_cast<size_t>(ti)], out);
+    add_curve_views(*doc->tracks[static_cast<size_t>(ti)], out);
     return true;
   }
   if (q.rfind("object:", 0) == 0) {
@@ -455,6 +464,7 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
       const Clip& c = *doc->tracks[static_cast<size_t>(ti)]->items[static_cast<size_t>(ii)];
       Json j = to_json(c);
       add_active_motion(c, &j);
+      add_curve_view(c, &j);
       j["trackId"] = doc->tracks[static_cast<size_t>(ti)]->id;
       *out = std::move(j);
       return true;
@@ -463,6 +473,7 @@ bool Session::query(const std::string& q, Json* out, ac_result* code, std::strin
     if (ti >= 0) {
       *out = to_json(*doc->tracks[static_cast<size_t>(ti)]);
       add_active_motions(*doc->tracks[static_cast<size_t>(ti)], out);
+      add_curve_views(*doc->tracks[static_cast<size_t>(ti)], out);
       return true;
     }
     if (const MediaRef* m = doc->find_media(id)) {

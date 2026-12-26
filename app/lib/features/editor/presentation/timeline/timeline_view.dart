@@ -16,6 +16,11 @@ import '../../../../core/design_system/widgets.dart';
 import '../../../../core/engine/engine_api.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../captions/presentation/caption_actions.dart';
+import '../../../music_volume/application/auto_volume.dart';
+import '../../../music_volume/domain/volume_geometry.dart';
+import '../../../music_volume/domain/volume_points.dart';
+import '../../../music_volume/presentation/auto_volume_actions.dart';
+import '../../../music_volume/presentation/scene_strip.dart';
 import '../../../profanity/domain/mute_region.dart';
 import '../../../profanity/presentation/profanity_actions.dart';
 import '../../../music/application/music_edit.dart';
@@ -57,6 +62,9 @@ enum _DragMode {
 
   /// A music region being drawn, or a handle of the phone's one.
   region,
+
+  /// A point of the volume line of a music clip (F-071).
+  volume,
 }
 
 class TimelineView extends ConsumerStatefulWidget {
@@ -131,7 +139,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
   /// The place for a layer at canvas [y]: on an overlay track, or above the
   /// main track. Null = elsewhere.
   ({String? trackId})? _layerAt(double y, EditorState s) {
-    final layout = TrackLayout(s.timeline, _metrics);
+    final layout = _layoutOf(s);
     final at = y + (_vp?.scrollY ?? 0);
     final lane = layout.laneAt(at);
     if (lane?.track.kind == TrackKind.overlay) {
@@ -162,6 +170,11 @@ class TimelineViewState extends ConsumerState<TimelineView> {
   bool get _mobile => context.ac.mobile;
   TrackMetrics get _metrics =>
       widget.compact || _mobile ? TrackMetrics.mobile : TrackMetrics.medium;
+
+  /// With the scenes above the main track while they are shown.
+  TrackLayout _layoutOf(EditorState s) =>
+      TrackLayout(s.timeline, _metrics, strip: _strip);
+  double _strip = 0;
 
   /// Current viewport (exposed for tests and keyboard shortcuts).
   TimelineViewport? get viewport => _vp;
@@ -250,7 +263,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         _setViewport(vp.zoomAt(factor, ev.localPosition.dx, _limits(s)));
         return;
       }
-      final layout = TrackLayout(s.timeline, _metrics);
+      final layout = _layoutOf(s);
       final vScrollable = layout.contentHeight > _canvasSize.height;
       final horizontal = _shiftDown || d.dx.abs() > d.dy.abs() || !vScrollable;
       if (horizontal) {
@@ -287,7 +300,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     if (touch && !_touchFades) return false;
     FadeHandle? found;
     var nearest = touch ? 22.0 : 8.0;
-    for (final lane in TrackLayout(s.timeline, _metrics).lanes) {
+    for (final lane in _layoutOf(s).lanes) {
       final y = _start.dy + _vp!.scrollY;
       if (y < lane.top || y >= lane.bottom) continue;
       for (final c in lane.track.clips) {
@@ -344,7 +357,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
   void _onHover(Offset p, EditorState s) {
     if (_mobile || _mode != _DragMode.none) return;
     final hit = hitTestClip(
-      layout: TrackLayout(s.timeline, _metrics),
+      layout: _layoutOf(s),
       viewport: _vp!,
       point: p,
       edgeSlop: 0,
@@ -363,6 +376,144 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         _cursor = cursor;
       });
     }
+  }
+
+  // ------------------------------------------------------- volume points
+
+  AutoVolumeController get _volumes =>
+      ref.read(autoVolumeProvider(widget.projectFolder).notifier);
+
+  late final _curves = VolumeCurves(
+    (id, t0, t1, count) =>
+        _ctrl.engine.sampleVolume(_ctrl.handle, id, t0, t1, count),
+  );
+
+  VolumePointHit? _point;
+
+  /// What the drag wants next, and the command on its way.
+  ({double gain, int fl})? _pointNext;
+  Future<void>? _pointSending;
+  bool _pointMoved = false;
+
+  /// Point at [at]: on the selected clip, with the mouse also on the one
+  /// under it.
+  VolumePointHit? _pointAt(Offset at, EditorState s, {required bool touch}) {
+    if (_touchFades || !ref.read(canAutoVolumeProvider)) return null;
+    return hitTestVolumePoint(
+      layout: _layoutOf(s),
+      metrics: _metrics,
+      viewport: _vp!,
+      at: at,
+      slop: touch ? 22 : 7,
+      on: (c) =>
+          (c.volumeKf?.enabled ?? false) &&
+          (s.selection.contains(c.id) || (!touch && c.id == _hovered)),
+    );
+  }
+
+  /// Scrolls to the track of the selected music: its points are what the
+  /// panel is about.
+  void _showMusic() {
+    final s = ref.read(editorControllerProvider(widget.projectFolder)).value;
+    final vp = _vp;
+    if (!mounted || s == null || vp == null) return;
+    final clip = s.selection.map(s.timeline.clipById).nonNulls.firstOrNull;
+    if (clip == null || !clip.isMusic) return;
+    final lane = _layoutOf(s).laneOf(clip.trackId);
+    if (lane == null) return;
+    final low = lane.top + lane.height - _canvasSize.height;
+    final y = math.max(0.0, vp.scrollY.clamp(low, math.max(low, lane.top)));
+    if (y != vp.scrollY) _setViewport(vp.copyWith(scrollY: y.toDouble()));
+  }
+
+  bool _beginPoint(EditorState s, {required bool touch}) {
+    final hit = _pointAt(_start, s, touch: touch);
+    if (hit == null) return false;
+    if (!s.selection.contains(hit.clip.id)) _ctrl.select({hit.clip.id});
+    _volumes.selectPoint(hit.clip.id, hit.point.id);
+    _point = hit;
+    _pointMoved = false;
+    _mode = _DragMode.volume;
+    _hold();
+    return true;
+  }
+
+  void _updatePoint(Offset pos, EditorState s) {
+    final (:clip, :point) = _point!;
+    final lane = _layoutOf(s).laneOf(clip.trackId);
+    final band = lane == null
+        ? null
+        : volumeBand(lane, clip, _metrics, _vp!.scrollY);
+    if (band == null) return;
+    var d = pos - _start;
+    // A hand that goes up or down does not go sideways, and the other way
+    // round.
+    if (d.dx.abs() < 5) d = Offset(0, d.dy);
+    if (d.dy.abs() < 5 && d.dx != 0) d = Offset(d.dx, 0);
+    if (d == Offset.zero && !_pointMoved) return;
+    final top = volumeTop(clip);
+    final gain = (point.gain - d.dy / (band.$2 - band.$1) * top)
+        .clamp(0.0, top)
+        .toDouble();
+    var at = clip.lineOfPoint(point);
+    if (d.dx != 0) {
+      at += Flicks.fromSeconds(d.dx / _vp!.pxPerSecond);
+      final scenes = ref
+          .read(autoVolumeProvider(widget.projectFolder))
+          .analysis
+          ?.scenes;
+      final edges = _snapPoints(s, const {})
+        ..addAll([for (final x in scenes ?? const <Scene>[]) x.startFl])
+        ..sort();
+      at = (_snap(at, edges) ?? _ctrl.snapToFrame(at)).clamp(
+        clip.startFl,
+        clip.endFl,
+      );
+    }
+    _pointNext = (gain: (gain * 100).round() / 100, fl: at);
+    final time = formatTimecode(Flicks.toSeconds(at), s.timeline.fps);
+    setState(
+      () => _preview = TimelinePreview(
+        volume: (
+          clip.id,
+          point.id,
+          '$time · ${formatDecimal(context, _pointNext!.gain, 2)} · '
+              '${dbText(context, _pointNext!.gain)}',
+        ),
+      ),
+    );
+    _pointSending ??= _sendPoint();
+  }
+
+  /// The newest place wins; one command at a time.
+  Future<void> _sendPoint() async {
+    final hit = _point;
+    if (hit != null && !_pointMoved) {
+      _pointMoved = true;
+      await _ctrl.beginGesture('Volume point');
+    }
+    while (hit != null && _pointNext != null && mounted) {
+      final next = _pointNext!;
+      _pointNext = null;
+      await _volumes.updatePoint(
+        hit.clip.id,
+        hit.point.id,
+        gain: next.gain,
+        timelineFl: next.fl == hit.clip.lineOfPoint(hit.point) ? null : next.fl,
+      );
+    }
+    _pointSending = null;
+  }
+
+  /// Near enough to the line of a music clip to add a point to it.
+  bool _onLine(TimelineClip c, TrackLane lane, Offset p, double slop) {
+    final kf = c.volumeKf;
+    final band = volumeBand(lane, c, _metrics, _vp!.scrollY);
+    if (band == null || kf == null || !kf.enabled) return false;
+    final fl = _vp!.flAt(p.dx);
+    final gain = _curves.gainAt(c, fl);
+    return gain != null &&
+        (volumeY(band, gain, volumeTop(c)) - p.dy).abs() <= slop;
   }
 
   // ------------------------------------------------------- music regions
@@ -393,7 +544,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
 
   /// The two handles of a phone: true = this drag moves one.
   bool _beginHandle(RegionDraft d, EditorState s) {
-    final lane = TrackLayout(s.timeline, _metrics).laneOf(d.trackId);
+    final lane = _layoutOf(s).laneOf(d.trackId);
     final y = _start.dy + _vp!.scrollY;
     if (lane == null || y < lane.top - 8 || y > lane.bottom + 8) return false;
     // The bars lie outside of the region.
@@ -441,7 +592,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     // The two handles wait for their button.
     if (_regionUi.draft?.handles ?? false) return;
     final hit = hitTestClip(
-      layout: TrackLayout(s.timeline, _metrics),
+      layout: _layoutOf(s),
       viewport: _vp!,
       point: d.localPosition,
       edgeSlop: 0,
@@ -454,6 +605,29 @@ class TimelineViewState extends ConsumerState<TimelineView> {
             viewport: _vp!,
             point: d.localPosition,
           );
+    final touch = d.kind == PointerDeviceKind.touch;
+    if (!_ctrlDown && !_shiftDown) {
+      final point = _pointAt(d.localPosition, s, touch: touch);
+      if (point != null) {
+        if (!s.selection.contains(point.clip.id)) {
+          _ctrl.select({point.clip.id});
+        }
+        _volumes.selectPoint(point.clip.id, point.point.id);
+        // Phones: the level is changed in the sheet.
+        if (touch) _volumes.openPanel();
+        return;
+      }
+      if (_altDown &&
+          hit != null &&
+          hit.clip.isMusic &&
+          ref.read(canAutoVolumeProvider)) {
+        _ctrl.select({hit.clip.id});
+        unawaited(
+          _volumes.addPoint(hit.clip.id, _vp!.flAt(d.localPosition.dx)),
+        );
+        return;
+      }
+    }
     if (region != null) {
       final it = (clipId: hit!.clip.id, regionId: region.id);
       if (!_ctrlDown && !_shiftDown) {
@@ -467,6 +641,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         _ctrl.toggleSelection(hit.clip.id);
       } else {
         _ctrl.select({hit.clip.id});
+        _volumes.selectPoint(null, null);
       }
     } else {
       _ctrl.clearSelection();
@@ -486,7 +661,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       _mode = _DragMode.pinch;
       return;
     }
-    final layout = TrackLayout(s.timeline, _metrics);
+    final layout = _layoutOf(s);
     final hit = hitTestClip(
       layout: layout,
       viewport: _vp!,
@@ -509,6 +684,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         return;
       }
     }
+    if (_beginPoint(s, touch: kind == PointerDeviceKind.touch)) return;
     if (_beginFade(s, touch: kind == PointerDeviceKind.touch)) return;
     if (kind == PointerDeviceKind.touch) {
       // Touch: trim only on the handles of a selected clip; otherwise pan.
@@ -641,7 +817,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         );
         _setViewport(next);
       case _DragMode.pan:
-        final layout = TrackLayout(s.timeline, _metrics);
+        final layout = _layoutOf(s);
         final maxY = math.max(0.0, layout.contentHeight - _canvasSize.height);
         _setViewport(
           vp
@@ -662,7 +838,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
       case _DragMode.marquee:
         final rect = Rect.fromPoints(_start, d.localFocalPoint);
         final hits = clipsInRect(
-          layout: TrackLayout(s.timeline, _metrics),
+          layout: _layoutOf(s),
           viewport: vp,
           rect: rect,
         );
@@ -674,6 +850,8 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         _updateRegion(d.localFocalPoint, s);
       case _DragMode.fade:
         _updateFade(d.localFocalPoint, s);
+      case _DragMode.volume:
+        _updatePoint(d.localFocalPoint, s);
       case _DragMode.none:
         break;
     }
@@ -726,7 +904,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     var targetTrack = anchor.trackId;
     var lift = false;
     if (clips.length == 1) {
-      final layout = TrackLayout(s.timeline, _metrics);
+      final layout = _layoutOf(s);
       final lane = layout.laneAt(pos.dy + vp.scrollY);
       if (lane != null && _accepts(lane.track.kind, anchor.kind)) {
         targetTrack = lane.track.id;
@@ -948,6 +1126,9 @@ class TimelineViewState extends ConsumerState<TimelineView> {
             outFl: f.atStart ? null : r.$2,
           );
         }
+      case _DragMode.volume:
+        await _pointSending;
+        if (_pointMoved) await _ctrl.endGesture();
       case _DragMode.pan:
       case _DragMode.pinch:
         _setViewport(_vp!);
@@ -963,6 +1144,8 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     _handleAtStart = null;
     _fade = null;
     _fadeResult = null;
+    _point = null;
+    _pointNext = null;
     _hit = null;
     if (mounted) {
       setState(() {
@@ -972,15 +1155,38 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     }
   }
 
+  Future<void> _pointMenu(VolumePointHit hit, Offset global) {
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final p = overlay.globalToLocal(global);
+    return AutoVolumeActions(context, ref, widget.projectFolder).pointMenu(
+      hit.clip,
+      hit.point,
+      RelativeRect.fromLTRB(p.dx, p.dy, p.dx, p.dy),
+    );
+  }
+
   // Touch long-press move.
   void _onLongPressStart(LongPressStartDetails d, EditorState s) {
     final hit = hitTestClip(
-      layout: TrackLayout(s.timeline, _metrics),
+      layout: _layoutOf(s),
       viewport: _vp!,
       point: d.localPosition,
       edgeSlop: 0,
     );
     if (hit == null) return;
+    final point = _pointAt(d.localPosition, s, touch: true);
+    if (point != null) {
+      HapticFeedback.mediumImpact();
+      unawaited(_pointMenu(point, d.globalPosition));
+      return;
+    }
+    if (s.selection.contains(hit.clip.id) &&
+        _onLine(hit.clip, hit.lane, d.localPosition, 14)) {
+      HapticFeedback.mediumImpact();
+      _volumes.openPanel();
+      unawaited(_volumes.addPoint(hit.clip.id, _vp!.flAt(d.localPosition.dx)));
+      return;
+    }
     HapticFeedback.mediumImpact();
     _start = d.localPosition;
     _beginMove(hit, s);
@@ -1003,6 +1209,14 @@ class TimelineViewState extends ConsumerState<TimelineView> {
           .select((a) => a.value?.playheadFl),
       _followPlayhead,
     );
+    ref.listen(
+      autoVolumeProvider(widget.projectFolder).select((v) => v.panel),
+      (_, open) {
+        if (!open) return;
+        // The panel takes room from the timeline: measured after that.
+        WidgetsBinding.instance.addPostFrameCallback((_) => _showMusic());
+      },
+    );
     final s = async.value;
     final t = context.ac;
     if (s == null) {
@@ -1014,7 +1228,16 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     final vp = _vp!;
     final regionUi = ref.watch(regionUiProvider(widget.projectFolder));
     final palette = TimelinePalette(t.colors, t.brightness);
-    final layout = TrackLayout(s.timeline, _metrics);
+    final stripMode = ref.watch(sceneStripProvider(widget.projectFolder));
+    _strip = stripMode == null ? 0 : sceneStripHeight(mobile: _mobile);
+    final layout = _layoutOf(s);
+    final music = [
+      for (final id in s.selection)
+        if (s.timeline.clipById(id) case final c? when c.isMusic) c,
+    ];
+    final point = ref.watch(
+      autoVolumeProvider(widget.projectFolder).select((v) => v.point),
+    );
     final labelStyle = t.text.caption.copyWith(color: t.colors.text1);
     final rulerStyle = t.text.caption.copyWith(
       color: t.colors.text3,
@@ -1044,7 +1267,17 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                   onRegionTool: _regions.setTool,
                   onAddTitle: widget.onAddTitle,
                   onSplit: () => _split(s),
-                  onDelete: _ctrl.deleteSelection,
+                  onDelete: () {
+                    if (!_volumes.deletePoint()) _ctrl.deleteSelection();
+                  },
+                  autoVolume: music.isEmpty || music.length < s.selection.length
+                      ? null
+                      : _AutoVolumeTools(
+                          projectId: widget.projectFolder,
+                          clip: music.first,
+                          playheadFl: s.playheadFl,
+                          levelAt: (c, fl) => _curves.gainAt(c, fl),
+                        ),
                   onDuplicate: () => _duplicate(s),
                 ),
               ),
@@ -1243,6 +1476,12 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                                           hovered: _hovered,
                                           regions: regionUi.selected,
                                           draft: regionUi.draft,
+                                          volumes: _curves,
+                                          volumePoint: point == null
+                                              ? null
+                                              : (point.clipId, point.pointId),
+                                          volumeLabel: (c) =>
+                                              _volumeLabel(c, s),
                                           touchFades:
                                               _mobile &&
                                               ref.watch(
@@ -1266,6 +1505,23 @@ class TimelineViewState extends ConsumerState<TimelineView> {
                                         TrackKind.audio,
                                       ),
                                     ),
+                                    if (stripMode != null)
+                                      Positioned(
+                                        left: 0,
+                                        right: 0,
+                                        top: layout.stripTop - vp.scrollY,
+                                        height: layout.strip,
+                                        child: SceneStrip(
+                                          projectId: widget.projectFolder,
+                                          mode: stripMode,
+                                          viewport: vp,
+                                          width: _canvasSize.width,
+                                          levels: _stripLevels(
+                                            stripMode,
+                                            music.firstOrNull,
+                                          ),
+                                        ),
+                                      ),
                                     if (s.range case final r?)
                                       RangeOverlay(viewport: vp, range: r),
                                     if (_dropX != null)
@@ -1353,6 +1609,27 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     );
   }
 
+  /// The levels the clip was made with, else those of the settings.
+  VolumeLevels _stripLevels(VolumeMode mode, TimelineClip? c) {
+    final now = ref.watch(volumeLevelsProvider)[mode]!;
+    final kf = c?.volumeKf;
+    return kf?.mode == mode ? kf!.levels ?? now : now;
+  }
+
+  String _volumeLabel(TimelineClip c, EditorState s) {
+    final l = AppLocalizations.of(context);
+    final kf = c.volumeKf!;
+    final n = kf.inside.length;
+    return [
+      switch (kf.mode) {
+        VolumeMode.voice => l.avolChipVoice(n),
+        VolumeMode.scenes => l.avolChipScenes(n),
+        null => l.avolChipManual(n),
+      },
+      if (s.volumeStatus[c.id]?.stale ?? false) l.avolChipStale,
+    ].join(' · ');
+  }
+
   void _jumpOverview(double x, double width, EditorState s) {
     final vp = _vp!;
     final span = TimelineOverviewPainter.spanSeconds(
@@ -1404,10 +1681,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
   void _dropMedia(MediaDragData data, Offset local, EditorState s) {
     final vp = _vp;
     if (vp == null) return;
-    final lane = TrackLayout(
-      s.timeline,
-      _metrics,
-    ).laneAt(local.dy + vp.scrollY);
+    final lane = _layoutOf(s).laneAt(local.dy + vp.scrollY);
     final audio = data.kind == MediaKind.audio;
     final place = audio || s.timeline.clipCount == 0
         ? null
@@ -1447,13 +1721,17 @@ class TimelineViewState extends ConsumerState<TimelineView> {
   /// Right-click menu on a clip (editor.html "Menu ngữ cảnh").
   Future<void> _onSecondaryTap(TapUpDetails d, EditorState s) async {
     final hit = hitTestClip(
-      layout: TrackLayout(s.timeline, _metrics),
+      layout: _layoutOf(s),
       viewport: _vp!,
       point: d.localPosition,
       edgeSlop: 0,
     );
     if (hit == null) return;
     final clip = hit.clip;
+    if (_pointAt(d.localPosition, s, touch: false) case final point?) {
+      if (!s.selection.contains(clip.id)) _ctrl.select({clip.id});
+      return _pointMenu(point, d.globalPosition);
+    }
     if (!s.selection.contains(clip.id)) _ctrl.select({clip.id});
     final sel = s.selection.contains(clip.id) ? s.selection : {clip.id};
     final l = AppLocalizations.of(context);
@@ -1480,6 +1758,7 @@ class TimelineViewState extends ConsumerState<TimelineView> {
     if (region != null && region.isMusic) {
       return _regionMenu(clip, region, position, (v, text) => item(v, text));
     }
+    final canVolume = ref.read(canAutoVolumeProvider);
     final needsFile = s.media.any((m) => m.id == clip.mediaId && m.needsFile);
     final action = await showMenu<String>(
       context: context,
@@ -1506,6 +1785,18 @@ class TimelineViewState extends ConsumerState<TimelineView> {
           on: sel.length == 1 && clip.hasAudioTab && clip.sourceHasAudio,
         ),
         item('volume', l.menuVolume, on: audible.isNotEmpty),
+        if (clips.every((c) => c.isMusic)) ...[
+          item(
+            'auto-voice',
+            '${clips.every((c) => c.volumeKf?.mode == VolumeMode.voice) ? '✓ ' : ''}${l.avolVoice}',
+            on: canVolume,
+          ),
+          item(
+            'auto-scenes',
+            canVolume ? l.musicScenes : l.avolNeedUpdate,
+            on: canVolume,
+          ),
+        ],
         item('speed', l.menuSpeed, on: clips.any((c) => c.hasSpeed)),
         if (region != null) item('to-music', l.mregToMusic),
         item('music-region', l.mregCreate, on: clip.hasAudio),
@@ -1622,6 +1913,14 @@ class TimelineViewState extends ConsumerState<TimelineView> {
         );
       case 'volume':
         ui.open(sel.length == 1 ? clip.kind : 'multi', InspectorTab.audio);
+      case 'auto-voice':
+        final act = AutoVolumeActions(context, ref, widget.projectFolder);
+        final ids = [for (final c in clips) c.id];
+        await (clips.every((c) => c.volumeKf?.mode == VolumeMode.voice)
+            ? act.clear(ids)
+            : act.apply(VolumeMode.voice, clipIds: ids));
+      case 'auto-scenes':
+        _volumes.openPanel();
       case 'speed':
         ui.openSpeed(sel.length == 1 ? clip.kind : 'multi');
       case 'background':
@@ -1777,6 +2076,50 @@ class _TrackHeaders extends StatelessWidget {
 
     return Stack(
       children: [
+        if (layout.strip > 0)
+          Positioned(
+            key: const ValueKey('scene-strip-header'),
+            left: 0,
+            right: 0,
+            top: layout.stripTop - scrollY,
+            height: layout.strip,
+            child: AcPanel(
+              color: t.colors.surface1,
+              border: const AcBorderSides(right: true, bottom: true),
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 0 : AcSpace.s3,
+              ),
+              child: compact
+                  ? Center(
+                      child: Tooltip(
+                        message: l.avolStrip,
+                        child: Icon(
+                          Icons.movie_filter_outlined,
+                          size: 14,
+                          color: t.colors.text2,
+                        ),
+                      ),
+                    )
+                  : Row(
+                      children: [
+                        Text(
+                          l.avolStrip,
+                          style: t.text.caption.copyWith(color: t.colors.text2),
+                        ),
+                        const SizedBox(width: AcSpace.s3),
+                        Expanded(
+                          child: Text(
+                            l.avolSceneAuto,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.text.caption.copyWith(
+                              color: t.colors.text3,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
         for (final lane in layout.lanes)
           Positioned(
             left: 0,
@@ -1838,6 +2181,64 @@ class _TrackHeaders extends StatelessWidget {
   }
 }
 
+/// "Âm lượng theo cảnh" and the level at the playhead.
+class _AutoVolumeTools extends ConsumerWidget {
+  const _AutoVolumeTools({
+    required this.projectId,
+    required this.clip,
+    required this.playheadFl,
+    required this.levelAt,
+  });
+
+  final String projectId;
+  final TimelineClip clip;
+  final int playheadFl;
+  final double? Function(TimelineClip c, int fl) levelAt;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final t = context.ac;
+    final can = ref.watch(canAutoVolumeProvider);
+    final open = ref.watch(
+      autoVolumeProvider(projectId).select((s) => s.panel),
+    );
+    final ctrl = ref.read(autoVolumeProvider(projectId).notifier);
+    final inside = playheadFl >= clip.startFl && playheadFl < clip.endFl;
+    final level = inside && (clip.volumeKf?.enabled ?? false)
+        ? levelAt(clip, playheadFl)
+        : null;
+    return Row(
+      children: [
+        AcIconButton(
+          key: const ValueKey('timeline-auto-volume'),
+          icon: Icons.auto_graph,
+          tooltip: can ? l.avolTitle : l.avolNeedUpdate,
+          selected: open,
+          onPressed: !can
+              ? null
+              : open
+              ? ctrl.closePanel
+              : ctrl.openPanel,
+        ),
+        if (level != null)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(left: AcSpace.s3),
+              child: Text(
+                l.avolLevelAt(formatDecimal(context, level, 2)),
+                key: const ValueKey('timeline-music-level'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.text.caption.copyWith(color: t.colors.text2),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _TimelineToolbar extends StatelessWidget {
   const _TimelineToolbar({
     required this.state,
@@ -1853,7 +2254,11 @@ class _TimelineToolbar extends StatelessWidget {
     required this.onRegionTool,
     this.onAddTitle,
     this.onRecord,
+    this.autoVolume,
   });
+
+  /// Shown while music is selected (F-071).
+  final Widget? autoVolume;
 
   final bool regionTool;
   final ValueChanged<bool> onRegionTool;
@@ -1947,7 +2352,11 @@ class _TimelineToolbar extends StatelessWidget {
               label: Text(l.voiceTitle),
             ),
           ),
-          const Spacer(),
+          if (autoVolume case final tools?) ...[
+            divider(),
+            Expanded(child: tools),
+          ] else
+            const Spacer(),
           if (hasSel)
             Padding(
               padding: const EdgeInsets.only(right: AcSpace.s3),

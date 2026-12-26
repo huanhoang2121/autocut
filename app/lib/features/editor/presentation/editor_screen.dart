@@ -32,6 +32,8 @@ import '../../music_region/application/region_edit.dart';
 import '../../music_region/application/region_ui.dart';
 import '../../music_region/presentation/region_actions.dart';
 import '../../music_region/presentation/region_panel.dart';
+import '../../music_volume/application/auto_volume.dart';
+import '../../music_volume/presentation/auto_volume_panel.dart';
 import '../../profanity/application/profanity_controller.dart';
 import '../../profanity/presentation/profanity_actions.dart';
 import '../../profanity/presentation/profanity_panel.dart';
@@ -223,7 +225,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     const SingleActivator(LogicalKeyboardKey.delete): _delete,
     const SingleActivator(LogicalKeyboardKey.backspace): _delete,
     const SingleActivator(LogicalKeyboardKey.escape): () {
-      if (!_regionUi.back()) _ctrl.clearSelection();
+      if (!_regionUi.back() && !_volumes.back()) _ctrl.clearSelection();
     },
     const SingleActivator(LogicalKeyboardKey.keyV): () =>
         _regionUi.setTool(false),
@@ -271,8 +273,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   RegionUiController get _regionUi =>
       ref.read(regionUiProvider(widget.projectId).notifier);
 
+  AutoVolumeController get _volumes =>
+      ref.read(autoVolumeProvider(widget.projectId).notifier);
+
+  /// The innermost thing selected: a volume point, a region, the clips.
   void _delete() {
-    if (!_regions.remove()) _ctrl.deleteSelection();
+    if (_volumes.deletePoint() || _regions.remove()) return;
+    _ctrl.deleteSelection();
   }
 
   /// G: draw on the waveform; on phones the two handles.
@@ -455,6 +462,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     // A recognition goes on while its panel is closed.
     ref.watch(captionJobProvider(widget.projectId).select((s) => s.running));
     ref.watch(scanProvider(widget.projectId).select((s) => s.job.running));
+    ref.watch(autoVolumeProvider(widget.projectId).select((s) => s.applying));
+    ref.watch(selectedPointProvider(widget.projectId));
     // Kept while a dialog of the layout mode is open.
     ref.watch(layoutEditProvider(widget.projectId).select((s) => s.clipId));
     // Kept for the whole session; the microphone follows the page.
@@ -768,6 +777,9 @@ class _WideLayout extends ConsumerWidget {
     final regions = ref.watch(
       selectedRegionsProvider(projectId).select((r) => r.isNotEmpty),
     );
+    final volumes = ref.watch(
+      autoVolumeProvider(projectId).select((s) => s.panel),
+    );
     // The two pictures of the layout mode need the width.
     final showLeft = windowClass.isDesktopLayout && layoutClip == null;
     final large = windowClass == AcWindowClass.large;
@@ -874,6 +886,14 @@ class _WideLayout extends ConsumerWidget {
                     child: MusicRegionPanel(projectId: projectId),
                   ),
                 )
+              else if (volumes && state.selection.isNotEmpty)
+                SizedBox(
+                  width: rightWidth,
+                  child: AcPanel(
+                    border: const AcBorderSides(left: true),
+                    child: AutoVolumePanel(projectId: projectId, state: state),
+                  ),
+                )
               else if (state.selection.isNotEmpty)
                 SizedBox(
                   width: rightWidth,
@@ -940,6 +960,9 @@ class _CompactLayout extends ConsumerWidget {
     final layoutClip = layoutId == null
         ? null
         : state.timeline.clipById(layoutId);
+    final volumes = ref.watch(
+      autoVolumeProvider(projectId).select((s) => s.panel),
+    );
     return LayoutBuilder(
       builder: (context, constraints) {
         final h = constraints.maxHeight;
@@ -1012,6 +1035,19 @@ class _CompactLayout extends ConsumerWidget {
                 child: AcPanel(
                   border: const AcBorderSides(top: true),
                   child: MusicRegionPanel(projectId: projectId, compact: true),
+                ),
+              )
+            else if (volumes && state.selection.isNotEmpty)
+              SizedBox(
+                // Lower than the others: the points are dragged above it.
+                height: (h * 0.3).clamp(200.0, 300.0),
+                child: AcPanel(
+                  border: const AcBorderSides(top: true),
+                  child: AutoVolumePanel(
+                    projectId: projectId,
+                    state: state,
+                    compact: true,
+                  ),
                 ),
               )
             else if (sheet)
@@ -1550,6 +1586,15 @@ class _MobileToolbar extends ConsumerWidget {
               : null,
           key: const ValueKey('mobile-volume'),
         ),
+        if (clips.every((c) => c.isMusic))
+          tool(
+            Icons.auto_graph,
+            l.avolModeScenes,
+            ref.watch(canAutoVolumeProvider)
+                ? ref.read(autoVolumeProvider(projectId).notifier).openPanel
+                : null,
+            key: const ValueKey('mobile-auto-volume'),
+          ),
         tool(
           Icons.crop_rotate,
           l.toolPicture,

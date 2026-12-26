@@ -52,3 +52,27 @@ autocut profanity --wait
 autocut profanity --apply --mode mute --wait
 autocut exec '{\"cmd\":\"regions.add\",\"regions\":[{\"clipId\":\"c_1\",\"startSec\":12.4,\"endSec\":12.8,\"count\":2}]}'
 ```
+
+## Âm lượng nhạc theo giọng nói, theo cảnh (F-071)
+Lệnh `music.auto_volume` tìm đoạn nói rồi tự đặt điểm âm lượng trên nhạc nền, trả lời khi xong (video dài, lần đầu có thể mất khoảng một phút). Không hỏi xác nhận, là một bước hoàn tác, không dùng được trong batch.
+
+```powershell
+autocut exec '{\"cmd\":\"music.auto_volume\",\"mode\":\"voice\"}'
+autocut exec '{\"cmd\":\"music.auto_volume\",\"mode\":\"scenes\",\"clipIds\":[\"c_4\"],\"userPoints\":\"keep\"}'
+```
+
+- `mode`: `voice` = chỉ giảm nhạc khi có giọng; `scenes` = theo loại cảnh. Thiếu `clipIds` = mọi clip nhạc, trừ nhạc thay trong vùng tắt tiếng.
+- Mức lấy từ **Cài đặt → Mức nhạc theo cảnh** của app và nhân với âm lượng clip; clip đang khác 100% thì thêm `resetVolume: true`.
+- Đã có điểm sửa tay mà không nói rõ thì trả lỗi `user_points_exist`; gọi lại với `userPoints` là `keep` (giữ) hoặc `overwrite` (ghi đè).
+- `noSpeech: true` = không thấy đoạn nói nào, nhạc vẫn được đặt mức.
+- `unheard` = các clip mất tệp hoặc không đọc được, coi như im lặng: nối lại media rồi chạy lại.
+- Sửa video xong thì chạy lại; app không tự áp lại.
+
+Đặt loại cảnh bằng tay (chỉ có tác dụng với `scenes`): `scene.set_kind`, `scene.clear_kind`. Loại cảnh: `speech`, `broll`, `timelapse`, `teaser`, `montage`, `magic`, `film`.
+
+Sửa từng điểm: `clip.volume_kf.add`, `.update`, `.delete`, `.clear`, `.set_enabled`. Mã điểm nằm trong `volumeKeyframes` của clip, đọc bằng `timeline_query` với `detail: "full"`.
+
+```powershell
+autocut exec '{\"cmd\":\"scene.set_kind\",\"startSec\":0,\"endSec\":8,\"kind\":\"teaser\"}'
+autocut exec '{\"cmd\":\"clip.volume_kf.add\",\"clipId\":\"c_4\",\"timelineSec\":12.5,\"gain\":0.4}'
+```

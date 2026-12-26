@@ -112,6 +112,25 @@ Json compactClip(Map<Object?, Object?> c, Map<Object?, Object?> track) {
         ('fadeOutFl', 'fadeOutSec'),
       ])
         if (audio[k] case final int v when v > 0) name: flicksToSeconds(v),
+      if (audio['volumeKeyframes'] case {'points': final List<Object?> points})
+        'volumePoints': {
+          'count': points.where((p) => (p! as Map)['inside'] != false).length,
+          'manual': points
+              .where(
+                (p) =>
+                    (p! as Map)['inside'] != false &&
+                    (p as Map)['origin'] == 'user',
+              )
+              .length,
+          'mode':
+              ?((audio['volumeKeyframes']! as Map)['auto'] as Map?)?['mode'],
+          if ((audio['volumeKeyframes']! as Map)['enabled'] == false)
+            'enabled': false,
+        },
+      if (c['sceneKinds'] case final List<Object?> kinds when kinds.isNotEmpty)
+        'sceneKinds': [
+          for (final k in kinds) jsonFromEngine((k! as Map).cast()),
+        ],
     },
     if (c['type'] == 'video' || c['type'] == 'image') ...{
       'fit': transform['fit'] ?? 'fit',

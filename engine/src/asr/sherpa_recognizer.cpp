@@ -109,6 +109,55 @@ bool load_api(const fs::path& dir, Api* api, std::string* message) {
   return ok;
 }
 
+// Silero VAD. False when the model cannot be loaded.
+bool find_activity(const Api& api, const std::string& model, const float* samples, int64_t count, std::vector<Span>* out) {
+  constexpr int kWindow = 512;
+  // A new detector per call: segment positions count from its creation.
+  SherpaOnnxVadModelConfig v;
+  std::memset(&v, 0, sizeof(v));
+  v.silero_vad.model = model.c_str();
+  v.silero_vad.threshold = 0.4f;
+  v.silero_vad.min_silence_duration = 0.25f;
+  v.silero_vad.min_speech_duration = 0.1f;
+  v.silero_vad.window_size = kWindow;
+  v.silero_vad.max_speech_duration = 20.0f;
+  v.sample_rate = kSampleRate;
+  v.num_threads = 1;
+  v.provider = "cpu";
+  const SherpaOnnxVoiceActivityDetector* vad = api.CreateVoiceActivityDetector(&v, 60.0f);
+  if (vad == nullptr) return false;
+  const auto drain = [&] {
+    while (api.VoiceActivityDetectorEmpty(vad) == 0) {
+      const SherpaOnnxSpeechSegment* s = api.VoiceActivityDetectorFront(vad);
+      if (s != nullptr) {
+        out->push_back({s->start, s->start + s->n});
+        api.DestroySpeechSegment(s);
+      }
+      api.VoiceActivityDetectorPop(vad);
+    }
+  };
+  for (int64_t p = 0; p + kWindow <= count; p += kWindow) {
+    api.VoiceActivityDetectorAcceptWaveform(vad, samples + p, kWindow);
+    drain();
+  }
+  api.VoiceActivityDetectorFlush(vad);
+  drain();
+  api.DestroyVoiceActivityDetector(vad);
+  return true;
+}
+
+class SherpaDetector final : public SpeechDetector {
+ public:
+  SherpaDetector(Api api, std::string model) : api_(api), model_(std::move(model)) {}
+  bool detect(const float* samples, int64_t count, std::vector<Span>* out) override {
+    return find_activity(api_, model_, samples, count, out);
+  }
+
+ private:
+  Api api_;
+  std::string model_;
+};
+
 class SherpaRecognizer final : public Recognizer {
  public:
   SherpaRecognizer(Api api, std::string version) : api_(api), version_(std::move(version)) {}
@@ -177,38 +226,8 @@ class SherpaRecognizer final : public Recognizer {
   }
 
   std::vector<Span> detect_speech(const float* samples, int64_t count) override {
-    // A new detector per call: segment positions count from its creation.
-    SherpaOnnxVadModelConfig v;
-    std::memset(&v, 0, sizeof(v));
-    v.silero_vad.model = vad_model_.c_str();
-    v.silero_vad.threshold = 0.4f;
-    v.silero_vad.min_silence_duration = 0.25f;
-    v.silero_vad.min_speech_duration = 0.1f;
-    v.silero_vad.window_size = kWindow;
-    v.silero_vad.max_speech_duration = 20.0f;
-    v.sample_rate = kSampleRate;
-    v.num_threads = 1;
-    v.provider = "cpu";
-    const SherpaOnnxVoiceActivityDetector* vad = api_.CreateVoiceActivityDetector(&v, 60.0f);
     std::vector<Span> out;
-    if (vad == nullptr) return {{0, count}};  // still usable: plan_chunks cuts long audio
-    const auto drain = [&] {
-      while (api_.VoiceActivityDetectorEmpty(vad) == 0) {
-        const SherpaOnnxSpeechSegment* s = api_.VoiceActivityDetectorFront(vad);
-        if (s != nullptr) {
-          out.push_back({s->start, s->start + s->n});
-          api_.DestroySpeechSegment(s);
-        }
-        api_.VoiceActivityDetectorPop(vad);
-      }
-    };
-    for (int64_t p = 0; p + kWindow <= count; p += kWindow) {
-      api_.VoiceActivityDetectorAcceptWaveform(vad, samples + p, kWindow);
-      drain();
-    }
-    api_.VoiceActivityDetectorFlush(vad);
-    drain();
-    api_.DestroyVoiceActivityDetector(vad);
+    if (!find_activity(api_, vad_model_, samples, count, &out)) return {{0, count}};  // still usable: plan_chunks cuts long audio
     return out;
   }
 
@@ -228,7 +247,6 @@ class SherpaRecognizer final : public Recognizer {
   }
 
  private:
-  static constexpr int kWindow = 512;
   Api api_;
   std::string version_;
   const SherpaOnnxOfflineRecognizer* rec_ = nullptr;
@@ -299,6 +317,17 @@ std::unique_ptr<Recognizer> load_sherpa(const std::string& dir_utf8, int threads
     return nullptr;
   }
   return r;
+}
+
+std::unique_ptr<SpeechDetector> load_sherpa_detector(const std::string& dir_utf8, std::string* message) {
+  const BundleInfo info = check_bundle(dir_utf8);
+  if (!info.available) {
+    *message = info.reason;
+    return nullptr;
+  }
+  Api api;
+  if (!load_api(persist::u8_path(dir_utf8), &api, message)) return nullptr;
+  return std::make_unique<SherpaDetector>(api, dir_utf8 + "/silero_vad.onnx");
 }
 
 }  // namespace ac::asr

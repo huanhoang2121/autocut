@@ -131,6 +131,11 @@ set(AC_ENGINE_SOURCES
   src/audio/sounds.cpp
   src/model/music.cpp
   src/model/source_ranges.cpp
+  src/model/volume_curve.cpp
+  src/model/scenes.cpp
+  src/model/auto_volume.cpp
+  src/asr/speech.cpp
+  src/api/api_scenes.cpp
   src/audio/audio_input.cpp
   src/audio/wasapi_input.cpp
   src/audio/audition.cpp

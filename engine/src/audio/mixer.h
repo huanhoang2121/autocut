@@ -1,5 +1,5 @@
 // Audio graph (BE-7, F-014): per clip mute regions, volume 0..4 (linear), speed
-// (F-009), replacement sounds and fades (F-021), clip/track mute,
+// (F-009), replacement sounds, fades (F-021) and volume keyframes (F-071), clip/track mute,
 // sum of every audible clip at 48 kHz stereo float, then a peak limiter. Pure
 // code: media samples come from SourceReader objects supplied by the caller.
 #pragma once

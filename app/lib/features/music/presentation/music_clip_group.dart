@@ -14,6 +14,7 @@ import '../../editor/domain/timeline_model.dart';
 import '../../editor/presentation/inspector/inspector_fields.dart';
 import '../../music_region/application/region_edit.dart';
 import '../../music_region/domain/music_region.dart';
+import '../../music_volume/presentation/auto_volume_panel.dart';
 import '../application/music_edit.dart';
 import '../application/music_library.dart';
 import '../domain/song_loop.dart';
@@ -317,20 +318,7 @@ class MusicClipGroup extends ConsumerWidget {
                 : null,
           ),
         ),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l.musicScenes,
-                style: t.text.bodyS.copyWith(color: t.colors.text3),
-              ),
-            ),
-            Text(
-              l.musicScenesSoon,
-              style: t.text.caption.copyWith(color: t.colors.text3),
-            ),
-          ],
-        ),
+        AutoVolumeGroup(projectId: projectId, clip: clip),
         const SizedBox(height: AcSpace.s4),
       ],
     );

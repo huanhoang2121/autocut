@@ -76,6 +76,28 @@ struct Transform {
   std::optional<CropRect> crop;
 };
 
+// F-071, model/volume_curve.h: one volume keyframe, in source time.
+struct VolumePoint {
+  Id id;  // unique within its clip
+  int64_t src_fl = 0;
+  double gain = 1.0;   // 0 .. 2
+  bool linear = false;  // up to the next point; else smoothstep
+  bool user = true;     // set or changed by hand; false = made by music.auto_volume.apply
+  std::optional<int64_t> auto_fl;  // user points: where the automatic one was
+  bool operator==(const VolumePoint& o) const {
+    return id == o.id && src_fl == o.src_fl && gain == o.gain && linear == o.linear && user == o.user && auto_fl == o.auto_fl;
+  }
+};
+
+struct VolumeCurve {
+  bool enabled = true;
+  std::vector<VolumePoint> points;  // ascending, never two at one time, never empty in a document
+  Json applied;                     // "auto": how the last automatic run was made, else null
+  bool operator==(const VolumeCurve& o) const {
+    return enabled == o.enabled && points == o.points && applied == o.applied;
+  }
+};
+
 struct ClipAudio {
   double volume = 1.0;  // linear amplitude 0..4
   bool muted = false;
@@ -84,6 +106,7 @@ struct ClipAudio {
   // heard is effective_fades(): both shrink together on a shorter clip.
   int64_t fade_in_fl = 0;
   int64_t fade_out_fl = 0;
+  std::optional<VolumeCurve> curve;  // F-071: multiplied with the volume
 };
 
 struct Clip {

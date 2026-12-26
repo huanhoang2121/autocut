@@ -20,6 +20,8 @@ import '../../editor/application/playback_controller.dart';
 import '../../editor/domain/subclip.dart';
 import '../../export/application/export_controller.dart';
 import '../../music/application/music_library.dart';
+import '../../music_volume/application/auto_volume.dart';
+import '../../music_volume/domain/volume_points.dart';
 import '../../profanity/application/profanity_controller.dart';
 import '../../projects/application/projects_controller.dart';
 import 'ai_queue.dart';
@@ -203,7 +205,10 @@ class AiTools {
   ]) => ControlException(
     e.message ?? e.error.wireName,
     e.detail ?? e.message ?? e.error.wireName,
-    details: details.isEmpty ? null : details,
+    details: switch ({...details, 'userPoints': ?e.data?['userPoints']}) {
+      final d when d.isEmpty => null,
+      final d => d,
+    },
   );
 
   Future<Json> _edit(
@@ -221,6 +226,25 @@ class AiTools {
       } on ControlException catch (e) {
         throw _at(e, batch ? i : null);
       }
+    }
+    final app = specs.indexWhere((s) => s.name == 'music.auto_volume');
+    if (app >= 0) {
+      if (batch) {
+        throw _at(
+          const ControlException(
+            ControlError.badParams,
+            'music.auto_volume takes time: run it with command_execute',
+            details: {'param': 'cmd'},
+          ),
+          app,
+        );
+      }
+      return _autoVolume(
+        who,
+        (commands.single! as Map).cast<String, Object?>(),
+        args,
+        note,
+      );
     }
     final prepared = <Json>[];
     for (final (i, c) in commands.indexed) {
@@ -923,7 +947,18 @@ class AiTools {
   Json _captionRun = const {'state': 'none'};
 
   /// Edits made from engine results: exact times, not in the catalogue form.
-  static const _ownResults = [_applyCaptions, _applyScan];
+  static const _ownResults = [_applyCaptions, _applyScan, _applyVolume];
+
+  static const _applyVolume = CommandSpec(
+    name: 'music.auto_volume.apply',
+    label: 'Âm lượng nhạc tự động',
+    feature: 'F-071',
+    description: '',
+    params: {},
+    returns: '',
+    errors: [],
+    example: {},
+  );
 
   static const _applyScan = CommandSpec(
     name: 'regions.add',
@@ -1031,7 +1066,23 @@ class AiTools {
   /// The edit at the end of a run: same queue, undo label and question
   /// before a large deletion as any other AI edit.
   Future<Json?> _putResult(AiCaller who, CommandSpec spec, Json command) async {
-    final note = AiCallNote();
+    final r = await _putWhole(
+      who,
+      spec,
+      command,
+      '${who.undoPrefix}${spec.label}',
+      AiCallNote(),
+    );
+    return (r['result']! as Map).cast<String, Object?>();
+  }
+
+  Future<Json> _putWhole(
+    AiCaller who,
+    CommandSpec spec,
+    Json command,
+    String label,
+    AiCallNote note,
+  ) async {
     var mayDelete = allowed.contains(AiConfirmKind.deleteClips);
     while (true) {
       final r = await queue.run(
@@ -1041,7 +1092,7 @@ class AiTools {
           who,
           [spec],
           [command],
-          '${who.undoPrefix}${spec.label}',
+          label,
           null,
           note,
           batch: false,
@@ -1049,9 +1100,7 @@ class AiTools {
         ),
       );
       final diff = r.askFirst;
-      if (diff == null) {
-        return (r.result!['result']! as Map).cast<String, Object?>();
-      }
+      if (diff == null) return r.result!;
       await who.ask(
         (id, client) => AiConfirm(
           id: id,
@@ -1063,6 +1112,96 @@ class AiTools {
         ),
       );
       mayDelete = true;
+    }
+  }
+
+  /// `music.auto_volume`: finds the scenes, then one undo step.
+  Future<Json> _autoVolume(
+    AiCaller who,
+    Json command,
+    Json args,
+    AiCallNote note,
+  ) async {
+    checkCommand(command);
+    final c = _editor;
+    if (!c.engine.canAutoVolume) {
+      throw const ControlException(
+        ControlError.unknownCommand,
+        'music.auto_volume needs a newer version of Autocut',
+      );
+    }
+    final clipIds = (command['clipIds'] as List?)?.cast<String>();
+    for (final id in clipIds ?? const <String>[]) {
+      final clip = _stateOf(c).timeline.clipById(id);
+      if (clip == null) {
+        throw ControlException('clip_not_found', 'no clip "$id"');
+      }
+      if (!clip.isMusic) {
+        throw ControlException('not_music', 'clip "$id" is not music');
+      }
+    }
+    final expect = args['expectRevision'] as int?;
+    final revision = await c.engine.getRevision(c.handle);
+    if (expect != null && expect != revision) {
+      throw ControlException(
+        ControlError.revisionConflict,
+        'the project changed since revision $expect: read it again',
+        details: {'revision': revision},
+      );
+    }
+    final name = (args['label'] as String?)?.trim().replaceAll('\n', ' ');
+    final label = name == null || name.isEmpty
+        ? _applyVolume.label
+        : name.length > 80
+        ? name.substring(0, 80)
+        : name;
+    Json? whole;
+    final provider = autoVolumeProvider(c.projectFolder);
+    final hold = ref.listen(provider, (_, _) {});
+    try {
+      final r = await ref
+          .read(provider.notifier)
+          .apply(
+            mode: VolumeMode.values.byName(command['mode']! as String),
+            clipIds: clipIds,
+            resetVolume: command['resetVolume'] == true,
+            userPoints: command['userPoints'] as String?,
+            run: (apply) async {
+              try {
+                whole = await _putWhole(
+                  who,
+                  _applyVolume,
+                  apply,
+                  '${who.undoPrefix}$label',
+                  note,
+                );
+              } on ControlException catch (e) {
+                // Looked for again.
+                if (e.code != 'scenes_outdated') rethrow;
+                throw EngineException(AcError.invalidState, e.code);
+              }
+              return (whole!['result']! as Map).cast<String, Object?>();
+            },
+          );
+      if (r == null) {
+        throw const ControlException('cancelled', 'stopped by the user');
+      }
+      return {
+        ...whole!,
+        'result': {
+          ...(whole!['result']! as Map).cast<String, Object?>(),
+          if (r.noSpeech) 'noSpeech': true,
+          if (r.unheard.isNotEmpty)
+            'unheard': [
+              for (final u in r.unheard)
+                {'clipId': u.clipId, 'reason': u.reason},
+            ],
+        },
+      };
+    } on EngineException catch (e) {
+      throw _engineError(e);
+    } finally {
+      hold.close();
     }
   }
 

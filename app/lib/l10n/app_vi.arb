@@ -2078,7 +2078,6 @@
   "musicFit": "Khớp cuối video",
   "musicReplace": "Thay bài…",
   "musicScenes": "Âm lượng theo cảnh…",
-  "musicScenesSoon": "Sắp có · M3",
   "musicLonger": "Nhạc dài hơn video {seconds} giây",
   "@musicLonger": {
     "placeholders": {
@@ -3341,5 +3340,215 @@
         "type": "int"
       }
     }
-  }
+  },
+  "avolVoice": "Giảm nhạc khi có giọng",
+  "avolVoiceHint": "Khi có người nói, nhạc còn {level}",
+  "@avolVoiceHint": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "avolTitle": "Âm lượng theo cảnh",
+  "avolModeVoice": "Khi có giọng",
+  "avolModeScenes": "Theo cảnh",
+  "avolNeedUpdate": "Cần cập nhật app để tự chỉnh âm lượng nhạc",
+  "avolSearching": "Đang tìm đoạn nói… {percent}%",
+  "@avolSearching": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "avolApplied": "✓ Đã áp · {count} điểm",
+  "@avolApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "avolManual": "{count} điểm đặt tay",
+  "@avolManual": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "avolEdited": "đã chỉnh tay",
+  "avolIntroVoice": "App tìm những đoạn có người nói rồi hạ nhạc ở đó. Việc này chạy trên máy, trong lúc đó vẫn dựng được.",
+  "avolIntroScenes": "App chia video thành đoạn nói, timelapse và b-roll rồi đặt mức nhạc cho từng đoạn. Việc này chạy trên máy, trong lúc đó vẫn dựng được.",
+  "avolApply": "Áp mức theo cảnh",
+  "avolReapply": "Áp lại",
+  "avolClear": "Xoá toàn bộ điểm",
+  "avolStale": "Cảnh đã thay đổi",
+  "avolStepNote": "Mỗi lần áp = 1 bước hoàn tác",
+  "avolLevels": "Bảng mức",
+  "avolLevelsEdit": "Sửa ›",
+  "avolLevelsTitle": "Mức nhạc theo cảnh",
+  "avolLevelsNote": "Nhân với âm lượng clip hiện có.",
+  "avolLevelsScope": "Dùng chung cho mọi dự án. Clip đã áp giữ mức cũ tới khi bấm Áp lại.",
+  "avolLevelsDefault": "Về mặc định",
+  "avolLevelsLow": "Mức \"dưới lời nói\" {level} thấp hơn 0,1: nhạc gần như mất. Khi tự áp, app không đặt dưới 0,1.",
+  "@avolLevelsLow": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "avolRowSpeech": "Dưới lời nói",
+  "avolRowBroll": "B-roll không lời",
+  "avolRowQuiet": "Không có lời nói",
+  "avolRowFilm": "Cảnh \"phim\"",
+  "avolKindSpeech": "Nói",
+  "avolKindQuiet": "Không nói",
+  "avolKindBroll": "B-roll",
+  "avolKindTimelapse": "Timelapse",
+  "avolKindTeaser": "Teaser",
+  "avolKindMontage": "Montage",
+  "avolKindMagic": "Magic",
+  "avolKindFilm": "Phim",
+  "avolStrip": "Cảnh",
+  "avolSceneHere": "Cảnh ở playhead",
+  "avolSceneAuto": "tự nhận",
+  "avolSceneManual": "đặt tay",
+  "avolSceneReset": "Về tự nhận",
+  "avolSceneNote": "Đổi = đặt tay cho đoạn này (dấu ◤ trên dải Cảnh). Bấm Áp lại để nhạc đổi theo.",
+  "avolSceneNone": "Chưa có cảnh ở playhead",
+  "avolPoint": "Điểm đang chọn",
+  "avolPointNone": "Bấm một điểm trên đường âm lượng để sửa. Alt+nhấp để thêm điểm.",
+  "avolPointNoneTouch": "Chạm một điểm trên đường âm lượng để sửa. Nhấn giữ trên đường để thêm điểm.",
+  "avolPointTime": "Thời điểm",
+  "avolPointLevel": "Mức",
+  "avolPointDelete": "Xoá điểm",
+  "avolPointSet": "Đặt mức…",
+  "avolPointScene": "Về mức theo cảnh",
+  "avolPointPrev": "Điểm trước",
+  "avolPointNext": "Điểm sau",
+  "avolPointAdd": "Thêm điểm ở playhead",
+  "avolLess": "Giảm 0,05",
+  "avolMore": "Tăng 0,05",
+  "avolSilent": "im lặng",
+  "avolLevelAt": "Mức nhạc tại playhead: {level}",
+  "@avolLevelAt": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "avolChipScenes": "theo cảnh · {count} điểm",
+  "@avolChipScenes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "avolChipVoice": "khi có giọng · {count} điểm",
+  "@avolChipVoice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "avolChipManual": "{count} điểm",
+  "@avolChipManual": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "avolChipStale": "cảnh đã đổi",
+  "avolDone": "Đã đặt {count} điểm âm lượng",
+  "@avolDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "avolNoSpeech": "Không thấy đoạn nói nào",
+  "avolUnheard": "Không nghe được {count} clip (mất tệp hoặc không đọc được), coi như im lặng: {names}",
+  "@avolUnheard": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "avolSkipped": "{count} clip nhạc thay thế của vùng được giữ nguyên",
+  "@avolSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "avolKept": "giữ {count} điểm sửa tay",
+  "@avolKept": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "avolClamped": "mức dưới lời nói được nâng lên 0,1",
+  "avolCleared": "Đã xoá các điểm âm lượng",
+  "avolResetTitle": "Đưa âm lượng clip nhạc về 100%?",
+  "avolResetBody": "Clip nhạc đang ở {percent}%. Mức tự áp nhân với âm lượng này, nên nhạc sẽ nhỏ hơn bảng mức.",
+  "@avolResetBody": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "avolResetYes": "Đưa về 100%",
+  "avolResetNo": "Giữ {percent}%",
+  "@avolResetNo": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "avolKeepTitle": "Áp lại theo cảnh hiện tại?",
+  "avolKeepBody": "{count} điểm bạn đã sửa tay. Giữ các điểm đó hay dựng lại toàn bộ?",
+  "@avolKeepBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "avolOverwrite": "Ghi đè tất cả",
+  "avolKeep": "Giữ điểm sửa tay",
+  "avolEnabled": "Dùng đường âm lượng",
+  "avolAll": "Áp cho mọi clip nhạc",
+  "avolSceneItem": "{kind} · mức {level}",
+  "@avolSceneItem": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "errAvolOutdated": "Video vẫn đang thay đổi. Dừng sửa rồi bấm Áp lại.",
+  "errAvolRunning": "Đang tìm đoạn nói cho lần áp trước",
+  "errBadGain": "Mức phải từ 0 đến 2",
+  "errPointGone": "Điểm âm lượng này không còn nữa",
+  "errNoKeyframes": "Clip chưa có điểm âm lượng"
 }

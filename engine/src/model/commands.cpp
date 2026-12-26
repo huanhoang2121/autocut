@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "model/auto_volume.h"
 #include "model/background.h"
 #include "model/captions.h"
 #include "model/clip_timing.h"
@@ -17,8 +18,10 @@
 #include "model/mutes.h"
 #include "model/overlay.h"
 #include "model/region_layout.h"
+#include "model/scenes.h"
 #include "model/source_ranges.h"
 #include "model/subclips.h"
+#include "model/volume_curve.h"
 #include "text/text_layer.h"
 #include "text/unicode.h"
 
@@ -611,6 +614,7 @@ void cmd_clip_trim(Ctx& x) {
         c.src_in_fl += to_source(c, applied);
       } else {
         c.src_out_fl -= applied;  // still: [0, duration)
+        shift_scene_kinds(c, -applied);
       }
       if (!main) c.start_fl += applied;
     } else {
@@ -666,6 +670,7 @@ void cmd_clip_split(Ctx& x) {
     left.src_out_fl = offset;
     right.src_in_fl = 0;
     right.src_out_fl = dur - offset;
+    shift_scene_kinds(right, -offset);
   }
   right.start_fl = at;
   const Id right_id = right.id;
@@ -869,6 +874,7 @@ void cmd_clip_detach_audio(Ctx& x) {
   }
   video.audio.detached = true;
   video.audio.fade_in_fl = video.audio.fade_out_fl = 0;  // they went with the audio (F-021 item 7)
+  video.audio.curve.reset();
   x.ed.replace_clip(video);
   const Id audio_id = audio.id;
   const int ti = place_secondary(x.ed, std::move(audio), -1);
@@ -1190,6 +1196,7 @@ void cmd_project_import_range(Ctx& x) {
         if (hi < c->end_fl()) n.src_out_fl = c->src_in_fl + to_source(*c, hi - c->start_fl);
       } else {
         set_duration(n, hi - lo);
+        shift_scene_kinds(n, c->start_fl - lo);
       }
       if (lo > c->start_fl) n.audio.fade_in_fl = 0;  // the edge with the fade was cut off
       if (hi < c->end_fl()) n.audio.fade_out_fl = 0;
@@ -1229,6 +1236,7 @@ void cmd_project_import_range(Ctx& x) {
   x.ed.reset_tracks();
   x.ed.repack_main();
   refit_layouts(x.ed, src.settings.canvas_w, src.settings.canvas_h);
+  carry_auto_volume(src, x.ed);
   if (src.extra.contains("creatorId")) d.extra["creatorId"] = src.extra["creatorId"];
   // File names default to the day of the live, not of this copy.
   if (src.extra.contains("createdAt")) d.extra["createdAt"] = src.extra["createdAt"];
@@ -1278,6 +1286,14 @@ const std::unordered_map<std::string, Handler>& handlers() {
       {"music.fit_end", [](Ctx& x) { cmd_music_fit_end(x.ed, x.cmd, x.result); }},
       {"music.replace", [](Ctx& x) { cmd_music_replace(x.ed, x.cmd, x.result); }},
       {"music.set_loop", [](Ctx& x) { cmd_music_set_loop(x.ed, x.cmd, x.result); }},
+      {"clip.volume_kf.add", [](Ctx& x) { cmd_volume_kf_add(x.ed, x.cmd, x.result); }},
+      {"clip.volume_kf.update", [](Ctx& x) { cmd_volume_kf_update(x.ed, x.cmd, x.result); }},
+      {"clip.volume_kf.delete", [](Ctx& x) { cmd_volume_kf_delete(x.ed, x.cmd, x.result); }},
+      {"clip.volume_kf.clear", [](Ctx& x) { cmd_volume_kf_clear(x.ed, x.cmd, x.result); }},
+      {"clip.volume_kf.set_enabled", [](Ctx& x) { cmd_volume_kf_set_enabled(x.ed, x.cmd, x.result); }},
+      {"scene.set_kind", [](Ctx& x) { cmd_scene_set_kind(x.ed, x.cmd, x.result); }},
+      {"scene.clear_kind", [](Ctx& x) { cmd_scene_clear_kind(x.ed, x.cmd, x.result); }},
+      {"music.auto_volume.apply", [](Ctx& x) { cmd_auto_volume_apply(x.ed, x.cmd, x.result); }},
       {"voice.add", [](Ctx& x) { cmd_voice_add(x.ed, x.cmd, x.result); }},
       {"background.set", [](Ctx& x) { cmd_set_background(x.ed, x.cmd, x.result); }},
       {"text.add", cmd_text_add},
@@ -1305,7 +1321,7 @@ bool is_ui_command(const Json& command) {
 std::string coalesce_key(const Json& command) {
   if (!command.is_object()) return {};
   std::string key = command.value("cmd", std::string());
-  for (const char* k : {"clipId", "clipIds", "trackId", "fromClipId", "mediaId", "edge", "subclipId", "regionId"}) {
+  for (const char* k : {"clipId", "clipIds", "trackId", "fromClipId", "mediaId", "edge", "subclipId", "regionId", "pointId"}) {
     if (command.contains(k)) {
       key += '|';
       key += k;
@@ -1314,8 +1330,8 @@ std::string coalesce_key(const Json& command) {
     }
   }
   // Commands that keep what they do not name: another field is another change.
-  if (key.rfind("text.set_motion", 0) == 0 || key.rfind("clip.set_frame", 0) == 0) {
-    for (const char* k : {"in", "out", "radius", "border", "borderColor"})
+  if (key.rfind("text.set_motion", 0) == 0 || key.rfind("clip.set_frame", 0) == 0 || key.rfind("clip.volume_kf.update", 0) == 0) {
+    for (const char* k : {"in", "out", "radius", "border", "borderColor", "gain", "timelineFl", "curve"})
       if (command.contains(k)) key += std::string("|") + k;
   }
   return key;

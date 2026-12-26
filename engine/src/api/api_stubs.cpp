@@ -123,16 +123,4 @@ AC_API ac_result ac_media_transcode_start(ac_engine* engine, const char* /*input
   AC_ENGINE_STUB("ac_media_transcode_start", kSketch, clear_out(out_task));
 }
 
-// --- F-071 volume keyframes / scenes -----------------------------------------
-AC_API ac_result ac_music_scene_analyze_start(ac_project* /*project*/, const char* /*params_json*/,
-                                              ac_task_id* out_task) {
-  AC_STUB("ac_music_scene_analyze_start", kSketch, clear_out(out_task));
-}
-
-AC_API ac_result ac_clip_sample_volume_keyframes(ac_project* /*project*/, const char* /*clip_id*/,
-                                                 int64_t /*t0*/, int64_t /*t1*/, int32_t /*count*/,
-                                                 float* /*gains_out*/) {
-  AC_STUB("ac_clip_sample_volume_keyframes", kSketch, (void)0);
-}
-
 }  // extern "C"

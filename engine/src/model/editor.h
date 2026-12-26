@@ -19,14 +19,17 @@ namespace ac::model {
 // user text; ac_last_error_message is "<reason>: <detail>".
 class CommandError : public std::runtime_error {
  public:
-  CommandError(ac_result code, std::string reason, const std::string& detail)
-      : std::runtime_error(reason + ": " + detail), code_(code), reason_(std::move(reason)) {}
+  // data: goes to the caller as the result JSON of the failed command.
+  CommandError(ac_result code, std::string reason, const std::string& detail, Json data = Json())
+      : std::runtime_error(reason + ": " + detail), code_(code), reason_(std::move(reason)), data_(std::move(data)) {}
   ac_result code() const noexcept { return code_; }
   const std::string& reason() const noexcept { return reason_; }
+  const Json& data() const noexcept { return data_; }
 
  private:
   ac_result code_;
   std::string reason_;
+  Json data_;
 };
 
 // Generates short random ids ("c_1f3a9b2e"). Seedable for deterministic tests.

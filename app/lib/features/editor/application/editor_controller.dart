@@ -15,6 +15,7 @@ import '../../../core/engine/fake_engine.dart';
 import '../../../core/engine/media_ranges.dart';
 import '../../../core/platform/app_paths.dart';
 import '../../media/domain/media_item.dart';
+import '../../music_volume/domain/volume_points.dart';
 import '../domain/canvas_background.dart';
 import '../domain/clip_look.dart';
 import '../domain/clip_speed.dart';
@@ -45,7 +46,11 @@ class EditorState {
     this.subclipId,
     this.creatorId,
     this.background = CanvasBackground.black,
+    this.volumeStatus = const {},
   });
+
+  /// Music clips with volume points, by id (F-071).
+  final Map<String, VolumeStatus> volumeStatus;
 
   /// Canvas background of the project (F-004); clips may have their own.
   final CanvasBackground background;
@@ -143,6 +148,7 @@ class EditorState {
     String? Function()? subclipId,
     String? Function()? creatorId,
     CanvasBackground? background,
+    Map<String, VolumeStatus>? volumeStatus,
   }) => EditorState(
     handle: handle,
     projectDocId: projectDocId,
@@ -164,6 +170,7 @@ class EditorState {
     subclipId: subclipId == null ? this.subclipId : subclipId(),
     creatorId: creatorId == null ? this.creatorId : creatorId(),
     background: background ?? this.background,
+    volumeStatus: volumeStatus ?? this.volumeStatus,
   );
 }
 
@@ -250,6 +257,7 @@ class EditorController extends AsyncNotifier<EditorState> {
     final ui = (doc['ui'] as Map?) ?? const {};
     await _measureTexts(doc);
     final history = await engine.getHistory(handle);
+    final volumes = await _volumeStatus(handle, doc);
     // The project is already on screen when a collaborator hears of it.
     Timer.run(() {
       if (_closed) return;
@@ -266,6 +274,7 @@ class EditorController extends AsyncNotifier<EditorState> {
         playheadFl: (ui['playheadFl'] as int?) ?? 0,
         zoom: (ui['timelineZoom'] as num?)?.toDouble() ?? 1,
         missingFonts: MissingFont.fromWarnings(opened.warnings),
+        volumeStatus: volumes,
       ),
       doc,
       history,
@@ -292,6 +301,27 @@ class EditorController extends AsyncNotifier<EditorState> {
       }
     } on EngineException {
       // Shown as if they were there.
+    }
+  }
+
+  /// Which volume points no longer fit the video (F-071).
+  Future<Map<String, VolumeStatus>> _volumeStatus(
+    ProjectHandle h,
+    JsonMap doc,
+  ) async {
+    if (!_engine.canAutoVolume) return const {};
+    final any = (doc['tracks'] as List? ?? const []).cast<Map>().any(
+      (t) =>
+          t['type'] == 'audio' &&
+          (t['items'] as List).cast<Map>().any(
+            (c) => (c['audio'] as Map?)?['volumeKeyframes'] != null,
+          ),
+    );
+    if (!any) return const {};
+    try {
+      return VolumeStatus.mapFrom(await _engine.getJson(h, 'music_volume'));
+    } on EngineException {
+      return const {};
     }
   }
 
@@ -382,12 +412,19 @@ class EditorController extends AsyncNotifier<EditorState> {
       final rev = await _engine.getRevision(s.handle);
       await _addStatus(s.handle, doc);
       await _measureTexts(doc);
+      final volumes = await _volumeStatus(s.handle, doc);
       final cur = state.value;
       if (cur == null || !ref.mounted) return;
       // Measuring new text can let a later, newer read finish first.
       if (seq < _reloadApplied) return;
       _reloadApplied = seq;
-      state = AsyncData(_fromDoc(cur, doc, history).copyWith(revision: rev));
+      state = AsyncData(
+        _fromDoc(
+          cur,
+          doc,
+          history,
+        ).copyWith(revision: rev, volumeStatus: volumes),
+      );
     } on EngineException {
       // Project closed underneath (disposing); ignore.
     }
@@ -415,23 +452,28 @@ class EditorController extends AsyncNotifier<EditorState> {
     Map<String, String> codes = const {},
     bool quiet = false,
   }) async {
-    if (_textBusy) await settleText();
-    final begin = _gestureBegin;
-    if (begin != null) await begin;
     try {
-      final r = await _engine.execute(_s.handle, command);
-      await _reload();
-      _reportGone(r);
-      if (!quiet && heldToPartial([r]) && !_heldInGesture) {
-        _heldInGesture = _inGesture;
-        reportPartialMedia();
-      }
-      return r;
+      return await tryExecute(command, quiet: quiet);
     } on EngineException catch (e) {
       final code = codes[(e.message ?? '').split(':').first.trim()];
       reportError(code == null ? e : EngineException(e.error, code));
       return null;
     }
+  }
+
+  /// Like [execute], but failures are the caller's to handle.
+  Future<JsonMap> tryExecute(JsonMap command, {bool quiet = false}) async {
+    if (_textBusy) await settleText();
+    final begin = _gestureBegin;
+    if (begin != null) await begin;
+    final r = await _engine.execute(_s.handle, command);
+    await _reload();
+    _reportGone(r);
+    if (!quiet && heldToPartial([r]) && !_heldInGesture) {
+      _heldInGesture = _inGesture;
+      reportPartialMedia();
+    }
+    return r;
   }
 
   void _reportGone(JsonMap r) {

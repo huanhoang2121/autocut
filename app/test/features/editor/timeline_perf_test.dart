@@ -3,6 +3,7 @@
 // canvas recording), so it is a regression guard, not a device measurement.
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:autocut/core/design_system/tokens.dart';
@@ -12,6 +13,7 @@ import 'package:autocut/features/editor/application/media_visuals.dart';
 import 'package:autocut/features/editor/domain/timeline_geometry.dart';
 import 'package:autocut/features/editor/domain/timeline_model.dart';
 import 'package:autocut/features/editor/presentation/timeline/timeline_painter.dart';
+import 'package:autocut/features/music_volume/domain/volume_geometry.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -75,6 +77,72 @@ void main() {
     );
     expect(avg, lessThan(16));
     expect(p95, lessThan(33));
+  });
+
+  test('volume lines with many points: sampled once, painted fast', () {
+    final json = projectJson(200, audioClips: 50);
+    for (final c
+        in ((json['tracks']! as List).first as Map)['items']! as List) {
+      final start = (c as Map)['startFl']! as int;
+      c['role'] = 'music';
+      c['audio'] = {
+        'volumeKeyframes': {
+          'enabled': true,
+          'points': [
+            for (var i = 0; i < 40; i++)
+              {
+                'id': 'k$i',
+                'srcFl': Flicks.fromSeconds(i / 10),
+                'gain': i.isEven ? 0.2 : 1.0,
+                'origin': 'auto',
+                'timelineFl': start + Flicks.fromSeconds(i / 10),
+                'inside': true,
+              },
+          ],
+        },
+      };
+    }
+    final model = TimelineModel.fromProjectJson(json);
+    expect(model.musicClips.first.volumeKf!.points, hasLength(40));
+    var calls = 0;
+    final volumes = VolumeCurves((id, a, b, n) {
+      calls++;
+      return Float32List(n)..fillRange(0, n, 0.5);
+    });
+    double paint(double scroll) {
+      final sw = Stopwatch()..start();
+      final rec = ui.PictureRecorder();
+      TimelineTracksPainter(
+        model: model,
+        layout: TrackLayout(model, TrackMetrics.medium, strip: 28),
+        viewport: TimelineViewport(pxPerSecond: 50, scrollSeconds: scroll),
+        selection: {for (final c in model.musicClips) c.id},
+        playheadFl: 0,
+        palette: TimelinePalette(AcColors.dark, Brightness.dark),
+        metrics: TrackMetrics.medium,
+        visuals: FakeVisuals(),
+        labelStyle: AcTypography.desktop.caption,
+        volumes: volumes,
+        volumeLabel: (_) => '',
+      ).paint(Canvas(rec), const Size(1200, 300));
+      rec.endRecording().dispose();
+      return sw.elapsedMicroseconds / 1000;
+    }
+
+    for (var i = 0; i < 20; i++) {
+      paint(i * 2.0);
+    }
+    calls = 0;
+    final times = [
+      for (var f = 0; f < 60; f++)
+        [for (var r = 0; r < 3; r++) paint(10 + f / 20)].reduce(math.min),
+    ];
+    final avg = times.reduce((a, b) => a + b) / times.length;
+    // ignore: avoid_print
+    print('timeline paint with volume lines: avg ${avg.toStringAsFixed(2)} ms');
+    expect(avg, lessThan(16));
+    // Scrolling back and forth asks the engine for next to nothing.
+    expect(calls, lessThan(5));
   });
 
   test('hatching of a long rest of partial media: only what is seen', () {

@@ -910,3 +910,37 @@ class AcRecorderBindings {
   final int Function(Pointer<Void>, Pointer<AcRecorderStatus>) ac_recorder_get;
   final int Function(AcProjectPtr, Pointer<Utf8>) ac_recording_discard;
 }
+
+/// Automatic music volume (m3-music-auto-volume.md); ABI 0.14.
+class AcAutoVolumeBindings {
+  AcAutoVolumeBindings(DynamicLibrary lib)
+    : ac_music_scene_analyze_start = lib
+          .lookupFunction<
+            Int32 Function(AcProjectPtr, Pointer<Utf8>, Pointer<Uint64>),
+            int Function(AcProjectPtr, Pointer<Utf8>, Pointer<Uint64>)
+          >('ac_music_scene_analyze_start'),
+      ac_clip_sample_volume_keyframes = lib
+          .lookupFunction<
+            Int32 Function(
+              AcProjectPtr,
+              Pointer<Utf8>,
+              Int64,
+              Int64,
+              Int32,
+              Pointer<Float>,
+            ),
+            int Function(
+              AcProjectPtr,
+              Pointer<Utf8>,
+              int,
+              int,
+              int,
+              Pointer<Float>,
+            )
+          >('ac_clip_sample_volume_keyframes');
+
+  final int Function(AcProjectPtr, Pointer<Utf8>, Pointer<Uint64>)
+  ac_music_scene_analyze_start;
+  final int Function(AcProjectPtr, Pointer<Utf8>, int, int, int, Pointer<Float>)
+  ac_clip_sample_volume_keyframes;
+}

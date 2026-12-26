@@ -2857,9 +2857,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get musicScenes => 'Âm lượng theo cảnh…';
 
   @override
-  String get musicScenesSoon => 'Sắp có · M3';
-
-  @override
   String musicLonger(String seconds) {
     return 'Nhạc dài hơn video $seconds giây';
   }
@@ -4454,4 +4451,300 @@ class AppLocalizationsVi extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get avolVoice => 'Giảm nhạc khi có giọng';
+
+  @override
+  String avolVoiceHint(String level) {
+    return 'Khi có người nói, nhạc còn $level';
+  }
+
+  @override
+  String get avolTitle => 'Âm lượng theo cảnh';
+
+  @override
+  String get avolModeVoice => 'Khi có giọng';
+
+  @override
+  String get avolModeScenes => 'Theo cảnh';
+
+  @override
+  String get avolNeedUpdate => 'Cần cập nhật app để tự chỉnh âm lượng nhạc';
+
+  @override
+  String avolSearching(String percent) {
+    return 'Đang tìm đoạn nói… $percent%';
+  }
+
+  @override
+  String avolApplied(int count) {
+    return '✓ Đã áp · $count điểm';
+  }
+
+  @override
+  String avolManual(int count) {
+    return '$count điểm đặt tay';
+  }
+
+  @override
+  String get avolEdited => 'đã chỉnh tay';
+
+  @override
+  String get avolIntroVoice =>
+      'App tìm những đoạn có người nói rồi hạ nhạc ở đó. Việc này chạy trên máy, trong lúc đó vẫn dựng được.';
+
+  @override
+  String get avolIntroScenes =>
+      'App chia video thành đoạn nói, timelapse và b-roll rồi đặt mức nhạc cho từng đoạn. Việc này chạy trên máy, trong lúc đó vẫn dựng được.';
+
+  @override
+  String get avolApply => 'Áp mức theo cảnh';
+
+  @override
+  String get avolReapply => 'Áp lại';
+
+  @override
+  String get avolClear => 'Xoá toàn bộ điểm';
+
+  @override
+  String get avolStale => 'Cảnh đã thay đổi';
+
+  @override
+  String get avolStepNote => 'Mỗi lần áp = 1 bước hoàn tác';
+
+  @override
+  String get avolLevels => 'Bảng mức';
+
+  @override
+  String get avolLevelsEdit => 'Sửa ›';
+
+  @override
+  String get avolLevelsTitle => 'Mức nhạc theo cảnh';
+
+  @override
+  String get avolLevelsNote => 'Nhân với âm lượng clip hiện có.';
+
+  @override
+  String get avolLevelsScope =>
+      'Dùng chung cho mọi dự án. Clip đã áp giữ mức cũ tới khi bấm Áp lại.';
+
+  @override
+  String get avolLevelsDefault => 'Về mặc định';
+
+  @override
+  String avolLevelsLow(String level) {
+    return 'Mức \"dưới lời nói\" $level thấp hơn 0,1: nhạc gần như mất. Khi tự áp, app không đặt dưới 0,1.';
+  }
+
+  @override
+  String get avolRowSpeech => 'Dưới lời nói';
+
+  @override
+  String get avolRowBroll => 'B-roll không lời';
+
+  @override
+  String get avolRowQuiet => 'Không có lời nói';
+
+  @override
+  String get avolRowFilm => 'Cảnh \"phim\"';
+
+  @override
+  String get avolKindSpeech => 'Nói';
+
+  @override
+  String get avolKindQuiet => 'Không nói';
+
+  @override
+  String get avolKindBroll => 'B-roll';
+
+  @override
+  String get avolKindTimelapse => 'Timelapse';
+
+  @override
+  String get avolKindTeaser => 'Teaser';
+
+  @override
+  String get avolKindMontage => 'Montage';
+
+  @override
+  String get avolKindMagic => 'Magic';
+
+  @override
+  String get avolKindFilm => 'Phim';
+
+  @override
+  String get avolStrip => 'Cảnh';
+
+  @override
+  String get avolSceneHere => 'Cảnh ở playhead';
+
+  @override
+  String get avolSceneAuto => 'tự nhận';
+
+  @override
+  String get avolSceneManual => 'đặt tay';
+
+  @override
+  String get avolSceneReset => 'Về tự nhận';
+
+  @override
+  String get avolSceneNote =>
+      'Đổi = đặt tay cho đoạn này (dấu ◤ trên dải Cảnh). Bấm Áp lại để nhạc đổi theo.';
+
+  @override
+  String get avolSceneNone => 'Chưa có cảnh ở playhead';
+
+  @override
+  String get avolPoint => 'Điểm đang chọn';
+
+  @override
+  String get avolPointNone =>
+      'Bấm một điểm trên đường âm lượng để sửa. Alt+nhấp để thêm điểm.';
+
+  @override
+  String get avolPointNoneTouch =>
+      'Chạm một điểm trên đường âm lượng để sửa. Nhấn giữ trên đường để thêm điểm.';
+
+  @override
+  String get avolPointTime => 'Thời điểm';
+
+  @override
+  String get avolPointLevel => 'Mức';
+
+  @override
+  String get avolPointDelete => 'Xoá điểm';
+
+  @override
+  String get avolPointSet => 'Đặt mức…';
+
+  @override
+  String get avolPointScene => 'Về mức theo cảnh';
+
+  @override
+  String get avolPointPrev => 'Điểm trước';
+
+  @override
+  String get avolPointNext => 'Điểm sau';
+
+  @override
+  String get avolPointAdd => 'Thêm điểm ở playhead';
+
+  @override
+  String get avolLess => 'Giảm 0,05';
+
+  @override
+  String get avolMore => 'Tăng 0,05';
+
+  @override
+  String get avolSilent => 'im lặng';
+
+  @override
+  String avolLevelAt(String level) {
+    return 'Mức nhạc tại playhead: $level';
+  }
+
+  @override
+  String avolChipScenes(int count) {
+    return 'theo cảnh · $count điểm';
+  }
+
+  @override
+  String avolChipVoice(int count) {
+    return 'khi có giọng · $count điểm';
+  }
+
+  @override
+  String avolChipManual(int count) {
+    return '$count điểm';
+  }
+
+  @override
+  String get avolChipStale => 'cảnh đã đổi';
+
+  @override
+  String avolDone(int count) {
+    return 'Đã đặt $count điểm âm lượng';
+  }
+
+  @override
+  String get avolNoSpeech => 'Không thấy đoạn nói nào';
+
+  @override
+  String avolUnheard(int count, String names) {
+    return 'Không nghe được $count clip (mất tệp hoặc không đọc được), coi như im lặng: $names';
+  }
+
+  @override
+  String avolSkipped(int count) {
+    return '$count clip nhạc thay thế của vùng được giữ nguyên';
+  }
+
+  @override
+  String avolKept(int count) {
+    return 'giữ $count điểm sửa tay';
+  }
+
+  @override
+  String get avolClamped => 'mức dưới lời nói được nâng lên 0,1';
+
+  @override
+  String get avolCleared => 'Đã xoá các điểm âm lượng';
+
+  @override
+  String get avolResetTitle => 'Đưa âm lượng clip nhạc về 100%?';
+
+  @override
+  String avolResetBody(String percent) {
+    return 'Clip nhạc đang ở $percent%. Mức tự áp nhân với âm lượng này, nên nhạc sẽ nhỏ hơn bảng mức.';
+  }
+
+  @override
+  String get avolResetYes => 'Đưa về 100%';
+
+  @override
+  String avolResetNo(String percent) {
+    return 'Giữ $percent%';
+  }
+
+  @override
+  String get avolKeepTitle => 'Áp lại theo cảnh hiện tại?';
+
+  @override
+  String avolKeepBody(int count) {
+    return '$count điểm bạn đã sửa tay. Giữ các điểm đó hay dựng lại toàn bộ?';
+  }
+
+  @override
+  String get avolOverwrite => 'Ghi đè tất cả';
+
+  @override
+  String get avolKeep => 'Giữ điểm sửa tay';
+
+  @override
+  String get avolEnabled => 'Dùng đường âm lượng';
+
+  @override
+  String get avolAll => 'Áp cho mọi clip nhạc';
+
+  @override
+  String avolSceneItem(String kind, String level) {
+    return '$kind · mức $level';
+  }
+
+  @override
+  String get errAvolOutdated =>
+      'Video vẫn đang thay đổi. Dừng sửa rồi bấm Áp lại.';
+
+  @override
+  String get errAvolRunning => 'Đang tìm đoạn nói cho lần áp trước';
+
+  @override
+  String get errBadGain => 'Mức phải từ 0 đến 2';
+
+  @override
+  String get errPointGone => 'Điểm âm lượng này không còn nữa';
+
+  @override
+  String get errNoKeyframes => 'Clip chưa có điểm âm lượng';
 }

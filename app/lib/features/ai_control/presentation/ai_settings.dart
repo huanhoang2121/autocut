@@ -25,24 +25,27 @@ String get aiCliPath => p.join(
   Platform.isWindows ? 'autocut.exe' : 'autocut',
 );
 
-Future<void> showAiSettings(BuildContext context) => showDialog<void>(
-  context: context,
-  routeSettings: const RouteSettings(name: 'ai-settings'),
-  builder: (context) {
-    final l = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(l.aiTitle),
-      content: const SizedBox(width: 620, child: AiSettingsPanel()),
-      actions: [
-        TextButton(
-          key: const ValueKey('ai-settings-close'),
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l.closeLabel),
-        ),
-      ],
+/// [more] opens the other settings of the app.
+Future<void> showAiSettings(BuildContext context, {Widget? more}) =>
+    showDialog<void>(
+      context: context,
+      routeSettings: const RouteSettings(name: 'ai-settings'),
+      builder: (context) {
+        final l = AppLocalizations.of(context);
+        return AlertDialog(
+          title: Text(l.aiTitle),
+          content: const SizedBox(width: 620, child: AiSettingsPanel()),
+          actions: [
+            ?more,
+            TextButton(
+              key: const ValueKey('ai-settings-close'),
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l.closeLabel),
+            ),
+          ],
+        );
+      },
     );
-  },
-);
 
 class AiSettingsPanel extends ConsumerStatefulWidget {
   const AiSettingsPanel({super.key, this.cliPath});

@@ -3,11 +3,13 @@
 #include <algorithm>
 #include <cmath>
 #include <numeric>
+#include <optional>
 
 #include "audio/loop_reader.h"
 #include "audio/sounds.h"
 #include "model/music.h"
 #include "model/mutes.h"
+#include "model/volume_curve.h"
 
 namespace ac::audio {
 namespace {
@@ -241,8 +243,11 @@ void Mixer::mix(const model::Document& doc, int64_t start, int frames, float* ou
       model::effective_fades(c, &in_fl, &out_fl);
       const int64_t fade_in = fl_to_sample(in_fl), fade_out = fl_to_sample(out_fl);
       float* o = out + (a - start) * kChannels;
+      std::optional<model::CurveReader> curve;
+      if (c.audio.curve && c.audio.curve->enabled) curve.emplace(c.audio.curve->points);
       for (int i = 0; i < n; ++i) {
-        const float g = gain * fade_gain(a + i, cs, ce, fade_in, fade_out);
+        float g = gain * fade_gain(a + i, cs, ce, fade_in, fade_out);
+        if (curve) g *= static_cast<float>(curve->at(model::source_position(c, sample_to_fl(a + i))));
         for (int ch = 0; ch < kChannels; ++ch) o[i * kChannels + ch] += g * clip_[static_cast<size_t>(i * kChannels + ch)];
       }
     }

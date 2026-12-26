@@ -185,6 +185,18 @@ final Map<String, Json> _muteStyle = {
   'label': str('What was said, for the list.'),
 };
 
+final _pointId = str('Point id, from volumeKeyframes (detail: full).');
+
+const _sceneKinds = [
+  'speech',
+  'broll',
+  'timelapse',
+  'teaser',
+  'montage',
+  'magic',
+  'film',
+];
+
 final _regionTimes = {
   'startSec': number('Start on the timeline.', min: 0),
   'endSec': number('End on the timeline.', min: 0),
@@ -617,8 +629,7 @@ final List<CommandSpec> controlCommands = [
         'Background music: the songs one after another from atSec on one free '
         'audio track, cut at the end of the video, at full volume with fades. '
         'Songs that would start after the end are skipped. Import the files '
-        'first (media_import). Under speech, set the volume to 0.2 with '
-        'clip.set_volume.',
+        'first (media_import). Lower it under speech with music.auto_volume.',
     params: object(
       {
         'mediaIds': listOf(_mediaId, 'Songs in playing order.', min: 1),
@@ -694,6 +705,173 @@ final List<CommandSpec> controlCommands = [
       'music_banned',
     ],
     example: {'clipId': 'c_4', 'mediaId': 'm_3'},
+  ),
+  CommandSpec(
+    name: 'music.auto_volume',
+    label: 'Âm lượng nhạc tự động',
+    feature: 'F-071',
+    description:
+        'Set the volume of music by what is on the main track: the app looks '
+        'for speech, then puts volume points on the music (1 s ramps). voice '
+        '= low under speech only; scenes = also by kind of scene (see '
+        'scene.set_kind). Answers when done; the first time that can take a '
+        'minute for a long video. Levels come from the settings of the app '
+        'and multiply the clip volume, so use resetVolume when that is not 1. '
+        'Not in a batch. Run it again after changing the video.',
+    params: object(
+      {
+        'clipIds': listOf(
+          str('Clip id.'),
+          'Music clips. Default: all but the music of mute regions.',
+          min: 1,
+        ),
+        'mode': str('What sets the level.', oneOf: ['voice', 'scenes']),
+        'resetVolume': boolean('Also set the clip volume to 1.'),
+        'userPoints': str(
+          'What to do with points made by hand; needed when there are any.',
+          oneOf: ['keep', 'overwrite'],
+        ),
+      },
+      required: ['mode'],
+    ),
+    returns:
+        'count, points, keptUserPoints, clamped (speech level raised to 0.1), '
+        'skipped, noSpeech?, unheard? (clips that are missing or cannot be '
+        'read, taken as silent)',
+    errors: [
+      'clip_not_found',
+      'not_music',
+      'no_music',
+      'no_main_clip',
+      'user_points_exist',
+      'scenes_outdated',
+      'model_missing',
+      'auto_volume_running',
+      'cancelled',
+    ],
+    example: {'mode': 'voice'},
+  ),
+  CommandSpec(
+    name: 'clip.volume_kf.add',
+    label: 'Thêm điểm âm lượng',
+    feature: 'F-071',
+    description:
+        'Add a point to the volume line of a clip. Within one frame of '
+        'another point, that one is changed instead.',
+    params: object(
+      {
+        'clipId': _clipId,
+        'timelineSec': number('Timeline time, inside the clip.', min: 0),
+        'gain': number(
+          'Factor on top of the clip volume. Default: the line there.',
+          min: 0,
+          max: 2,
+        ),
+        'curve': str(
+          'Way to the next point. Default smooth.',
+          oneOf: ['smooth', 'linear'],
+        ),
+      },
+      required: ['clipId', 'timelineSec'],
+    ),
+    returns: 'pointId',
+    errors: ['clip_not_found', 'no_audio', 'bad_gain'],
+    example: {'clipId': 'c_4', 'timelineSec': 1, 'gain': 0.5},
+  ),
+  CommandSpec(
+    name: 'clip.volume_kf.update',
+    label: 'Sửa điểm âm lượng',
+    feature: 'F-071',
+    description:
+        'Move a volume point or change its level. It stays between its '
+        'neighbours and inside the clip.',
+    params: object(
+      {
+        'clipId': _clipId,
+        'pointId': _pointId,
+        'timelineSec': number('New timeline time.', min: 0),
+        'gain': number('Factor on top of the clip volume.', min: 0, max: 2),
+        'curve': str('Way to the next point.', oneOf: ['smooth', 'linear']),
+      },
+      required: ['clipId', 'pointId'],
+    ),
+    returns: 'pointId',
+    errors: ['clip_not_found', 'point_not_found', 'bad_gain'],
+    example: {'clipId': 'c_4', 'pointId': 'p_1', 'gain': 0.3},
+  ),
+  CommandSpec(
+    name: 'clip.volume_kf.delete',
+    label: 'Xoá điểm âm lượng',
+    feature: 'F-071',
+    description: 'Delete volume points of a clip.',
+    params: object(
+      {
+        'clipId': _clipId,
+        'pointIds': listOf(_pointId, 'Points to delete.', min: 1),
+      },
+      required: ['clipId', 'pointIds'],
+    ),
+    returns: 'count',
+    errors: ['clip_not_found', 'point_not_found'],
+    example: {
+      'clipId': 'c_4',
+      'pointIds': ['p_1'],
+    },
+  ),
+  CommandSpec(
+    name: 'clip.volume_kf.clear',
+    label: 'Xoá toàn bộ điểm âm lượng',
+    feature: 'F-071',
+    description:
+        'Remove the volume line of clips: back to their constant volume.',
+    params: object({'clipIds': _clipIds}, required: ['clipIds']),
+    returns: 'count',
+    errors: ['clip_not_found'],
+    example: {
+      'clipIds': ['c_4'],
+    },
+  ),
+  CommandSpec(
+    name: 'clip.volume_kf.set_enabled',
+    label: 'Bật tắt điểm âm lượng',
+    feature: 'F-071',
+    description: 'Switch the volume line of clips off or on, points kept.',
+    params: object(
+      {'clipIds': _clipIds, 'enabled': boolean('Used or not.')},
+      required: ['clipIds', 'enabled'],
+    ),
+    returns: 'count',
+    errors: ['clip_not_found', 'no_keyframes'],
+    example: {
+      'clipIds': ['c_4'],
+      'enabled': false,
+    },
+  ),
+  CommandSpec(
+    name: 'scene.set_kind',
+    label: 'Đặt loại cảnh',
+    feature: 'F-071',
+    description:
+        'Say what a part of the main track is, for music.auto_volume with '
+        'mode scenes. Moves with the video. Does not change the music until '
+        'that is run again.',
+    params: object(
+      {..._regionTimes, 'kind': str('Kind of scene.', oneOf: _sceneKinds)},
+      required: ['startSec', 'endSec', 'kind'],
+    ),
+    returns: 'count',
+    errors: ['bad_kind', 'bad_range', 'no_main_clip'],
+    example: {'startSec': 0, 'endSec': 1, 'kind': 'teaser'},
+  ),
+  CommandSpec(
+    name: 'scene.clear_kind',
+    label: 'Bỏ loại cảnh đặt tay',
+    feature: 'F-071',
+    description: 'Back to the kind the app finds by itself.',
+    params: object(_regionTimes, required: ['startSec', 'endSec']),
+    returns: 'count',
+    errors: ['bad_range', 'no_main_clip'],
+    example: {'startSec': 0, 'endSec': 1},
   ),
   CommandSpec(
     name: 'background.set',

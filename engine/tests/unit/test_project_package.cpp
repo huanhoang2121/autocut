@@ -228,6 +228,39 @@ class ProjectPackage : public ::testing::Test {
     return run(p, {{"cmd", "media.add"}, {"locator", u8s(file)}, {"probe", probe}})["mediaId"];
   }
 
+  // Music with points made by scene and by hand, and scenes set by hand (F-071).
+  // The videos are muted: nothing has to be listened to.
+  static void add_volume_points(Machine& m, ac_project* p, const std::string& music) {
+    Json clips = Json::array();
+    const Json doc = view(p, "project");
+    for (const Json& t : doc["tracks"])
+      for (const Json& c : t["items"])
+        if (c["type"] == "video") clips.push_back(c["id"]);
+    run(p, {{"cmd", "clip.set_muted"}, {"clipIds", clips}, {"muted", true}});
+    run(p, {{"cmd", "scene.set_kind"}, {"startFl", S}, {"endFl", 2 * S}, {"kind", "speech"}});
+    ac_task_id t = 0;
+    ASSERT_EQ(ac_music_scene_analyze_start(p, R"({"mode":"scenes"})", &t), AC_OK) << ac_last_error_message();
+    const Done d = m.wait(t);
+    ASSERT_TRUE(d.ok()) << d.json.dump();
+    Json apply = d.json;
+    apply["cmd"] = "music.auto_volume.apply";
+    apply["mode"] = "scenes";
+    apply["clipIds"] = {music};
+    EXPECT_GE(run(p, apply)["points"], 2);
+    run(p, {{"cmd", "clip.volume_kf.add"}, {"clipId", music}, {"timelineFl", 2 * S + S / 2}, {"gain", 1.3}, {"curve", "linear"}});
+    const Json v = view(p, "music_volume")["clips"];
+    ASSERT_EQ(v.size(), 1u);
+    EXPECT_EQ(v[0]["stale"], false);
+    EXPECT_EQ(v[0]["userPoints"], 1);
+  }
+  static Json view(ac_project* p, const char* query) {
+    char* out = nullptr;
+    EXPECT_EQ(ac_project_get_json(p, query, &out), AC_OK) << ac_last_error_message();
+    const Json j = out != nullptr ? Json::parse(out) : Json();
+    ac_string_free(out);
+    return j;
+  }
+
   // Two videos of the same name in different folders, a voice recording in the
   // project folder, an unused picture, the first video twice, and fields and
   // sections this version does not know.
@@ -541,6 +574,25 @@ TEST_F(ProjectPackage, OpenProjectPackedAndImportedOnOneMachine) {
   ASSERT_EQ(ac_project_close(p), AC_OK);
   fs::remove_all(root_ / "quay");  // the originals are not needed any more
   EXPECT_EQ(a_->owned(fs::u8path(d.json["projectDir"].get<std::string>()))["items"].size(), 4u);
+}
+
+TEST_F(ProjectPackage, VolumePointsAreThereAfterReopening) {
+  const fs::path dir = make_project(*a_);
+  ac_project* p = nullptr;
+  ASSERT_EQ(ac_project_open(a_->engine, u8s(dir).c_str(), &p, nullptr), AC_OK) << ac_last_error_message();
+  const std::string music = run(p, {{"cmd", "music.add"}, {"mediaIds", {ids_[0]}}, {"atFl", 0}})["clipIds"][0];
+  add_volume_points(*a_, p, music);
+  if (HasFatalFailure()) return;
+  const Json tracks = view(p, "project")["tracks"], volumes = view(p, "music_volume");
+  ASSERT_EQ(ac_project_close(p), AC_OK);
+  a_->stop();
+  a_->start();
+  ASSERT_EQ(ac_project_open(a_->engine, u8s(dir).c_str(), &p, nullptr), AC_OK) << ac_last_error_message();
+  EXPECT_EQ(view(p, "project")["tracks"], tracks);
+  EXPECT_EQ(view(p, "music_volume"), volumes);
+  EXPECT_NE(tracks.dump().find("sceneKinds"), std::string::npos);
+  EXPECT_NE(tracks.dump().find("volumeKeyframes"), std::string::npos);
+  ASSERT_EQ(ac_project_close(p), AC_OK);
 }
 
 // --- export: options and failures -----------------------------------------------------
@@ -1471,6 +1523,44 @@ TEST_F(UsedRanges, RoundTrip) {
   r = run(p, {{"cmd", "clip.trim"}, {"clipId", first}, {"edge", "end"}, {"deltaFl", 20 * S}});
   EXPECT_TRUE(r["clamped"].is_null()) << r.dump();
   ASSERT_EQ(ac_project_close(p), AC_OK);
+}
+
+// F-071: points and scenes travel with both kinds, and the film stays the same.
+TEST_F(UsedRanges, VolumePointsTravelWithThePackage) {
+  make();
+  if (HasFatalFailure()) return;
+  ac_project* p = open(*a_, src_);
+  std::string music;
+  const Json doc = view(p, "project");
+  for (const Json& t : doc["tracks"])
+    for (const Json& c : t["items"])
+      if (c["type"] == "audio") music = c["id"];
+  ASSERT_EQ(ac_project_close(p), AC_OK);
+  const std::vector<std::string> plain = film(*a_, src_);
+  p = open(*a_, src_);
+  add_volume_points(*a_, p, music);
+  if (HasFatalFailure()) return;
+  const Json volumes = view(p, "music_volume");
+  ASSERT_EQ(ac_project_close(p), AC_OK);
+  const std::vector<std::string> was = film(*a_, src_);
+  EXPECT_NE(was, plain);
+  const Json tracks = stored(src_)["tracks"];
+  EXPECT_NE(tracks.dump().find("sceneKinds"), std::string::npos);
+  for (const char* kind : {"full", "used_ranges"}) {
+    const fs::path file = out_ / (std::string(kind) + ".acpkg");
+    const Done d = a_->pack(src_, file, {{"kind", kind}});
+    ASSERT_TRUE(d.ok()) << kind << d.json.dump();
+    EXPECT_EQ(d.json["kind"], kind);
+    Machine m(root_ / (std::string("m_") + kind));
+    const Done u = m.unpack(file);
+    ASSERT_TRUE(u.ok()) << kind << u.json.dump();
+    const fs::path dir = fs::u8path(u.json["projectDir"].get<std::string>());
+    EXPECT_EQ(stored(dir)["tracks"], tracks) << kind;
+    ac_project* q = open(m, dir);
+    EXPECT_EQ(view(q, "music_volume"), volumes) << kind;
+    ASSERT_EQ(ac_project_close(q), AC_OK);
+    EXPECT_EQ(film(m, dir), was) << kind;
+  }
 }
 
 TEST_F(UsedRanges, WhatStaysWhole) {

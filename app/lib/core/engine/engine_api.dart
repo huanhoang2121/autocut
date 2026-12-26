@@ -401,6 +401,26 @@ abstract interface class EngineApi {
   /// file behind when it fails or is cancelled.
   EngineTask<ExtractedAudio> extractAudio(AudioExtractRequest request);
 
+  // --- Automatic music volume (m3-music-auto-volume.md, F-071) -------------
+
+  /// This engine has volume points and [analyzeMusicScenes] (ABI 0.14).
+  bool get canAutoVolume;
+
+  /// `ac_music_scene_analyze_start` with [mode] `voice` or `scenes`: what
+  /// happens when, `{signature, speechSource, scenes, cutsFl}`. The project is
+  /// not changed. Reason: `model_missing`.
+  EngineTask<JsonMap> analyzeMusicScenes(ProjectHandle project, String mode);
+
+  /// `ac_clip_sample_volume_keyframes`: the volume points of a clip at [count]
+  /// evenly spaced timeline times from [t0] to [t1]. Fast enough for painting.
+  Float32List sampleVolume(
+    ProjectHandle project,
+    String clipId,
+    int t0,
+    int t1,
+    int count,
+  );
+
   // --- Microphone (m2-music-voice.md 4) --------------------------------------
 
   /// `ac_audio_inputs`; does not open the microphone.

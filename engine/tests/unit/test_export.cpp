@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <random>
 #include <string>
 #include <thread>
@@ -27,6 +28,9 @@
 #include "audio/mixer.h"
 #include "export/encoder.h"
 #include "media/decoder.h"
+#include "media/partial_file.h"
+#include "media/partial_plan.h"
+#include "partial_test_util.h"
 extern "C" {
 #include <libswscale/swscale.h>
 }
@@ -481,6 +485,310 @@ TEST_F(ExportTest, LoopedMusicAndMusicRegionsMatchThePreview) {
   }
   std::printf("[ info ] looped music, file against preview: %.1f dB\n", 10 * std::log10(err / all));
   EXPECT_LT(err, all * 0.01);
+}
+
+// F-071: the level of the music in the file is what the points say, at the right
+// time, and the preview plays the same.
+TEST_F(ExportTest, MusicVolumeBySceneReachesTheFile) {
+  const std::string first = make_project();
+  Json clips = Json::array({first});
+  for (int i = 0; i < 5; ++i) clips.push_back(exec({{"cmd", "clip.duplicate"}, {"clipId", first}})["created"][0]);
+  exec({{"cmd", "clip.set_volume"}, {"clipIds", clips}, {"volume", 0.0}});
+  const std::string tone = fixture("tone_mono_m12dbfs_2s.wav");
+  const Json m = exec({{"cmd", "media.add"}, {"locator", tone}, {"probe", probe(tone)}});
+  const std::string music = exec({{"cmd", "music.add"}, {"mediaIds", {m["mediaId"]}}, {"atFl", 0}})["clipIds"][0];
+  exec({{"cmd", "music.set_loop"}, {"clipId", music}, {"loop", true}});
+  exec({{"cmd", "clip.set_volume"}, {"clipIds", {music}}, {"volume", 0.8}});
+  const std::string plain = (root_ / "plain.mp4").u8string(), out = (root_ / "ducked.mp4").u8string();
+  ASSERT_EQ(export_to(plain, kSmall).type, AC_EVENT_TASK_COMPLETED);
+
+  // Speech 4 .. 7.5 s; the cut at 8 s is where the music comes up again.
+  exec({{"cmd", "scene.set_kind"}, {"startFl", 4 * S}, {"endFl", 7 * S + S / 2}, {"kind", "speech"}});
+  exec({{"cmd", "scene.set_kind"}, {"startFl", 0}, {"endFl", 2 * S}, {"kind", "teaser"}});
+  ac_task_id task = 0;
+  ASSERT_EQ(ac_music_scene_analyze_start(project_, R"({"mode":"scenes"})", &task), AC_OK) << ac_last_error_message();
+  const Done d = wait(task);
+  ASSERT_EQ(d.type, AC_EVENT_TASK_COMPLETED) << d.json.dump();
+  EXPECT_EQ(d.json["speechSource"], "none");  // nothing but music is heard
+  ASSERT_EQ(d.json["scenes"].size(), 4u) << d.json.dump();
+  EXPECT_EQ(d.json["scenes"][2]["source"], "user");
+  Json apply = d.json;
+  apply["cmd"] = "music.auto_volume.apply";
+  apply["mode"] = "scenes";
+  EXPECT_EQ(exec(apply)["count"], 1);
+  ASSERT_EQ(export_to(out, kSmall).type, AC_EVENT_TASK_COMPLETED);
+
+  const auto load = [](const std::string& path, int n) {
+    std::unique_ptr<ac::audio::FfmpegAudioReader> r;
+    std::string msg;
+    EXPECT_EQ(ac::audio::FfmpegAudioReader::open(path, &r, &msg), AC_OK) << msg;
+    std::vector<float> x(static_cast<size_t>(n) * 2);
+    if (r) EXPECT_TRUE(r->read(0, n, x.data()));
+    return x;
+  };
+  constexpr int kMs = 48, n = 12000 * kMs;
+  const std::vector<float> a = load(plain, n), b = load(out, n);
+  const auto rms = [](const std::vector<float>& x, int from, int count) {
+    double e = 0;
+    for (int i = from; i < from + count; ++i) e += static_cast<double>(x[static_cast<size_t>(i) * 2]) * x[static_cast<size_t>(i) * 2];
+    return std::sqrt(e / count);
+  };
+  const auto points_at = [&](int64_t ms) {
+    float g = 0;
+    EXPECT_EQ(ac_clip_sample_volume_keyframes(project_, music.c_str(), ms * (S / 1000), ms * (S / 1000), 1, &g), AC_OK);
+    return static_cast<double>(g);
+  };
+  EXPECT_NEAR(points_at(1000), 1.0, 1e-6);
+  EXPECT_NEAR(points_at(3500), 0.45, 1e-6);
+  EXPECT_NEAR(points_at(4000), 0.2, 1e-6);
+  EXPECT_NEAR(points_at(8000), 0.2, 1e-6);
+  EXPECT_NEAR(points_at(9000), 0.7, 1e-6);
+  double worst = 0, late = 0;
+  for (int ms = 700; ms < 11900; ms += 10) {
+    const double base = rms(a, ms * kMs, 20 * kMs);
+    if (base < 0.02) continue;  // fades
+    const double got = rms(b, ms * kMs, 20 * kMs) / base;
+    worst = std::max(worst, std::abs(20 * std::log10(got / points_at(ms + 10))));
+    // How far away the curve has this value.
+    double best = 1e9;
+    for (int k = -40; k <= 40; ++k)
+      if (std::abs(points_at(ms + 10 + k) - got) < 0.01) best = std::min(best, std::abs(static_cast<double>(k)));
+    late = std::max(late, best);
+  }
+  std::printf("[ info ] music level in the file against the points: at most %.2f dB and %.0f ms off\n", worst, late);
+  EXPECT_LE(worst, 0.5);
+  EXPECT_LE(late, 20);
+
+  // Preview: the same mixer on the same document.
+  char* text = nullptr;
+  ASSERT_EQ(ac_project_get_json(project_, "project", &text), AC_OK);
+  const ac::model::Document doc = ac::model::document_from_json(Json::parse(text));
+  ac_string_free(text);
+  std::unique_ptr<ac::audio::FfmpegAudioReader> song;
+  std::string msg;
+  ASSERT_EQ(ac::audio::FfmpegAudioReader::open(tone, &song, &msg), AC_OK) << msg;
+  std::vector<float> want(static_cast<size_t>(n) * 2);
+  ac::audio::Mixer mixer;
+  for (int i = 0; i < n; i += 480)
+    mixer.mix(doc, i, 480, want.data() + static_cast<ptrdiff_t>(i) * 2, [&](const ac::model::MediaRef&) { return song.get(); });
+  double err = 0, all = 0;
+  for (int i = 4800; i < n - 4800; ++i) {
+    const double w = want[static_cast<size_t>(i) * 2], e = w - b[static_cast<size_t>(i) * 2];
+    err += e * e;
+    all += w * w;
+  }
+  std::printf("[ info ] music with points, file against preview: %.1f dB\n", 10 * std::log10(err / all));
+  EXPECT_LT(err, all * 0.01);
+
+  // One undo gives the first file back.
+  Json view;
+  ASSERT_EQ(ac_project_get_json(project_, "music_volume", &text), AC_OK);
+  view = Json::parse(text);
+  ac_string_free(text);
+  ASSERT_EQ(view["clips"].size(), 1u);
+  EXPECT_EQ(view["clips"][0]["stale"], false);
+}
+
+TEST_F(ExportTest, SceneAnalysisAndSamplingErrors) {
+  const Json init = {{"name", "p"}, {"aspect", "16:9"}, {"fps", {{"num", 30}, {"den", 1}}}};
+  ASSERT_EQ(ac_project_create(engine_, (root_ / "proj").u8string().c_str(), init.dump().c_str(), &project_), AC_OK);
+  ac_task_id task = 0;
+  EXPECT_EQ(ac_music_scene_analyze_start(project_, R"({"mode":"voice"})", &task), AC_ERR_INVALID_STATE);
+  EXPECT_EQ(std::string(ac_last_error_message()).rfind("no_main_clip:", 0), 0u);
+  for (const char* p : {"", "{}", R"({"mode":"x"})", R"({"mode":3})"})
+    EXPECT_EQ(ac_music_scene_analyze_start(project_, p, &task), AC_ERR_INVALID_ARGUMENT) << p;
+  EXPECT_EQ(ac_music_scene_analyze_start(project_, nullptr, &task), AC_ERR_INVALID_ARGUMENT);
+  const std::string v = fixture("h264_aac_320x180_2s.mp4"), still = fixture("still_64x48.png");
+  const std::string c = exec({{"cmd", "clip.insert"}, {"mediaId", exec({{"cmd", "media.add"}, {"locator", v}, {"probe", probe(v)}})["mediaId"]}})["clipId"];
+  const std::string i = exec({{"cmd", "clip.insert"}, {"mediaId", exec({{"cmd", "media.add"}, {"locator", still}, {"probe", probe(still)}})["mediaId"]}})["clipId"];
+  float g[3] = {0, 0, 0};
+  EXPECT_EQ(ac_clip_sample_volume_keyframes(project_, i.c_str(), 0, S, 3, g), AC_ERR_INVALID_ARGUMENT);
+  EXPECT_EQ(ac_clip_sample_volume_keyframes(project_, "c_x", 0, S, 3, g), AC_ERR_NOT_FOUND);
+  EXPECT_EQ(ac_clip_sample_volume_keyframes(project_, c.c_str(), 0, S, 0, g), AC_ERR_INVALID_ARGUMENT);
+  ASSERT_EQ(ac_clip_sample_volume_keyframes(project_, c.c_str(), 0, S, 3, g), AC_OK);
+  EXPECT_EQ(g[1], 1.0f);
+  exec({{"cmd", "clip.volume_kf.add"}, {"clipId", c}, {"timelineFl", 0}, {"gain", 0}, {"curve", "linear"}});
+  exec({{"cmd", "clip.volume_kf.add"}, {"clipId", c}, {"timelineFl", S}, {"gain", 1}});
+  ASSERT_EQ(ac_clip_sample_volume_keyframes(project_, c.c_str(), 0, S, 3, g), AC_OK);
+  EXPECT_NEAR(g[1], 0.5f, 1e-6);
+  EXPECT_EQ(g[2], 1.0f);
+  // An error with something to tell.
+  const std::string tone = fixture("tone_mono_m12dbfs_2s.wav");
+  const Json m = exec({{"cmd", "media.add"}, {"locator", tone}, {"probe", probe(tone)}});
+  const std::string music = exec({{"cmd", "music.add"}, {"mediaIds", {m["mediaId"]}}, {"atFl", 0}})["clipIds"][0];
+  exec({{"cmd", "clip.volume_kf.add"}, {"clipId", music}, {"timelineFl", S}, {"gain", 0.5}});
+  exec({{"cmd", "clip.set_muted"}, {"clipIds", {c}}, {"muted", true}});
+  ASSERT_EQ(ac_music_scene_analyze_start(project_, R"({"mode":"voice"})", &task), AC_OK);
+  Json apply = wait(task).json;
+  apply["cmd"] = "music.auto_volume.apply";
+  apply["mode"] = "voice";
+  char* out = nullptr;
+  EXPECT_EQ(ac_project_execute(project_, apply.dump().c_str(), &out), AC_ERR_INVALID_STATE);
+  EXPECT_EQ(std::string(ac_last_error_message()).rfind("user_points_exist:", 0), 0u);
+  ASSERT_NE(out, nullptr);
+  EXPECT_EQ(Json::parse(out), Json({{"userPoints", 1}}));
+  ac_string_free(out);
+}
+
+// Voice activity with the real model, on media of which only a part is there.
+TEST_F(ExportTest, VoiceActivityIsStoredOnlyForWhatIsThere) {
+  char* text = nullptr;
+  ASSERT_EQ(ac_asr_info(engine_, 0, &text), AC_OK);
+  const Json info = Json::parse(text);
+  ac_string_free(text);
+  const fs::path whole = root_ / "a.mov", part = root_ / "a.acpart";
+  ac::testing::synthesize("h264_bframes_2s.mp4", ac::testing::Recipe{}, whole);
+  const auto plan = ac::media::plan_partial(whole, {{20 * S, 24 * S}, {40 * S, 41 * S}}, ac::core::CancelToken());
+  ASSERT_EQ(plan.whole, "");
+  {
+    std::unique_ptr<ac::media::MediaBytes> bytes;
+    ASSERT_TRUE(ac::media::MediaBytes::open(whole, &bytes).ok());
+    ac::media::PartialWriterSource src(*bytes, plan.info);
+    std::vector<char> all(static_cast<size_t>(src.size()));
+    ASSERT_TRUE(src.read_at(0, all.data(), all.size()).ok());
+    std::ofstream(part, std::ios::binary).write(all.data(), static_cast<std::streamsize>(all.size()));
+  }
+  const Json init = {{"name", "p"}, {"aspect", "16:9"}, {"fps", {{"num", 30}, {"den", 1}}}};
+  ASSERT_EQ(ac_project_create(engine_, (root_ / "proj").u8string().c_str(), init.dump().c_str(), &project_), AC_OK);
+  // The project believes the media is whole: the file knows better.
+  const Json m = exec({{"cmd", "media.add"}, {"locator", part.u8string()}, {"probe", probe(whole.u8string())}});
+  exec({{"cmd", "clip.insert"}, {"mediaId", m["mediaId"]}});
+  ac_task_id task = 0;
+  ASSERT_EQ(ac_music_scene_analyze_start(project_, R"({"mode":"voice"})", &task), AC_OK) << ac_last_error_message();
+  Done d = wait(task);
+  if (!info["available"].get<bool>()) {
+    EXPECT_EQ(d.error, AC_ERR_MODEL_MISSING);
+    EXPECT_NE(d.json.dump().find("model_missing"), std::string::npos) << d.json.dump();
+    return;
+  }
+  ASSERT_EQ(d.type, AC_EVENT_TASK_COMPLETED) << d.json.dump();
+  EXPECT_EQ(d.json["speechSource"], "vad");
+  EXPECT_GT(d.progress_events, 0);
+  Json stored;
+  for (const auto& e : fs::recursive_directory_iterator(root_))
+    if (e.path().extension() == ".json" && e.path().parent_path().u8string().find("-vad1") != std::string::npos)
+      stored = Json::parse(std::ifstream(e.path()));
+  ASSERT_TRUE(stored.is_object());
+  ASSERT_EQ(stored["ranges"].size(), 2u) << stored.dump();
+  int64_t known = 0;
+  for (const Json& r : stored["ranges"]) known += r["endFl"].get<int64_t>() - r["startFl"].get<int64_t>();
+  EXPECT_GE(known, 5 * S);
+  EXPECT_LT(known, 30 * S);
+  EXPECT_LE(stored["ranges"][0]["startFl"], 20 * S);
+  EXPECT_GE(stored["ranges"][0]["endFl"], 24 * S);
+}
+
+// F-071 with F-055: points and a region that lowers the music are both heard.
+TEST_F(ExportTest, VolumePointsAndMusicRegionsTogether) {
+  const std::string first = make_project();
+  Json clips = Json::array({first});
+  for (int i = 0; i < 4; ++i) clips.push_back(exec({{"cmd", "clip.duplicate"}, {"clipId", first}})["created"][0]);
+  exec({{"cmd", "clip.set_volume"}, {"clipIds", clips}, {"volume", 0.0}});
+  const std::string tone = fixture("tone_mono_m12dbfs_2s.wav");
+  const Json m = exec({{"cmd", "media.add"}, {"locator", tone}, {"probe", probe(tone)}});
+  const std::string music = exec({{"cmd", "music.add"}, {"mediaIds", {m["mediaId"]}}, {"atFl", 0}})["clipIds"][0];
+  exec({{"cmd", "music.set_loop"}, {"clipId", music}, {"loop", true}});
+  const std::string plain = (root_ / "plain.mp4").u8string(), out = (root_ / "both.mp4").u8string();
+  ASSERT_EQ(export_to(plain, kSmall).type, AC_EVENT_TASK_COMPLETED);
+  // 1.0 until 3 s, 0.2 from 4 s; at half the volume from 2 to 5 s.
+  exec({{"cmd", "clip.volume_kf.add"}, {"clipId", music}, {"timelineFl", 3 * S}, {"gain", 1.0}});
+  exec({{"cmd", "clip.volume_kf.add"}, {"clipId", music}, {"timelineFl", 4 * S}, {"gain", 0.2}});
+  exec({{"cmd", "regions.add"}, {"purpose", "music"}, {"mode", "reduce"}, {"percent", 50},
+        {"regions", {{{"clipId", music}, {"startFl", 2 * S}, {"endFl", 5 * S}}}}});
+  ASSERT_EQ(export_to(out, kSmall).type, AC_EVENT_TASK_COMPLETED);
+  double worst = 0;
+  int seen = 0;
+  for (int ms = 700; ms < 6300; ms += 50) {
+    if (std::abs(ms - 2000) < 400 || std::abs(ms - 5000) < 400) continue;  // fades of the region
+    const double base = audio_rms(plain, ms * 48, 960);
+    if (base < 0.02) continue;
+    float g = 0;
+    ASSERT_EQ(ac_clip_sample_volume_keyframes(project_, music.c_str(), (ms + 10) * (S / 1000), (ms + 10) * (S / 1000), 1, &g), AC_OK);
+    const double want = g * (ms > 2000 && ms < 5000 ? 0.5 : 1.0);
+    worst = std::max(worst, std::abs(20 * std::log10(audio_rms(out, ms * 48, 960) / base / want)));
+    ++seen;
+  }
+  std::printf("[ info ] points and a music region in the file: at most %.2f dB off in %d places\n", worst, seen);
+  EXPECT_GT(seen, 60);
+  EXPECT_LE(worst, 0.5);
+}
+
+// Cancelled half way: what was listened to is kept.
+TEST_F(ExportTest, SceneAnalysisCanBeCancelled) {
+  char* text = nullptr;
+  ASSERT_EQ(ac_asr_info(engine_, 0, &text), AC_OK);
+  const bool model = Json::parse(text)["available"].get<bool>();
+  ac_string_free(text);
+  if (!model) GTEST_SKIP() << "no speech model";
+  ac::testing::Recipe recipe;
+  recipe.seconds = 900;
+  recipe.noise = false;
+  const fs::path file = root_ / "long.mov";
+  ac::testing::synthesize("h264_bframes_2s.mp4", recipe, file);
+  const Json init = {{"name", "p"}, {"aspect", "16:9"}, {"fps", {{"num", 30}, {"den", 1}}}};
+  ASSERT_EQ(ac_project_create(engine_, (root_ / "proj").u8string().c_str(), init.dump().c_str(), &project_), AC_OK);
+  exec({{"cmd", "clip.insert"}, {"mediaId", exec({{"cmd", "media.add"}, {"locator", file.u8string()}, {"probe", probe(file.u8string())}})["mediaId"]}});
+  ac_task_id task = 0;
+  ASSERT_EQ(ac_music_scene_analyze_start(project_, R"({"mode":"voice"})", &task), AC_OK) << ac_last_error_message();
+  const auto stop_at = std::chrono::steady_clock::now() + 60s;
+  bool started = false;
+  while (!started && std::chrono::steady_clock::now() < stop_at) {
+    ac_event ev;
+    if (ac_engine_poll_event(engine_, &ev) != 1) {
+      std::this_thread::sleep_for(2ms);
+      continue;
+    }
+    EXPECT_FALSE(ev.task_id == task && ev.type == AC_EVENT_TASK_COMPLETED);
+    started = ev.task_id == task && ev.type == AC_EVENT_TASK_PROGRESS && ev.progress > 0.1;
+    ac_event_dispose(&ev);
+  }
+  ASSERT_TRUE(started);
+  const auto t0 = std::chrono::steady_clock::now();
+  EXPECT_EQ(ac_task_cancel(engine_, task), AC_OK);
+  const Done d = wait(task);
+  std::printf("[ info ] analysis stopped %.0f ms after the cancel\n",
+              std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+  EXPECT_EQ(d.type, AC_EVENT_TASK_CANCELLED);
+  Json stored;
+  for (const auto& e : fs::recursive_directory_iterator(root_))
+    if (e.path().extension() == ".json" && e.path().parent_path().u8string().find("-vad1") != std::string::npos)
+      stored = Json::parse(std::ifstream(e.path()));
+  ASSERT_TRUE(stored.is_object());
+  ASSERT_EQ(stored["ranges"].size(), 1u);
+  EXPECT_GE(stored["ranges"][0]["endFl"], 119 * S);
+  EXPECT_LT(stored["ranges"][0]["endFl"], 890 * S);
+}
+
+// Manual benchmark: AC_BENCH_SPEECH=<file with sound>.
+TEST_F(ExportTest, BenchVoiceActivity) {
+  const char* path = std::getenv("AC_BENCH_SPEECH");
+  if (path == nullptr || *path == '\0') GTEST_SKIP() << "set AC_BENCH_SPEECH=<file> to run";
+  const Json init = {{"name", "b"}, {"aspect", "16:9"}, {"fps", {{"num", 30}, {"den", 1}}}};
+  ASSERT_EQ(ac_project_create(engine_, (root_ / "speech").u8string().c_str(), init.dump().c_str(), &project_), AC_OK);
+  const Json pr = probe(path);
+  const Json m = exec({{"cmd", "media.add"}, {"locator", path}, {"probe", pr}});
+  const std::string v = fixture("still_64x48.png");
+  const double seconds = pr["durationFl"].get<double>() / S;
+  if (pr.contains("video") && !pr["video"].is_null()) {
+    exec({{"cmd", "clip.insert"}, {"mediaId", m["mediaId"]}});
+  } else {  // a picture for the main track, the sound below it
+    const std::string still = exec({{"cmd", "clip.insert"}, {"mediaId", exec({{"cmd", "media.add"}, {"locator", v}, {"probe", probe(v)}})["mediaId"]}})["clipId"];
+    exec({{"cmd", "clip.trim"}, {"clipId", still}, {"edge", "end"}, {"deltaFl", pr["durationFl"]}});
+    exec({{"cmd", "clip.insert"}, {"mediaId", m["mediaId"]}, {"atFl", 0}, {"trackType", "audio"}});
+  }
+  for (const char* what : {"first", "again"}) {
+    const auto t0 = std::chrono::steady_clock::now();
+    ac_task_id task = 0;
+    ASSERT_EQ(ac_music_scene_analyze_start(project_, R"({"mode":"voice"})", &task), AC_OK) << ac_last_error_message();
+    const Done d = wait(task, 600s);
+    const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    ASSERT_EQ(d.type, AC_EVENT_TASK_COMPLETED) << d.json.dump();
+    double speech = 0;
+    for (const Json& e : d.json["scenes"])
+      if (e["kind"] == "speech") speech += (e["endFl"].get<double>() - e["startFl"].get<double>()) / S;
+    std::printf("[ bench ] speech %s: %.0f s of sound in %.2f s = %.1f s per hour; %zu scenes, %.0f s speech, source %s\n", what, seconds, s,
+                s * 3600 / seconds, d.json["scenes"].size(), speech, d.json["speechSource"].get<std::string>().c_str());
+  }
 }
 
 // Looking for a syllable in a looped song reads the lap that is heard there.

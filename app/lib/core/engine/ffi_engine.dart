@@ -122,11 +122,13 @@ class FfiEngine implements EngineApi {
       _projects[h.id] ??
       (throw const EngineException(AcError.invalidArgument, 'unknown_project'));
 
-  static EngineException _error(int rc, String message) => EngineException(
-    AcError.fromCode(rc),
-    engineReasonOf(message),
-    message.isEmpty ? null : message,
-  );
+  static EngineException _error(int rc, String message, [JsonMap? data]) =>
+      EngineException(
+        AcError.fromCode(rc),
+        engineReasonOf(message),
+        message.isEmpty ? null : message,
+        data,
+      );
 
   /// Throws for a non-OK result; reads the thread-local message first.
   void _check(int rc) {
@@ -158,8 +160,13 @@ class FfiEngine implements EngineApi {
         final rc = f(out, a);
         if (rc != 0) {
           final msg = _lib.ac_last_error_message().toDartString();
-          _take(_lib, out);
-          throw _error(rc, msg);
+          // Some refusals come with numbers, e.g. `user_points_exist`.
+          final data = _take(_lib, out);
+          throw _error(
+            rc,
+            msg,
+            data == null || data.isEmpty ? null : _decode(data),
+          );
         }
         return _decode(_take(_lib, out));
       });
@@ -551,6 +558,61 @@ class FfiEngine implements EngineApi {
           out,
         );
       }, (json) => ExtractedAudio.fromJson(json ?? const {}));
+
+  late final AcAutoVolumeBindings? _autoVolume = () {
+    final (major, minor) = abiVersion;
+    if (major == 0 && minor < 14) return null;
+    try {
+      return _optional<AcAutoVolumeBindings>(AcAutoVolumeBindings.new);
+    } on EngineException {
+      return null;
+    }
+  }();
+
+  AcAutoVolumeBindings get _av =>
+      _autoVolume ??
+      (throw const EngineException(AcError.notImplemented, 'not_implemented'));
+
+  @override
+  bool get canAutoVolume => _autoVolume != null;
+
+  @override
+  EngineTask<JsonMap> analyzeMusicScenes(ProjectHandle project, String mode) {
+    final ptr = _p(project);
+    return _startTask(
+      (out, a) => _av.ac_music_scene_analyze_start(
+        ptr,
+        jsonEncode({'mode': mode}).toNativeUtf8(allocator: a),
+        out,
+      ),
+      (json) => json ?? const {},
+    );
+  }
+
+  @override
+  Float32List sampleVolume(
+    ProjectHandle project,
+    String clipId,
+    int t0,
+    int t1,
+    int count,
+  ) {
+    final ptr = _p(project);
+    return using((a) {
+      final out = a<Float>(count);
+      _check(
+        _av.ac_clip_sample_volume_keyframes(
+          ptr,
+          clipId.toNativeUtf8(allocator: a),
+          t0,
+          t1,
+          count,
+          out,
+        ),
+      );
+      return Float32List.fromList(out.asTypedList(count));
+    });
+  }
 
   AcRecorderBindings? _recorderBindings;
   AcRecorderBindings get _rc => _recorderBindings ??=

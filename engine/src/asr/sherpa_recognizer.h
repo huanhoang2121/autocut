@@ -9,6 +9,7 @@
 #include <memory>
 #include <string>
 
+#include "asr/speech.h"
 #include "asr/transcriber.h"
 
 namespace ac::asr {
@@ -23,5 +24,7 @@ BundleInfo check_bundle(const std::string& dir_utf8);
 
 // Loads libraries and models (several seconds). Null + *message on failure.
 std::unique_ptr<Recognizer> load_sherpa(const std::string& dir_utf8, int threads, std::string* message);
+// Only the voice activity detector: a small model, loaded in no time.
+std::unique_ptr<SpeechDetector> load_sherpa_detector(const std::string& dir_utf8, std::string* message);
 
 }  // namespace ac::asr

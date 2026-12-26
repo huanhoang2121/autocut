@@ -11,6 +11,7 @@ import 'dart:typed_data';
 
 import 'engine_api.dart';
 import 'fake_audio.dart';
+import 'fake_auto_volume.dart';
 import 'fake_captions.dart';
 import 'fake_clip_props.dart';
 import 'fake_layout.dart';
@@ -97,6 +98,7 @@ class FakeEngine implements EngineApi {
 
   final FakeMic mic = FakeMic();
   final FakePackages packages = FakePackages();
+  final FakeAutoVolume autoVolume = FakeAutoVolume();
 
   /// Error of every [saveProjectNow], e.g. a full disk.
   AcError? saveError;
@@ -1700,7 +1702,9 @@ class FakeEngine implements EngineApi {
         'subclips': fakeSubclipsView(doc, p.exports),
       });
       for (final t in _tracks(view)) {
-        (t['items'] as List).cast<JsonMap>().forEach(fakeMotionActive);
+        (t['items'] as List).cast<JsonMap>()
+          ..forEach(fakeMotionActive)
+          ..forEach(fakeVolumeView);
       }
       // Like the engine: only the "media" query says which files are there.
       for (final m in (view['media'] as List).cast<Map>()) {
@@ -1709,6 +1713,9 @@ class FakeEngine implements EngineApi {
       return view;
     }
     if (query == 'regions') return {'regions': fakeRegionsQuery(doc)};
+    if (query == 'music_volume' && autoVolume.available) {
+      return fakeMusicVolume(doc);
+    }
     if (query == 'captions.srt') return {'srt': fakeSrt(doc)};
     if (query == 'summary') return _summaryOf(doc);
     if (query == 'media') return {'media': _deepCopy(doc)['media']};
@@ -1717,7 +1724,9 @@ class FakeEngine implements EngineApi {
       for (final t in _tracks(doc)) {
         if (t['id'] != id) continue;
         final view = _deepCopy(t);
-        (view['items'] as List).cast<JsonMap>().forEach(fakeMotionActive);
+        (view['items'] as List).cast<JsonMap>()
+          ..forEach(fakeMotionActive)
+          ..forEach(fakeVolumeView);
         return view;
       }
       throw const EngineException(AcError.notFound, 'track_not_found');
@@ -1728,6 +1737,7 @@ class FakeEngine implements EngineApi {
       if (found != null) {
         final clip = _deepCopy(found.$2);
         fakeMotionActive(clip);
+        fakeVolumeView(clip);
         if (clip['type'] == 'text') {
           clip['textLayout'] = _layoutOf(
             (clip['text'] as Map).cast<String, Object?>(),
@@ -1801,6 +1811,61 @@ class FakeEngine implements EngineApi {
       return (shortSide, (shortSide * ch / cw / 2).round() * 2);
     }
     return ((shortSide * cw / ch / 2).round() * 2, shortSide);
+  }
+
+  @override
+  bool get canAutoVolume => autoVolume.available;
+
+  @override
+  Float32List sampleVolume(
+    ProjectHandle project,
+    String clipId,
+    int t0,
+    int t1,
+    int count,
+  ) {
+    autoVolume.samples++;
+    return fakeSampleVolume(_get(project).doc, clipId, t0, t1, count);
+  }
+
+  @override
+  EngineTask<JsonMap> analyzeMusicScenes(ProjectHandle project, String mode) {
+    final reason = !autoVolume.available
+        ? (AcError.notImplemented, 'not_implemented')
+        : autoVolume.modelMissing
+        ? (AcError.modelMissing, 'model_missing')
+        : null;
+    // Of the project as it is now: later edits make it outdated.
+    final result = fakeAnalyzeScenes(_get(project).doc, mode, autoVolume);
+    if (reason != null || (result['scenes']! as List).isEmpty) {
+      final (code, message) = reason ?? (AcError.invalidState, 'no_main_clip');
+      return EngineTask(
+        id: 0,
+        progress: const Stream.empty(),
+        result: Future.error(EngineException(code, message)),
+      );
+    }
+    autoVolume.analyses++;
+    final id = _newTask();
+    final task = _tracker.track<JsonMap>(id, (j) => j!);
+    var elapsed = 0;
+    void tick() {
+      elapsed += options.progressInterval.inMilliseconds;
+      final total = autoVolume.duration.inMilliseconds;
+      if (elapsed >= total) return _completeTask(id, result);
+      _emit(
+        EngineEvent(
+          type: EngineEventType.taskProgress,
+          taskId: id,
+          progress: elapsed / total,
+          etaMs: total - elapsed,
+        ),
+      );
+      _taskTimers[id] = Timer(options.progressInterval, tick);
+    }
+
+    _taskTimers[id] = Timer(options.progressInterval, tick);
+    return task;
   }
 
   int? _runningAsr;
@@ -2319,6 +2384,13 @@ class FakeEngine implements EngineApi {
             }
           },
         );
+      case 'music.auto_volume.apply':
+      case _ when cmd.startsWith('clip.volume_kf.') || cmd.startsWith('scene.'):
+        if (!autoVolume.available) {
+          throw EngineException(AcError.notImplemented, 'fake:$cmd');
+        }
+        ch.noop = !fakeAutoVolumeCommand(doc, cmd, a, ch.result);
+        ch.structure = true;
       case 'clip.set_role' || 'voice.add':
       case _ when cmd.startsWith('music.'):
         ch.created.addAll(

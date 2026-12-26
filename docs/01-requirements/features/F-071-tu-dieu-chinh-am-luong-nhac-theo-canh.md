@@ -59,6 +59,22 @@ Nỗi đau P1: nhạc nền đè giọng nói. Chủ dự án đặt nhạc theo
 - F-018 (M2), F-014 (M1), F-036 (M3), F-021 (fade, M2). Keyframe âm lượng: tự có ở M3 (mục 8); F-030 (v2) mở rộng.
 - Tuỳ chọn, khi có (v2): F-070 (loại cảnh từ dựng vlog), F-072 (chuẩn hoá trước khi áp mức).
 
+## Tình trạng cài đặt (2026-12-26, Windows)
+**Đã có:** công tắc "Giảm nhạc khi có giọng" (mục 9) và panel "Âm lượng theo cảnh" (mục 1–8); đường âm lượng kéo, thêm, xoá được trên clip nhạc; dải Cảnh và đặt tay loại cảnh; bảng mức sửa được ở mức app; hỏi giữ/ghi đè điểm sửa tay; hỏi đưa về 100% (Q-F018-2); trợ lý AI dùng được qua `music.auto_volume`. Giao kèo: `docs/03-architecture/m3-music-auto-volume.md`.
+
+**Cách làm khác bản trên:**
+- Tìm lời nói bằng mô hình phát hiện giọng kèm app; đoạn đã nhận dạng lời thì dùng kết quả đó. Không phải chạy phụ đề trước.
+- Hai đoạn nói cách nhau dưới 3,0 s được gộp (thay quy tắc 1 s / 2 s ở Trường hợp biên), để nhạc không lên xuống liên tục.
+- Đầu và cuối bài dùng fade F-021 đang có, không tạo thêm điểm (Q-F021-2).
+- Đổi, thêm, tách clip video thì app chỉ báo "Cảnh đã thay đổi · Áp lại", không tự áp.
+- Nhạc thay thế của vùng nhạc (F-055) được bỏ qua khi áp cho mọi clip nhạc.
+
+**Đo trên app thật (hai video nói chuyện, 3,5 phút):** mức nhạc trong file xuất lệch trung vị 0,01 dB, 95% số điểm đo dưới 0,11 dB. So với 552 từ nhận dạng được: clip đã có phụ đề thì 552 từ đều nằm lúc nhạc nhỏ; chỉ dùng mô hình phát hiện giọng thì 547 (hai từ bị bỏ sót hẳn). Tìm đoạn nói: khoảng 15 giây cho 1 giờ tiếng khi máy rảnh, chậm hơn nhiều khi máy bận.
+
+**Chưa kiểm:** bấm tay trên giao diện; vlog có nhiều cảnh không lời; nhạc hoặc tiếng hát sẵn trong clip có thể bị coi là giọng; macOS, iPhone.
+
+**Chưa có:** bảng mức theo creator (chờ hồ sơ creator F-063); kính lúp khi kéo điểm trên điện thoại.
+
 ## Câu hỏi mở
 - *(Đã chốt 2026-12-05)* Q-30: F-071 vào **M3**.
 - **Q-F071-1 — Đã chốt 2026-12-17 (theo đề xuất):** có, M3, mức mặc định 0,2 sửa được. Câu gốc: Chế độ nhanh "Giảm nhạc khi có giọng" (mục 9) cho highlight/talkshow — có cần ở M3 không, và mức 0,2 khi có giọng có hợp với nhạc thay thế trong highlight không? Đề xuất BA: có, M3, mức mặc định 0,2 sửa được.

@@ -6,6 +6,7 @@ import 'dart:ui' show Size;
 
 import '../../../core/engine/engine_api.dart';
 import '../../../core/engine/media_ranges.dart';
+import '../../music_volume/domain/volume_points.dart';
 import '../../profanity/domain/mute_region.dart';
 import '../../region_layout/domain/region_layout.dart';
 import 'canvas_background.dart';
@@ -128,8 +129,20 @@ class TimelineClip {
     this.frame = ClipFrame.none,
     this.loop = false,
     this.available,
+    this.volumeKf,
+    this.sceneKinds = const [],
     this._durationFl,
   });
+
+  /// Volume points (F-071); null = none.
+  final VolumeKeyframes? volumeKf;
+
+  /// Where a volume point is on the timeline.
+  int lineOfPoint(VolumePoint p) =>
+      p.offsetFl == null ? lineAt(p.srcFl) : startFl + p.offsetFl!;
+
+  /// Kinds set by hand; main track only.
+  final List<ManualScene> sceneKinds;
 
   /// Part of the source around this clip that is on this machine (F-073 7b);
   /// null = all of it.
@@ -392,6 +405,12 @@ class TimelineModel {
     return gap;
   }
 
+  Iterable<TimelineClip> get musicClips => [
+    for (final t in tracks)
+      for (final c in t.clips)
+        if (c.isMusic) c,
+  ];
+
   /// The music clip that ends last.
   TimelineClip? get lastMusic {
     TimelineClip? last;
@@ -513,6 +532,11 @@ class TimelineModel {
                   (c['srcInFl'] as int, c['srcOutFl'] as int),
             _ => null,
           },
+          volumeKf: VolumeKeyframes.fromJson(
+            audio['volumeKeyframes'],
+            c['startFl'] as int,
+          ),
+          sceneKinds: ManualScene.listFrom(c['sceneKinds']),
           durationFl: c['durationFl'] as int?,
         );
         clips.add(clip);

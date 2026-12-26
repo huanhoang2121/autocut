@@ -14,6 +14,8 @@ import '../../../../core/design_system/tokens.dart';
 import '../../../../core/engine/engine_api.dart';
 import '../../application/media_visuals.dart';
 import '../../../music/domain/song_loop.dart';
+import '../../../music_volume/domain/volume_geometry.dart';
+import '../../../music_volume/domain/volume_points.dart';
 import '../../../music_region/application/region_ui.dart';
 import '../../../music_region/domain/music_region.dart';
 import '../../../profanity/domain/mute_region.dart';
@@ -46,7 +48,11 @@ class TimelinePreview {
     this.mute,
     this.fade,
     this.trim,
+    this.volume,
   });
+
+  /// Volume point being dragged: (clip id, point id, floating label).
+  final (String, String, String)? volume;
 
   static const none = TimelinePreview();
 
@@ -167,7 +173,19 @@ class TimelineTracksPainter extends CustomPainter {
     this.gapLabel = '',
     this.regions = const {},
     this.draft,
+    this.volumes,
+    this.volumePoint,
+    this.volumeLabel,
   }) : super(repaint: visuals);
+
+  /// The volume line of music clips (F-071), sampled by the engine.
+  final VolumeCurves? volumes;
+
+  /// Selected volume point: (clip id, point id).
+  final (String, String)? volumePoint;
+
+  /// "by scene · 9 points".
+  final String Function(TimelineClip clip)? volumeLabel;
 
   /// Thumbnails and waveform peaks (engine or fake).
   final MediaVisuals visuals;
@@ -463,7 +481,11 @@ class TimelineTracksPainter extends CustomPainter {
           ui.PointMode.lines,
           Float32List.sublistView(pts, 0, n),
           Paint()
-            ..color = gain == 0 ? palette.colors.text3 : palette.colors.waveform
+            ..color = gain == 0
+                ? palette.colors.text3
+                : clip.isMusic && clip.volumeKf != null
+                ? palette.colors.waveform.withValues(alpha: 0.35)
+                : palette.colors.waveform
             ..strokeWidth = 2,
         );
       }
@@ -579,6 +601,14 @@ class TimelineTracksPainter extends CustomPainter {
       if (regions.contains((clipId: clip.id, regionId: m.id))) {
         canvas.drawRect(band.deflate(0.5), _regionOutline);
       }
+    }
+
+    if (clip.isMusic && clip.volumeKf != null) {
+      _drawVolume(canvas, size, clip, lane, rect, (
+        startFl,
+        durationFl,
+        srcInFl,
+      ));
     }
 
     // Music and layers past the end of the video are not exported: dim and
@@ -747,6 +777,118 @@ class TimelineTracksPainter extends CustomPainter {
             : selection.contains(clip.id) || hovered == clip.id)) {
       _drawFadeHandles(canvas, size, clip, lane, (fadeIn, fadeOut), dragged);
     }
+  }
+
+  /// VolumeKeyframeLine: the line as the engine plays it, and its points.
+  void _drawVolume(
+    Canvas canvas,
+    Size size,
+    TimelineClip clip,
+    TrackLane lane,
+    Rect rect,
+    (int, int, int) place,
+  ) {
+    final kf = clip.volumeKf!;
+    final band = volumeBand(lane, clip, metrics, viewport.scrollY);
+    if (band == null) return;
+    final c = palette.colors;
+    final (startFl, durationFl, srcInFl) = place;
+    // A clip being dragged takes its line along.
+    final shift = startFl - clip.startFl - clip.toLine(srcInFl - clip.srcInFl);
+    final top = volumeTop(clip);
+    final step = math.max(1, Flicks.fromSeconds(2 / viewport.pxPerSecond));
+    final left = math.max(rect.left, 0.0);
+    final right = math.min(rect.right, size.width);
+    final curve = volumes?.of(
+      clip,
+      viewport.flAt(left - 4) - shift,
+      viewport.flAt(right + 4) - shift,
+      step,
+    );
+    if (curve != null && right > left) {
+      final n = curve.gains.length;
+      final from = ((viewport.flAt(left) - shift - curve.fromFl) ~/ step - 1)
+          .clamp(0, n - 1);
+      final to = ((viewport.flAt(right) - shift - curve.fromFl) ~/ step + 2)
+          .clamp(0, n - 1);
+      if (to > from) {
+        final pts = Float32List((to - from + 1) * 2);
+        final x0 = viewport.xOf(curve.fromFl + shift);
+        final dx = viewport.widthOf(step);
+        for (var i = from; i <= to; i++) {
+          pts[(i - from) * 2] = x0 + i * dx;
+          pts[(i - from) * 2 + 1] = volumeY(band, curve.gains[i], top);
+        }
+        canvas.drawRawPoints(
+          ui.PointMode.polygon,
+          pts,
+          Paint()
+            ..color = kf.enabled ? c.text1 : c.text3
+            ..strokeWidth = 1.5
+            ..strokeCap = StrokeCap.round,
+        );
+      }
+    }
+    if (!kf.enabled) return;
+    final active = selection.contains(clip.id) || hovered == clip.id;
+    final r = metrics.main < TrackMetrics.medium.main ? 4.0 : 3.5;
+    var lastX = double.negativeInfinity;
+    for (final p in kf.points) {
+      final at = clip.lineOfPoint(p) + shift;
+      if (at < startFl || at > startFl + durationFl) continue;
+      final o = Offset(viewport.xOf(at), volumeY(band, p.gain, top));
+      if (o.dx < -8 || o.dx > size.width + 8) continue;
+      final chosen = volumePoint == (clip.id, p.id);
+      // Points that would run into each other: the line is enough.
+      if (!active && !chosen && o.dx - lastX < 6) continue;
+      lastX = o.dx;
+      if (chosen) {
+        canvas
+          ..drawCircle(o, 6.5, Paint()..color = c.bg)
+          ..drawCircle(o, 5, Paint()..color = c.accent);
+      } else if (p.user) {
+        canvas
+          ..drawCircle(o, r, Paint()..color = c.bg)
+          ..drawCircle(
+            o,
+            r - 0.75,
+            Paint()
+              ..color = c.text1
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.5,
+          );
+      } else {
+        canvas.drawCircle(o, r, Paint()..color = c.text1);
+      }
+      if (p.gain < minSpeechLevel - 1e-6) {
+        canvas.drawCircle(
+          o,
+          r + 2.5,
+          Paint()
+            ..color = c.warning
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5,
+        );
+      }
+    }
+    final dragged = preview.volume;
+    if (dragged == null || dragged.$1 != clip.id) return;
+    final p = kf.byId(dragged.$2);
+    if (p == null) return;
+    final tp = _LabelCache.get(dragged.$3, labelStyle);
+    final o = Offset(
+      viewport.xOf(clip.lineOfPoint(p)),
+      volumeY(band, p.gain, top),
+    );
+    // Beside the finger, not under it.
+    final w = tp.width + 10;
+    final x = o.dx + 12 + w <= size.width ? o.dx + 12 : o.dx - 12 - w;
+    final box = Rect.fromLTWH(x, band.$1 - 2, w, tp.height + 4);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(box, const Radius.circular(3)),
+      Paint()..color = c.surface4,
+    );
+    tp.paint(canvas, box.topLeft + const Offset(5, 2));
   }
 
   Paint get _regionOutline => Paint()
@@ -1124,6 +1266,9 @@ class TimelineTracksPainter extends CustomPainter {
         final pct = (clip.volume * 100).round();
         if (pct != 100) out.add('◖ $pct%');
       }
+      if (clip.isMusic && clip.volumeKf != null && volumeLabel != null) {
+        out.add('◢ ${volumeLabel!(clip)}');
+      }
     }
     if (clip.regions.isNotEmpty) out.add('▦ ${clip.regions.length}');
     if (clip.hasVideo && clip.transform.isTransformed) {
@@ -1150,6 +1295,8 @@ class TimelineTracksPainter extends CustomPainter {
       old.preview != preview ||
       old.regions != regions ||
       old.draft != draft ||
+      old.volumePoint != volumePoint ||
+      old.layout.strip != layout.strip ||
       old.visuals != visuals ||
       old.palette.colors != palette.colors;
 }

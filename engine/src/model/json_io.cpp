@@ -6,6 +6,7 @@
 #include "model/background.h"
 #include "model/motion.h"
 #include "model/subclips.h"
+#include "model/volume_curve.h"
 
 namespace ac::model {
 namespace {
@@ -85,6 +86,7 @@ Json to_json(const Clip& c) {
   j["audio"] = Json{{"volume", c.audio.volume}, {"muted", c.audio.muted}, {"detached", c.audio.detached}};
   if (c.audio.fade_in_fl > 0) j["audio"]["fadeInFl"] = c.audio.fade_in_fl;
   if (c.audio.fade_out_fl > 0) j["audio"]["fadeOutFl"] = c.audio.fade_out_fl;
+  if (c.audio.curve) j["audio"]["volumeKeyframes"] = to_json(*c.audio.curve);
   if (!c.detached_from.empty()) j["detachedFrom"] = c.detached_from;
   if (!c.text.is_null()) j["text"] = c.text;
   return j;
@@ -132,6 +134,7 @@ Clip clip_from_json(const Json& j) {
     c.audio.detached = get_or<bool>(a, "detached", false);
     c.audio.fade_in_fl = std::clamp<int64_t>(get_or<int64_t>(a, "fadeInFl", 0), 0, kMaxFadeFl);
     c.audio.fade_out_fl = std::clamp<int64_t>(get_or<int64_t>(a, "fadeOutFl", 0), 0, kMaxFadeFl);
+    if (a.contains("volumeKeyframes")) c.audio.curve = curve_from_json(a["volumeKeyframes"]);
   }
   c.detached_from = get_or<std::string>(j, "detachedFrom", "");
   if (j.contains("text") && j["text"].is_object()) c.text = j["text"];

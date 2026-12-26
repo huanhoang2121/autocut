@@ -44,7 +44,7 @@ struct SessionState {
 struct ExecResult {
   ac_result code = AC_OK;
   std::string error;       // "<reason>: <detail>" when code != AC_OK
-  Json result;             // {"ok":true,"revision":..,"changed":..,...}
+  Json result;             // {"ok":true,"revision":..,"changed":..,...}; on an error usually null
 };
 
 class Session {
@@ -85,7 +85,8 @@ class Session {
   size_t undo_depth() const;
   void set_max_undo_depth(int depth);  // clamped to >= kMinUndoDepth
 
-  // Read queries: "project", "summary", "media", "object:<id>", "track:<id>".
+  // Read queries: "project", "summary", "media", "object:<id>", "track:<id>",
+  // "regions", "captions", "music_volume", ...
   // Returns false with *error set when the query or id is unknown.
   bool query(const std::string& q, Json* out, ac_result* code, std::string* error) const;
 

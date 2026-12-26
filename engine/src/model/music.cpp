@@ -6,7 +6,9 @@
 
 #include "audio/loop_reader.h"
 #include "model/mutes.h"
+#include "model/scenes.h"
 #include "model/source_ranges.h"
+#include "model/volume_curve.h"
 
 namespace ac::model {
 namespace {
@@ -133,6 +135,8 @@ void shift_source(Clip& c, int64_t delta) {
   if (delta == 0) return;
   c.src_in_fl += delta;
   c.src_out_fl += delta;
+  if (c.audio.curve) shift_curve(*c.audio.curve, delta);
+  shift_scene_kinds(c, delta);
   if (!c.extra.is_object()) return;
   const auto move = [delta](Json& v) {
     if (v.is_number_integer()) v = v.get<int64_t>() + delta;
@@ -182,6 +186,7 @@ void set_loop_flag(Clip& c, const MediaRef& song, bool loop) {
 }
 
 void change_song(Clip& c, const MediaRef& m) {
+  const Clip was = c;
   const int64_t dur = c.duration_fl();
   c.media_id = m.id;
   c.src_in_fl = first_part(m).start_fl;
@@ -191,6 +196,7 @@ void change_song(Clip& c, const MediaRef& m) {
   // These describe the old song (source time).
   if (c.extra.is_object())
     for (const char* key : {"speedSrc", "muteRegions", "needsReview", "loop"}) c.extra.erase(key);
+  keep_curve_on_timeline(was, c);
 }
 
 std::string clip_role(const Clip& c) {

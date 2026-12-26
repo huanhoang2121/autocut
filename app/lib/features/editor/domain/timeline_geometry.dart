@@ -129,9 +129,14 @@ class TrackLane {
 
 /// Vertical layout of the tracks (content coordinates, before scrollY).
 class TrackLayout {
-  TrackLayout(TimelineModel model, TrackMetrics metrics) {
+  /// [strip] is left free above the main track, for the scenes (F-071).
+  TrackLayout(TimelineModel model, TrackMetrics metrics, {this.strip = 0}) {
     var y = 0.0;
     for (final t in model.tracks) {
+      if (t.kind == TrackKind.main) {
+        stripTop = y;
+        y += strip;
+      }
       final h = metrics.heightOf(t.kind);
       lanes.add(TrackLane(t, y, h));
       y += h;
@@ -140,6 +145,8 @@ class TrackLayout {
   }
 
   final List<TrackLane> lanes = [];
+  final double strip;
+  double stripTop = 0;
   late final double contentHeight;
 
   TrackLane? laneAt(double contentY) {

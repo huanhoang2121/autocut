@@ -17,6 +17,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../ai_control/application/ai_control.dart';
 import '../../ai_control/presentation/ai_settings.dart';
 import '../../music/presentation/music_log_dialogs.dart';
+import '../../music_volume/presentation/volume_levels_dialog.dart';
 import '../../project_package/application/package_job.dart';
 import '../../project_package/presentation/package_dialog.dart';
 import '../../project_package/presentation/package_drop.dart';
@@ -156,14 +157,21 @@ class _Sidebar extends ConsumerWidget {
           item(Icons.flag_outlined, l.navBannedWords),
           item(Icons.view_sidebar_outlined, l.navTalkshowAuto),
           const Spacer(),
-          // The only settings so far are those of the AI channel (F-075).
+          // So far those of the AI channel (F-075) and the music (F-071).
           item(
             Icons.settings_outlined,
             l.navSettings,
             key: const ValueKey('home-settings'),
             onTap: ref.watch(aiControlSupportedProvider)
-                ? () => showAiSettings(context)
-                : null,
+                ? () => showAiSettings(
+                    context,
+                    more: TextButton(
+                      key: const ValueKey('settings-music-levels'),
+                      onPressed: () => showVolumeLevels(context),
+                      child: Text('${l.avolLevelsTitle}…'),
+                    ),
+                  )
+                : () => showVolumeLevels(context),
           ),
           const SizedBox(height: AcSpace.s3),
           Padding(

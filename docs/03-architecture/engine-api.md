@@ -1,7 +1,7 @@
 # Đặc tả API engine (hợp đồng Dev BE ↔ Dev FE)
 
-> Phiên bản: **0.13 — BẢN NHÁP** · Ngày: 2026-12-26 · Người viết: Dev BE
-> Header: `engine/include/autocut_engine.h` (ABI 0.13 — gói dự án cả hai loại chạy thật, §13). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu; BE-3: sửa tài liệu, giao dịch, undo/redo; BE-4: tạo/mở/lưu/autosave/đóng, tóm tắt, nhân bản, xoá dự án (§6.6). Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
+> Phiên bản: **0.14 — BẢN NHÁP** · Ngày: 2026-12-26 · Người viết: Dev BE
+> Header: `engine/include/autocut_engine.h` (ABI 0.14 — điểm âm lượng và âm lượng nhạc theo cảnh chạy thật, §6.5, §14). **Đã biên dịch** (MSVC 19.51, cả C và C++) và có khung cài đặt BE-1 (2026-12-07): phiên bản/ABI, lỗi, bộ nhớ, vòng đời engine, sự kiện wakeup+poll, huỷ/ưu tiên task, capabilities tối thiểu; BE-3: sửa tài liệu, giao dịch, undo/redo; BE-4: tạo/mở/lưu/autosave/đóng, tóm tắt, nhân bản, xoá dự án (§6.6). Các hàm khác đã có symbol, trả `AC_ERR_NOT_IMPLEMENTED`.
 > Mọi thay đổi API phải cập nhật tài liệu này (mục 12 "Nhật ký thay đổi") và báo trong báo cáo cho PM/Dev FE.
 
 ## 1. Mức ổn định
@@ -9,8 +9,8 @@
 | Nhãn | Ý nghĩa | Phạm vi hiện tại |
 |---|---|---|
 | **STABLE-M1** | Dự định đóng băng cho M1 sau spike S2; đổi phải có nhật ký + Dev FE đồng ý | Phiên bản/ABI, mã lỗi, quy tắc bộ nhớ, vòng đời engine, sự kiện wakeup+poll, task, probe, vòng đời dự án |
-| **DRAFT** | Hình dạng có thể đổi trong M1 | Lệnh sửa tài liệu (JSON), thumbnail, waveform, preview (đợi S2), export, **gói dự án F-073 (§13; đã cài đặt "Đầy đủ" ở 0.12, "Chỉ đoạn được dùng" ở 0.13)**, **hàng đợi job xuất + xuất nền mobile (§16, ADR-011)** |
-| **SKETCH** | Phác thảo M2/M3, chắc chắn đổi | Biên từ, nghe thử vùng, âm thay thế, mô hình AI, tách nguồn, ASR, khớp từ cấm, remux/transcode, **keyframe âm lượng + nhận loại cảnh F-071 (§6.5, §14)** |
+| **DRAFT** | Hình dạng có thể đổi trong M1 | Lệnh sửa tài liệu (JSON), thumbnail, waveform, preview (đợi S2), export, **gói dự án F-073 (§13; đã cài đặt "Đầy đủ" ở 0.12, "Chỉ đoạn được dùng" ở 0.13)**, điểm âm lượng + cảnh F-071 (§6.5, §14; đã cài đặt ở 0.14), **hàng đợi job xuất + xuất nền mobile (§16, ADR-011)** |
+| **SKETCH** | Phác thảo M2/M3, chắc chắn đổi | Biên từ, nghe thử vùng, âm thay thế, mô hình AI, tách nguồn, ASR, khớp từ cấm, remux/transcode |
 
 Dev FE nên bắt đầu với **engine giả (mock)** phía Dart cài đặt cùng giao diện lớp bọc (§11) để làm UI song song.
 
@@ -227,6 +227,7 @@ F-007 (≤ 200 ms sau khi thả tay): khung keyframe đạt (trừ HEVC SW); khu
 - `ac_project_get_json(project, "project")`: toàn bộ tài liệu (cùng schema file `.acproj`, overview §5.2) — dùng khi mở.
 - Sau mỗi `AC_EVENT_PROJECT_CHANGED` (`value_i64` = revision, `json` = `{"changed":["c_01","t_main"],"removed":["c_09"],"structure":false}`): FE đọc lại `object:<id>` cho từng ID đổi, hoặc đọc lại cả `project` nếu `structure=true` hoặc đổi nhiều (> ~50 ID). Dự án 3000 đoạn phụ đề: chỉ đọc đối tượng đổi.
 - Thời gian trong JSON: flick `int64` (hậu tố `Fl`).
+- `ac_project_get_json(project, "music_volume")` (0.14): trạng thái điểm âm lượng của các clip nhạc, §14.4.
 
 ### 6.2 Định dạng lệnh
 
@@ -273,7 +274,7 @@ Kết quả (`out_result_json`): `{"ok":true,"revision":57,"changed":true,...}` 
 | `text.add` | `content` **hoặc** `words[]` (`{text,startFl,endFl}`, mốc tính từ đầu clip), `preset?` (`hl_yellow_v1` mặc định / `hl_sub_karaoke_v1`), `font?`, `atFl?` (0), `durationFl?` (3,0 s; karaoke: hết từ cuối), `trackId?` | F-015, F-074 4a, F-036 | **BE-TEXT (0.6).** Tạo clip `text` trên track text (chưa có thì tạo; chồng → track text khác). Kết quả: `clipId`, `trackId`, `startFl`, `created`, **`textLayout`** (§6.7). Lỗi: `empty_text`, `text_too_long` (> 1000 ký tự), `unknown_preset`, `bad_words`, `bad_text` |
 | `text.update` | `clipId`, các trường như `text.add` (giá trị `null` = bỏ trường, ví dụ `"font":null` về font của preset) | F-015 | Gộp vào `text` hiện có rồi kiểm lại; kết quả có `textLayout`. Clip không phải text → `not_text` |
 
-Lệnh tốc độ, fade, nền canvas: §6.11. Chữ động, độ đục, hình chồng: §6.14. Lệnh M2 (phác thảo): `region.add|update|delete|set_kind|set_scope|set_sound|set_syllables|add_batch` (F-051/F-053/F-054/F-055), `text.*` (F-015). M3: `subtitle.*` (F-036), `stem.set` (F-056), `clip.volume_kf.*`, `scene.*`, `music.auto_volume.apply` (F-071 — §6.5).
+Lệnh tốc độ, fade, nền canvas: §6.11. Chữ động, độ đục, hình chồng: §6.14. Lệnh M2 (phác thảo): `region.add|update|delete|set_kind|set_scope|set_sound|set_syllables|add_batch` (F-051/F-053/F-054/F-055), `text.*` (F-015). M3: `subtitle.*` (F-036), `stem.set` (F-056). Điểm âm lượng, loại cảnh, âm lượng nhạc tự động (F-071): §6.5, §14.
 
 **Media một phần (0.13, F-073 7b).** Dự án nhập từ gói "Chỉ đoạn được dùng" có media chỉ còn một số khoảng. JSON media có thêm `"partial": {"ranges": [[startFl, endFl], …], "originalBytes": n}` (tăng dần, không chạm nhau, tính bằng flick của file gốc); **không có khoá** = media đủ. `srcInFl`, `srcOutFl`, `durationFl`, `fingerprint` vẫn là của file gốc. `ac_project_get_json(.., "summary")` và `summary.json` có `"partialMedia": true` khi còn media như vậy.
 - **Clip luôn nằm trọn trong một khoảng.** Lệnh làm khoảng nguồn rộng ra (`clip.trim`, `clip.set_speed`, `clip.fit_duration`, `music.fit_end`, `music.set_loop`, `music.replace`, nhạc thay trong vùng tắt tiếng…) dừng ở mép khoảng, trả `AC_OK` với `"clamped": "partial_media_range"`. FE hiện *"Gói chỉ chứa một phần media — cần media gốc để làm thao tác này"*. Mép khoảng trùng cuối file gốc thì lý do vẫn là `source_end`/`source_start`.
@@ -542,38 +543,35 @@ Số đo ở canvas tham chiếu 1080 (không phụ thuộc độ phân giải p
 
 **Chưa làm:** sửa thông số style theo từng clip (màu, viền, bóng, nền của F-015 mục 3–6 ngoài 2 preset), vị trí/xoay tự do (F-015 mục 7), font dự phòng theo từng ký tự (emoji), phụ đề nhiều dòng, chia lại `words` khi `clip.split`/`clip.trim` clip karaoke (hiện giữ mốc theo đầu clip), CoreText/Android liệt kê font.
 
-### 6.5 Lệnh keyframe âm lượng và loại cảnh (F-071, M3 — SKETCH, thêm ở 0.3)
+### 6.5 Điểm âm lượng và loại cảnh (F-071, ABI 0.14)
 
-**Mô hình dữ liệu** (trong clip, chủ yếu clip nhạc nhưng áp được mọi clip có âm thanh):
+**Dữ liệu** `clip.audio.volumeKeyframes`; thiếu = không có (dự án không dùng thì JSON y hệt trước 0.14):
 ```json
-"audio": { "volume": 1.0, "muted": false, "detached": false,
-  "volumeKeyframes": {
-    "enabled": true,
-    "points": [
-      { "id": "k_01", "srcFl": 0,           "gain": 0.0, "curve": "smooth", "origin": "auto" },
-      { "id": "k_02", "srcFl": 423360000,   "gain": 0.7, "curve": "smooth", "origin": "auto" },
-      { "id": "k_03", "srcFl": 7056000000,  "gain": 0.2, "curve": "linear", "origin": "user" }
-    ] } }
+{ "enabled": true,
+  "points": [ { "id": "k1", "srcFl": 0, "gain": 0.7, "curve": "smooth", "origin": "auto" },
+              { "id": "k2", "srcFl": 7056000000, "gain": 0.3, "curve": "smooth", "origin": "user", "autoFl": 7056000000 } ],
+  "auto": { "mode": "voice", "levels": { "speech": 0.2, "broll": 1.0 }, "signature": "…",
+            "span": { "fromFl": 0, "toFl": 28224000000, "srcFl": 0, "num": 10, "den": 10 } } }
 ```
-- **Thời gian điểm lưu theo thời gian nguồn** (`srcFl`, như vùng tắt tiếng) → điểm đi theo nội dung nhạc khi di chuyển/trim/split clip; khi đọc JSON engine trả thêm `timelineFl` tính sẵn. Lệnh nhận `timelineFl` (FE làm việc theo trục timeline), engine tự đổi.
-- `gain`: hệ số tuyến tính 0–2, **nhân sau** âm lượng clip (F-014) — đúng F-071 mục 8 "mức theo bảng nhân lên âm lượng hiện có". Vị trí trong audio graph: sau "Âm lượng clip", trước co giãn tốc độ (overview §3.6).
-- `curve` của đoạn **từ điểm này tới điểm sau**: `smooth` (mặc định; smoothstep `3u²−2u³` trên hệ số tuyến tính — không gấp khúc ở hai đầu), `linear`, `hold`. Trước điểm đầu/sau điểm cuối: giữ giá trị điểm gần nhất. Không có điểm → 1,0.
-- Đánh giá **theo từng mẫu** (khối 32 mẫu nội suy tuyến tính bên trong — bước giữa hai mẫu rất nhỏ) ở cả preview và export (cùng audio graph) → lệch ≤ 0,5 dB (F-071 mục 7). Kiểm "bước nhảy ≤ 1 dB" (F-071 mục 3) phải bỏ qua mẫu có hệ số < −60 dB (gần 0 thì dB tiến tới −∞) — **ghi chú cho Tester**.
-- `origin`: `auto` (do `music.auto_volume.apply` tạo) / `user` (người dùng tạo hoặc sửa — sửa điểm `auto` chuyển nó thành `user`).
-- Split clip: chia điểm theo hai clip và chèn điểm tại mép để giữ nguyên đường cong.
+- `srcFl` là thời gian nguồn (clip lặp: vị trí trên trục trải dài). JSON trả cho app (`project`, `track:`, `object:`) có thêm `timelineFl` và `inside` cho từng điểm. `id` chỉ duy nhất trong một clip.
+- `gain` 0–2, nhân sau âm lượng clip. `curve` là đoạn từ điểm này tới điểm sau: `smooth` (`3u²−2u³`) hoặc `linear`. Trước điểm đầu và sau điểm cuối giữ giá trị gần nhất. Tính từng mẫu, preview và export chung một đường.
+- Điểm ngoài clip vẫn được giữ và vẫn tạo hình đường. Split: hai nửa cùng giữ đủ danh sách. Tách tiếng: điểm theo clip âm thanh. `music.replace`: điểm giữ vị trí trên timeline.
+- `auto.span` do engine dùng để biết điểm đã cũ hay chưa; app không cần đọc.
 
-| Lệnh | Tham số chính | Ghi chú |
+| Lệnh | Tham số → kết quả | Quy tắc |
 |---|---|---|
-| `clip.volume_kf.set` | `clipId`, `points[]` (`timelineFl`, `gain`, `curve`) | Thay toàn bộ; 1 bước undo |
-| `clip.volume_kf.add` | `clipId`, `timelineFl`, `gain?`, `curve?` | Thiếu `gain` → lấy giá trị đường cong hiện tại tại điểm đó |
-| `clip.volume_kf.update` | `clipId`, `pointId`, `gain?`, `curve?` | Kéo dọc: dùng giao dịch coalesce |
-| `clip.volume_kf.move` | `clipId`, `pointId`, `timelineFl` | Không vượt điểm kề; kẹp trong clip |
-| `clip.volume_kf.delete` | `clipId`, `pointIds[]` | |
-| `clip.volume_kf.clear` | `clipId`, `origin?` (`auto`/`user`/tất cả) | |
-| `clip.volume_kf.set_enabled` | `clipId`, `enabled` | Tắt tạm không xoá điểm |
-| `scene.set_kind` | `startFl`, `endFl` (timeline), `kind` (`speech`,`broll`,`timelapse`,`teaser`,`montage`,`magic`,`film`) | Loại cảnh **đặt tay** (F-071 mục 8), lưu ở `project.sceneOverrides[]`; ưu tiên hơn tự nhận |
-| `scene.clear_kind` | `startFl`, `endFl` | |
-| `music.auto_volume.apply` | `musicClipIds[]`, `scenes` (kết quả `ac_music_scene_analyze_start`) hoặc `analysisRevision`, `levels`, `timing`, `userPoints` (`keep`\|`overwrite`) | Dựng keyframe `auto` theo quy tắc F-071 mục 3, 1 bước undo (§14) |
+| `clip.volume_kf.add` | `clipId, timelineFl, gain?, curve?` → `pointId, timelineFl, gain` | Thiếu `gain` = giá trị đường tại đó. Đã có điểm cách ≤ 1 khung: sửa điểm đó. Thời gian kẹp vào clip |
+| `clip.volume_kf.update` | `clipId, pointId, gain?, timelineFl?, curve?` → như trên | Không vượt điểm kề (chừa 1 khung). Kéo: dùng giao dịch gộp |
+| `clip.volume_kf.delete` | `clipId, pointIds[]` → `count` | Xoá điểm cuối cùng = bỏ hẳn `volumeKeyframes` |
+| `clip.volume_kf.clear` | `clipIds[]` → `count, skipped` | |
+| `clip.volume_kf.set_enabled` | `clipIds[], enabled` → `count, skipped` | |
+| `scene.set_kind` | `startFl, endFl, kind` → `count` (số clip đổi) | `speech, broll, timelapse, teaser, montage, magic, film`; đè phần chồng |
+| `scene.clear_kind` | `startFl, endFl` → `count` | |
+| `music.auto_volume.apply` | §14.3 | |
+
+Sửa điểm `auto` → thành `user`, `autoFl` = `srcFl` ban đầu. Lỗi: `no_audio`, `point_not_found` (`AC_ERR_NOT_FOUND`), `bad_gain`, `no_keyframes` (`AC_ERR_INVALID_STATE`, khi không clip nào có điểm), `bad_kind`, `bad_range`, `no_main_clip`.
+
+Loại cảnh đặt tay nằm ở clip track chính, theo thời gian nguồn (ảnh: tính từ đầu clip): `clip.sceneKinds: [{srcInFl, srcOutFl, kind}]`.
 
 ### 6.15 Trích tiếng thành tệp — F-058 (ABI 0.11, 2026-12-25)
 `ac_audio_extract_start(engine, params_json, out_task)`; `params`: `{"locator","startFl","endFl","fadeInFl":0,"fadeOutFl":0,"outPath"}`, thời gian nguồn, `outPath` **không có đuôi**.
@@ -729,7 +727,7 @@ Mỗi ảnh một `AC_EVENT_THUMBNAIL_READY` (buffer RGBA/BGRA, `json` có `widt
 | Downloader hậu kỳ | `ac_media_remux_start`, `ac_media_transcode_start` | F-062 | Downloader ở Dart (ADR-007) |
 | Phụ đề | lệnh `subtitle.*`, `ac_subtitle_export_srt` (dự kiến) | F-036 | |
 | Gói dự án | `ac_package_export_estimate_start`, `ac_package_export_start`, `ac_package_inspect_start`, `ac_package_import_start`, `ac_package_import_finish`, `ac_project_query_owned_media`, `ac_project_delete` | F-073 | **Đã cài đặt**: "Đầy đủ" (0.12), "Chỉ đoạn được dùng" (0.13) — §13, ADR-010 |
-| Âm lượng nhạc theo cảnh | `ac_music_scene_analyze_start`, `ac_clip_sample_volume_keyframes`, lệnh §6.5 | F-071 | Chi tiết §14 |
+| Âm lượng nhạc theo cảnh | `ac_music_scene_analyze_start`, `ac_clip_sample_volume_keyframes`, lệnh §6.5 | F-071 | **Đã cài đặt** (0.14), §14 |
 
 ## 10. Mã lỗi → hành vi FE (gợi ý)
 
@@ -771,6 +769,7 @@ app/lib/core/engine/
 | 0.5 (cài đặt BE-8) | 2026-12-10 | Không đổi ABI/chữ ký. **Đã cài đặt** `ac_export_estimate`, `ac_export_start` (Windows), `capabilities.encode`, sự kiện `EXPORT_ENCODER_FALLBACK` (§7.2 "Đã cài đặt"). **Hành vi cần FE biết:** encoder phần mềm của bản LGPL trên Windows là MFT phần mềm của Windows (`used:"h264_mf_software"`), HEVC không có phần mềm dự phòng; kết quả có thêm `frames/width/height`; estimate có thêm `frames/durationFl/videoBitrate`; lý do lỗi cài đặt nằm trong `ac_last_error_message` (dạng `"<mã>: <lý do>"`); lần đầu gọi `ac_engine_get_capabilities` chậm ~100–300 ms (thử mở encoder) — gọi ngoài luồng UI; xuất ghi đè file trùng tên |
 | 0.5 (sửa BUG-001) | 2026-12-16 | Không đổi ABI/chữ ký, chỉ đổi hành vi. Nguồn audio **mono** (kể cả layout không khai báo) được đưa ra **cả hai kênh L/R ở đúng mức gốc (0 dB)** thay cho mặc định −3 dB của swresample; áp chung cho phát preview và export (cùng bộ đọc audio). Nguồn ≥ 2 kênh không đổi |
 | 0.7 (F-036) | 2026-12-23 | ABI 0.7 (chỉ thêm). `ac_asr_start` có cài đặt thật (Windows, cần FFmpeg và bộ mô hình), thêm `ac_asr_info`; lệnh `captions.*`, truy vấn `captions`, `captions.srt` (§6.9). |
+| 0.14 (F-071) | 2026-12-26 | ABI 0.14, không thêm hàm. **Đã cài đặt** `ac_music_scene_analyze_start` (tham số chỉ còn `mode`), `ac_clip_sample_volume_keyframes`, lệnh `clip.volume_kf.*`, `scene.*`, `music.auto_volume.apply`, truy vấn `music_volume` (§6.5, §14). Thay bản phác 0.3: bỏ `set`, `move`, `hold`, `sceneOverrides`, `timing`, `analysisRevision`. **Mới:** `ac_project_execute` có thể trả JSON kèm mã lỗi (hiện chỉ `user_points_exist` → `{"userPoints": n}`). Kho giọng nói nằm cạnh kho transcript, tính vào `cacheBytes` và bị xoá cùng nó. |
 | 0.13 (F-073 đợt 2) | 2026-12-26 | ABI 0.13, không thêm hàm. **Gói "Chỉ đoạn được dùng"** (§13): ước tính `kinds.used_ranges` (`wholeMedia`), `destination.fits`/`fileTooLarge` theo loại, `partialMedia` đúng thật; xuất nhận `kind:"used_ranges"`; `inspect`, `import` trả `kind`, `partialMedia`. **Dự án:** media có `partial`, lệnh trả `clamped:"partial_media_range"` hoặc lỗi `AC_ERR_MEDIA_OFFLINE` `"partial_media_range"` (§6); thay bản nháp `storage.availableFl`. **Đổi hành vi nhỏ:** `media.add` file gốc thay cho bản một phần cùng vân tay. |
 | 0.12 (F-073 đợt 1) | 2026-12-26 | ABI 0.12, không thêm hàm. **Đã cài đặt** 5 hàm `ac_package_*`, `ac_project_query_owned_media` và xoá media kho trong `ac_project_delete` cho gói loại "Đầy đủ" (§13). **Thêm trường:** ước tính `project.systemFonts`, `project.mediaBytes`; kết quả nhập `name`, `missingMedia`, `missingFonts`; `ac_project_query_owned_media.complete`; `summary.json` của dự án nhập có `lineageId`, `importedFrom`; tuỳ chọn xuất `appVersion`. **Đổi so với bản nháp:** `projectsDir` bắt buộc ở `inspect` và `import`; "Kiểm kỹ" sai lệch thì đổi tên gói thành `_HONG`, huỷ lúc đang kiểm thì giữ gói (`verified:"skipped"`); ước tính chưa có `kinds.used_ranges`. |
 | 0.11 (F-018, F-055, F-058) | 2026-12-25 | ABI 0.11 (chỉ thêm). **Thêm** `ac_audio_extract_start` (§6.15); vùng nhạc `purpose`, `fadeFl`, `musicClipId` và lệnh `regions.set_music`, `regions.realign_music`, `regions.clear_music`; kết quả `widened`, `merged`, `muted`; trường `music` trong truy vấn `regions` (§6.10); lệnh `music.set_loop`, trường `clip.loop` (§6.12). **Hành vi cần FE biết:** `all: true` của `regions.*` chỉ tính vùng `word`; `srcOutFl` của clip lặp được lớn hơn thời lượng media. |
@@ -902,56 +901,48 @@ Ghi vào `<output>.part`, đẩy xuống đĩa, kiểm cấu trúc rồi mới �
 - `ac_project_query_owned_media(dir)` → `{"complete":true,"exclusiveBytes":..,"items":[{"mediaId","name","bytes"}]}` — media trong kho **chỉ** dự án này dùng. Tính bằng cách đọc mọi dự án trong thư mục cha của `dir` và `<app_data>/projects` (cả `.tmp`, `.prev`), dự án đang mở kể cả lịch sử undo, và các lần nhập đang chạy. Có cái không đọc được → `complete:false`, `items` rỗng, lý do ghi log. Hàm đọc nhiều file: gọi ngoài luồng UI.
 - `ac_project_delete(dir, delete_owned_media)` — xoá thư mục dự án đã đóng, rồi (với `1`) xoá đúng danh sách trên. Media không xoá được vẫn trả `AC_OK` và ghi log. Chỉ xoá trong `media-store`, không đi theo symlink/junction. BLOCKING, có thể chờ tác vụ gói khác tối đa 30 s; hết hạn thì dự án vẫn bị xoá và media được giữ lại. Dự án đang mở → `AC_ERR_PROJECT_LOCKED`.
 
-## 14. Âm lượng nhạc theo cảnh (F-071, M3) — SKETCH, thêm ở 0.3
+## 14. Âm lượng nhạc theo cảnh (F-071, ABI 0.14)
 
 ### 14.1 Luồng
-1. FE: `ac_music_scene_analyze_start(project, params)` → task (nếu cần chạy ASR thì là task dài, ưu tiên USER).
-2. FE hiển thị loại cảnh (tuỳ Designer) → người dùng có thể sửa bằng `scene.set_kind`.
-3. FE: `ac_project_execute({"cmd":"music.auto_volume.apply", ...})` → engine dựng keyframe `auto` (hàm thuần, nhanh), **1 bước undo** (F-071 mục 4).
-4. "Áp lại" (F-071 mục 5) = chạy lại bước 1 (cache ASR làm nhanh) + 3. Có điểm `origin:"user"` trong phạm vi mà không truyền `userPoints` → lệnh trả `AC_ERR_INVALID_STATE` + `"user_keyframes_exist"` và `out_result_json` `{"userPointCount":n}` → FE hỏi giữ/ghi đè rồi gọi lại với `"userPoints":"keep"|"overwrite"`.
+1. `ac_music_scene_analyze_start(project, {"mode":"voice"|"scenes"})` → task. Không sửa dự án, không khoá việc sửa, huỷ được.
+2. Lấy nguyên kết quả, thêm `cmd`, `mode`, `levels` rồi gọi `music.auto_volume.apply`: 1 bước undo.
+3. `scenes_outdated` → phân tích lại. `user_points_exist` → hỏi giữ hay ghi đè rồi gọi lại.
 
-### 14.2 Nhận loại cảnh — nguồn tín hiệu (`ac_music_scene_analyze_start`)
-| Tín hiệu | Dùng để | Ghi chú |
-|---|---|---|
-| **Lời nói từ ASR** (F-036, cache transcript) | Cảnh "dưới lời nói" | Bỏ đoạn F-036 mục 13 đánh dấu ảo giác; bỏ đoạn chỉ gồm từ đệm ("à", "ừ", "ờ", "ừm"… — danh sách cấu hình); chỉ phân tích âm thanh **không phải nhạc** (mọi clip trừ track nhạc đang chỉnh) |
-| **VAD** (Silero, đã có trong bộ ASR — ADR-004) + **năng lượng** (ADR-008) | Tinh chỉnh mép lời nói (ASR lệch ~±200 ms); dự phòng khi `useAsr:"cached_only"` mà chưa có transcript (`speechSource:"vad_only"` — kém hơn: tính cả "à/ừ", tiếng hát) | Năng lượng **không** dùng một mình để phân loại |
-| **Tốc độ clip** (tài liệu) | Timelapse khi > 1,5x (F-071 mục 2) | Thuần |
-| **Điểm cắt** = ranh giới clip trên track chính | Điểm bắt đầu tăng mức (F-071 mục 3: "tại hoặc 0,3 s trước điểm cắt") | Không cần phát hiện chuyển cảnh bằng hình ảnh ở M3 (vlog cắt theo clip) |
-| **Loại đặt tay** (`scene.set_kind`) | teaser/montage/magic/film và sửa nhầm | Ưu tiên cao nhất (F-071 mục 8) |
-
-`params_json`: `{"musicTrackIds":[..]|null, "rangeFl":[s,e]|null, "useAsr":"cached_only"|"run_if_missing", "speedTimelapse":1.5, "mergeShortSpeechMs":1000, "mergeGapMs":2000}` — lời nói < 1 s cách nhau < 2 s được gộp một khối (F-071 trường hợp biên).
-
-Kết quả:
+### 14.2 Phân tích
 ```json
-{ "revision": 812, "speechSource": "asr",
-  "scenes": [ { "startFl": 0, "endFl": 7056000000, "kind": "broll", "source": "auto", "confidence": 1.0 },
-              { "startFl": 7056000000, "endFl": 21168000000, "kind": "speech", "source": "auto", "confidence": 0.86 } ],
-  "cutsFl": [ 7056000000, 14112000000 ] }
+{ "signature": "9f…", "speechSource": "transcript|vad|mixed|none",
+  "scenes": [ { "startFl": 0, "endFl": 7056000000, "kind": "broll", "source": "auto" } ],
+  "cutsFl": [ 7056000000 ], "skipped": [ { "clipId": "c_1", "reason": "offline|unreadable" } ] }
 ```
+- Cảnh phủ kín 0 → cuối track chính. `voice` chỉ trả `speech`, `broll` và bỏ qua loại đặt tay. `cutsFl` = ranh giới clip track chính. Tiến độ `{"stage":"scanning"}`.
+- Nghe mọi clip **nghe được** không phải nhạc, trên mọi track; bỏ phần nằm trong vùng nhạc F-055. Clip nhanh hơn 1,5x không tính giọng; chế độ `scenes` là `timelapse`. Có giọng (ví dụ thu âm) đè lên timelapse thì là `speech`.
+- Có transcript trong kho thì dùng từ trong đó (bỏ câu ảo giác, đoạn chỉ có từ đệm; từ cách nhau ≤ 0,5 s là một đoạn). Còn lại chạy phát hiện giọng nói (Silero, không nạp bộ nhận dạng lời) và lưu theo dấu vân tay, mỗi 2 phút tiếng một lần nên huỷ giữa chừng vẫn giữ phần đã quét. Phần nguồn không có trong media một phần không bao giờ bị ghi là im lặng.
+- Hai đoạn giọng cách nhau < 3,0 s gộp làm một; đoạn đứng riêng < 0,25 s thì bỏ.
+- Clip không đọc được coi như im lặng và nằm trong `skipped`. Lỗi task `AC_ERR_MODEL_MISSING` `"model_missing: <lý do>"` khi có phần phải nghe mà không có mô hình. Lỗi gọi hàm: `bad_params`, `no_main_clip`.
+- `signature` băm: clip nghe được không phải nhạc (tệp, đoạn nguồn, vị trí, tốc độ, vùng nhạc), ranh giới clip track chính, chế độ; với `scenes` có thêm loại đặt tay và clip chính nào là timelapse.
+- Hạn chế: mô hình có thể coi tiếng hát là giọng nói.
 
 ### 14.3 `music.auto_volume.apply`
-```json
-{ "cmd": "music.auto_volume.apply",
-  "musicClipIds": ["c_m1", "c_m2"],
-  "scenes": [ … ],                       // hoặc "analysisRevision": 812 (engine dùng kết quả phân tích gần nhất)
-  "levels": { "speech": 0.2, "broll": 0.7, "timelapse": 1.0, "teaser": 1.0, "montage": 1.0, "magic": 1.0, "film": 0.15 },
-  "timing": { "duckLeadMs": 1000, "riseLeadMs": 0, "riseMs": 1000, "songOutMs": 1000, "songInMs": 600,
-              "videoInMs": 600, "videoOutMs": 3500 },
-  "userPoints": "keep" }
-```
-- `levels` do FE truyền (bảng ở cài đặt mức ứng dụng / hồ sơ creator — engine không lưu cài đặt). Mức tự động < 0,1 bị kẹp 0,1 và trả cảnh báo `"level_clamped_min"` (F-071 mục 6).
-- Quy tắc (hàm thuần, unit test theo F-071 mục 3): giảm bắt đầu `duckLeadMs` trước điểm vào lời nói, đạt mức thấp đúng điểm vào; tăng bắt đầu tại điểm cắt (hoặc `riseLeadMs` = 300 trước), đạt mức sau `riseMs` (700–1500); hai bài nối nhau: bài cũ về 0 trong `songOutMs` cuối, bài mới từ 0 trong `songInMs` đầu; đầu video 0 → mức trong `videoInMs`; cuối video giữ mức tới `videoOutMs` cuối rồi về 0; khoảng giữa hai khối lời nói ngắn hơn `duckLeadMs + riseMs` → giữ mức thấp (không "nhấp nhô").
-- Kết quả: `{"ok":true,"revision":..,"created":["k_…"],"removed":[..],"keptUserPoints":3,"warnings":[]}`.
+`{clipIds?, mode, signature, scenes, cutsFl, levels?, resetVolume?, userPoints?: "keep"|"overwrite"}` → `{count, points, keptUserPoints, clamped, skipped}`
+- Thiếu `clipIds` = mọi clip nhạc trừ nhạc thay thế của vùng F-055 (`skipped`). Mức thiếu trong `levels` lấy mặc định theo chế độ. `speech` < 0,1 → 0,1 và `clamped: true`.
+- Giảm: bắt đầu 1,0 s trước cảnh nhỏ hơn, tới mức đúng lúc vào cảnh. Tăng: bắt đầu ở điểm cắt đầu tiên trong 1,0 s sau cảnh nhỏ (nếu còn đủ chỗ), không thì ngay lúc hết cảnh; mất 1,0 s. Khoảng to ngắn hơn 2,0 s giữa hai cảnh nhỏ: chỉ lên một phần, cảnh nhỏ giữ đúng mức. Clip hết khi đang tăng: dừng ở mức đang có.
+- Các mảnh do split của cùng một bài được dựng như một clip. Đầu/cuối clip chưa có fade thì đặt fade F-018 mục 4, trừ chỗ nối do split.
+- `keep`: giữ điểm `user`, bỏ điểm tự dựng cách ≤ 100 ms so với `srcFl` hoặc `autoFl` của nó.
+- `points`, `keptUserPoints` và số trong `user_points_exist` chỉ đếm điểm nằm trong clip.
+- Lỗi: `scenes_outdated`, `user_points_exist` (kết quả JSON `{"userPoints": n}` đi kèm mã lỗi), `no_music`, `bad_gain`, `bad_kind`, `bad_range`.
 
-### 14.4 Vẽ đường âm lượng
-`ac_clip_sample_volume_keyframes(project, clipId, t0, t1, count, float* gains)` — leaf call, FE cấp buffer; trả hệ số keyframe (chưa nhân âm lượng clip/fade) tại `count` điểm đều trên trục timeline → FE vẽ đúng đường engine phát (không tự cài lại công thức smoothstep).
+### 14.4 Truy vấn `music_volume`
+`{"clips":[{"clipId","enabled","points","userPoints","mode","levels","stale"}]}`, chỉ clip nhạc có điểm; `mode`, `levels` là `null` khi chỉ có điểm đặt tay. `stale` = chữ ký khác lúc áp, hoặc clip đã dời, đổi tốc độ, kéo dài ra ngoài phần đã áp. Cắt ngắn, split, đổi bài và tạo dự án highlight không làm cũ.
+
+### 14.5 Vẽ đường
+`ac_clip_sample_volume_keyframes(project, clipId, t0, t1, count, float* gains)`: `count` điểm đều từ `t0` tới `t1` (kể cả hai đầu) trên timeline, chưa nhân âm lượng clip và fade; 1,0 khi không có điểm hoặc đang tắt.
 
 ## 15. Câu hỏi mở cho Dev FE
 1. Có chấp nhận mô hình "engine giữ tài liệu, FE đọc JSON theo ID đổi" thay vì FE giữ model trong Riverpod không? (overview A1)
 2. Phiên bản Flutter/Dart ghim cho M1 (ảnh hưởng `SurfaceProducer`, `NativeCallable.listener`, `.address` typed data).
 3. Plugin `autocut_native` — Dev FE dựng khung, Dev BE viết phần interop native trong S2?
 4. (0.3, F-073) Plugin native lo phần nền tảng của gói: chọn nơi lưu/mở, share sheet/AirDrop, SAF `fd:` + đổi tên/xoá tài liệu `.part`, foreground service Android, background task iOS, `volumeAvailableCapacityForImportantUsage` — Dev FE đồng ý nhận phần này (ADR-010 §9)?
-5. (0.3, F-071) FE vẽ đường keyframe âm lượng bằng `ac_clip_sample_volume_keyframes` (mẫu theo px) thay vì tự tính smoothstep — chấp nhận?
+5. (đã chốt ở 0.14, F-071) FE vẽ đường âm lượng bằng `ac_clip_sample_volume_keyframes`, không tự tính.
 6. (0.4, ADR-011, sửa 2026-12-05) Plugin native nhận phần xuất nền: iOS `beginBackgroundTask` (chốt checkpoint) + thông báo cục bộ + `isIdleTimerDisabled` (không còn `BGContinuedProcessingTask`); Android `ExportService` FGS (`mediaProcessing`/`dataSync`) + wake lock; công bố file từ staging (Photos/MediaStore/SAF) — §16.5. Dev FE đồng ý? Có cần Dev BE viết mẫu Swift/Kotlin trong S7 không?
 
 ## 16. Hàng đợi job xuất & xuất nền trên mobile — DRAFT, thêm ở 0.4 (ADR-011)

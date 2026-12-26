@@ -2893,9 +2893,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get musicScenes => 'Volume by scene…';
 
   @override
-  String get musicScenesSoon => 'Coming soon · M3';
-
-  @override
   String musicLonger(String seconds) {
     return 'The music is $seconds seconds longer than the video';
   }
@@ -4526,4 +4523,361 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get avolVoice => 'Lower music under speech';
+
+  @override
+  String avolVoiceHint(String level) {
+    return 'While someone speaks the music is at $level';
+  }
+
+  @override
+  String get avolTitle => 'Volume by scene';
+
+  @override
+  String get avolModeVoice => 'Under speech';
+
+  @override
+  String get avolModeScenes => 'By scene';
+
+  @override
+  String get avolNeedUpdate =>
+      'Update the app to adjust the music automatically';
+
+  @override
+  String avolSearching(String percent) {
+    return 'Looking for speech… $percent%';
+  }
+
+  @override
+  String avolApplied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count points',
+      one: '1 point',
+    );
+    return '✓ Applied · $_temp0';
+  }
+
+  @override
+  String avolManual(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count points',
+      one: '1 point',
+    );
+    return '$_temp0 by hand';
+  }
+
+  @override
+  String get avolEdited => 'edited by hand';
+
+  @override
+  String get avolIntroVoice =>
+      'The app finds where someone speaks and lowers the music there. It runs on this device; you can keep editing.';
+
+  @override
+  String get avolIntroScenes =>
+      'The app divides the video into speech, timelapse and b-roll and sets the music level of each. It runs on this device; you can keep editing.';
+
+  @override
+  String get avolApply => 'Apply levels';
+
+  @override
+  String get avolReapply => 'Apply again';
+
+  @override
+  String get avolClear => 'Delete all points';
+
+  @override
+  String get avolStale => 'The scenes changed';
+
+  @override
+  String get avolStepNote => 'Applying is one undo step';
+
+  @override
+  String get avolLevels => 'Levels';
+
+  @override
+  String get avolLevelsEdit => 'Edit ›';
+
+  @override
+  String get avolLevelsTitle => 'Music levels by scene';
+
+  @override
+  String get avolLevelsNote => 'Multiplied by the volume of the clip.';
+
+  @override
+  String get avolLevelsScope =>
+      'Shared by all projects. Clips keep their old levels until you apply again.';
+
+  @override
+  String get avolLevelsDefault => 'Restore defaults';
+
+  @override
+  String avolLevelsLow(String level) {
+    return 'The level under speech, $level, is below 0.1: the music is almost gone. The app does not apply less than 0.1.';
+  }
+
+  @override
+  String get avolRowSpeech => 'Under speech';
+
+  @override
+  String get avolRowBroll => 'B-roll without speech';
+
+  @override
+  String get avolRowQuiet => 'No speech';
+
+  @override
+  String get avolRowFilm => 'Film scene';
+
+  @override
+  String get avolKindSpeech => 'Speech';
+
+  @override
+  String get avolKindQuiet => 'No speech';
+
+  @override
+  String get avolKindBroll => 'B-roll';
+
+  @override
+  String get avolKindTimelapse => 'Timelapse';
+
+  @override
+  String get avolKindTeaser => 'Teaser';
+
+  @override
+  String get avolKindMontage => 'Montage';
+
+  @override
+  String get avolKindMagic => 'Magic';
+
+  @override
+  String get avolKindFilm => 'Film';
+
+  @override
+  String get avolStrip => 'Scenes';
+
+  @override
+  String get avolSceneHere => 'Scene at the playhead';
+
+  @override
+  String get avolSceneAuto => 'found';
+
+  @override
+  String get avolSceneManual => 'by hand';
+
+  @override
+  String get avolSceneReset => 'As found';
+
+  @override
+  String get avolSceneNote =>
+      'Changing it sets this part by hand (◤ on the Scenes strip). Apply again for the music to follow.';
+
+  @override
+  String get avolSceneNone => 'No scene at the playhead yet';
+
+  @override
+  String get avolPoint => 'Selected point';
+
+  @override
+  String get avolPointNone =>
+      'Click a point on the volume line to change it. Alt+click adds one.';
+
+  @override
+  String get avolPointNoneTouch =>
+      'Tap a point on the volume line to change it. Press and hold the line to add one.';
+
+  @override
+  String get avolPointTime => 'Time';
+
+  @override
+  String get avolPointLevel => 'Level';
+
+  @override
+  String get avolPointDelete => 'Delete point';
+
+  @override
+  String get avolPointSet => 'Set level…';
+
+  @override
+  String get avolPointScene => 'Back to the scene level';
+
+  @override
+  String get avolPointPrev => 'Previous point';
+
+  @override
+  String get avolPointNext => 'Next point';
+
+  @override
+  String get avolPointAdd => 'Add a point at the playhead';
+
+  @override
+  String get avolLess => '0.05 lower';
+
+  @override
+  String get avolMore => '0.05 higher';
+
+  @override
+  String get avolSilent => 'silent';
+
+  @override
+  String avolLevelAt(String level) {
+    return 'Music level at the playhead: $level';
+  }
+
+  @override
+  String avolChipScenes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count points',
+      one: '1 point',
+    );
+    return 'by scene · $_temp0';
+  }
+
+  @override
+  String avolChipVoice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count points',
+      one: '1 point',
+    );
+    return 'under speech · $_temp0';
+  }
+
+  @override
+  String avolChipManual(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count points',
+      one: '1 point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get avolChipStale => 'scenes changed';
+
+  @override
+  String avolDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count volume points',
+      one: '1 volume point',
+    );
+    return '$_temp0 set';
+  }
+
+  @override
+  String get avolNoSpeech => 'No speech found';
+
+  @override
+  String avolUnheard(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips',
+      one: '1 clip',
+    );
+    return '$_temp0 could not be listened to (missing or unreadable), taken as silent: $names';
+  }
+
+  @override
+  String avolSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count replacement songs',
+      one: '1 replacement song',
+    );
+    return '$_temp0 of regions left alone';
+  }
+
+  @override
+  String avolKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count points',
+      one: '1 point',
+    );
+    return '$_temp0 made by hand kept';
+  }
+
+  @override
+  String get avolClamped => 'the level under speech was raised to 0.1';
+
+  @override
+  String get avolCleared => 'Volume points deleted';
+
+  @override
+  String get avolResetTitle => 'Set the music clip to 100%?';
+
+  @override
+  String avolResetBody(String percent) {
+    return 'The music clip is at $percent%. Applied levels are multiplied by it, so the music would be lower than the table says.';
+  }
+
+  @override
+  String get avolResetYes => 'Set to 100%';
+
+  @override
+  String avolResetNo(String percent) {
+    return 'Keep $percent%';
+  }
+
+  @override
+  String get avolKeepTitle => 'Apply to the current scenes again?';
+
+  @override
+  String avolKeepBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count points',
+      one: '1 point',
+    );
+    return 'You changed $_temp0 by hand. Keep them, or make all points again?';
+  }
+
+  @override
+  String get avolOverwrite => 'Overwrite all';
+
+  @override
+  String get avolKeep => 'Keep my points';
+
+  @override
+  String get avolEnabled => 'Use the volume line';
+
+  @override
+  String get avolAll => 'Apply to all music clips';
+
+  @override
+  String avolSceneItem(String kind, String level) {
+    return '$kind · level $level';
+  }
+
+  @override
+  String get errAvolOutdated =>
+      'The video keeps changing. Stop editing, then apply again.';
+
+  @override
+  String get errAvolRunning => 'Still looking for speech for the last run';
+
+  @override
+  String get errBadGain => 'The level must be between 0 and 2';
+
+  @override
+  String get errPointGone => 'This volume point is gone';
+
+  @override
+  String get errNoKeyframes => 'The clip has no volume points';
 }
