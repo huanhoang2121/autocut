@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/ac_theme.dart';
@@ -14,12 +15,16 @@ import '../../../core/design_system/partial_media_chip.dart';
 import '../../../core/design_system/tokens.dart';
 import '../../../core/design_system/widgets.dart';
 import '../../../core/engine/engine_api.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/text/vn_fold.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../editor/application/editor_controller.dart';
 import '../../editor/application/inspector_ui.dart';
 import '../../editor/presentation/engine_error_text.dart';
 import '../../editor/application/media_visuals.dart';
+import '../../talkshow/application/talkshow_settings.dart';
+import '../../talkshow/presentation/talkshow_screen.dart' show LiveActions;
+import '../../voiceover/application/voice_controller.dart';
 import '../application/media_import_controller.dart';
 import '../domain/media_item.dart';
 import 'media_actions.dart';
@@ -80,6 +85,16 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
   void _relink(MediaItem item) =>
       relinkInEditor(context, widget.projectId, only: {item.id});
 
+  /// The file as a live (F-063 1); its screen has the rest of the choices.
+  Future<void> _talkshow(MediaItem item) async {
+    if (!await LiveActions(context, ref).add([item.locator]) || !mounted) {
+      return;
+    }
+    // A recording in progress is kept.
+    await ref.read(voiceProvider(widget.projectId).notifier).close();
+    if (mounted) context.go(AppRoutes.talkshow);
+  }
+
   /// Right click on an item.
   Future<void> _menu(Offset at, MediaItem item) async {
     final l = AppLocalizations.of(context);
@@ -98,11 +113,18 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
         entry('add', l.mediaAddToTimeline),
         if (item.kind != MediaKind.audio) entry('layer', l.mediaAddAsLayer),
         if (item.needsFile) entry('relink', l.relinkMenu),
+        if (item.kind == MediaKind.video &&
+            item.hasAudio &&
+            !item.needsFile &&
+            ref.read(talkshowDesktopProvider) &&
+            (ref.read(talkshowSupportProvider) ?? false))
+          entry('talkshow', l.tsFromMedia),
       ],
     );
     if (!mounted) return;
     if (action == 'layer') _addLayer(item);
     if (action == 'relink') _relink(item);
+    if (action == 'talkshow') await _talkshow(item);
     if (action == 'add') {
       await ref
           .read(editorControllerProvider(widget.projectId).notifier)

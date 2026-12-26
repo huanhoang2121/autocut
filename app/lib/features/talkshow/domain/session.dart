@@ -63,6 +63,7 @@ class TalkshowSession {
     this.highlight,
     this.long,
     this.source,
+    this.projects = const [],
   });
 
   static const version = 1;
@@ -90,6 +91,10 @@ class TalkshowSession {
 
   /// The whole source, for a live without questions.
   final MadeProject? source;
+
+  /// Folders of every project ever made from the live, oldest first; the
+  /// fields above only know the last of their kind.
+  final List<String> projects;
 
   ProbeResult get media => ProbeResult(probe);
   String get fingerprint => '${probe['fingerprint'] ?? ''}';
@@ -124,7 +129,11 @@ class TalkshowSession {
     highlight: highlight ?? this.highlight,
     long: long ?? this.long,
     source: source ?? this.source,
+    projects: _with(projects, [highlight, long, source]),
   );
+
+  static List<String> _with(Iterable<String> known, List<MadeProject?> made) =>
+      {...known, for (final m in made) ?m?.folder}.toList();
 
   JsonMap toJson() => {
     'version': version,
@@ -141,6 +150,7 @@ class TalkshowSession {
     'highlight': ?highlight?.toJson(),
     'long': ?long?.toJson(),
     'source': ?source?.toJson(),
+    if (projects.isNotEmpty) 'projects': projects,
   };
 
   /// Throws on anything that is not a session of this version.
@@ -153,6 +163,9 @@ class TalkshowSession {
     // Nothing runs right after the app starts.
     if (status.running) status = SessionStatus.interrupted;
     if (review == null && status.reviewable) status = SessionStatus.waiting;
+    final highlight = MadeProject.fromJson(m['highlight']);
+    final long = MadeProject.fromJson(m['long']);
+    final source = MadeProject.fromJson(m['source']);
     return TalkshowSession(
       id: m['id']! as String,
       createdAt: DateTime.parse(m['createdAt']! as String),
@@ -164,9 +177,13 @@ class TalkshowSession {
       error: m['error'] as String?,
       review: review,
       rules: (m['rules'] as Map?)?.cast(),
-      highlight: MadeProject.fromJson(m['highlight']),
-      long: MadeProject.fromJson(m['long']),
-      source: MadeProject.fromJson(m['source']),
+      highlight: highlight,
+      long: long,
+      source: source,
+      projects: _with(
+        [for (final f in (m['projects'] as List?) ?? const []) '$f'],
+        [highlight, long, source],
+      ),
     );
   }
 }

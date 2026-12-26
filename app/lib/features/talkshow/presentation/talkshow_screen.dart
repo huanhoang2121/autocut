@@ -46,13 +46,16 @@ class LiveActions {
     }
   }
 
-  Future<void> pick() async => add(await _pick());
+  Future<void> pick() async {
+    await add(await _pick());
+  }
 
-  Future<void> add(List<String> files) async {
-    if (files.isEmpty || !context.mounted) return;
+  /// False when none of [files] is a live now.
+  Future<bool> add(List<String> files) async {
+    if (files.isEmpty || !context.mounted) return false;
     say(_l.tsAdding);
     final r = await _c.addFiles(files);
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     if (r.first case final id?) {
       ref.read(talkshowSelectedProvider.notifier).select(id);
@@ -67,6 +70,7 @@ class LiveActions {
     } else if (r.added.isEmpty && r.known.isNotEmpty) {
       say(_l.tsKnown);
     }
+    return r.first != null;
   }
 
   Future<void> cancel(TalkshowSession s) async {

@@ -55,6 +55,24 @@ class ProjectRepository {
     return out;
   }
 
+  /// The document of a project that is not open; null when it cannot be read.
+  /// One that is just being closed is waited for.
+  Future<JsonMap?> readDocument(String folder) async {
+    for (var tries = 0; ; tries++) {
+      try {
+        final opened = await engine.openProject(dirOf(folder));
+        try {
+          return await engine.getJson(opened.handle, 'project');
+        } finally {
+          await engine.closeProject(opened.handle);
+        }
+      } on EngineException catch (e) {
+        if (e.error != AcError.projectLocked || tries >= 4) return null;
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+    }
+  }
+
   /// Creates and immediately closes a project; returns its folder name.
   /// The editor opens it again (the open is the "≤ 1 s" path of F-001).
   Future<String> create({

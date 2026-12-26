@@ -19,6 +19,8 @@ import '../../music_region/application/region_edit.dart';
 import '../../music_region/application/region_ui.dart';
 import '../../music_region/domain/music_region.dart';
 import '../../music_region/presentation/region_actions.dart';
+import '../../talkshow/application/shared_mutes.dart';
+import '../../talkshow/presentation/shared_mutes_notice.dart';
 import '../application/profanity_controller.dart';
 import '../domain/mute_region.dart';
 import 'profanity_actions.dart';
@@ -74,6 +76,9 @@ class ProfanityPanel extends ConsumerWidget {
       RegionFilter.music => timeline.musicRegions,
       RegionFilter.all => timeline.allRegions,
     };
+    final shared = ref.watch(
+      missingMutesProvider(projectId).select((x) => x.length),
+    );
     final selected = ref.watch(
       regionUiProvider(projectId).select((u) => u.selected),
     );
@@ -113,6 +118,12 @@ class ProfanityPanel extends ConsumerWidget {
                       onTap: act.editWords,
                       child: Text(l.badList),
                     ),
+                    if (shared > 0)
+                      PopupMenuItem(
+                        key: const ValueKey('profanity-shared'),
+                        onTap: () => applySharedMutes(context, ref, projectId),
+                        child: Text(l.tsSharedMenu(shared)),
+                      ),
                     PopupMenuItem(
                       key: const ValueKey('profanity-restyle'),
                       enabled: mutes.isNotEmpty,

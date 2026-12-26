@@ -8716,6 +8716,42 @@ abstract class AppLocalizations {
   /// **'Mở bản talkshow dài'**
   String get tsOpenLong;
 
+  /// No description provided for @tsOpenLive.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở lại buổi live nguồn'**
+  String get tsOpenLive;
+
+  /// No description provided for @tsFromMedia.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự dựng talkshow từ file này'**
+  String get tsFromMedia;
+
+  /// No description provided for @tsSharedMutes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án khác của buổi này đã che {count} chỗ mà ở đây còn nghe thấy.'**
+  String tsSharedMutes(int count);
+
+  /// No description provided for @tsSharedTake.
+  ///
+  /// In vi, this message translates to:
+  /// **'Che giống vậy'**
+  String get tsSharedTake;
+
+  /// No description provided for @tsSharedLater.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để sau'**
+  String get tsSharedLater;
+
+  /// No description provided for @tsSharedMenu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Che giống dự án khác của buổi này ({count})'**
+  String tsSharedMenu(int count);
+
   /// No description provided for @tsOpenSource.
   ///
   /// In vi, this message translates to:

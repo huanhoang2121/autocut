@@ -34,6 +34,12 @@
 > - Quy tắc đã đủ rõ và kiểm thử được → BA **đề xuất** kéo bộ quy tắc Talkshow hỏi–đáp lên MVP M3 (cần F-036, F-053, F-062 cùng M3). Chủ dự án chốt; hiện backlog vẫn ghi v2. *(Đã chốt 2026-12-05: vào M3.)*
 > - Tên riêng của creator (PewPew, Pewnoy, POPO, Andipew) xuất hiện ở đây là **dữ liệu cấu hình mẫu** của hồ sơ creator, không phải nhãn hiệu của app.
 
+## Tình trạng làm (2026-12-26)
+Đặc tả kỹ thuật: `docs/03-architecture/m3-talkshow-auto.md` và `engine-api.md` §17.
+- **Xong:** mục 1–11 (trừ hồ sơ creator đầy đủ), 9a, 9b, 12 (dự án highlight tự quét lần đầu mở; chỗ đã che dùng chung giữa highlight và bản dài), 13 (một dự án chứa mọi clip, bản dài, tạo lại ra ` (2)`, mở lại buổi từ dự án), 15 (qua F-074), vào từ sidebar, thả tệp và kho media.
+- **Chưa:** chia phần (14), mỗi clip một dự án (13a), nguồn bị thay (16), bảng ảnh khung đầu (15), lối từ link (chờ F-062), kênh AI, highlight game (18).
+- **Chưa kiểm:** bấm tay trên màn hình, macOS, nguồn 4 giờ; chỉ tiêu mục 17 mới đo trên một buổi live.
+
 ## Bối cảnh
 - Quy trình thật của chủ dự án với một buổi livestream nói chuyện (1,5–3,5 giờ): tải VOD (hoặc nhận bản ghi màn hình điện thoại) → nhận dạng lời nói toàn buổi → tìm từng câu hỏi chat/donate mà streamer đọc to và trả lời → mỗi cặp hỏi–đáp thành **một clip highlight dọc 9:16** có chữ câu hỏi trên màn hình → tắt từ tục → xuất từng file `<MMDDYYYY>_HLxx` → làm thêm **bản talkshow dài 16:9** chỉ gồm phần nói chuyện (không chữ) → chia phần và làm thumbnail cho từng phần (F-066–F-069).
 - Phần tốn công nhất và hay phải làm lại: **biên clip** (buổi 11272026 chủ dự án mở lại ~**25/36** clip để sửa chữ bị cắt ở đầu/cuối) và **độ dài** (buổi 11282026 rút 206 s → 51 s, 251 s → 113 s, 202 s → 99 s bằng cách kết thúc ở kết luận đầu tiên và cắt chuyện phiếm ở giữa).

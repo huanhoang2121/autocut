@@ -5217,6 +5217,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tsOpenLong => 'Open the long talkshow';
 
   @override
+  String get tsOpenLive => 'Back to the live';
+
+  @override
+  String get tsFromMedia => 'Make a talkshow from this file';
+
+  @override
+  String tsSharedMutes(int count) {
+    return 'Another project of this live mutes $count place(s) that are still heard here.';
+  }
+
+  @override
+  String get tsSharedTake => 'Mute them here too';
+
+  @override
+  String get tsSharedLater => 'Later';
+
+  @override
+  String tsSharedMenu(int count) {
+    return 'Mute like the other project of this live ($count)';
+  }
+
+  @override
   String get tsOpenSource => 'Open the whole-source project';
 
   @override

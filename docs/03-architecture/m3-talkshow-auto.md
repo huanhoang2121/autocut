@@ -87,7 +87,7 @@ Thời gian là thời gian nguồn. `id` ổn định theo chữ đầu câu h�
 ## 5. App
 Theo `flows/F-063-…md`, `screens/talkshow-auto.html`; khác ở các điểm sau.
 - **Buổi live** lưu ở `<AppData>/talkshow/<id>/session.json` (nguồn, ngày live, quy tắc, đề xuất, chỉnh tay, đã xem, trạng thái), ghi an toàn (tệp tạm rồi đổi tên). Mỗi buổi có một dự án xem duyệt ẩn trong thư mục đó, **không** hiện ở danh sách dự án.
-- **Lối vào** phần 1: mục "Tự dựng talkshow" ở sidebar (điện thoại: vô hiệu + câu báo), thả tệp vào màn đó. Lối từ link và kho media để sau.
+- **Lối vào** phần 1: mục "Tự dựng talkshow" ở sidebar (điện thoại: vô hiệu + câu báo), thả tệp vào màn đó. Lối từ kho media: phần 2 (mục 5b); lối từ link chờ F-062.
 - **Thiết lập:** nguồn, ngày live (tên tệp → metadata → ngày tệp; sửa được), creator, khung nguồn (16:9 dùng nguyên; ngang khác 16:9 cắt theo quy tắc), "Quy tắc…" (ngưỡng độ sáng, khung cắt, độ dài, giới hạn N, các danh sách từ; có "Về mặc định"). Chưa có hồ sơ creator đầy đủ: quy tắc và từ điển tên lưu chung ở app.
 - **Phân tích:** một buổi một lúc, các buổi khác xếp hàng; chạy nền, thanh trạng thái chung như xuất gói; huỷ có hỏi. Tắt app giữa chừng: mở lại vẫn thấy buổi, bấm chạy tiếp.
 - **Duyệt:** preview chạy bằng dự án ẩn: xem "Highlight 9:16" = `talkshow.build replace` đúng một mục (đúng thứ sẽ xuất); xem "Nguồn 16:9" = `mode:"source"`. Danh sách 3 tab, tầng Cả buổi, tầng Chi tiết, kính lúp hai mép, đoạn bỏ, chữ, bảng phím ở mục 6 của flow. Hoàn tác trong màn duyệt do app giữ.
@@ -95,6 +95,15 @@ Theo `flows/F-063-…md`, `screens/talkshow-auto.html`; khác ở các điểm s
 - **Clip thủ công:** I/O tạo; chữ lấy từ câu hỏi tìm được trong đoạn, không có thì để trống + cờ.
 - **Tạo dự án:** tên `<MMDDYYYY>Talkshow`, `<MMDDYYYY>Talkshow_Full`, trùng thì ` (2)`; gắn creator, ngày live, mẫu tên `{ngày live}_{HL}_{title}`. Dự án highlight đánh dấu chờ quét từ tục: lần đầu mở trong màn dựng, app tự chạy quét F-053 rồi mở panel duyệt, không tự áp.
 - **Kênh AI:** chưa mở ở phần 1.
+
+### 5b. Phần 2 (2026-12-26) — chỉ ở app, engine và ABI không đổi
+- **`session.json` thêm `projects`**: thư mục của mọi dự án từng tạo từ buổi (cũ trước), để bản đầu và bản ` (2)` đều tìm về được buổi. Tệp cũ không có trường này thì lấy từ `highlight`/`long`/`source`.
+- **Chỗ che dùng chung (F-063 mục 12).** Mở một dự án của buổi live, app đọc các dự án khác cùng buổi (mở, đọc `project`, đóng ngay; không đọc được thì bỏ qua). Chỗ che **từ** (không tính vùng nhạc) còn dùng ở đó mà ở đây chưa che → thanh báo trên màn dựng: "đã che N chỗ mà ở đây còn nghe thấy" · **Che giống vậy** (một `regions.add`, 1 bước undo, giữ kiểu che, nhãn, số âm tiết) · **Để sau** (menu ⋮ của panel Từ cấm vẫn có). Hai chiều như nhau.
+  - Khớp theo `fingerprint` của nguồn và thời gian nguồn; chỗ đã che (theo điểm giữa) hoặc người dùng đã bỏ (`SkippedWords`) thì không đưa ra nữa; chỗ bị mép clip cắt thì che phần nằm trong clip. Nhiều dự án che cùng chỗ: dự án mới nhất thắng.
+  - Không tự áp: người dùng bấm. Bản dài **không** tự quét lần đầu mở (quét kỹ nhiều giờ tiếng rất lâu); muốn quét phần chỉ có ở bản dài thì bấm "Quét", chỗ đã che không hiện lại.
+- **Về lại buổi live (mục 13):** menu ▾ cạnh tên dự án → "Mở lại buổi live nguồn". Xoá buổi thì mục này mất, dự án vẫn còn.
+- **Lối từ kho media (mục 1):** chuột phải video có tiếng → "Tự dựng talkshow từ file này" → thêm buổi (đã có thì mở buổi cũ) rồi sang màn Tự dựng.
+- **Còn lại:** chia phần `_01/_02` (mục 14), mỗi clip một dự án (13a), nguồn bị thay (16), bảng ảnh khung đầu (15), hồ sơ creator đầy đủ, lối từ link (chờ F-062), kênh AI.
 
 ## 6. Kiểm
 Engine: bộ quy tắc test bằng transcript **tự viết** (không dùng lời thật của team), phủ TC-F-063-02…23, 27, 28 phần làm được; analyze và build test với tệp tổng hợp và bộ nhận dạng giả; đo tốc độ thật. App: engine giả + luồng thật với DLL.

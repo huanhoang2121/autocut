@@ -5082,6 +5082,28 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tsOpenLong => 'Mở bản talkshow dài';
 
   @override
+  String get tsOpenLive => 'Mở lại buổi live nguồn';
+
+  @override
+  String get tsFromMedia => 'Tự dựng talkshow từ file này';
+
+  @override
+  String tsSharedMutes(int count) {
+    return 'Dự án khác của buổi này đã che $count chỗ mà ở đây còn nghe thấy.';
+  }
+
+  @override
+  String get tsSharedTake => 'Che giống vậy';
+
+  @override
+  String get tsSharedLater => 'Để sau';
+
+  @override
+  String tsSharedMenu(int count) {
+    return 'Che giống dự án khác của buổi này ($count)';
+  }
+
+  @override
   String get tsOpenSource => 'Mở dự án toàn nguồn';
 
   @override

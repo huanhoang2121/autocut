@@ -57,7 +57,10 @@ import 'preview/preview_canvas.dart';
 import '../../captions/application/captions_controller.dart';
 import '../../captions/presentation/caption_actions.dart';
 import '../../captions/presentation/caption_panel.dart';
+import '../../talkshow/application/shared_mutes.dart';
+import '../../talkshow/application/talkshow_controller.dart';
 import '../../talkshow/application/talkshow_settings.dart';
+import '../../talkshow/presentation/shared_mutes_notice.dart';
 import 'subclips/subclip_actions.dart';
 import 'subclips/subclip_panels.dart';
 import 'text/missing_fonts.dart';
@@ -206,6 +209,15 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     // Refresh the list (name/duration/modified changed while editing).
     ref.invalidate(projectsControllerProvider);
     context.go(AppRoutes.home);
+  }
+
+  /// Back to the live this project was made from (F-063 13).
+  Future<void> _openLive(String id) async {
+    await _voice.close();
+    if (!mounted) return;
+    ref.invalidate(projectsControllerProvider);
+    ref.read(talkshowSelectedProvider.notifier).select(id);
+    context.go(AppRoutes.talkshowReview(id));
   }
 
   void _import({bool toTimeline = false}) => pickAndImportMedia(
@@ -573,6 +585,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                         onExport: _openExport,
                         projectId: widget.projectId,
                         onExportPackage: _exportPackage,
+                        onOpenLive: _openLive,
                         onUndo: _ctrl.undo,
                         onRedo: _ctrl.redo,
                         onBackground: () => ref
@@ -587,6 +600,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                       ),
                       LostRecordingsNotice(projectId: widget.projectId),
                       BannedMusicNotice(projectId: widget.projectId),
+                      SharedMutesNotice(projectId: widget.projectId),
                     ],
                   ),
                 );
@@ -1099,10 +1113,12 @@ class _TitleBar extends StatefulWidget {
     required this.onBackground,
     required this.projectId,
     required this.onExportPackage,
+    required this.onOpenLive,
   });
 
   final String projectId;
   final VoidCallback onExportPackage;
+  final ValueChanged<String> onOpenLive;
   final VoidCallback onBackground;
   final EditorState state;
   final bool compact;
@@ -1171,6 +1187,7 @@ class _TitleBarState extends State<_TitleBar> {
                     state: state,
                     compact: compact,
                     onExportPackage: widget.onExportPackage,
+                    onOpenLive: widget.onOpenLive,
                     onRelink: () => relinkInEditor(context, widget.projectId),
                   ),
                 ],
@@ -1243,6 +1260,7 @@ class _ProjectInfoMenu extends ConsumerWidget {
     required this.state,
     required this.compact,
     required this.onExportPackage,
+    required this.onOpenLive,
     required this.onRelink,
   });
 
@@ -1251,6 +1269,7 @@ class _ProjectInfoMenu extends ConsumerWidget {
   final EditorState state;
   final bool compact;
   final VoidCallback onExportPackage;
+  final ValueChanged<String> onOpenLive;
   final VoidCallback onRelink;
 
   @override
@@ -1258,6 +1277,7 @@ class _ProjectInfoMenu extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = context.ac;
     final packages = ref.watch(packageSupportProvider);
+    final live = ref.watch(liveOfProjectProvider(projectId));
     final menu = PopupMenuButton<void>(
       key: menuKey,
       tooltip: l.projectInfo,
@@ -1300,6 +1320,12 @@ class _ProjectInfoMenu extends ConsumerWidget {
               key: const ValueKey('editor-relink'),
               onTap: onRelink,
               child: Text(l.relinkMenu),
+            ),
+          if (live != null)
+            PopupMenuItem(
+              key: const ValueKey('editor-open-live'),
+              onTap: () => onOpenLive(live),
+              child: Text(l.tsOpenLive),
             ),
           PopupMenuItem(
             key: const ValueKey('editor-export-package'),

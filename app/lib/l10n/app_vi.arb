@@ -3809,6 +3809,26 @@
   "tsReview": "Duyệt đề xuất",
   "tsOpenHighlight": "Mở dự án highlight",
   "tsOpenLong": "Mở bản talkshow dài",
+  "tsOpenLive": "Mở lại buổi live nguồn",
+  "tsFromMedia": "Tự dựng talkshow từ file này",
+  "tsSharedMutes": "Dự án khác của buổi này đã che {count} chỗ mà ở đây còn nghe thấy.",
+  "@tsSharedMutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tsSharedTake": "Che giống vậy",
+  "tsSharedLater": "Để sau",
+  "tsSharedMenu": "Che giống dự án khác của buổi này ({count})",
+  "@tsSharedMenu": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "tsOpenSource": "Mở dự án toàn nguồn",
   "tsMadeNames": "Đã tạo: {names}",
   "@tsMadeNames": {
