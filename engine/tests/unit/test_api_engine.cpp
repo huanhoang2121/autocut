@@ -260,7 +260,9 @@ TEST_F(EngineTest, WakeupAndPollForCompletedTask) {
   ac_event_dispose(&ev);
   EXPECT_GE(wakeups.load(), 1);
   EXPECT_EQ(ac_engine_poll_event(engine_, &ev), 0);
-  // Finished task is unknown afterwards.
+  // The event is sent just before the scheduler lets go of the task; after that
+  // it is unknown.
+  engine_->tasks->wait_idle();
   EXPECT_EQ(ac_task_cancel(engine_, id), AC_ERR_NOT_FOUND);
   EXPECT_EQ(ac_task_cancel(engine_, 0), AC_ERR_NOT_FOUND);
 }
