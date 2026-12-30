@@ -37,4 +37,4 @@ PNG do Flutter mã hoá. JPG: bộ mã hoá baseline 4:4:4 viết riêng trong D
 Laptop tham chiếu Windows, nguồn 1080p60 H.264 dài 36 phút, keyframe cách 4–7 s: khung gốc 1,3–2 s (trước khi engine dùng tới 8 luồng cho khung chính xác: 2–4 s). Mục tiêu ≤ 1 s của F-066 mục 2 chưa đạt với nguồn keyframe thưa; hướng tiếp: bỏ qua khung không tham chiếu khi còn xa đích.
 
 ## 6. Chưa làm ở đợt này
-Xoá nền người (mục 13, v2), nhận biết mặt (mục 12), nhập/xuất mẫu ra file, chọn nhiều lớp, logo từ hồ sơ creator (F-046), "Làm thumbnail" từ hàng đợi tải (F-062 chưa có).
+Xoá nền người (mục 13, v2), nhận biết mặt (mục 12), nhập/xuất mẫu ra file, chọn nhiều lớp, logo từ hồ sơ creator (F-046).

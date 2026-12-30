@@ -403,6 +403,16 @@ abstract interface class EngineApi {
   /// file behind when it fails or is cancelled.
   EngineTask<ExtractedAudio> extractAudio(AudioExtractRequest request);
 
+  // --- Picture and sound of two files in one (F-062) -----------------------
+
+  /// This engine has [remux] (ABI 0.16).
+  bool get canRemux;
+
+  /// `ac_media_remux_start`: one MP4 of one or two files without encoding
+  /// again. Reasons: `target_exists`, `media_not_found`, `bad_media`;
+  /// DISK_FULL. Leaves no file behind when it fails or is cancelled.
+  EngineTask<RemuxResult> remux(List<String> inputs, String outPath);
+
   // --- Automatic music volume (m3-music-auto-volume.md, F-071) -------------
 
   /// This engine has volume points and [analyzeMusicScenes] (ABI 0.14).

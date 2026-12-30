@@ -559,6 +559,37 @@ class FfiEngine implements EngineApi {
         );
       }, (json) => ExtractedAudio.fromJson(json ?? const {}));
 
+  late final AcRemuxBindings? _remux = () {
+    final (major, minor) = abiVersion;
+    if (major == 0 && minor < 16) return null;
+    try {
+      return _optional<AcRemuxBindings>(AcRemuxBindings.new);
+    } on EngineException {
+      return null;
+    }
+  }();
+
+  @override
+  bool get canRemux => _remux != null;
+
+  @override
+  EngineTask<RemuxResult> remux(List<String> inputs, String outPath) =>
+      _startTask((out, a) {
+        final x = _remux;
+        if (x == null) {
+          throw const EngineException(
+            AcError.notImplemented,
+            'not_implemented',
+          );
+        }
+        return x.ac_media_remux_start(
+          _e,
+          jsonEncode(inputs).toNativeUtf8(allocator: a),
+          outPath.toNativeUtf8(allocator: a),
+          out,
+        );
+      }, (json) => RemuxResult.fromJson(json ?? const {}));
+
   late final AcAutoVolumeBindings? _autoVolume = () {
     final (major, minor) = abiVersion;
     if (major == 0 && minor < 14) return null;

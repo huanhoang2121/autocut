@@ -112,11 +112,6 @@ AC_API ac_result ac_separation_start(ac_project* /*project*/, const char* /*scop
   AC_STUB("ac_separation_start", kSketch, clear_out(out_task));
 }
 
-AC_API ac_result ac_media_remux_start(ac_engine* engine, const char* /*inputs_json*/,
-                                      const char* /*output_path*/, ac_task_id* out_task) {
-  AC_ENGINE_STUB("ac_media_remux_start", kSketch, clear_out(out_task));
-}
-
 AC_API ac_result ac_media_transcode_start(ac_engine* engine, const char* /*input_locator*/,
                                           const char* /*settings_json*/, const char* /*output_path*/,
                                           ac_task_id* out_task) {

@@ -381,6 +381,49 @@ class FakeEngine implements EngineApi {
     return task;
   }
 
+  @override
+  bool canRemux = true;
+
+  /// What the next [remux] ends with: an error, or other numbers.
+  AcError? remuxError;
+  RemuxResult Function(RemuxResult)? remuxChange;
+
+  /// Joins the bytes of the files; each byte counts as one second.
+  @override
+  EngineTask<RemuxResult> remux(List<String> inputs, String outPath) {
+    _check();
+    final id = _newTask();
+    final task = _tracker.track<RemuxResult>(id, (j) {
+      final r = RemuxResult.fromJson(j!);
+      return remuxChange?.call(r) ?? r;
+    });
+    _taskTimers[id] = Timer(options.probeDelay, () {
+      if (remuxError case final e?) {
+        remuxError = null;
+        return _failTask(id, e, e.wireName);
+      }
+      if (File(outPath).existsSync()) {
+        return _failTask(id, AcError.invalidArgument, 'target_exists');
+      }
+      final bytes = [for (final i in inputs) File(i).lengthSync()];
+      File(outPath).writeAsBytesSync([
+        for (final i in inputs) ...File(i).readAsBytesSync(),
+      ]);
+      final sound = inputs.last.endsWith('.m4a');
+      final video = inputs.first.endsWith('.mp4');
+      final v = video ? bytes.first * Flicks.perSecond : 0;
+      final a = sound ? bytes.last * Flicks.perSecond : v;
+      _completeTask(id, {
+        'path': outPath,
+        'bytes': File(outPath).lengthSync(),
+        'durationFl': max(v, a),
+        'videoFl': v,
+        'audioFl': a,
+      });
+    });
+    return task;
+  }
+
   static const _extractSteps = 10;
 
   /// Writes a small file in place of the sound.

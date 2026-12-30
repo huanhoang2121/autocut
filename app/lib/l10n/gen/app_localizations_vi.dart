@@ -6354,4 +6354,400 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get thFailSave =>
       'Chưa lưu được bộ thumbnail. App sẽ thử lại ở thay đổi tiếp theo.';
+
+  @override
+  String get dlDialogTitle => 'Tải video từ link';
+
+  @override
+  String get dlPhone =>
+      'Tải từ link hiện chỉ có trên máy tính. Hãy tải trên máy tính rồi chuyển gói dự án sang điện thoại.';
+
+  @override
+  String get dlNeedUpdate => 'Bản app này chưa kèm trình tải video.';
+
+  @override
+  String get dlFromLink => 'Từ link';
+
+  @override
+  String get dlReading => 'Đang đọc thông tin video…';
+
+  @override
+  String dlSkipped(int n) {
+    return 'Mỗi lần tối đa 20 link — đã bỏ qua $n link.';
+  }
+
+  @override
+  String get dlNoLinks => 'Chưa có link nào. Mỗi dòng một link video YouTube.';
+
+  @override
+  String get dlLive => 'Bản ghi livestream';
+
+  @override
+  String get dlQuality => 'Chất lượng';
+
+  @override
+  String dlAbout(String size) {
+    return 'khoảng $size';
+  }
+
+  @override
+  String dlHigher(int h) {
+    return 'Bản ${h}p của video này app chưa mở được nên không có trong danh sách.';
+  }
+
+  @override
+  String get dlSoundOnly => 'Chỉ tải âm thanh';
+
+  @override
+  String get dlSubtitles => 'Tải kèm phụ đề tiếng Việt có sẵn';
+
+  @override
+  String get dlAfter => 'Sau khi tải xong';
+
+  @override
+  String get dlAfterNew => 'Tạo dự án mới (9:16)';
+
+  @override
+  String get dlAfterThis => 'Thêm vào dự án đang mở';
+
+  @override
+  String get dlAfterTalkshow => 'Tự dựng talkshow';
+
+  @override
+  String get dlAfterThumbnail => 'Làm thumbnail';
+
+  @override
+  String get dlAfterSave => 'Chỉ lưu';
+
+  @override
+  String get dlRights =>
+      'Tôi xác nhận video này thuộc kênh của creator mà team đang edit hoặc team có quyền sử dụng. Autocut là công cụ nội bộ, không dùng để tải video của người khác.';
+
+  @override
+  String dlMarkTeam(String name) {
+    return 'Đánh dấu $name là kênh của team (lần sau không hỏi lại)';
+  }
+
+  @override
+  String get dlTeamChannel => 'Kênh của team';
+
+  @override
+  String dlFolderFree(String folder, String size) {
+    return '$folder · còn trống $size';
+  }
+
+  @override
+  String dlLowSpace(String need, String free) {
+    return 'Ổ đĩa có thể không đủ chỗ: cần khoảng $need, còn $free.';
+  }
+
+  @override
+  String dlStart(int n) {
+    return 'Tải $n video';
+  }
+
+  @override
+  String get dlUse => 'Dùng tệp đã có';
+
+  @override
+  String get dlAgain => 'Tải lại';
+
+  @override
+  String dlExists(String q, String date) {
+    return 'Đã tải ở $q ngày $date, tệp vẫn còn.';
+  }
+
+  @override
+  String get dlPending => 'Video này đang nằm trong danh sách tải.';
+
+  @override
+  String get dlQueued => 'Đang chờ';
+
+  @override
+  String get dlPaused => 'Tạm dừng';
+
+  @override
+  String dlMerging(int n) {
+    return 'Đang ghép hình và tiếng… $n%';
+  }
+
+  @override
+  String get dlStarting => 'Đang bắt đầu…';
+
+  @override
+  String dlOf(String a, String b) {
+    return '$a/$b';
+  }
+
+  @override
+  String dlSpeed(String size) {
+    return '$size/s';
+  }
+
+  @override
+  String dlLeft(String time) {
+    return 'còn $time';
+  }
+
+  @override
+  String dlLeftSeconds(int n) {
+    return '$n giây';
+  }
+
+  @override
+  String dlLeftMinutes(int n) {
+    return '$n phút';
+  }
+
+  @override
+  String dlLeftHours(int h, int m) {
+    return '$h giờ $m phút';
+  }
+
+  @override
+  String get dlWaitNetwork => 'Chờ mạng. Có mạng lại app tự tải tiếp.';
+
+  @override
+  String dlRetrySoon(int n, int all) {
+    return 'Mất kết nối, đang thử lại (lần $n/$all)…';
+  }
+
+  @override
+  String get dlWaitUpdate => 'Tạm dừng — chờ cập nhật app';
+
+  @override
+  String get dlPause => 'Tạm dừng';
+
+  @override
+  String get dlResume => 'Tiếp tục';
+
+  @override
+  String get dlFirst => 'Tải trước';
+
+  @override
+  String dlCancelTitle(String name) {
+    return 'Huỷ tải “$name”?';
+  }
+
+  @override
+  String get dlCancelBody => 'Phần đã tải sẽ bị xoá.';
+
+  @override
+  String get dlCancelYes => 'Huỷ tải';
+
+  @override
+  String get dlHide => 'Bỏ khỏi danh sách';
+
+  @override
+  String get dlOpenFolder => 'Mở thư mục';
+
+  @override
+  String get dlMore => 'Thao tác khác';
+
+  @override
+  String get dlDone => 'Xong';
+
+  @override
+  String get dlDoneAdded => 'Đã thêm vào dự án';
+
+  @override
+  String get dlDoneTalkshow => 'Đã có trong Tự dựng talkshow';
+
+  @override
+  String get dlNoSubtitles => 'Không lấy được phụ đề';
+
+  @override
+  String get dlActNew => 'Tạo dự án';
+
+  @override
+  String get dlActThis => 'Thêm vào dự án';
+
+  @override
+  String get dlNotOpen =>
+      'Dự án đó chưa mở. Mở dự án rồi bấm lại, hoặc tạo dự án mới.';
+
+  @override
+  String get dlGone => 'Tệp không còn ở chỗ cũ.';
+
+  @override
+  String get dlHistory => 'Lịch sử tải';
+
+  @override
+  String get dlHistoryEmpty => 'Chưa tải video nào.';
+
+  @override
+  String dlHistoryAt(String at) {
+    return 'Tải lúc $at';
+  }
+
+  @override
+  String get dlTraceTeam => 'kênh của team';
+
+  @override
+  String dlTraceUser(String at) {
+    return 'đã xác nhận quyền lúc $at';
+  }
+
+  @override
+  String dlTraceLive(String date) {
+    return 'live ngày $date';
+  }
+
+  @override
+  String dlTracePublished(String date) {
+    return 'ngày đăng $date';
+  }
+
+  @override
+  String get dlDeleteFile => 'Xoá tệp…';
+
+  @override
+  String dlDeleteTitle(String name) {
+    return 'Xoá tệp “$name”?';
+  }
+
+  @override
+  String get dlDeleteBody =>
+      'Tệp bị xoá hẳn khỏi máy. Dự án đang dùng tệp này sẽ báo thiếu media.';
+
+  @override
+  String get dlDeleteYes => 'Xoá tệp';
+
+  @override
+  String get dlDeleteFailed => 'Không xoá được tệp. Có thể tệp đang được dùng.';
+
+  @override
+  String get dlCopyLink => 'Sao chép link';
+
+  @override
+  String get dlSettings => 'Cài đặt tải';
+
+  @override
+  String get dlSetQuality => 'Chất lượng mặc định';
+
+  @override
+  String dlSetUpTo(int h) {
+    return 'Cao nhất ≤ ${h}p';
+  }
+
+  @override
+  String get dlSetAtOnce => 'Số video tải cùng lúc';
+
+  @override
+  String get dlSetFolder => 'Thư mục tải';
+
+  @override
+  String get dlSetChange => 'Đổi…';
+
+  @override
+  String get dlSetNames => 'Đặt tên tệp';
+
+  @override
+  String get dlSetByDate => 'Theo ngày live';
+
+  @override
+  String get dlSetByTitle => 'Theo tiêu đề';
+
+  @override
+  String get dlSetTeam => 'Kênh của team';
+
+  @override
+  String get dlSetTeamEmpty => 'Chưa đánh dấu kênh nào.';
+
+  @override
+  String dlSetTool(String v) {
+    return 'Trình tải: yt-dlp $v';
+  }
+
+  @override
+  String get dlErrNetwork => 'Không có mạng.';
+
+  @override
+  String get dlErrPrivate =>
+      'Video này ở chế độ riêng tư. Autocut chỉ tải được video công khai.';
+
+  @override
+  String get dlErrMembers =>
+      'Video này chỉ dành cho hội viên của kênh. Autocut chỉ tải được video công khai.';
+
+  @override
+  String get dlErrAge =>
+      'Video này giới hạn độ tuổi, cần đăng nhập mới xem được. Autocut chỉ tải được video công khai.';
+
+  @override
+  String get dlErrLogin =>
+      'Video không công khai hoặc cần đăng nhập. Autocut chỉ tải được video công khai.';
+
+  @override
+  String get dlErrUnavailable => 'Video không tồn tại hoặc đã bị xoá.';
+
+  @override
+  String get dlErrRegion => 'Video bị giới hạn khu vực.';
+
+  @override
+  String get dlErrLive =>
+      'Livestream đang phát hoặc YouTube chưa xử lý xong bản ghi — chưa hỗ trợ, hãy đợi khi kết thúc.';
+
+  @override
+  String get dlErrUpcoming => 'Video chưa phát. Hãy thử lại sau khi phát xong.';
+
+  @override
+  String get dlErrBlocked =>
+      'YouTube đang tạm chặn máy này vì có quá nhiều yêu cầu. Hãy thử lại sau ít phút.';
+
+  @override
+  String get dlErrFormat => 'Video này không có bản hình H.264 mà app mở được.';
+
+  @override
+  String get dlErrAudio => 'Tệp tải về không có âm thanh hoặc thiếu âm thanh.';
+
+  @override
+  String get dlErrShort => 'Tệp tải về ngắn hơn video gốc.';
+
+  @override
+  String get dlErrDisk => 'Hết chỗ trống trên ổ đĩa. Dọn bớt rồi bấm Tiếp tục.';
+
+  @override
+  String get dlErrFolder => 'Không ghi được vào thư mục tải.';
+
+  @override
+  String get dlErrOutdated =>
+      'Trình tải video cần được cập nhật — vui lòng cập nhật app / liên hệ người phụ trách';
+
+  @override
+  String get dlErrSource =>
+      'Không đọc được video này, dù các video khác vẫn tải được. Thử lại sau, hoặc tải bằng cách khác rồi nhập tệp vào app.';
+
+  @override
+  String get dlErrMerge => 'Không ghép được hình và tiếng.';
+
+  @override
+  String get dlErrInvalid => 'Link không hợp lệ hoặc không phải video YouTube.';
+
+  @override
+  String get dlErrPlaylist =>
+      'Chưa hỗ trợ danh sách phát hoặc cả kênh. Hãy dán link từng video.';
+
+  @override
+  String get dlOutdatedHint =>
+      'Trong lúc chờ, tải video bằng cách khác rồi nhập tệp vào app.';
+
+  @override
+  String get dlCopyReport => 'Sao chép thông tin lỗi';
+
+  @override
+  String get dlCopied => 'Đã sao chép';
+
+  @override
+  String dlBarActive(int n) {
+    return 'Đang tải $n video';
+  }
+
+  @override
+  String dlBarActivePct(int n, int pct) {
+    return 'Đang tải $n video · $pct%';
+  }
+
+  @override
+  String get dlBarShow => 'Xem';
 }

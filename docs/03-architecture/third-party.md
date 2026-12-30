@@ -74,6 +74,12 @@
 | CMake | BSD-3-Clause | |
 | ffigen (Dart) | BSD-3-Clause | Sinh bindings |
 
+### Chương trình đi kèm app
+
+| Công cụ | Giấy phép | Ghi chú |
+|---|---|---|
+| yt-dlp 2026.12.12 (`yt-dlp.exe`, bản đóng gói sẵn) | Mã nguồn Unlicense; bản `.exe` kèm thành phần GPLv3+ nên cả tệp theo GPLv3+ | Tải video từ link (F-062). Chạy như chương trình riêng, không liên kết vào app; chỉ phân phối nội bộ. Không nằm trong git: `scripts/fetch-ytdlp.ps1` tải đúng phiên bản và kiểm SHA-256 |
+
 ## 5. Tài nguyên
 
 | Tài nguyên | Giấy phép | TT | Ghi chú |

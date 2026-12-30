@@ -1,6 +1,6 @@
 # ADR-007: Thành phần tải video từ link (F-062)
 
-- Trạng thái: **Đề xuất — chốt sau spike S5**
+- Trạng thái: **Đã làm cho Windows (2026-12-30)** — bản đã làm và chỗ khác ADR này: [m3-link-download.md](../m3-link-download.md). Phần điện thoại vẫn là đề xuất
 - Ngày: 2026-12-04 · Người viết: Dev BE
 - Liên quan: F-062 (Should M3), F-002, NFR-05, NFR-09, PRD 5.3 (ngoài phạm vi), spike S5
 - Sửa đổi r2 (2026-12-04): chủ dự án chốt — downloader mobile hỏng khi nền tảng thay đổi thì app **phát hiện lỗi loại "trình tải lỗi thời"**, báo rõ "cần cập nhật app, liên hệ người phụ trách", ghi log cho maintainer; sửa bằng **bản phát hành mới**; **không dựng máy chủ tải hộ** (phương án D bị loại). Thêm §Phát hiện "trình tải lỗi thời".

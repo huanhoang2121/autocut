@@ -54,6 +54,7 @@ add_executable(ac_engine_unit_tests
   unit/test_music.cpp
   unit/test_music_regions.cpp
   unit/test_audio_extract.cpp
+  unit/test_remux.cpp
   unit/test_partial_media.cpp
   unit/test_partial_model.cpp
   unit/test_recorder.cpp

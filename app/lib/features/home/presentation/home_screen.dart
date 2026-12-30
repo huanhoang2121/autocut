@@ -1,6 +1,5 @@
-// Home / project list skeleton (docs/02-design/screens/home.html, F-001,
-// F-003). Layout only: project list, link import, downloads and file drop
-// are wired in FE-4 / FE-5 / F-062.
+// Home / project list (docs/02-design/screens/home.html, F-001, F-003), with
+// the videos from links (F-062). The file drop is not wired yet.
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -18,6 +17,10 @@ import '../../../core/settings/app_settings.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../ai_control/application/ai_control.dart';
 import '../../ai_control/presentation/ai_settings.dart';
+import '../../downloads/application/download_settings.dart';
+import '../../downloads/application/downloads_controller.dart';
+import '../../downloads/presentation/downloads_panel.dart';
+import '../../downloads/presentation/link_dialog.dart';
 import '../../music/presentation/music_log_dialogs.dart';
 import '../../music_volume/presentation/volume_levels_dialog.dart';
 import '../../project_package/application/package_job.dart';
@@ -45,6 +48,12 @@ class HomeScreen extends ConsumerWidget {
           meta: _apple,
         ): () =>
             createAndOpenProject(context, ref, ProjectAspect.portrait),
+        SingleActivator(
+          LogicalKeyboardKey.keyL,
+          control: !_apple,
+          meta: _apple,
+        ): () =>
+            showLinkDialog(context),
       },
       child: Focus(
         autofocus: true,
@@ -93,6 +102,7 @@ class _Sidebar extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = context.ac;
     final engine = ref.watch(engineProvider);
+    final downloads = ref.watch(downloadsProvider.select((s) => s.activeCount));
     Widget item(
       IconData icon,
       String label, {
@@ -153,7 +163,13 @@ class _Sidebar extends ConsumerWidget {
             child: Text(l.appTitle, style: t.text.titleM),
           ),
           item(Icons.grid_view_outlined, l.navProjects, selected: true),
-          item(Icons.download_outlined, l.navDownloads),
+          item(
+            Icons.download_outlined,
+            l.navDownloads,
+            key: const ValueKey('home-downloads'),
+            onTap: () => showDownloads(context),
+            trailing: downloads > 0 ? AcChip('$downloads', accent: true) : null,
+          ),
           item(
             Icons.music_note_outlined,
             l.navMyMusic,
@@ -308,15 +324,22 @@ class _HomeMain extends ConsumerWidget {
                 else
                   const Spacer(),
                 if (!windowClass.isCompact) ...[
-                  Tooltip(
-                    message: updateNeeded,
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('import-package'),
-                      onPressed: packages ?? false
-                          ? () => showPackageImport(context)
-                          : null,
-                      icon: const Icon(Icons.unarchive_outlined, size: 16),
-                      label: Text(l.importPackage),
+                  const SizedBox(width: AcSpace.s2),
+                  Flexible(
+                    child: Tooltip(
+                      message: updateNeeded,
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('import-package'),
+                        onPressed: packages ?? false
+                            ? () => showPackageImport(context)
+                            : null,
+                        icon: const Icon(Icons.unarchive_outlined, size: 16),
+                        label: Text(
+                          l.importPackage,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: AcSpace.s3),
@@ -348,6 +371,12 @@ class _HomeMain extends ConsumerWidget {
                               : l.pkgImport,
                         ),
                       ),
+                      if (desktop)
+                        PopupMenuItem(
+                          key: const ValueKey('home-downloads'),
+                          onTap: () => showDownloads(context),
+                          child: Text(l.navDownloads),
+                        ),
                       PopupMenuItem(
                         key: const ValueKey('home-talkshow'),
                         enabled: desktop,
@@ -367,28 +396,31 @@ class _HomeMain extends ConsumerWidget {
         SliverPadding(
           padding: EdgeInsets.fromLTRB(pad, AcSpace.s6, pad, 0),
           sliver: SliverToBoxAdapter(
-            child: windowClass.isCompact
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final c in startCards) ...[
-                        c,
-                        const SizedBox(height: AcSpace.s4),
-                      ],
-                    ],
-                  )
-                : IntrinsicHeight(
-                    child: Row(
+            // Three next to each other need the room.
+            child: LayoutBuilder(
+              builder: (_, box) => box.maxWidth < 720
+                  ? Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(flex: 5, child: startCards[0]),
-                        const SizedBox(width: AcSpace.s4),
-                        Expanded(flex: 5, child: startCards[1]),
-                        const SizedBox(width: AcSpace.s4),
-                        Expanded(flex: 3, child: startCards[2]),
+                        for (final c in startCards) ...[
+                          c,
+                          const SizedBox(height: AcSpace.s4),
+                        ],
                       ],
+                    )
+                  : IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(flex: 5, child: startCards[0]),
+                          const SizedBox(width: AcSpace.s4),
+                          Expanded(flex: 5, child: startCards[1]),
+                          const SizedBox(width: AcSpace.s4),
+                          Expanded(flex: 3, child: startCards[2]),
+                        ],
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
         SliverPadding(
@@ -545,13 +577,37 @@ class _AspectTile extends StatelessWidget {
   }
 }
 
-class _LinkImportCard extends StatelessWidget {
+class _LinkImportCard extends ConsumerStatefulWidget {
   const _LinkImportCard();
+
+  @override
+  ConsumerState<_LinkImportCard> createState() => _LinkImportCardState();
+}
+
+class _LinkImportCardState extends ConsumerState<_LinkImportCard> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _analyze() async {
+    final added = await showLinkDialog(context, text: _text.text);
+    if (!added || !mounted) return;
+    setState(_text.clear);
+    // Narrow windows have no column for the queue.
+    if (ref.read(downloadViewsProvider).value == 0) {
+      await showDownloads(context);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = context.ac;
+    final desktop = ref.watch(downloadsDesktopProvider);
     return _StartCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -563,33 +619,41 @@ class _LinkImportCard extends StatelessWidget {
             children: [
               Icon(Icons.link, size: t.iconSize, color: t.colors.text2),
               Text(l.importFromLink, style: t.text.titleS),
-              const AcKbd('Mod+L'),
+              if (desktop) const AcKbd('Mod+L'),
               Text(
-                l.importFromLinkHint,
+                desktop ? l.importFromLinkHint : l.dlPhone,
                 style: t.text.caption.copyWith(color: t.colors.text3),
               ),
             ],
           ),
-          const SizedBox(height: AcSpace.s4),
-          // TODO(F-062): downloader (M2).
-          TextField(
-            minLines: 2,
-            maxLines: 3,
-            decoration: InputDecoration(hintText: l.pasteLinkHint),
-          ),
-          const SizedBox(height: AcSpace.s3),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l.linkRightsNotice,
-                  style: t.text.caption.copyWith(color: t.colors.text3),
+          if (desktop) ...[
+            const SizedBox(height: AcSpace.s4),
+            TextField(
+              key: const ValueKey('home-links'),
+              controller: _text,
+              minLines: 2,
+              maxLines: 3,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(hintText: l.pasteLinkHint),
+            ),
+            const SizedBox(height: AcSpace.s3),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.linkRightsNotice,
+                    style: t.text.caption.copyWith(color: t.colors.text3),
+                  ),
                 ),
-              ),
-              const SizedBox(width: AcSpace.s3),
-              OutlinedButton(onPressed: null, child: Text(l.analyze)),
-            ],
-          ),
+                const SizedBox(width: AcSpace.s3),
+                OutlinedButton(
+                  key: const ValueKey('home-analyze'),
+                  onPressed: _text.text.trim().isNotEmpty ? _analyze : null,
+                  child: Text(l.analyze),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -629,24 +693,9 @@ class _DownloadsColumn extends StatelessWidget {
   const _DownloadsColumn();
 
   @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final t = context.ac;
-    return AcPanel(
-      border: const AcBorderSides(left: true),
-      padding: const EdgeInsets.all(AcSpace.s5),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(l.downloadsTitle, style: t.text.titleM),
-          Expanded(
-            child: AcEmptyState(
-              icon: Icons.download_outlined,
-              title: l.noDownloads,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const AcPanel(
+    border: AcBorderSides(left: true),
+    padding: EdgeInsets.all(AcSpace.s5),
+    child: DownloadsPanel(),
+  );
 }

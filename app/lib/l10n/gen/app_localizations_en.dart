@@ -6494,4 +6494,402 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get thFailSave =>
       'The thumbnails could not be saved. The app tries again with the next change.';
+
+  @override
+  String get dlDialogTitle => 'Download videos from links';
+
+  @override
+  String get dlPhone =>
+      'Downloading from links works on computers only for now. Download there and send the project package to the phone.';
+
+  @override
+  String get dlNeedUpdate => 'This build has no video downloader.';
+
+  @override
+  String get dlFromLink => 'From link';
+
+  @override
+  String get dlReading => 'Reading the video…';
+
+  @override
+  String dlSkipped(int n) {
+    return '20 links at a time — $n were left out.';
+  }
+
+  @override
+  String get dlNoLinks => 'No links yet. One YouTube video per line.';
+
+  @override
+  String get dlLive => 'Recorded live';
+
+  @override
+  String get dlQuality => 'Quality';
+
+  @override
+  String dlAbout(String size) {
+    return 'about $size';
+  }
+
+  @override
+  String dlHigher(int h) {
+    return 'The app cannot open the ${h}p version of this video yet, so it is not listed.';
+  }
+
+  @override
+  String get dlSoundOnly => 'Sound only';
+
+  @override
+  String get dlSubtitles => 'Also get the Vietnamese subtitles';
+
+  @override
+  String get dlAfter => 'When done';
+
+  @override
+  String get dlAfterNew => 'New project (9:16)';
+
+  @override
+  String get dlAfterThis => 'Add to the open project';
+
+  @override
+  String get dlAfterTalkshow => 'Automatic talkshow';
+
+  @override
+  String get dlAfterThumbnail => 'Make a thumbnail';
+
+  @override
+  String get dlAfterSave => 'Only save';
+
+  @override
+  String get dlRights =>
+      'I confirm that this video is from a channel of a creator the team edits for, or that the team may use it. Autocut is an internal tool and is not for downloading other people’s videos.';
+
+  @override
+  String dlMarkTeam(String name) {
+    return '$name: channel of the team (do not ask again)';
+  }
+
+  @override
+  String get dlTeamChannel => 'Team channel';
+
+  @override
+  String dlFolderFree(String folder, String size) {
+    return '$folder · $size free';
+  }
+
+  @override
+  String dlLowSpace(String need, String free) {
+    return 'The disk may be too full: about $need needed, $free free.';
+  }
+
+  @override
+  String dlStart(int n) {
+    return 'Download $n';
+  }
+
+  @override
+  String get dlUse => 'Use the file';
+
+  @override
+  String get dlAgain => 'Download again';
+
+  @override
+  String dlExists(String q, String date) {
+    return 'Downloaded in $q on $date; the file is still there.';
+  }
+
+  @override
+  String get dlPending => 'This video is in the queue already.';
+
+  @override
+  String get dlQueued => 'Waiting';
+
+  @override
+  String get dlPaused => 'Paused';
+
+  @override
+  String dlMerging(int n) {
+    return 'Joining picture and sound… $n%';
+  }
+
+  @override
+  String get dlStarting => 'Starting…';
+
+  @override
+  String dlOf(String a, String b) {
+    return '$a/$b';
+  }
+
+  @override
+  String dlSpeed(String size) {
+    return '$size/s';
+  }
+
+  @override
+  String dlLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String dlLeftSeconds(int n) {
+    return '$n s';
+  }
+
+  @override
+  String dlLeftMinutes(int n) {
+    return '$n min';
+  }
+
+  @override
+  String dlLeftHours(int h, int m) {
+    return '$h h $m min';
+  }
+
+  @override
+  String get dlWaitNetwork => 'Waiting for the network. It goes on by itself.';
+
+  @override
+  String dlRetrySoon(int n, int all) {
+    return 'Connection lost, trying again ($n/$all)…';
+  }
+
+  @override
+  String get dlWaitUpdate => 'Paused — waiting for an app update';
+
+  @override
+  String get dlPause => 'Pause';
+
+  @override
+  String get dlResume => 'Resume';
+
+  @override
+  String get dlFirst => 'Download first';
+
+  @override
+  String dlCancelTitle(String name) {
+    return 'Cancel “$name”?';
+  }
+
+  @override
+  String get dlCancelBody => 'What was downloaded is removed.';
+
+  @override
+  String get dlCancelYes => 'Cancel download';
+
+  @override
+  String get dlHide => 'Remove from the list';
+
+  @override
+  String get dlOpenFolder => 'Open folder';
+
+  @override
+  String get dlMore => 'More';
+
+  @override
+  String get dlDone => 'Done';
+
+  @override
+  String get dlDoneAdded => 'Added to the project';
+
+  @override
+  String get dlDoneTalkshow => 'Added to the automatic talkshow';
+
+  @override
+  String get dlNoSubtitles => 'No subtitles';
+
+  @override
+  String get dlActNew => 'New project';
+
+  @override
+  String get dlActThis => 'Add to project';
+
+  @override
+  String get dlNotOpen =>
+      'That project is not open. Open it and try again, or make a new one.';
+
+  @override
+  String get dlGone => 'The file is no longer there.';
+
+  @override
+  String get dlHistory => 'History';
+
+  @override
+  String get dlHistoryEmpty => 'Nothing was downloaded yet.';
+
+  @override
+  String dlHistoryAt(String at) {
+    return 'Downloaded $at';
+  }
+
+  @override
+  String get dlTraceTeam => 'team channel';
+
+  @override
+  String dlTraceUser(String at) {
+    return 'right confirmed $at';
+  }
+
+  @override
+  String dlTraceLive(String date) {
+    return 'live on $date';
+  }
+
+  @override
+  String dlTracePublished(String date) {
+    return 'published $date';
+  }
+
+  @override
+  String get dlDeleteFile => 'Delete the file…';
+
+  @override
+  String dlDeleteTitle(String name) {
+    return 'Delete “$name”?';
+  }
+
+  @override
+  String get dlDeleteBody =>
+      'The file is deleted from this computer for good. Projects that use it will miss it.';
+
+  @override
+  String get dlDeleteYes => 'Delete';
+
+  @override
+  String get dlDeleteFailed =>
+      'The file could not be deleted. It may be in use.';
+
+  @override
+  String get dlCopyLink => 'Copy link';
+
+  @override
+  String get dlSettings => 'Download settings';
+
+  @override
+  String get dlSetQuality => 'Default quality';
+
+  @override
+  String dlSetUpTo(int h) {
+    return 'Best up to ${h}p';
+  }
+
+  @override
+  String get dlSetAtOnce => 'Downloads at the same time';
+
+  @override
+  String get dlSetFolder => 'Download folder';
+
+  @override
+  String get dlSetChange => 'Change…';
+
+  @override
+  String get dlSetNames => 'File names';
+
+  @override
+  String get dlSetByDate => 'By day of the live';
+
+  @override
+  String get dlSetByTitle => 'By title';
+
+  @override
+  String get dlSetTeam => 'Team channels';
+
+  @override
+  String get dlSetTeamEmpty => 'No channel is marked yet.';
+
+  @override
+  String dlSetTool(String v) {
+    return 'Downloader: yt-dlp $v';
+  }
+
+  @override
+  String get dlErrNetwork => 'No network.';
+
+  @override
+  String get dlErrPrivate =>
+      'This video is private. Autocut downloads public videos only.';
+
+  @override
+  String get dlErrMembers =>
+      'This video is for members of the channel. Autocut downloads public videos only.';
+
+  @override
+  String get dlErrAge =>
+      'This video is age-restricted. Autocut downloads public videos only.';
+
+  @override
+  String get dlErrLogin =>
+      'The video is not public or needs a login. Autocut downloads public videos only.';
+
+  @override
+  String get dlErrUnavailable => 'The video does not exist or was removed.';
+
+  @override
+  String get dlErrRegion => 'The video is not available in this region.';
+
+  @override
+  String get dlErrLive =>
+      'The live is still on, or its recording is not ready. Try again when it has ended.';
+
+  @override
+  String get dlErrUpcoming =>
+      'The video has not started yet. Try again when it has ended.';
+
+  @override
+  String get dlErrBlocked =>
+      'YouTube is holding back this computer because of too many requests. Try again in a few minutes.';
+
+  @override
+  String get dlErrFormat => 'This video has no H.264 version the app can open.';
+
+  @override
+  String get dlErrAudio => 'The file has no sound, or not all of it.';
+
+  @override
+  String get dlErrShort => 'The file is shorter than the video.';
+
+  @override
+  String get dlErrDisk => 'The disk is full. Make room and press Resume.';
+
+  @override
+  String get dlErrFolder => 'The download folder cannot be written to.';
+
+  @override
+  String get dlErrOutdated =>
+      'The video downloader needs an update — please update the app or contact whoever looks after it';
+
+  @override
+  String get dlErrSource =>
+      'This video cannot be read, while others can. Try again later, or get the file another way and import it.';
+
+  @override
+  String get dlErrMerge => 'Picture and sound could not be joined.';
+
+  @override
+  String get dlErrInvalid => 'Not a valid link to a YouTube video.';
+
+  @override
+  String get dlErrPlaylist =>
+      'Playlists and channels are not supported. Paste links of single videos.';
+
+  @override
+  String get dlOutdatedHint =>
+      'Until then, get the file another way and import it.';
+
+  @override
+  String get dlCopyReport => 'Copy error details';
+
+  @override
+  String get dlCopied => 'Copied';
+
+  @override
+  String dlBarActive(int n) {
+    return 'Downloading $n';
+  }
+
+  @override
+  String dlBarActivePct(int n, int pct) {
+    return 'Downloading $n · $pct%';
+  }
+
+  @override
+  String get dlBarShow => 'Show';
 }

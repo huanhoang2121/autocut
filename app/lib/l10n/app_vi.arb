@@ -4737,5 +4737,318 @@
   "thClose": "Đóng",
   "thFailFrame": "Không lấy được khung hình này",
   "thFailPicture": "Không mở được ảnh này",
-  "thFailSave": "Chưa lưu được bộ thumbnail. App sẽ thử lại ở thay đổi tiếp theo."
+  "thFailSave": "Chưa lưu được bộ thumbnail. App sẽ thử lại ở thay đổi tiếp theo.",
+  "dlDialogTitle": "Tải video từ link",
+  "dlPhone": "Tải từ link hiện chỉ có trên máy tính. Hãy tải trên máy tính rồi chuyển gói dự án sang điện thoại.",
+  "dlNeedUpdate": "Bản app này chưa kèm trình tải video.",
+  "dlFromLink": "Từ link",
+  "dlReading": "Đang đọc thông tin video…",
+  "dlSkipped": "Mỗi lần tối đa 20 link — đã bỏ qua {n} link.",
+  "@dlSkipped": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dlNoLinks": "Chưa có link nào. Mỗi dòng một link video YouTube.",
+  "dlLive": "Bản ghi livestream",
+  "dlQuality": "Chất lượng",
+  "dlAbout": "khoảng {size}",
+  "@dlAbout": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "dlHigher": "Bản {h}p của video này app chưa mở được nên không có trong danh sách.",
+  "@dlHigher": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "dlSoundOnly": "Chỉ tải âm thanh",
+  "dlSubtitles": "Tải kèm phụ đề tiếng Việt có sẵn",
+  "dlAfter": "Sau khi tải xong",
+  "dlAfterNew": "Tạo dự án mới (9:16)",
+  "dlAfterThis": "Thêm vào dự án đang mở",
+  "dlAfterTalkshow": "Tự dựng talkshow",
+  "dlAfterThumbnail": "Làm thumbnail",
+  "dlAfterSave": "Chỉ lưu",
+  "dlRights": "Tôi xác nhận video này thuộc kênh của creator mà team đang edit hoặc team có quyền sử dụng. Autocut là công cụ nội bộ, không dùng để tải video của người khác.",
+  "dlMarkTeam": "Đánh dấu {name} là kênh của team (lần sau không hỏi lại)",
+  "@dlMarkTeam": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dlTeamChannel": "Kênh của team",
+  "dlFolderFree": "{folder} · còn trống {size}",
+  "@dlFolderFree": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "dlLowSpace": "Ổ đĩa có thể không đủ chỗ: cần khoảng {need}, còn {free}.",
+  "@dlLowSpace": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "dlStart": "Tải {n} video",
+  "@dlStart": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dlUse": "Dùng tệp đã có",
+  "dlAgain": "Tải lại",
+  "dlExists": "Đã tải ở {q} ngày {date}, tệp vẫn còn.",
+  "@dlExists": {
+    "placeholders": {
+      "q": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dlPending": "Video này đang nằm trong danh sách tải.",
+  "dlQueued": "Đang chờ",
+  "dlPaused": "Tạm dừng",
+  "dlMerging": "Đang ghép hình và tiếng… {n}%",
+  "@dlMerging": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dlStarting": "Đang bắt đầu…",
+  "dlOf": "{a}/{b}",
+  "@dlOf": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "dlSpeed": "{size}/s",
+  "@dlSpeed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "dlLeft": "còn {time}",
+  "@dlLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dlLeftSeconds": "{n} giây",
+  "@dlLeftSeconds": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dlLeftMinutes": "{n} phút",
+  "@dlLeftMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dlLeftHours": "{h} giờ {m} phút",
+  "@dlLeftHours": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "dlWaitNetwork": "Chờ mạng. Có mạng lại app tự tải tiếp.",
+  "dlRetrySoon": "Mất kết nối, đang thử lại (lần {n}/{all})…",
+  "@dlRetrySoon": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "all": {
+        "type": "int"
+      }
+    }
+  },
+  "dlWaitUpdate": "Tạm dừng — chờ cập nhật app",
+  "dlPause": "Tạm dừng",
+  "dlResume": "Tiếp tục",
+  "dlFirst": "Tải trước",
+  "dlCancelTitle": "Huỷ tải “{name}”?",
+  "@dlCancelTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dlCancelBody": "Phần đã tải sẽ bị xoá.",
+  "dlCancelYes": "Huỷ tải",
+  "dlHide": "Bỏ khỏi danh sách",
+  "dlOpenFolder": "Mở thư mục",
+  "dlMore": "Thao tác khác",
+  "dlDone": "Xong",
+  "dlDoneAdded": "Đã thêm vào dự án",
+  "dlDoneTalkshow": "Đã có trong Tự dựng talkshow",
+  "dlNoSubtitles": "Không lấy được phụ đề",
+  "dlActNew": "Tạo dự án",
+  "dlActThis": "Thêm vào dự án",
+  "dlNotOpen": "Dự án đó chưa mở. Mở dự án rồi bấm lại, hoặc tạo dự án mới.",
+  "dlGone": "Tệp không còn ở chỗ cũ.",
+  "dlHistory": "Lịch sử tải",
+  "dlHistoryEmpty": "Chưa tải video nào.",
+  "dlHistoryAt": "Tải lúc {at}",
+  "@dlHistoryAt": {
+    "placeholders": {
+      "at": {
+        "type": "String"
+      }
+    }
+  },
+  "dlTraceTeam": "kênh của team",
+  "dlTraceUser": "đã xác nhận quyền lúc {at}",
+  "@dlTraceUser": {
+    "placeholders": {
+      "at": {
+        "type": "String"
+      }
+    }
+  },
+  "dlTraceLive": "live ngày {date}",
+  "@dlTraceLive": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dlTracePublished": "ngày đăng {date}",
+  "@dlTracePublished": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dlDeleteFile": "Xoá tệp…",
+  "dlDeleteTitle": "Xoá tệp “{name}”?",
+  "@dlDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dlDeleteBody": "Tệp bị xoá hẳn khỏi máy. Dự án đang dùng tệp này sẽ báo thiếu media.",
+  "dlDeleteYes": "Xoá tệp",
+  "dlDeleteFailed": "Không xoá được tệp. Có thể tệp đang được dùng.",
+  "dlCopyLink": "Sao chép link",
+  "dlSettings": "Cài đặt tải",
+  "dlSetQuality": "Chất lượng mặc định",
+  "dlSetUpTo": "Cao nhất ≤ {h}p",
+  "@dlSetUpTo": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "dlSetAtOnce": "Số video tải cùng lúc",
+  "dlSetFolder": "Thư mục tải",
+  "dlSetChange": "Đổi…",
+  "dlSetNames": "Đặt tên tệp",
+  "dlSetByDate": "Theo ngày live",
+  "dlSetByTitle": "Theo tiêu đề",
+  "dlSetTeam": "Kênh của team",
+  "dlSetTeamEmpty": "Chưa đánh dấu kênh nào.",
+  "dlSetTool": "Trình tải: yt-dlp {v}",
+  "@dlSetTool": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "dlErrNetwork": "Không có mạng.",
+  "dlErrPrivate": "Video này ở chế độ riêng tư. Autocut chỉ tải được video công khai.",
+  "dlErrMembers": "Video này chỉ dành cho hội viên của kênh. Autocut chỉ tải được video công khai.",
+  "dlErrAge": "Video này giới hạn độ tuổi, cần đăng nhập mới xem được. Autocut chỉ tải được video công khai.",
+  "dlErrLogin": "Video không công khai hoặc cần đăng nhập. Autocut chỉ tải được video công khai.",
+  "dlErrUnavailable": "Video không tồn tại hoặc đã bị xoá.",
+  "dlErrRegion": "Video bị giới hạn khu vực.",
+  "dlErrLive": "Livestream đang phát hoặc YouTube chưa xử lý xong bản ghi — chưa hỗ trợ, hãy đợi khi kết thúc.",
+  "dlErrUpcoming": "Video chưa phát. Hãy thử lại sau khi phát xong.",
+  "dlErrBlocked": "YouTube đang tạm chặn máy này vì có quá nhiều yêu cầu. Hãy thử lại sau ít phút.",
+  "dlErrFormat": "Video này không có bản hình H.264 mà app mở được.",
+  "dlErrAudio": "Tệp tải về không có âm thanh hoặc thiếu âm thanh.",
+  "dlErrShort": "Tệp tải về ngắn hơn video gốc.",
+  "dlErrDisk": "Hết chỗ trống trên ổ đĩa. Dọn bớt rồi bấm Tiếp tục.",
+  "dlErrFolder": "Không ghi được vào thư mục tải.",
+  "dlErrOutdated": "Trình tải video cần được cập nhật — vui lòng cập nhật app / liên hệ người phụ trách",
+  "dlErrSource": "Không đọc được video này, dù các video khác vẫn tải được. Thử lại sau, hoặc tải bằng cách khác rồi nhập tệp vào app.",
+  "dlErrMerge": "Không ghép được hình và tiếng.",
+  "dlErrInvalid": "Link không hợp lệ hoặc không phải video YouTube.",
+  "dlErrPlaylist": "Chưa hỗ trợ danh sách phát hoặc cả kênh. Hãy dán link từng video.",
+  "dlOutdatedHint": "Trong lúc chờ, tải video bằng cách khác rồi nhập tệp vào app.",
+  "dlCopyReport": "Sao chép thông tin lỗi",
+  "dlCopied": "Đã sao chép",
+  "dlBarActive": "Đang tải {n} video",
+  "@dlBarActive": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dlBarActivePct": "Đang tải {n} video · {pct}%",
+  "@dlBarActivePct": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "dlBarShow": "Xem"
 }

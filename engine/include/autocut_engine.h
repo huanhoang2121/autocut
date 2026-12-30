@@ -54,7 +54,7 @@ extern "C" {
 /* ------------------------------------------------------------------------- */
 /* ABI major changes break binary compatibility; minor changes only add. */
 #define AC_ABI_VERSION_MAJOR 0
-#define AC_ABI_VERSION_MINOR 15
+#define AC_ABI_VERSION_MINOR 16
 
 #define AC_FLICKS_PER_SECOND 705600000LL
 
@@ -786,10 +786,18 @@ AC_API ac_result ac_asr_info(ac_engine* engine, int32_t clear_cache, char** out_
 AC_API ac_result ac_profanity_match(ac_engine* engine, const char* transcript_json, const char* wordlist_json,
                                     char** out_matches_json);
 
-/* F-062 post-processing: mux separate video/audio files into an F-002-compatible
- * MP4 without re-encoding (inputs_json = ["v.mp4","a.m4a"]), or transcode. */
+/* F-062 [0.16]: the picture of one file and the sound of another (or one alone) in
+ * one MP4, without encoding again. inputs_json: ["v.mp4","a.m4a"] (1 or 2 files; the
+ * first video and the first sound found are taken).
+ * COMPLETED json: {"path","bytes","durationFl","videoFl","audioFl"}, the last two =
+ * where each really ends (0 = there is none), to notice a cut-off download.
+ * Never replaces a file; leaves none behind when it fails or is cancelled.
+ * Errors: "bad_params", "target_exists" (AC_ERR_INVALID_ARGUMENT), "media_not_found"
+ * (AC_ERR_NOT_FOUND), "bad_media" (AC_ERR_CORRUPT_FILE / AC_ERR_UNSUPPORTED_FORMAT),
+ * AC_ERR_DISK_FULL, AC_ERR_NOT_IMPLEMENTED (engine built without FFmpeg). */
 AC_API ac_result ac_media_remux_start(ac_engine* engine, const char* inputs_json, const char* output_path,
                                       ac_task_id* out_task);
+/* Not implemented yet. */
 AC_API ac_result ac_media_transcode_start(ac_engine* engine, const char* input_locator,
                                           const char* settings_json, const char* output_path,
                                           ac_task_id* out_task);

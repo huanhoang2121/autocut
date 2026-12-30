@@ -127,3 +127,10 @@ add_custom_command(OUTPUT "${CLI_EXE}"
 add_custom_target(autocut_cli ALL DEPENDS "${CLI_EXE}")
 install(PROGRAMS "${CLI_EXE}" DESTINATION "${CMAKE_INSTALL_PREFIX}/cli"
   COMPONENT Runtime)
+
+# === Video downloader (F-062) ===
+# Not in git: scripts/fetch-ytdlp.ps1 gets the pinned version. The app also
+# builds without it; "Import from link" then says that it is missing.
+set(YTDLP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/yt-dlp")
+install(PROGRAMS "${YTDLP_DIR}/yt-dlp.exe"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/tools" COMPONENT Runtime OPTIONAL)

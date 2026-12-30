@@ -79,6 +79,7 @@ set(AC_ENGINE_SOURCES
   src/media/thumbnails.cpp
   src/media/waveform.cpp
   src/media/audio_extract.cpp
+  src/media/remux.cpp
   src/media/partial_file.cpp
   src/media/partial_plan.cpp
   src/cache/cache_manager.cpp

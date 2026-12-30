@@ -10929,6 +10929,666 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa lưu được bộ thumbnail. App sẽ thử lại ở thay đổi tiếp theo.'**
   String get thFailSave;
+
+  /// No description provided for @dlDialogTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải video từ link'**
+  String get dlDialogTitle;
+
+  /// No description provided for @dlPhone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải từ link hiện chỉ có trên máy tính. Hãy tải trên máy tính rồi chuyển gói dự án sang điện thoại.'**
+  String get dlPhone;
+
+  /// No description provided for @dlNeedUpdate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản app này chưa kèm trình tải video.'**
+  String get dlNeedUpdate;
+
+  /// No description provided for @dlFromLink.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ link'**
+  String get dlFromLink;
+
+  /// No description provided for @dlReading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đọc thông tin video…'**
+  String get dlReading;
+
+  /// No description provided for @dlSkipped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi lần tối đa 20 link — đã bỏ qua {n} link.'**
+  String dlSkipped(int n);
+
+  /// No description provided for @dlNoLinks.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có link nào. Mỗi dòng một link video YouTube.'**
+  String get dlNoLinks;
+
+  /// No description provided for @dlLive.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản ghi livestream'**
+  String get dlLive;
+
+  /// No description provided for @dlQuality.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chất lượng'**
+  String get dlQuality;
+
+  /// No description provided for @dlAbout.
+  ///
+  /// In vi, this message translates to:
+  /// **'khoảng {size}'**
+  String dlAbout(String size);
+
+  /// No description provided for @dlHigher.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản {h}p của video này app chưa mở được nên không có trong danh sách.'**
+  String dlHigher(int h);
+
+  /// No description provided for @dlSoundOnly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ tải âm thanh'**
+  String get dlSoundOnly;
+
+  /// No description provided for @dlSubtitles.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải kèm phụ đề tiếng Việt có sẵn'**
+  String get dlSubtitles;
+
+  /// No description provided for @dlAfter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sau khi tải xong'**
+  String get dlAfter;
+
+  /// No description provided for @dlAfterNew.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo dự án mới (9:16)'**
+  String get dlAfterNew;
+
+  /// No description provided for @dlAfterThis.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào dự án đang mở'**
+  String get dlAfterThis;
+
+  /// No description provided for @dlAfterTalkshow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự dựng talkshow'**
+  String get dlAfterTalkshow;
+
+  /// No description provided for @dlAfterThumbnail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Làm thumbnail'**
+  String get dlAfterThumbnail;
+
+  /// No description provided for @dlAfterSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ lưu'**
+  String get dlAfterSave;
+
+  /// No description provided for @dlRights.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tôi xác nhận video này thuộc kênh của creator mà team đang edit hoặc team có quyền sử dụng. Autocut là công cụ nội bộ, không dùng để tải video của người khác.'**
+  String get dlRights;
+
+  /// No description provided for @dlMarkTeam.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh dấu {name} là kênh của team (lần sau không hỏi lại)'**
+  String dlMarkTeam(String name);
+
+  /// No description provided for @dlTeamChannel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kênh của team'**
+  String get dlTeamChannel;
+
+  /// No description provided for @dlFolderFree.
+  ///
+  /// In vi, this message translates to:
+  /// **'{folder} · còn trống {size}'**
+  String dlFolderFree(String folder, String size);
+
+  /// No description provided for @dlLowSpace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ổ đĩa có thể không đủ chỗ: cần khoảng {need}, còn {free}.'**
+  String dlLowSpace(String need, String free);
+
+  /// No description provided for @dlStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải {n} video'**
+  String dlStart(int n);
+
+  /// No description provided for @dlUse.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng tệp đã có'**
+  String get dlUse;
+
+  /// No description provided for @dlAgain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải lại'**
+  String get dlAgain;
+
+  /// No description provided for @dlExists.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tải ở {q} ngày {date}, tệp vẫn còn.'**
+  String dlExists(String q, String date);
+
+  /// No description provided for @dlPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video này đang nằm trong danh sách tải.'**
+  String get dlPending;
+
+  /// No description provided for @dlQueued.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chờ'**
+  String get dlQueued;
+
+  /// No description provided for @dlPaused.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm dừng'**
+  String get dlPaused;
+
+  /// No description provided for @dlMerging.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang ghép hình và tiếng… {n}%'**
+  String dlMerging(int n);
+
+  /// No description provided for @dlStarting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang bắt đầu…'**
+  String get dlStarting;
+
+  /// No description provided for @dlOf.
+  ///
+  /// In vi, this message translates to:
+  /// **'{a}/{b}'**
+  String dlOf(String a, String b);
+
+  /// No description provided for @dlSpeed.
+  ///
+  /// In vi, this message translates to:
+  /// **'{size}/s'**
+  String dlSpeed(String size);
+
+  /// No description provided for @dlLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'còn {time}'**
+  String dlLeft(String time);
+
+  /// No description provided for @dlLeftSeconds.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} giây'**
+  String dlLeftSeconds(int n);
+
+  /// No description provided for @dlLeftMinutes.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} phút'**
+  String dlLeftMinutes(int n);
+
+  /// No description provided for @dlLeftHours.
+  ///
+  /// In vi, this message translates to:
+  /// **'{h} giờ {m} phút'**
+  String dlLeftHours(int h, int m);
+
+  /// No description provided for @dlWaitNetwork.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ mạng. Có mạng lại app tự tải tiếp.'**
+  String get dlWaitNetwork;
+
+  /// No description provided for @dlRetrySoon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mất kết nối, đang thử lại (lần {n}/{all})…'**
+  String dlRetrySoon(int n, int all);
+
+  /// No description provided for @dlWaitUpdate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm dừng — chờ cập nhật app'**
+  String get dlWaitUpdate;
+
+  /// No description provided for @dlPause.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm dừng'**
+  String get dlPause;
+
+  /// No description provided for @dlResume.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục'**
+  String get dlResume;
+
+  /// No description provided for @dlFirst.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải trước'**
+  String get dlFirst;
+
+  /// No description provided for @dlCancelTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ tải “{name}”?'**
+  String dlCancelTitle(String name);
+
+  /// No description provided for @dlCancelBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phần đã tải sẽ bị xoá.'**
+  String get dlCancelBody;
+
+  /// No description provided for @dlCancelYes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ tải'**
+  String get dlCancelYes;
+
+  /// No description provided for @dlHide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ khỏi danh sách'**
+  String get dlHide;
+
+  /// No description provided for @dlOpenFolder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở thư mục'**
+  String get dlOpenFolder;
+
+  /// No description provided for @dlMore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thao tác khác'**
+  String get dlMore;
+
+  /// No description provided for @dlDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xong'**
+  String get dlDone;
+
+  /// No description provided for @dlDoneAdded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thêm vào dự án'**
+  String get dlDoneAdded;
+
+  /// No description provided for @dlDoneTalkshow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có trong Tự dựng talkshow'**
+  String get dlDoneTalkshow;
+
+  /// No description provided for @dlNoSubtitles.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không lấy được phụ đề'**
+  String get dlNoSubtitles;
+
+  /// No description provided for @dlActNew.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo dự án'**
+  String get dlActNew;
+
+  /// No description provided for @dlActThis.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào dự án'**
+  String get dlActThis;
+
+  /// No description provided for @dlNotOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án đó chưa mở. Mở dự án rồi bấm lại, hoặc tạo dự án mới.'**
+  String get dlNotOpen;
+
+  /// No description provided for @dlGone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp không còn ở chỗ cũ.'**
+  String get dlGone;
+
+  /// No description provided for @dlHistory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch sử tải'**
+  String get dlHistory;
+
+  /// No description provided for @dlHistoryEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải video nào.'**
+  String get dlHistoryEmpty;
+
+  /// No description provided for @dlHistoryAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải lúc {at}'**
+  String dlHistoryAt(String at);
+
+  /// No description provided for @dlTraceTeam.
+  ///
+  /// In vi, this message translates to:
+  /// **'kênh của team'**
+  String get dlTraceTeam;
+
+  /// No description provided for @dlTraceUser.
+  ///
+  /// In vi, this message translates to:
+  /// **'đã xác nhận quyền lúc {at}'**
+  String dlTraceUser(String at);
+
+  /// No description provided for @dlTraceLive.
+  ///
+  /// In vi, this message translates to:
+  /// **'live ngày {date}'**
+  String dlTraceLive(String date);
+
+  /// No description provided for @dlTracePublished.
+  ///
+  /// In vi, this message translates to:
+  /// **'ngày đăng {date}'**
+  String dlTracePublished(String date);
+
+  /// No description provided for @dlDeleteFile.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá tệp…'**
+  String get dlDeleteFile;
+
+  /// No description provided for @dlDeleteTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá tệp “{name}”?'**
+  String dlDeleteTitle(String name);
+
+  /// No description provided for @dlDeleteBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp bị xoá hẳn khỏi máy. Dự án đang dùng tệp này sẽ báo thiếu media.'**
+  String get dlDeleteBody;
+
+  /// No description provided for @dlDeleteYes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá tệp'**
+  String get dlDeleteYes;
+
+  /// No description provided for @dlDeleteFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không xoá được tệp. Có thể tệp đang được dùng.'**
+  String get dlDeleteFailed;
+
+  /// No description provided for @dlCopyLink.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sao chép link'**
+  String get dlCopyLink;
+
+  /// No description provided for @dlSettings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cài đặt tải'**
+  String get dlSettings;
+
+  /// No description provided for @dlSetQuality.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chất lượng mặc định'**
+  String get dlSetQuality;
+
+  /// No description provided for @dlSetUpTo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cao nhất ≤ {h}p'**
+  String dlSetUpTo(int h);
+
+  /// No description provided for @dlSetAtOnce.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số video tải cùng lúc'**
+  String get dlSetAtOnce;
+
+  /// No description provided for @dlSetFolder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thư mục tải'**
+  String get dlSetFolder;
+
+  /// No description provided for @dlSetChange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi…'**
+  String get dlSetChange;
+
+  /// No description provided for @dlSetNames.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt tên tệp'**
+  String get dlSetNames;
+
+  /// No description provided for @dlSetByDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo ngày live'**
+  String get dlSetByDate;
+
+  /// No description provided for @dlSetByTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo tiêu đề'**
+  String get dlSetByTitle;
+
+  /// No description provided for @dlSetTeam.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kênh của team'**
+  String get dlSetTeam;
+
+  /// No description provided for @dlSetTeamEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đánh dấu kênh nào.'**
+  String get dlSetTeamEmpty;
+
+  /// No description provided for @dlSetTool.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trình tải: yt-dlp {v}'**
+  String dlSetTool(String v);
+
+  /// No description provided for @dlErrNetwork.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có mạng.'**
+  String get dlErrNetwork;
+
+  /// No description provided for @dlErrPrivate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video này ở chế độ riêng tư. Autocut chỉ tải được video công khai.'**
+  String get dlErrPrivate;
+
+  /// No description provided for @dlErrMembers.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video này chỉ dành cho hội viên của kênh. Autocut chỉ tải được video công khai.'**
+  String get dlErrMembers;
+
+  /// No description provided for @dlErrAge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video này giới hạn độ tuổi, cần đăng nhập mới xem được. Autocut chỉ tải được video công khai.'**
+  String get dlErrAge;
+
+  /// No description provided for @dlErrLogin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video không công khai hoặc cần đăng nhập. Autocut chỉ tải được video công khai.'**
+  String get dlErrLogin;
+
+  /// No description provided for @dlErrUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video không tồn tại hoặc đã bị xoá.'**
+  String get dlErrUnavailable;
+
+  /// No description provided for @dlErrRegion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video bị giới hạn khu vực.'**
+  String get dlErrRegion;
+
+  /// No description provided for @dlErrLive.
+  ///
+  /// In vi, this message translates to:
+  /// **'Livestream đang phát hoặc YouTube chưa xử lý xong bản ghi — chưa hỗ trợ, hãy đợi khi kết thúc.'**
+  String get dlErrLive;
+
+  /// No description provided for @dlErrUpcoming.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video chưa phát. Hãy thử lại sau khi phát xong.'**
+  String get dlErrUpcoming;
+
+  /// No description provided for @dlErrBlocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'YouTube đang tạm chặn máy này vì có quá nhiều yêu cầu. Hãy thử lại sau ít phút.'**
+  String get dlErrBlocked;
+
+  /// No description provided for @dlErrFormat.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video này không có bản hình H.264 mà app mở được.'**
+  String get dlErrFormat;
+
+  /// No description provided for @dlErrAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp tải về không có âm thanh hoặc thiếu âm thanh.'**
+  String get dlErrAudio;
+
+  /// No description provided for @dlErrShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tệp tải về ngắn hơn video gốc.'**
+  String get dlErrShort;
+
+  /// No description provided for @dlErrDisk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hết chỗ trống trên ổ đĩa. Dọn bớt rồi bấm Tiếp tục.'**
+  String get dlErrDisk;
+
+  /// No description provided for @dlErrFolder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không ghi được vào thư mục tải.'**
+  String get dlErrFolder;
+
+  /// No description provided for @dlErrOutdated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trình tải video cần được cập nhật — vui lòng cập nhật app / liên hệ người phụ trách'**
+  String get dlErrOutdated;
+
+  /// No description provided for @dlErrSource.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được video này, dù các video khác vẫn tải được. Thử lại sau, hoặc tải bằng cách khác rồi nhập tệp vào app.'**
+  String get dlErrSource;
+
+  /// No description provided for @dlErrMerge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không ghép được hình và tiếng.'**
+  String get dlErrMerge;
+
+  /// No description provided for @dlErrInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Link không hợp lệ hoặc không phải video YouTube.'**
+  String get dlErrInvalid;
+
+  /// No description provided for @dlErrPlaylist.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa hỗ trợ danh sách phát hoặc cả kênh. Hãy dán link từng video.'**
+  String get dlErrPlaylist;
+
+  /// No description provided for @dlOutdatedHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trong lúc chờ, tải video bằng cách khác rồi nhập tệp vào app.'**
+  String get dlOutdatedHint;
+
+  /// No description provided for @dlCopyReport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sao chép thông tin lỗi'**
+  String get dlCopyReport;
+
+  /// No description provided for @dlCopied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã sao chép'**
+  String get dlCopied;
+
+  /// No description provided for @dlBarActive.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải {n} video'**
+  String dlBarActive(int n);
+
+  /// No description provided for @dlBarActivePct.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải {n} video · {pct}%'**
+  String dlBarActivePct(int n, int pct);
+
+  /// No description provided for @dlBarShow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem'**
+  String get dlBarShow;
 }
 
 class _AppLocalizationsDelegate

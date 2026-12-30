@@ -19,6 +19,8 @@ import '../../../core/engine/engine_api.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/text/vn_fold.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../downloads/application/download_settings.dart';
+import '../../downloads/presentation/link_dialog.dart';
 import '../../editor/application/editor_controller.dart';
 import '../../editor/application/inspector_ui.dart';
 import '../../editor/presentation/engine_error_text.dart';
@@ -217,6 +219,14 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
                   style: t.text.titleM,
                 ),
               ),
+              if (!widget.layers && ref.watch(downloadsDesktopProvider))
+                AcIconButton(
+                  key: const ValueKey('media-from-link'),
+                  icon: Icons.link,
+                  tooltip: l.dlDialogTitle,
+                  onPressed: () =>
+                      showLinkDialog(context, project: widget.projectId),
+                ),
               Tooltip(
                 message:
                     '${l.importMedia}  '

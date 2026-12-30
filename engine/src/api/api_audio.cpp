@@ -23,6 +23,7 @@
 #include "autocut_engine.h"
 #include "core/flicks.h"
 #include "media/audio_extract.h"
+#include "media/remux.h"
 
 using ac::api::guard;
 using ac::api::set_error;
@@ -221,6 +222,38 @@ AC_API ac_result ac_audio_extract_start(ac_engine* engine, const char* params_js
     return AC_OK;
 #else
     return set_error(AC_ERR_NOT_IMPLEMENTED, "ac_audio_extract_start: engine built without FFmpeg");
+#endif
+  });
+}
+
+// --- Picture and sound of two files in one (F-062) --------------------------------------
+
+AC_API ac_result ac_media_remux_start(ac_engine* engine, const char* inputs_json, const char* output_path,
+                                      ac_task_id* out_task) {
+  return guard(__func__, [&]() -> ac_result {
+    if (out_task != nullptr) *out_task = 0;
+    if (!ac::api::is_live_engine(engine) || inputs_json == nullptr || output_path == nullptr || out_task == nullptr)
+      return set_error(AC_ERR_INVALID_ARGUMENT, "ac_media_remux_start: invalid engine, inputs, output or out_task");
+#if defined(AC_HAVE_FFMPEG)
+    ac::media::RemuxRequest req;
+    req.out_path = output_path;
+    const Json in = Json::parse(inputs_json, nullptr, false);
+    if (in.is_array())
+      for (const Json& i : in)
+        if (i.is_string() && !i.get_ref<const std::string&>().empty()) req.inputs.push_back(i.get<std::string>());
+    if (!in.is_array() || req.inputs.empty() || req.inputs.size() > 2 || req.inputs.size() != in.size() || req.out_path.empty())
+      return set_error(AC_ERR_INVALID_ARGUMENT, "bad_params: one or two input files and an output path");
+    const ac_task_id id = engine->start_task(
+        "media.remux", ac::core::TaskPriority::User,
+        [req = std::move(req)](ac::core::TaskContext& ctx, ac::api::ProgressReporter& progress) {
+          ac::media::RemuxOutcome o = ac::media::remux_media(req, ctx.token(), [&](double p) { progress.report(p); });
+          return ac::api::TaskOutcome{o.code, std::move(o.json), std::move(o.message)};
+        });
+    if (id == 0) return set_error(AC_ERR_INVALID_STATE, "ac_media_remux_start: engine is shutting down");
+    *out_task = id;
+    return AC_OK;
+#else
+    return set_error(AC_ERR_NOT_IMPLEMENTED, "ac_media_remux_start: engine built without FFmpeg");
 #endif
   });
 }

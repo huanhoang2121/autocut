@@ -778,6 +778,17 @@ class AcExtractBindings {
   ac_audio_extract_start;
 }
 
+/// `ac_media_remux_start`; does something since ABI 0.16.
+class AcRemuxBindings {
+  AcRemuxBindings(DynamicLibrary lib)
+    : ac_media_remux_start = lib
+          .lookupFunction<AcPackageStartNative, AcPackageStart>(
+            'ac_media_remux_start',
+          );
+
+  final AcPackageStart ac_media_remux_start;
+}
+
 typedef AcPackageStartNative = Int32 Function(
   AcEnginePtr,
   Pointer<Utf8>,

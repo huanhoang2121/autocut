@@ -173,6 +173,31 @@ class AudioExtractRequest {
   };
 }
 
+/// Where the picture and the sound of a joined file end; 0 = there is none.
+class RemuxResult {
+  const RemuxResult({
+    required this.path,
+    required this.bytes,
+    required this.durationFl,
+    required this.videoFl,
+    required this.audioFl,
+  });
+
+  factory RemuxResult.fromJson(Map<String, Object?> j) => RemuxResult(
+    path: j['path']! as String,
+    bytes: (j['bytes']! as num).toInt(),
+    durationFl: (j['durationFl']! as num).toInt(),
+    videoFl: (j['videoFl']! as num).toInt(),
+    audioFl: (j['audioFl']! as num).toInt(),
+  );
+
+  final String path;
+  final int bytes;
+  final int durationFl;
+  final int videoFl;
+  final int audioFl;
+}
+
 class ExtractedAudio {
   const ExtractedAudio({
     required this.path,
