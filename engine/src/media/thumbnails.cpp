@@ -248,6 +248,9 @@ int64_t keyframe_at_or_before(const KeyframeIndex& idx, int64_t t) {
 
 }  // namespace
 
+// 960×960, the largest picture of the panels.
+constexpr int64_t kMaxCachedPixels = 960 * 960;
+
 ThumbnailOutcome generate_thumbnails(const ThumbnailRequest& req, ac::cache::CacheManager* cache,
                                      const ac::core::CancelToken& cancel,
                                      const std::function<void(Thumbnail&&)>& sink,
@@ -267,7 +270,9 @@ ThumbnailOutcome generate_thumbnails(const ThumbnailRequest& req, ac::cache::Cac
   std::string msg;
   DecoderOptions opts;
   opts.prefer_hw = false;
-  opts.threads = 2;
+  // An exact frame may be hundreds of frames after its keyframe (6 s of 60 fps
+  // in live recordings) and somebody waits for it; a strip runs behind.
+  opts.threads = req.accurate ? static_cast<int>(std::clamp(std::thread::hardware_concurrency(), 2u, 8u)) : 2;
   ac_result rc = VideoDecoder::open(req.locator, opts, &dec, &msg);
   if (rc != AC_OK) return fail(rc, msg);
 
@@ -384,7 +389,8 @@ ThumbnailOutcome generate_thumbnails(const ThumbnailRequest& req, ac::cache::Cac
         if (!exact) av_frame_unref(held.get());
       }
       last_target = exact ? held_time : -1;
-      if (!thumbs_dir.empty()) {
+      // Whole pictures are asked for once: not worth packing and keeping.
+      if (!thumbs_dir.empty() && static_cast<int64_t>(th.width) * th.height <= kMaxCachedPixels) {
         const std::vector<uint8_t> bytes = encode_thumbnail_file(th, req.pixel_format);
         if (!bytes.empty()) write_atomic(thumbs_dir / name, bytes.data(), bytes.size());
       }

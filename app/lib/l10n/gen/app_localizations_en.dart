@@ -5956,4 +5956,542 @@ class AppLocalizationsEn extends AppLocalizations {
   String exportNParts(String count) {
     return 'Export $count parts';
   }
+
+  @override
+  String get thTitle => 'Thumbnail';
+
+  @override
+  String get thOpenTip => 'Make thumbnails for this project';
+
+  @override
+  String get thFromMedia => 'Make a thumbnail';
+
+  @override
+  String get thFromMediaAsk =>
+      'This video is in the open project. Where should the thumbnail go?';
+
+  @override
+  String get thHere => 'The open project';
+
+  @override
+  String get thNewProject => 'A new project';
+
+  @override
+  String get thPart => 'Thumbnail of this part';
+
+  @override
+  String thPartName(String n) {
+    return 'Part $n';
+  }
+
+  @override
+  String get thBack => 'Project';
+
+  @override
+  String get thVariants => 'Variants';
+
+  @override
+  String thVariantName(String n) {
+    return 'Variant $n';
+  }
+
+  @override
+  String thCopyName(String n) {
+    return '$n (copy)';
+  }
+
+  @override
+  String get thAddVariant => 'Add an empty variant';
+
+  @override
+  String get thVariantsFull => 'There are 12 variants already';
+
+  @override
+  String get thLayersFull => 'This variant has 20 layers already';
+
+  @override
+  String get thChoose => 'Mark as the chosen one';
+
+  @override
+  String get thDuplicate => 'Duplicate';
+
+  @override
+  String get thRename => 'Rename';
+
+  @override
+  String get thDelete => 'Delete';
+
+  @override
+  String get thTemplates => 'Layouts';
+
+  @override
+  String get thTemplateApply => 'Use for this variant';
+
+  @override
+  String get thTemplateNew => 'Make a new variant';
+
+  @override
+  String get thTemplateSave => 'Save as a layout…';
+
+  @override
+  String get thTemplateSaveTitle => 'Save the variant as a layout';
+
+  @override
+  String get thTemplateSaveHint =>
+      'Frames and words become places to fill. Logos and shapes stay.';
+
+  @override
+  String get thTemplateKeepText => 'Keep the words';
+
+  @override
+  String get thTemplateName => 'Layout name';
+
+  @override
+  String get thTemplateNameTaken => 'This name is taken';
+
+  @override
+  String thTemplateDeleteAsk(String n) {
+    return 'Delete the layout “$n”? This cannot be undone. Variants made from it stay.';
+  }
+
+  @override
+  String thTemplateBlank(String n) {
+    return 'Empty page $n';
+  }
+
+  @override
+  String get thCreator => 'Creator';
+
+  @override
+  String get thAll => 'All';
+
+  @override
+  String thNoTemplates(String n) {
+    return 'No layouts for $n yet. Save the current variant as one.';
+  }
+
+  @override
+  String get thAuto => 'Automatic suggestions · coming later';
+
+  @override
+  String get thEmptyTitle => 'No variants yet';
+
+  @override
+  String get thEmptyText => 'Pick a layout below or begin with an empty page.';
+
+  @override
+  String get thStartBlank => 'Begin empty';
+
+  @override
+  String get thTooNew =>
+      'These thumbnails were made with a newer app. Update the app to open them.';
+
+  @override
+  String get thAddText => 'Text';
+
+  @override
+  String get thAddImage => 'Logo / picture';
+
+  @override
+  String get thAddShape => 'Shape';
+
+  @override
+  String get thShapeRect => 'Rectangle';
+
+  @override
+  String get thShapeRound => 'Rounded';
+
+  @override
+  String get thShapeEllipse => 'Ellipse';
+
+  @override
+  String get thNewText => 'Your words';
+
+  @override
+  String get thSnap => 'Snap to edges and middle (hold Alt to pause)';
+
+  @override
+  String get thGrid => 'Grid';
+
+  @override
+  String get thCovered => 'Often covered area';
+
+  @override
+  String get thCoveredTime => 'Video length';
+
+  @override
+  String get thEmptyPhoto => 'Choose a frame';
+
+  @override
+  String get thEmptyWords => 'Your words';
+
+  @override
+  String get thLayers => 'Layers';
+
+  @override
+  String get thLayerPhoto => 'Frame';
+
+  @override
+  String get thLayerPerson => 'Person';
+
+  @override
+  String get thLayerImage => 'Picture';
+
+  @override
+  String get thLayerShape => 'Shape';
+
+  @override
+  String get thLayerFade => 'Dark fade';
+
+  @override
+  String get thLayerText => 'Text';
+
+  @override
+  String get thHide => 'Hide / show';
+
+  @override
+  String get thLock => 'Lock';
+
+  @override
+  String get thUnlock => 'Unlock';
+
+  @override
+  String get thUp => 'Up';
+
+  @override
+  String get thDown => 'Down';
+
+  @override
+  String get thTop => 'To the top';
+
+  @override
+  String get thBottom => 'To the bottom';
+
+  @override
+  String get thNothing =>
+      'Select a layer to change it, or set the background below.';
+
+  @override
+  String get thPlace => 'Place and size';
+
+  @override
+  String get thWidth => 'Width';
+
+  @override
+  String get thHeight => 'Height';
+
+  @override
+  String get thRatio => 'Keep the shape';
+
+  @override
+  String get thScale => 'Scale';
+
+  @override
+  String get thRotate => 'Angle';
+
+  @override
+  String get thOpacity => 'Opacity';
+
+  @override
+  String get thFlipX => 'Flip sideways';
+
+  @override
+  String get thFlipY => 'Flip upside down';
+
+  @override
+  String get thCrop => 'Crop';
+
+  @override
+  String get thLeft => 'Left';
+
+  @override
+  String get thRight => 'Right';
+
+  @override
+  String get thTopSide => 'Top';
+
+  @override
+  String get thBottomSide => 'Bottom';
+
+  @override
+  String get thFadeEdges => 'Soft edges';
+
+  @override
+  String get thUpscaled =>
+      'The picture may look rough: more than twice its own size';
+
+  @override
+  String get thFrameLost =>
+      'The frame cannot be changed: the source file is not there any more';
+
+  @override
+  String get thContent => 'Words';
+
+  @override
+  String get thWordColours => 'Colour of single words';
+
+  @override
+  String get thWordHint => 'Click a word to give it its own colour';
+
+  @override
+  String get thWordReset => 'Same as the rest';
+
+  @override
+  String get thFont => 'Font';
+
+  @override
+  String get thFontMissing =>
+      'This machine does not have this font, the app font is used';
+
+  @override
+  String get thFontSearch => 'Find a font';
+
+  @override
+  String get thSize => 'Size';
+
+  @override
+  String get thUpper => 'Capitals';
+
+  @override
+  String get thAlignLeft => 'Left';
+
+  @override
+  String get thAlignCenter => 'Middle';
+
+  @override
+  String get thAlignRight => 'Right';
+
+  @override
+  String get thColour => 'Colour';
+
+  @override
+  String get thGradient => 'Blend';
+
+  @override
+  String get thAngle => 'Direction';
+
+  @override
+  String get thOutline => 'Outline';
+
+  @override
+  String get thShadow => 'Soft shadow';
+
+  @override
+  String get thBlock => 'Solid shadow';
+
+  @override
+  String get thPlate => 'Behind the words';
+
+  @override
+  String get thBlur => 'Blur';
+
+  @override
+  String get thRadius => 'Corners';
+
+  @override
+  String get thPad => 'Margin';
+
+  @override
+  String get thLineHeight => 'Lines';
+
+  @override
+  String get thSpacing => 'Spacing';
+
+  @override
+  String get thCurve => 'Curve';
+
+  @override
+  String get thSameWidth => 'All lines equally wide';
+
+  @override
+  String get thBox => 'Text box';
+
+  @override
+  String get thBoxFree => 'Free';
+
+  @override
+  String get thBoxWrap => 'Wrap';
+
+  @override
+  String get thBoxShrink => 'Shrink to fit';
+
+  @override
+  String get thBadWord => 'There are words from the banned list';
+
+  @override
+  String get thCover => 'Change to “piu”';
+
+  @override
+  String get thIgnore => 'Leave it';
+
+  @override
+  String get thBackground => 'Background';
+
+  @override
+  String get thBgColour => 'Colour';
+
+  @override
+  String get thBgGradient => 'Blend';
+
+  @override
+  String get thBgImage => 'Picture';
+
+  @override
+  String get thBgBlur => 'Blurred picture';
+
+  @override
+  String get thPickImage => 'Choose a picture…';
+
+  @override
+  String get thFrames => 'Take a frame';
+
+  @override
+  String get thRaw => 'Source frame';
+
+  @override
+  String get thRawTip =>
+      'The picture of the source video at its own size, without text and subtitles';
+
+  @override
+  String get thBuilt => 'Finished frame';
+
+  @override
+  String get thBuiltTip =>
+      'As the preview shows it, with text, subtitles and layout';
+
+  @override
+  String get thVideo => 'Video';
+
+  @override
+  String get thNoVideo => 'The project has no video to take a frame from';
+
+  @override
+  String get thFrameBack => 'One frame back';
+
+  @override
+  String get thFrameNext => 'One frame on';
+
+  @override
+  String get thSecondBack => 'One second back';
+
+  @override
+  String get thSecondNext => 'One second on';
+
+  @override
+  String get thTake => 'Add as a layer';
+
+  @override
+  String get thSwap => 'Change the selected layer';
+
+  @override
+  String get thPicture => 'Picture from this machine…';
+
+  @override
+  String get thPictureSwap => 'Change the picture…';
+
+  @override
+  String get thCutoutHint =>
+      'For the person only: bring a PNG that is already cut out.';
+
+  @override
+  String get thCompare => 'Compare';
+
+  @override
+  String get thCompareHint => 'Pick 2 to 6 variants';
+
+  @override
+  String get thFullSize => 'Full size';
+
+  @override
+  String get thExport => 'Export…';
+
+  @override
+  String get thExportTitle => 'Export thumbnails';
+
+  @override
+  String thExportDo(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Export $n pictures',
+      one: 'Export 1 picture',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get thFormat => 'Format';
+
+  @override
+  String get thQuality => 'Quality';
+
+  @override
+  String get thLimit => 'Limit';
+
+  @override
+  String get thFolder => 'Folder';
+
+  @override
+  String get thFolderPick => 'Change…';
+
+  @override
+  String thEmptyWarn(int n) {
+    return '$n places are still empty';
+  }
+
+  @override
+  String get thEmptyVariant => 'This variant is empty';
+
+  @override
+  String thOverPng(String a, String b) {
+    return 'The PNG is $a MB, over the limit of $b MB';
+  }
+
+  @override
+  String thOverJpg(String a, String b) {
+    return 'The JPG is still $a MB at the lowest quality, over the limit of $b MB. Use less detail or a smaller size.';
+  }
+
+  @override
+  String get thSavePng => 'Save the PNG';
+
+  @override
+  String get thToJpg => 'Use JPG';
+
+  @override
+  String get thSaveAnyway => 'Save anyway';
+
+  @override
+  String get thSkip => 'Skip';
+
+  @override
+  String thDone(String a, String b) {
+    return 'Saved $a · $b';
+  }
+
+  @override
+  String thLowered(int n) {
+    return 'quality lowered to $n';
+  }
+
+  @override
+  String thExportFailed(String n) {
+    return '“$n” could not be saved. Check the folder and the free space.';
+  }
+
+  @override
+  String get thReveal => 'Open the folder';
+
+  @override
+  String get thClose => 'Close';
+
+  @override
+  String get thFailFrame => 'This frame could not be read';
+
+  @override
+  String get thFailPicture => 'This picture could not be opened';
+
+  @override
+  String get thFailSave =>
+      'The thumbnails could not be saved. The app tries again with the next change.';
 }

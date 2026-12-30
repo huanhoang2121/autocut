@@ -4472,5 +4472,270 @@
         "type": "String"
       }
     }
-  }
+  },
+  "thTitle": "Thumbnail",
+  "thOpenTip": "Làm thumbnail cho dự án này",
+  "thFromMedia": "Làm thumbnail",
+  "thFromMediaAsk": "Video này đang nằm trong dự án đang mở. Làm thumbnail ở đâu?",
+  "thHere": "Dự án đang mở",
+  "thNewProject": "Tạo dự án mới",
+  "thPart": "Thumbnail của phần này",
+  "thPartName": "Phần {n}",
+  "@thPartName": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "thBack": "Dự án",
+  "thVariants": "Phương án",
+  "thVariantName": "Phương án {n}",
+  "@thVariantName": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "thCopyName": "{n} (bản sao)",
+  "@thCopyName": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "thAddVariant": "Thêm phương án trống",
+  "thVariantsFull": "Đã đủ 12 phương án",
+  "thLayersFull": "Đã đủ 20 lớp trong phương án này",
+  "thChoose": "Đánh dấu đã chọn",
+  "thDuplicate": "Nhân bản",
+  "thRename": "Đổi tên",
+  "thDelete": "Xoá",
+  "thTemplates": "Mẫu bố cục",
+  "thTemplateApply": "Áp cho phương án này",
+  "thTemplateNew": "Tạo phương án mới",
+  "thTemplateSave": "Lưu thành mẫu…",
+  "thTemplateSaveTitle": "Lưu phương án thành mẫu",
+  "thTemplateSaveHint": "Khung hình và chữ thành chỗ trống để điền lại. Logo và hình khối được giữ.",
+  "thTemplateKeepText": "Giữ nguyên chữ",
+  "thTemplateName": "Tên mẫu",
+  "thTemplateNameTaken": "Tên này đã có",
+  "thTemplateDeleteAsk": "Xoá mẫu “{n}”? Không khôi phục được. Các phương án đã làm từ mẫu vẫn còn.",
+  "@thTemplateDeleteAsk": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "thTemplateBlank": "Khung trống {n}",
+  "@thTemplateBlank": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "thCreator": "Creator",
+  "thAll": "Tất cả",
+  "thNoTemplates": "Chưa có mẫu cho {n}. Lưu phương án hiện tại thành mẫu.",
+  "@thNoTemplates": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "thAuto": "Gợi ý tự động · Sắp có",
+  "thEmptyTitle": "Chưa có phương án nào",
+  "thEmptyText": "Chọn một mẫu bên dưới hoặc bắt đầu với khung trống.",
+  "thStartBlank": "Bắt đầu trống",
+  "thTooNew": "Bộ thumbnail này do bản app mới hơn tạo. Cập nhật app để mở.",
+  "thAddText": "Chữ",
+  "thAddImage": "Logo / ảnh",
+  "thAddShape": "Hình khối",
+  "thShapeRect": "Hình chữ nhật",
+  "thShapeRound": "Bo góc",
+  "thShapeEllipse": "Hình tròn",
+  "thNewText": "Nhập câu chữ",
+  "thSnap": "Hút vào cạnh và tâm (giữ Alt để tạm tắt)",
+  "thGrid": "Lưới căn",
+  "thCovered": "Vùng hay bị che",
+  "thCoveredTime": "Thời lượng video",
+  "thEmptyPhoto": "Chọn khung hình",
+  "thEmptyWords": "Nhập câu chữ",
+  "thLayers": "Lớp",
+  "thLayerPhoto": "Khung hình",
+  "thLayerPerson": "Người",
+  "thLayerImage": "Ảnh",
+  "thLayerShape": "Hình khối",
+  "thLayerFade": "Dải tối",
+  "thLayerText": "Chữ",
+  "thHide": "Ẩn / hiện",
+  "thLock": "Khoá",
+  "thUnlock": "Mở khoá",
+  "thUp": "Lên một lớp",
+  "thDown": "Xuống một lớp",
+  "thTop": "Lên trên cùng",
+  "thBottom": "Xuống dưới cùng",
+  "thNothing": "Chọn một lớp để sửa, hoặc chỉnh nền bên dưới.",
+  "thPlace": "Vị trí và kích thước",
+  "thWidth": "Rộng",
+  "thHeight": "Cao",
+  "thRatio": "Khoá tỉ lệ",
+  "thScale": "Cỡ",
+  "thRotate": "Góc xoay",
+  "thOpacity": "Độ đậm",
+  "thFlipX": "Lật ngang",
+  "thFlipY": "Lật dọc",
+  "thCrop": "Cắt xén",
+  "thLeft": "Trái",
+  "thRight": "Phải",
+  "thTopSide": "Trên",
+  "thBottomSide": "Dưới",
+  "thFadeEdges": "Mờ dần mép",
+  "thUpscaled": "Ảnh có thể bị vỡ: đang phóng quá 2 lần cỡ gốc",
+  "thFrameLost": "Không đổi khung được: file nguồn không còn ở chỗ cũ",
+  "thContent": "Nội dung",
+  "thWordColours": "Màu từng từ",
+  "thWordHint": "Bấm vào từ để đổi màu riêng",
+  "thWordReset": "Về màu chung",
+  "thFont": "Font chữ",
+  "thFontMissing": "Máy này không có font này, đang dùng font của app",
+  "thFontSearch": "Tìm font",
+  "thSize": "Cỡ chữ",
+  "thUpper": "In hoa",
+  "thAlignLeft": "Căn trái",
+  "thAlignCenter": "Căn giữa",
+  "thAlignRight": "Căn phải",
+  "thColour": "Màu",
+  "thGradient": "Chuyển màu",
+  "thAngle": "Hướng",
+  "thOutline": "Viền",
+  "thShadow": "Bóng mềm",
+  "thBlock": "Bóng khối",
+  "thPlate": "Nền chữ",
+  "thBlur": "Độ nhoè",
+  "thRadius": "Bo góc",
+  "thPad": "Lề",
+  "thLineHeight": "Dòng",
+  "thSpacing": "Giãn chữ",
+  "thCurve": "Độ cong",
+  "thSameWidth": "Các dòng cùng bề rộng",
+  "thBox": "Hộp chữ",
+  "thBoxFree": "Tự do",
+  "thBoxWrap": "Tự xuống dòng",
+  "thBoxShrink": "Thu vừa khung",
+  "thBadWord": "Có từ trong danh sách từ cấm",
+  "thCover": "Che thành “piu”",
+  "thIgnore": "Bỏ qua",
+  "thBackground": "Nền",
+  "thBgColour": "Màu",
+  "thBgGradient": "Chuyển màu",
+  "thBgImage": "Ảnh",
+  "thBgBlur": "Mờ ảnh chính",
+  "thPickImage": "Chọn ảnh…",
+  "thFrames": "Lấy khung hình",
+  "thRaw": "Khung gốc",
+  "thRawTip": "Hình của video gốc, đúng độ phân giải, không chữ và phụ đề",
+  "thBuilt": "Khung đã dựng",
+  "thBuiltTip": "Đúng như khung xem trước, có chữ, phụ đề và bố cục",
+  "thVideo": "Video",
+  "thNoVideo": "Dự án chưa có video nào để lấy khung hình",
+  "thFrameBack": "Lùi 1 khung",
+  "thFrameNext": "Tới 1 khung",
+  "thSecondBack": "Lùi 1 giây",
+  "thSecondNext": "Tới 1 giây",
+  "thTake": "Thêm làm lớp ảnh",
+  "thSwap": "Đổi khung cho lớp đang chọn",
+  "thPicture": "Ảnh từ máy…",
+  "thPictureSwap": "Đổi ảnh…",
+  "thCutoutHint": "Muốn chỉ hiện người: nhập ảnh PNG đã tách nền.",
+  "thCompare": "So sánh",
+  "thCompareHint": "Chọn 2 đến 6 phương án",
+  "thFullSize": "Cỡ thật",
+  "thExport": "Xuất ảnh…",
+  "thExportTitle": "Xuất ảnh thumbnail",
+  "thExportDo": "{n, plural, other{Xuất {n} ảnh}}",
+  "@thExportDo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "thFormat": "Định dạng",
+  "thQuality": "Chất lượng",
+  "thLimit": "Giới hạn",
+  "thFolder": "Thư mục",
+  "thFolderPick": "Đổi…",
+  "thEmptyWarn": "Còn {n} ô chưa điền",
+  "@thEmptyWarn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "thEmptyVariant": "Phương án này chưa có gì",
+  "thOverPng": "Ảnh PNG {a} MB vượt giới hạn {b} MB",
+  "@thOverPng": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "thOverJpg": "Ảnh JPG vẫn {a} MB ở chất lượng thấp nhất, vượt giới hạn {b} MB. Nên bớt chi tiết hoặc chọn kích thước nhỏ hơn.",
+  "@thOverJpg": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "thSavePng": "Lưu PNG",
+  "thToJpg": "Chuyển sang JPG",
+  "thSaveAnyway": "Vẫn lưu",
+  "thSkip": "Bỏ qua",
+  "thDone": "Đã lưu {a} · {b}",
+  "@thDone": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "thLowered": "đã giảm chất lượng còn {n}",
+  "@thLowered": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "thExportFailed": "Không lưu được “{n}”. Kiểm tra thư mục và chỗ trống trên ổ đĩa.",
+  "@thExportFailed": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "thReveal": "Mở thư mục",
+  "thClose": "Đóng",
+  "thFailFrame": "Không lấy được khung hình này",
+  "thFailPicture": "Không mở được ảnh này",
+  "thFailSave": "Chưa lưu được bộ thumbnail. App sẽ thử lại ở thay đổi tiếp theo."
 }

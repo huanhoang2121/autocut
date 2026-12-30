@@ -9939,6 +9939,996 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Xuất {count} phần'**
   String exportNParts(String count);
+
+  /// No description provided for @thTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thumbnail'**
+  String get thTitle;
+
+  /// No description provided for @thOpenTip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Làm thumbnail cho dự án này'**
+  String get thOpenTip;
+
+  /// No description provided for @thFromMedia.
+  ///
+  /// In vi, this message translates to:
+  /// **'Làm thumbnail'**
+  String get thFromMedia;
+
+  /// No description provided for @thFromMediaAsk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video này đang nằm trong dự án đang mở. Làm thumbnail ở đâu?'**
+  String get thFromMediaAsk;
+
+  /// No description provided for @thHere.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án đang mở'**
+  String get thHere;
+
+  /// No description provided for @thNewProject.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo dự án mới'**
+  String get thNewProject;
+
+  /// No description provided for @thPart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thumbnail của phần này'**
+  String get thPart;
+
+  /// No description provided for @thPartName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phần {n}'**
+  String thPartName(String n);
+
+  /// No description provided for @thBack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án'**
+  String get thBack;
+
+  /// No description provided for @thVariants.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phương án'**
+  String get thVariants;
+
+  /// No description provided for @thVariantName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phương án {n}'**
+  String thVariantName(String n);
+
+  /// No description provided for @thCopyName.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} (bản sao)'**
+  String thCopyName(String n);
+
+  /// No description provided for @thAddVariant.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm phương án trống'**
+  String get thAddVariant;
+
+  /// No description provided for @thVariantsFull.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đủ 12 phương án'**
+  String get thVariantsFull;
+
+  /// No description provided for @thLayersFull.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đủ 20 lớp trong phương án này'**
+  String get thLayersFull;
+
+  /// No description provided for @thChoose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh dấu đã chọn'**
+  String get thChoose;
+
+  /// No description provided for @thDuplicate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhân bản'**
+  String get thDuplicate;
+
+  /// No description provided for @thRename.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tên'**
+  String get thRename;
+
+  /// No description provided for @thDelete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá'**
+  String get thDelete;
+
+  /// No description provided for @thTemplates.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mẫu bố cục'**
+  String get thTemplates;
+
+  /// No description provided for @thTemplateApply.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp cho phương án này'**
+  String get thTemplateApply;
+
+  /// No description provided for @thTemplateNew.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo phương án mới'**
+  String get thTemplateNew;
+
+  /// No description provided for @thTemplateSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu thành mẫu…'**
+  String get thTemplateSave;
+
+  /// No description provided for @thTemplateSaveTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu phương án thành mẫu'**
+  String get thTemplateSaveTitle;
+
+  /// No description provided for @thTemplateSaveHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung hình và chữ thành chỗ trống để điền lại. Logo và hình khối được giữ.'**
+  String get thTemplateSaveHint;
+
+  /// No description provided for @thTemplateKeepText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ nguyên chữ'**
+  String get thTemplateKeepText;
+
+  /// No description provided for @thTemplateName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên mẫu'**
+  String get thTemplateName;
+
+  /// No description provided for @thTemplateNameTaken.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên này đã có'**
+  String get thTemplateNameTaken;
+
+  /// No description provided for @thTemplateDeleteAsk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá mẫu “{n}”? Không khôi phục được. Các phương án đã làm từ mẫu vẫn còn.'**
+  String thTemplateDeleteAsk(String n);
+
+  /// No description provided for @thTemplateBlank.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung trống {n}'**
+  String thTemplateBlank(String n);
+
+  /// No description provided for @thCreator.
+  ///
+  /// In vi, this message translates to:
+  /// **'Creator'**
+  String get thCreator;
+
+  /// No description provided for @thAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get thAll;
+
+  /// No description provided for @thNoTemplates.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có mẫu cho {n}. Lưu phương án hiện tại thành mẫu.'**
+  String thNoTemplates(String n);
+
+  /// No description provided for @thAuto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gợi ý tự động · Sắp có'**
+  String get thAuto;
+
+  /// No description provided for @thEmptyTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có phương án nào'**
+  String get thEmptyTitle;
+
+  /// No description provided for @thEmptyText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn một mẫu bên dưới hoặc bắt đầu với khung trống.'**
+  String get thEmptyText;
+
+  /// No description provided for @thStartBlank.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt đầu trống'**
+  String get thStartBlank;
+
+  /// No description provided for @thTooNew.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ thumbnail này do bản app mới hơn tạo. Cập nhật app để mở.'**
+  String get thTooNew;
+
+  /// No description provided for @thAddText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ'**
+  String get thAddText;
+
+  /// No description provided for @thAddImage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Logo / ảnh'**
+  String get thAddImage;
+
+  /// No description provided for @thAddShape.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hình khối'**
+  String get thAddShape;
+
+  /// No description provided for @thShapeRect.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hình chữ nhật'**
+  String get thShapeRect;
+
+  /// No description provided for @thShapeRound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bo góc'**
+  String get thShapeRound;
+
+  /// No description provided for @thShapeEllipse.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hình tròn'**
+  String get thShapeEllipse;
+
+  /// No description provided for @thNewText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập câu chữ'**
+  String get thNewText;
+
+  /// No description provided for @thSnap.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hút vào cạnh và tâm (giữ Alt để tạm tắt)'**
+  String get thSnap;
+
+  /// No description provided for @thGrid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưới căn'**
+  String get thGrid;
+
+  /// No description provided for @thCovered.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vùng hay bị che'**
+  String get thCovered;
+
+  /// No description provided for @thCoveredTime.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời lượng video'**
+  String get thCoveredTime;
+
+  /// No description provided for @thEmptyPhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn khung hình'**
+  String get thEmptyPhoto;
+
+  /// No description provided for @thEmptyWords.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập câu chữ'**
+  String get thEmptyWords;
+
+  /// No description provided for @thLayers.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lớp'**
+  String get thLayers;
+
+  /// No description provided for @thLayerPhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung hình'**
+  String get thLayerPhoto;
+
+  /// No description provided for @thLayerPerson.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người'**
+  String get thLayerPerson;
+
+  /// No description provided for @thLayerImage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh'**
+  String get thLayerImage;
+
+  /// No description provided for @thLayerShape.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hình khối'**
+  String get thLayerShape;
+
+  /// No description provided for @thLayerFade.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dải tối'**
+  String get thLayerFade;
+
+  /// No description provided for @thLayerText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ'**
+  String get thLayerText;
+
+  /// No description provided for @thHide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ẩn / hiện'**
+  String get thHide;
+
+  /// No description provided for @thLock.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoá'**
+  String get thLock;
+
+  /// No description provided for @thUnlock.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở khoá'**
+  String get thUnlock;
+
+  /// No description provided for @thUp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên một lớp'**
+  String get thUp;
+
+  /// No description provided for @thDown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuống một lớp'**
+  String get thDown;
+
+  /// No description provided for @thTop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên trên cùng'**
+  String get thTop;
+
+  /// No description provided for @thBottom.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuống dưới cùng'**
+  String get thBottom;
+
+  /// No description provided for @thNothing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn một lớp để sửa, hoặc chỉnh nền bên dưới.'**
+  String get thNothing;
+
+  /// No description provided for @thPlace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí và kích thước'**
+  String get thPlace;
+
+  /// No description provided for @thWidth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Rộng'**
+  String get thWidth;
+
+  /// No description provided for @thHeight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cao'**
+  String get thHeight;
+
+  /// No description provided for @thRatio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoá tỉ lệ'**
+  String get thRatio;
+
+  /// No description provided for @thScale.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cỡ'**
+  String get thScale;
+
+  /// No description provided for @thRotate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Góc xoay'**
+  String get thRotate;
+
+  /// No description provided for @thOpacity.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ đậm'**
+  String get thOpacity;
+
+  /// No description provided for @thFlipX.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lật ngang'**
+  String get thFlipX;
+
+  /// No description provided for @thFlipY.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lật dọc'**
+  String get thFlipY;
+
+  /// No description provided for @thCrop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cắt xén'**
+  String get thCrop;
+
+  /// No description provided for @thLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trái'**
+  String get thLeft;
+
+  /// No description provided for @thRight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phải'**
+  String get thRight;
+
+  /// No description provided for @thTopSide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên'**
+  String get thTopSide;
+
+  /// No description provided for @thBottomSide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dưới'**
+  String get thBottomSide;
+
+  /// No description provided for @thFadeEdges.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mờ dần mép'**
+  String get thFadeEdges;
+
+  /// No description provided for @thUpscaled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh có thể bị vỡ: đang phóng quá 2 lần cỡ gốc'**
+  String get thUpscaled;
+
+  /// No description provided for @thFrameLost.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đổi khung được: file nguồn không còn ở chỗ cũ'**
+  String get thFrameLost;
+
+  /// No description provided for @thContent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung'**
+  String get thContent;
+
+  /// No description provided for @thWordColours.
+  ///
+  /// In vi, this message translates to:
+  /// **'Màu từng từ'**
+  String get thWordColours;
+
+  /// No description provided for @thWordHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bấm vào từ để đổi màu riêng'**
+  String get thWordHint;
+
+  /// No description provided for @thWordReset.
+  ///
+  /// In vi, this message translates to:
+  /// **'Về màu chung'**
+  String get thWordReset;
+
+  /// No description provided for @thFont.
+  ///
+  /// In vi, this message translates to:
+  /// **'Font chữ'**
+  String get thFont;
+
+  /// No description provided for @thFontMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này không có font này, đang dùng font của app'**
+  String get thFontMissing;
+
+  /// No description provided for @thFontSearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm font'**
+  String get thFontSearch;
+
+  /// No description provided for @thSize.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cỡ chữ'**
+  String get thSize;
+
+  /// No description provided for @thUpper.
+  ///
+  /// In vi, this message translates to:
+  /// **'In hoa'**
+  String get thUpper;
+
+  /// No description provided for @thAlignLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Căn trái'**
+  String get thAlignLeft;
+
+  /// No description provided for @thAlignCenter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Căn giữa'**
+  String get thAlignCenter;
+
+  /// No description provided for @thAlignRight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Căn phải'**
+  String get thAlignRight;
+
+  /// No description provided for @thColour.
+  ///
+  /// In vi, this message translates to:
+  /// **'Màu'**
+  String get thColour;
+
+  /// No description provided for @thGradient.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển màu'**
+  String get thGradient;
+
+  /// No description provided for @thAngle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hướng'**
+  String get thAngle;
+
+  /// No description provided for @thOutline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Viền'**
+  String get thOutline;
+
+  /// No description provided for @thShadow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bóng mềm'**
+  String get thShadow;
+
+  /// No description provided for @thBlock.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bóng khối'**
+  String get thBlock;
+
+  /// No description provided for @thPlate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nền chữ'**
+  String get thPlate;
+
+  /// No description provided for @thBlur.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ nhoè'**
+  String get thBlur;
+
+  /// No description provided for @thRadius.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bo góc'**
+  String get thRadius;
+
+  /// No description provided for @thPad.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lề'**
+  String get thPad;
+
+  /// No description provided for @thLineHeight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dòng'**
+  String get thLineHeight;
+
+  /// No description provided for @thSpacing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giãn chữ'**
+  String get thSpacing;
+
+  /// No description provided for @thCurve.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ cong'**
+  String get thCurve;
+
+  /// No description provided for @thSameWidth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các dòng cùng bề rộng'**
+  String get thSameWidth;
+
+  /// No description provided for @thBox.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hộp chữ'**
+  String get thBox;
+
+  /// No description provided for @thBoxFree.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự do'**
+  String get thBoxFree;
+
+  /// No description provided for @thBoxWrap.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự xuống dòng'**
+  String get thBoxWrap;
+
+  /// No description provided for @thBoxShrink.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu vừa khung'**
+  String get thBoxShrink;
+
+  /// No description provided for @thBadWord.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có từ trong danh sách từ cấm'**
+  String get thBadWord;
+
+  /// No description provided for @thCover.
+  ///
+  /// In vi, this message translates to:
+  /// **'Che thành “piu”'**
+  String get thCover;
+
+  /// No description provided for @thIgnore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ qua'**
+  String get thIgnore;
+
+  /// No description provided for @thBackground.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nền'**
+  String get thBackground;
+
+  /// No description provided for @thBgColour.
+  ///
+  /// In vi, this message translates to:
+  /// **'Màu'**
+  String get thBgColour;
+
+  /// No description provided for @thBgGradient.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển màu'**
+  String get thBgGradient;
+
+  /// No description provided for @thBgImage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh'**
+  String get thBgImage;
+
+  /// No description provided for @thBgBlur.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mờ ảnh chính'**
+  String get thBgBlur;
+
+  /// No description provided for @thPickImage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ảnh…'**
+  String get thPickImage;
+
+  /// No description provided for @thFrames.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lấy khung hình'**
+  String get thFrames;
+
+  /// No description provided for @thRaw.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung gốc'**
+  String get thRaw;
+
+  /// No description provided for @thRawTip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hình của video gốc, đúng độ phân giải, không chữ và phụ đề'**
+  String get thRawTip;
+
+  /// No description provided for @thBuilt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung đã dựng'**
+  String get thBuilt;
+
+  /// No description provided for @thBuiltTip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đúng như khung xem trước, có chữ, phụ đề và bố cục'**
+  String get thBuiltTip;
+
+  /// No description provided for @thVideo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video'**
+  String get thVideo;
+
+  /// No description provided for @thNoVideo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án chưa có video nào để lấy khung hình'**
+  String get thNoVideo;
+
+  /// No description provided for @thFrameBack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lùi 1 khung'**
+  String get thFrameBack;
+
+  /// No description provided for @thFrameNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới 1 khung'**
+  String get thFrameNext;
+
+  /// No description provided for @thSecondBack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lùi 1 giây'**
+  String get thSecondBack;
+
+  /// No description provided for @thSecondNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới 1 giây'**
+  String get thSecondNext;
+
+  /// No description provided for @thTake.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm làm lớp ảnh'**
+  String get thTake;
+
+  /// No description provided for @thSwap.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi khung cho lớp đang chọn'**
+  String get thSwap;
+
+  /// No description provided for @thPicture.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh từ máy…'**
+  String get thPicture;
+
+  /// No description provided for @thPictureSwap.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi ảnh…'**
+  String get thPictureSwap;
+
+  /// No description provided for @thCutoutHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Muốn chỉ hiện người: nhập ảnh PNG đã tách nền.'**
+  String get thCutoutHint;
+
+  /// No description provided for @thCompare.
+  ///
+  /// In vi, this message translates to:
+  /// **'So sánh'**
+  String get thCompare;
+
+  /// No description provided for @thCompareHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn 2 đến 6 phương án'**
+  String get thCompareHint;
+
+  /// No description provided for @thFullSize.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cỡ thật'**
+  String get thFullSize;
+
+  /// No description provided for @thExport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất ảnh…'**
+  String get thExport;
+
+  /// No description provided for @thExportTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất ảnh thumbnail'**
+  String get thExportTitle;
+
+  /// No description provided for @thExportDo.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n, plural, other{Xuất {n} ảnh}}'**
+  String thExportDo(int n);
+
+  /// No description provided for @thFormat.
+  ///
+  /// In vi, this message translates to:
+  /// **'Định dạng'**
+  String get thFormat;
+
+  /// No description provided for @thQuality.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chất lượng'**
+  String get thQuality;
+
+  /// No description provided for @thLimit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giới hạn'**
+  String get thLimit;
+
+  /// No description provided for @thFolder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thư mục'**
+  String get thFolder;
+
+  /// No description provided for @thFolderPick.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi…'**
+  String get thFolderPick;
+
+  /// No description provided for @thEmptyWarn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn {n} ô chưa điền'**
+  String thEmptyWarn(int n);
+
+  /// No description provided for @thEmptyVariant.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phương án này chưa có gì'**
+  String get thEmptyVariant;
+
+  /// No description provided for @thOverPng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh PNG {a} MB vượt giới hạn {b} MB'**
+  String thOverPng(String a, String b);
+
+  /// No description provided for @thOverJpg.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh JPG vẫn {a} MB ở chất lượng thấp nhất, vượt giới hạn {b} MB. Nên bớt chi tiết hoặc chọn kích thước nhỏ hơn.'**
+  String thOverJpg(String a, String b);
+
+  /// No description provided for @thSavePng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu PNG'**
+  String get thSavePng;
+
+  /// No description provided for @thToJpg.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển sang JPG'**
+  String get thToJpg;
+
+  /// No description provided for @thSaveAnyway.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vẫn lưu'**
+  String get thSaveAnyway;
+
+  /// No description provided for @thSkip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ qua'**
+  String get thSkip;
+
+  /// No description provided for @thDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu {a} · {b}'**
+  String thDone(String a, String b);
+
+  /// No description provided for @thLowered.
+  ///
+  /// In vi, this message translates to:
+  /// **'đã giảm chất lượng còn {n}'**
+  String thLowered(int n);
+
+  /// No description provided for @thExportFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không lưu được “{n}”. Kiểm tra thư mục và chỗ trống trên ổ đĩa.'**
+  String thExportFailed(String n);
+
+  /// No description provided for @thReveal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở thư mục'**
+  String get thReveal;
+
+  /// No description provided for @thClose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng'**
+  String get thClose;
+
+  /// No description provided for @thFailFrame.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không lấy được khung hình này'**
+  String get thFailFrame;
+
+  /// No description provided for @thFailPicture.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được ảnh này'**
+  String get thFailPicture;
+
+  /// No description provided for @thFailSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa lưu được bộ thumbnail. App sẽ thử lại ở thay đổi tiếp theo.'**
+  String get thFailSave;
 }
 
 class _AppLocalizationsDelegate

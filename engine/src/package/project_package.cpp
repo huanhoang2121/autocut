@@ -35,14 +35,26 @@ namespace {
 constexpr const char* kProjectEntry = "project/project.acproj";
 constexpr const char* kSummaryEntry = "project/summary.json";
 constexpr const char* kThumbnailEntry = "project/thumbnail.jpg";
+constexpr const char* kPicturesPrefix = "project/thumbnails/";  // F-066
 constexpr const char* kPkg = "pkg:";
 constexpr uint64_t kMaxProjectBytes = uint64_t{256} << 20;
 constexpr uint64_t kMaxThumbnailBytes = uint64_t{16} << 20;
+constexpr size_t kMaxPictures = 400;
+constexpr uint64_t kMaxPictureBytes = uint64_t{64} << 20;
 constexpr uint64_t kSyncEvery = uint64_t{64} << 20;  // bounds the wait of the last flush, so cancelling stays quick
 constexpr int64_t kMaxTimeFl = int64_t{3600} * 24 * 100 * core::kFlicksPerSecond;  // 100 days
 constexpr size_t kMaxNameChars = 100;  // F-001 item 5
 
 std::string dump(const Json& j) { return j.dump(1, '\t', false, Json::error_handler_t::replace); }
+
+// Files of the thumbnail set: flat names of our own making only.
+bool picture_name(const std::string& n) {
+  if (n == "thumbnails.json") return true;
+  if (n.size() < 9 || n.size() > 80 || n.rfind("img_", 0) != 0 || n.compare(n.size() - 4, 4, ".png") != 0) return false;
+  return std::all_of(n.begin() + 4, n.end() - 4, [](unsigned char c) {
+    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || c == '-';
+  });
+}
 
 bool is_cancelled(const TaskControl& c) { return c.cancelled && c.cancelled(); }
 void stop_if_cancelled(const TaskControl& c) {
@@ -183,6 +195,7 @@ struct SourceProject {
     return nullptr;
   }
   uint64_t thumbnail_bytes = 0;
+  std::vector<std::pair<std::string, uint64_t>> pictures;  // of the thumbnail set
   std::vector<MediaUse> missing() const {
     std::vector<MediaUse> out;
     for (size_t i = 0; i < media.size(); ++i)
@@ -228,6 +241,15 @@ SourceProject read_source(const fs::path& dir) {
   std::error_code ec;
   s.thumbnail_bytes = fs::file_size(dir / "thumbnail.jpg", ec);
   if (ec || s.thumbnail_bytes > kMaxThumbnailBytes) s.thumbnail_bytes = 0;
+  for (fs::directory_iterator it(dir / "thumbnails", ec), end; !ec && it != end; it.increment(ec)) {
+    std::error_code e;
+    const std::string name = to_u8(it->path().filename());
+    if (!picture_name(name) || !fs::is_regular_file(it->symlink_status(e))) continue;
+    const uint64_t size = fs::file_size(it->path(), e);
+    if (!e && size <= kMaxPictureBytes) s.pictures.emplace_back(name, size);
+  }
+  std::sort(s.pictures.begin(), s.pictures.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+  if (s.pictures.size() > kMaxPictures) s.pictures.resize(kMaxPictures);  // thumbnails.json sorts first
   return s;
 }
 
@@ -326,7 +348,9 @@ void plan_used(SourceProject* s, const TaskControl& control) {
 
 // Records of an entry: local header, central directory, manifest, alignment.
 uint64_t package_size(const SourceProject& s) {
-  return s.media_bytes() + s.thumbnail_bytes + 4096 + s.stored.json.dump(1, '\t', false, Json::error_handler_t::replace).size() +
+  uint64_t pictures = 0;
+  for (const auto& [name, size] : s.pictures) pictures += size + 700;
+  return pictures + s.media_bytes() + s.thumbnail_bytes + 4096 + s.stored.json.dump(1, '\t', false, Json::error_handler_t::replace).size() +
          (s.files.size() + s.media.size() + 6) * uint64_t{700} + s.files.size() * uint64_t{2048};
 }
 
@@ -599,6 +623,12 @@ Json export_package(const fs::path& project_dir, const ExportOptions& o, const T
   std::string thumbnail;
   if (s.thumbnail_bytes != 0 && persist::read_file(project_dir / "thumbnail.jpg", &thumbnail).ok())
     small(kThumbnailEntry, "thumbnail", thumbnail, false);
+  for (const auto& [name, size] : s.pictures) {
+    stop_if_cancelled(control);
+    std::string bytes;
+    if (persist::read_file(project_dir / "thumbnails" / name, &bytes).ok())
+      small((kPicturesPrefix + name).c_str(), "picture", bytes, false);
+  }
 
   uint64_t synced = 0;
   for (const auto& f : s.files) {
@@ -809,6 +839,8 @@ Space space_needed(const Package& p, const StorePaths& paths) {
   }
   if (const EntryInfo* e = p.reader->find(kProjectEntry)) s.required += e->size;
   if (const EntryInfo* e = p.reader->find(kThumbnailEntry)) s.required += std::min(e->size, kMaxThumbnailBytes);
+  for (const EntryInfo& e : p.reader->entries())
+    if (e.name.rfind(kPicturesPrefix, 0) == 0) s.required += std::min(e.size, kMaxPictureBytes);
   return s;
 }
 
@@ -869,6 +901,21 @@ std::unique_ptr<StagedImport> StagedImport::start(const ImportOptions& options, 
   s->copy_media(p, control);
   // Optional, so a damaged one is simply left out.
   if (!p.reader->read_small(kThumbnailEntry, kMaxThumbnailBytes, &s->thumbnail_).ok()) s->thumbnail_.clear();
+  {
+    const fs::path pictures = s->dir_ / "thumbnails";
+    size_t count = 0;
+    for (const EntryInfo& e : p.reader->entries()) {
+      if (e.name.rfind(kPicturesPrefix, 0) != 0) continue;
+      const std::string name = e.name.substr(std::char_traits<char>::length(kPicturesPrefix));
+      if (!picture_name(name) || ++count > kMaxPictures) continue;
+      stop_if_cancelled(control);
+      std::string bytes;
+      if (!p.reader->read_small(e.name, kMaxPictureBytes, &bytes).ok()) continue;  // the layer shows its gap
+      std::error_code ec;
+      fs::create_directory(pictures, ec);
+      need(persist::write_file_durable(pictures / name, bytes));
+    }
+  }
   s->project_ = std::move(p.project);
   s->doc_ = std::move(p.doc);
   checkpoint("import.staged", s->dir_);
@@ -1068,10 +1115,12 @@ Json StagedImport::finish(const Cancelled& cancelled) {
     need(persist::write_file_durable(staged_project / persist::kProjectFile, dump(project)));
     need(persist::write_file_durable(staged_project / persist::kSummaryFile, dump(persist::make_summary(doc))));
     if (!thumbnail_.empty()) need(persist::write_file_durable(staged_project / "thumbnail.jpg", thumbnail_));
+    if (fs::is_directory(dir_ / "thumbnails", ec)) need(move_into_place(dir_ / "thumbnails", staged_project / "thumbnails"));
     persist::sync_directory(staged_project);
     checkpoint("import.publish", staged_project);
     need(move_into_place(staged_project, target));
   } catch (...) {
+    if (fs::is_directory(staged_project / "thumbnails", ec)) move_into_place(staged_project / "thumbnails", dir_ / "thumbnails");
     for (const Move& m : moved) {
       move_into_place(m.to, m.from);
       remove_one(m.to.parent_path());  // when empty

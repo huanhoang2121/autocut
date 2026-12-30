@@ -550,6 +550,9 @@ TEST_F(PersistApi, DuplicateUsesLastSavedStateWithNewIdentity) {
   exec({{"cmd", "clip.insert"}, {"mediaId", m["mediaId"]}});
   ASSERT_EQ(ac_project_save_now(project_), AC_OK);
   exec({{"cmd", "clip.split"}, {"atFl", 10 * S}});  // unsaved: not part of the copy
+  fs::create_directory(fs::u8path(dir_) / "thumbnails");
+  spit(fs::u8path(dir_) / "thumbnails" / "thumbnails.json", "{}");
+  spit(fs::u8path(dir_) / "thumbnails" / "img_1.png", "picture");
   const std::string copy_dir = (root_ / fs::u8path(u8"Bản sao")).u8string();
   EXPECT_EQ(ac_project_duplicate(engine_, dir_.c_str(), copy_dir.c_str(), "   "), AC_ERR_INVALID_ARGUMENT);
   EXPECT_EQ(ac_project_duplicate(engine_, dir_.c_str(), dir_.c_str(), "x"), AC_ERR_INVALID_ARGUMENT);
@@ -561,6 +564,8 @@ TEST_F(PersistApi, DuplicateUsesLastSavedStateWithNewIdentity) {
   EXPECT_EQ(cs["name"], u8"Talkshow (bản sao)");
   EXPECT_NE(cs["id"], get("summary")["id"]);
   EXPECT_EQ(cs["clipCount"], 1);  // last saved state
+  EXPECT_EQ(slurp(fs::u8path(copy_dir) / "thumbnails" / "img_1.png"), "picture");
+  EXPECT_TRUE(fs::exists(fs::u8path(copy_dir) / "thumbnails" / "thumbnails.json"));
   exec({{"cmd", "project.set_name"}, {"name", "Changed copy"}}, AC_OK, copy);
   EXPECT_EQ(get("summary")["name"], "Talkshow");  // independent
   ASSERT_EQ(ac_project_close(copy), AC_OK);

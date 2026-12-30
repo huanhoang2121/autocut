@@ -153,6 +153,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     if (mounted) context.go(AppRoutes.export(widget.projectId));
   }
 
+  Future<void> _openThumbnail() async {
+    await _voice.close();
+    if (!mounted) return;
+    await _ctrl.settleText();
+    if (mounted) context.go(AppRoutes.thumbnail(widget.projectId));
+  }
+
   Future<void> _exportPackage() async {
     await _voice.close();
     final name = ref
@@ -583,6 +590,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                         compact: wc.isCompact,
                         onBack: _leave,
                         onExport: _openExport,
+                        onThumbnail: _openThumbnail,
                         projectId: widget.projectId,
                         onExportPackage: _exportPackage,
                         onOpenLive: _openLive,
@@ -1108,6 +1116,7 @@ class _TitleBar extends StatefulWidget {
     required this.compact,
     required this.onBack,
     required this.onExport,
+    required this.onThumbnail,
     required this.onUndo,
     required this.onRedo,
     required this.onBackground,
@@ -1124,6 +1133,7 @@ class _TitleBar extends StatefulWidget {
   final bool compact;
   final VoidCallback onBack;
   final VoidCallback onExport;
+  final VoidCallback onThumbnail;
   final VoidCallback onUndo;
   final VoidCallback onRedo;
 
@@ -1233,6 +1243,12 @@ class _TitleBarState extends State<_TitleBar> {
               tooltip: l.redo,
               shortcut: 'Mod+Shift+Z',
               onPressed: state.canRedo ? widget.onRedo : null,
+            ),
+            AcIconButton(
+              key: const ValueKey('editor-thumbnail'),
+              icon: Icons.photo_size_select_actual_outlined,
+              tooltip: l.thOpenTip,
+              onPressed: widget.onThumbnail,
             ),
             const SizedBox(width: AcSpace.s3),
             Tooltip(

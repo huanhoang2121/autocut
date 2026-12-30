@@ -5820,4 +5820,538 @@ class AppLocalizationsVi extends AppLocalizations {
   String exportNParts(String count) {
     return 'Xuất $count phần';
   }
+
+  @override
+  String get thTitle => 'Thumbnail';
+
+  @override
+  String get thOpenTip => 'Làm thumbnail cho dự án này';
+
+  @override
+  String get thFromMedia => 'Làm thumbnail';
+
+  @override
+  String get thFromMediaAsk =>
+      'Video này đang nằm trong dự án đang mở. Làm thumbnail ở đâu?';
+
+  @override
+  String get thHere => 'Dự án đang mở';
+
+  @override
+  String get thNewProject => 'Tạo dự án mới';
+
+  @override
+  String get thPart => 'Thumbnail của phần này';
+
+  @override
+  String thPartName(String n) {
+    return 'Phần $n';
+  }
+
+  @override
+  String get thBack => 'Dự án';
+
+  @override
+  String get thVariants => 'Phương án';
+
+  @override
+  String thVariantName(String n) {
+    return 'Phương án $n';
+  }
+
+  @override
+  String thCopyName(String n) {
+    return '$n (bản sao)';
+  }
+
+  @override
+  String get thAddVariant => 'Thêm phương án trống';
+
+  @override
+  String get thVariantsFull => 'Đã đủ 12 phương án';
+
+  @override
+  String get thLayersFull => 'Đã đủ 20 lớp trong phương án này';
+
+  @override
+  String get thChoose => 'Đánh dấu đã chọn';
+
+  @override
+  String get thDuplicate => 'Nhân bản';
+
+  @override
+  String get thRename => 'Đổi tên';
+
+  @override
+  String get thDelete => 'Xoá';
+
+  @override
+  String get thTemplates => 'Mẫu bố cục';
+
+  @override
+  String get thTemplateApply => 'Áp cho phương án này';
+
+  @override
+  String get thTemplateNew => 'Tạo phương án mới';
+
+  @override
+  String get thTemplateSave => 'Lưu thành mẫu…';
+
+  @override
+  String get thTemplateSaveTitle => 'Lưu phương án thành mẫu';
+
+  @override
+  String get thTemplateSaveHint =>
+      'Khung hình và chữ thành chỗ trống để điền lại. Logo và hình khối được giữ.';
+
+  @override
+  String get thTemplateKeepText => 'Giữ nguyên chữ';
+
+  @override
+  String get thTemplateName => 'Tên mẫu';
+
+  @override
+  String get thTemplateNameTaken => 'Tên này đã có';
+
+  @override
+  String thTemplateDeleteAsk(String n) {
+    return 'Xoá mẫu “$n”? Không khôi phục được. Các phương án đã làm từ mẫu vẫn còn.';
+  }
+
+  @override
+  String thTemplateBlank(String n) {
+    return 'Khung trống $n';
+  }
+
+  @override
+  String get thCreator => 'Creator';
+
+  @override
+  String get thAll => 'Tất cả';
+
+  @override
+  String thNoTemplates(String n) {
+    return 'Chưa có mẫu cho $n. Lưu phương án hiện tại thành mẫu.';
+  }
+
+  @override
+  String get thAuto => 'Gợi ý tự động · Sắp có';
+
+  @override
+  String get thEmptyTitle => 'Chưa có phương án nào';
+
+  @override
+  String get thEmptyText =>
+      'Chọn một mẫu bên dưới hoặc bắt đầu với khung trống.';
+
+  @override
+  String get thStartBlank => 'Bắt đầu trống';
+
+  @override
+  String get thTooNew =>
+      'Bộ thumbnail này do bản app mới hơn tạo. Cập nhật app để mở.';
+
+  @override
+  String get thAddText => 'Chữ';
+
+  @override
+  String get thAddImage => 'Logo / ảnh';
+
+  @override
+  String get thAddShape => 'Hình khối';
+
+  @override
+  String get thShapeRect => 'Hình chữ nhật';
+
+  @override
+  String get thShapeRound => 'Bo góc';
+
+  @override
+  String get thShapeEllipse => 'Hình tròn';
+
+  @override
+  String get thNewText => 'Nhập câu chữ';
+
+  @override
+  String get thSnap => 'Hút vào cạnh và tâm (giữ Alt để tạm tắt)';
+
+  @override
+  String get thGrid => 'Lưới căn';
+
+  @override
+  String get thCovered => 'Vùng hay bị che';
+
+  @override
+  String get thCoveredTime => 'Thời lượng video';
+
+  @override
+  String get thEmptyPhoto => 'Chọn khung hình';
+
+  @override
+  String get thEmptyWords => 'Nhập câu chữ';
+
+  @override
+  String get thLayers => 'Lớp';
+
+  @override
+  String get thLayerPhoto => 'Khung hình';
+
+  @override
+  String get thLayerPerson => 'Người';
+
+  @override
+  String get thLayerImage => 'Ảnh';
+
+  @override
+  String get thLayerShape => 'Hình khối';
+
+  @override
+  String get thLayerFade => 'Dải tối';
+
+  @override
+  String get thLayerText => 'Chữ';
+
+  @override
+  String get thHide => 'Ẩn / hiện';
+
+  @override
+  String get thLock => 'Khoá';
+
+  @override
+  String get thUnlock => 'Mở khoá';
+
+  @override
+  String get thUp => 'Lên một lớp';
+
+  @override
+  String get thDown => 'Xuống một lớp';
+
+  @override
+  String get thTop => 'Lên trên cùng';
+
+  @override
+  String get thBottom => 'Xuống dưới cùng';
+
+  @override
+  String get thNothing => 'Chọn một lớp để sửa, hoặc chỉnh nền bên dưới.';
+
+  @override
+  String get thPlace => 'Vị trí và kích thước';
+
+  @override
+  String get thWidth => 'Rộng';
+
+  @override
+  String get thHeight => 'Cao';
+
+  @override
+  String get thRatio => 'Khoá tỉ lệ';
+
+  @override
+  String get thScale => 'Cỡ';
+
+  @override
+  String get thRotate => 'Góc xoay';
+
+  @override
+  String get thOpacity => 'Độ đậm';
+
+  @override
+  String get thFlipX => 'Lật ngang';
+
+  @override
+  String get thFlipY => 'Lật dọc';
+
+  @override
+  String get thCrop => 'Cắt xén';
+
+  @override
+  String get thLeft => 'Trái';
+
+  @override
+  String get thRight => 'Phải';
+
+  @override
+  String get thTopSide => 'Trên';
+
+  @override
+  String get thBottomSide => 'Dưới';
+
+  @override
+  String get thFadeEdges => 'Mờ dần mép';
+
+  @override
+  String get thUpscaled => 'Ảnh có thể bị vỡ: đang phóng quá 2 lần cỡ gốc';
+
+  @override
+  String get thFrameLost =>
+      'Không đổi khung được: file nguồn không còn ở chỗ cũ';
+
+  @override
+  String get thContent => 'Nội dung';
+
+  @override
+  String get thWordColours => 'Màu từng từ';
+
+  @override
+  String get thWordHint => 'Bấm vào từ để đổi màu riêng';
+
+  @override
+  String get thWordReset => 'Về màu chung';
+
+  @override
+  String get thFont => 'Font chữ';
+
+  @override
+  String get thFontMissing =>
+      'Máy này không có font này, đang dùng font của app';
+
+  @override
+  String get thFontSearch => 'Tìm font';
+
+  @override
+  String get thSize => 'Cỡ chữ';
+
+  @override
+  String get thUpper => 'In hoa';
+
+  @override
+  String get thAlignLeft => 'Căn trái';
+
+  @override
+  String get thAlignCenter => 'Căn giữa';
+
+  @override
+  String get thAlignRight => 'Căn phải';
+
+  @override
+  String get thColour => 'Màu';
+
+  @override
+  String get thGradient => 'Chuyển màu';
+
+  @override
+  String get thAngle => 'Hướng';
+
+  @override
+  String get thOutline => 'Viền';
+
+  @override
+  String get thShadow => 'Bóng mềm';
+
+  @override
+  String get thBlock => 'Bóng khối';
+
+  @override
+  String get thPlate => 'Nền chữ';
+
+  @override
+  String get thBlur => 'Độ nhoè';
+
+  @override
+  String get thRadius => 'Bo góc';
+
+  @override
+  String get thPad => 'Lề';
+
+  @override
+  String get thLineHeight => 'Dòng';
+
+  @override
+  String get thSpacing => 'Giãn chữ';
+
+  @override
+  String get thCurve => 'Độ cong';
+
+  @override
+  String get thSameWidth => 'Các dòng cùng bề rộng';
+
+  @override
+  String get thBox => 'Hộp chữ';
+
+  @override
+  String get thBoxFree => 'Tự do';
+
+  @override
+  String get thBoxWrap => 'Tự xuống dòng';
+
+  @override
+  String get thBoxShrink => 'Thu vừa khung';
+
+  @override
+  String get thBadWord => 'Có từ trong danh sách từ cấm';
+
+  @override
+  String get thCover => 'Che thành “piu”';
+
+  @override
+  String get thIgnore => 'Bỏ qua';
+
+  @override
+  String get thBackground => 'Nền';
+
+  @override
+  String get thBgColour => 'Màu';
+
+  @override
+  String get thBgGradient => 'Chuyển màu';
+
+  @override
+  String get thBgImage => 'Ảnh';
+
+  @override
+  String get thBgBlur => 'Mờ ảnh chính';
+
+  @override
+  String get thPickImage => 'Chọn ảnh…';
+
+  @override
+  String get thFrames => 'Lấy khung hình';
+
+  @override
+  String get thRaw => 'Khung gốc';
+
+  @override
+  String get thRawTip =>
+      'Hình của video gốc, đúng độ phân giải, không chữ và phụ đề';
+
+  @override
+  String get thBuilt => 'Khung đã dựng';
+
+  @override
+  String get thBuiltTip => 'Đúng như khung xem trước, có chữ, phụ đề và bố cục';
+
+  @override
+  String get thVideo => 'Video';
+
+  @override
+  String get thNoVideo => 'Dự án chưa có video nào để lấy khung hình';
+
+  @override
+  String get thFrameBack => 'Lùi 1 khung';
+
+  @override
+  String get thFrameNext => 'Tới 1 khung';
+
+  @override
+  String get thSecondBack => 'Lùi 1 giây';
+
+  @override
+  String get thSecondNext => 'Tới 1 giây';
+
+  @override
+  String get thTake => 'Thêm làm lớp ảnh';
+
+  @override
+  String get thSwap => 'Đổi khung cho lớp đang chọn';
+
+  @override
+  String get thPicture => 'Ảnh từ máy…';
+
+  @override
+  String get thPictureSwap => 'Đổi ảnh…';
+
+  @override
+  String get thCutoutHint => 'Muốn chỉ hiện người: nhập ảnh PNG đã tách nền.';
+
+  @override
+  String get thCompare => 'So sánh';
+
+  @override
+  String get thCompareHint => 'Chọn 2 đến 6 phương án';
+
+  @override
+  String get thFullSize => 'Cỡ thật';
+
+  @override
+  String get thExport => 'Xuất ảnh…';
+
+  @override
+  String get thExportTitle => 'Xuất ảnh thumbnail';
+
+  @override
+  String thExportDo(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Xuất $n ảnh',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get thFormat => 'Định dạng';
+
+  @override
+  String get thQuality => 'Chất lượng';
+
+  @override
+  String get thLimit => 'Giới hạn';
+
+  @override
+  String get thFolder => 'Thư mục';
+
+  @override
+  String get thFolderPick => 'Đổi…';
+
+  @override
+  String thEmptyWarn(int n) {
+    return 'Còn $n ô chưa điền';
+  }
+
+  @override
+  String get thEmptyVariant => 'Phương án này chưa có gì';
+
+  @override
+  String thOverPng(String a, String b) {
+    return 'Ảnh PNG $a MB vượt giới hạn $b MB';
+  }
+
+  @override
+  String thOverJpg(String a, String b) {
+    return 'Ảnh JPG vẫn $a MB ở chất lượng thấp nhất, vượt giới hạn $b MB. Nên bớt chi tiết hoặc chọn kích thước nhỏ hơn.';
+  }
+
+  @override
+  String get thSavePng => 'Lưu PNG';
+
+  @override
+  String get thToJpg => 'Chuyển sang JPG';
+
+  @override
+  String get thSaveAnyway => 'Vẫn lưu';
+
+  @override
+  String get thSkip => 'Bỏ qua';
+
+  @override
+  String thDone(String a, String b) {
+    return 'Đã lưu $a · $b';
+  }
+
+  @override
+  String thLowered(int n) {
+    return 'đã giảm chất lượng còn $n';
+  }
+
+  @override
+  String thExportFailed(String n) {
+    return 'Không lưu được “$n”. Kiểm tra thư mục và chỗ trống trên ổ đĩa.';
+  }
+
+  @override
+  String get thReveal => 'Mở thư mục';
+
+  @override
+  String get thClose => 'Đóng';
+
+  @override
+  String get thFailFrame => 'Không lấy được khung hình này';
+
+  @override
+  String get thFailPicture => 'Không mở được ảnh này';
+
+  @override
+  String get thFailSave =>
+      'Chưa lưu được bộ thumbnail. App sẽ thử lại ở thay đổi tiếp theo.';
 }

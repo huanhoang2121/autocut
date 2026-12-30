@@ -9,7 +9,7 @@ namespace ac::package {
 
 namespace {
 
-const char* const kKnownRoles[] = {"magic",   "header", "manifest", "project", "project_summary", "thumbnail",
+const char* const kKnownRoles[] = {"magic",   "header", "manifest", "project", "project_summary", "thumbnail", "picture",
                                    "design",  "sound",  "creator",  "font",    "stem",            "media",
                                    "other"};
 

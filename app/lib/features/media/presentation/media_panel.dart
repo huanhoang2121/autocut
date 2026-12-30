@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../core/design_system/ac_theme.dart';
 import '../../../core/design_system/partial_media_chip.dart';
@@ -22,6 +23,7 @@ import '../../editor/application/editor_controller.dart';
 import '../../editor/application/inspector_ui.dart';
 import '../../editor/presentation/engine_error_text.dart';
 import '../../editor/application/media_visuals.dart';
+import '../../projects/application/projects_controller.dart';
 import '../../talkshow/application/talkshow_settings.dart';
 import '../../talkshow/presentation/talkshow_screen.dart' show LiveActions;
 import '../../voiceover/application/voice_controller.dart';
@@ -95,6 +97,55 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
     if (mounted) context.go(AppRoutes.talkshow);
   }
 
+  /// The video is in this project: here, or on its own (F-066 1).
+  Future<void> _thumbnail(MediaItem item) async {
+    final l = AppLocalizations.of(context);
+    final here = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.thFromMedia),
+        content: Text(l.thFromMediaAsk),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
+          TextButton(
+            key: const ValueKey('thumb-new-project'),
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.thNewProject),
+          ),
+          FilledButton(
+            key: const ValueKey('thumb-here'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.thHere),
+          ),
+        ],
+      ),
+    );
+    if (here == null || !mounted) return;
+    await ref.read(voiceProvider(widget.projectId).notifier).close();
+    if (!mounted) return;
+    if (here) {
+      context.go(AppRoutes.thumbnail(widget.projectId));
+      return;
+    }
+    final w = item.width ?? 16, h = item.height ?? 9;
+    final folder = await ref
+        .read(projectsControllerProvider.notifier)
+        .create(
+          name: p.basenameWithoutExtension(item.name),
+          aspect: w > h
+              ? ProjectAspect.landscape
+              : w == h
+              ? ProjectAspect.square
+              : ProjectAspect.portrait,
+        );
+    if (mounted) {
+      context.go(AppRoutes.thumbnail(folder, import: item.locator));
+    }
+  }
+
   /// Right click on an item.
   Future<void> _menu(Offset at, MediaItem item) async {
     final l = AppLocalizations.of(context);
@@ -119,12 +170,15 @@ class _MediaPanelState extends ConsumerState<MediaPanel> {
             ref.read(talkshowDesktopProvider) &&
             (ref.read(talkshowSupportProvider) ?? false))
           entry('talkshow', l.tsFromMedia),
+        if (item.kind == MediaKind.video && !item.needsFile)
+          entry('thumbnail', l.thFromMedia),
       ],
     );
     if (!mounted) return;
     if (action == 'layer') _addLayer(item);
     if (action == 'relink') _relink(item);
     if (action == 'talkshow') await _talkshow(item);
+    if (action == 'thumbnail') await _thumbnail(item);
     if (action == 'add') {
       await ref
           .read(editorControllerProvider(widget.projectId).notifier)

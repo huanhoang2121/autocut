@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../core/engine/engine_api.dart';
+import '../../../core/engine/preview_frame.dart';
 import '../../../core/engine/engine_providers.dart';
 import '../../../core/router/app_router.dart';
 import '../../captions/application/captions_controller.dart';
@@ -621,7 +622,15 @@ class AiTools {
     try {
       final dir = Directory(dirs.snapshots)..createSync(recursive: true);
       for (final (i, t) in times.indexed) {
-        final pixels = await _renderAt(engine, h, preview, t, w, ht, i == 0);
+        final pixels = await renderPreviewFrame(
+          engine,
+          h,
+          preview,
+          t,
+          w,
+          ht,
+          i == 0,
+        );
         final path = p.join(dir.path, 'snap-$pid-${++_snapshotSeq}.png');
         await File(path).writeAsBytes(await _png(pixels, w, ht));
         images.add({
@@ -641,36 +650,6 @@ class AiTools {
       'revision': await engine.getRevision(h),
       'images': images,
     };
-  }
-
-  static Future<Uint8List> _renderAt(
-    EngineApi engine,
-    ProjectHandle h,
-    int preview,
-    int t,
-    int w,
-    int ht,
-    bool first,
-  ) async {
-    int presented() => engine.previewStats(preview)['framesPresented']! as int;
-    while (true) {
-      final rev = await engine.getRevision(h);
-      final n = presented();
-      engine.seekPreview(preview, t);
-      // The output comes after the seek: the very first frame is at [t].
-      if (first) engine.setPreviewOutputCpu(preview, w, ht);
-      final sw = Stopwatch()..start();
-      while (presented() <= n) {
-        if (sw.elapsed > const Duration(seconds: 10)) {
-          throw const EngineException(AcError.gpu, 'snapshot_timeout');
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 4));
-      }
-      final pixels = await engine.readPreviewPixels(preview, w, ht);
-      // An edit renders by itself: the frame seen may belong to it.
-      if (await engine.getRevision(h) == rev) return pixels;
-      first = false;
-    }
   }
 
   static Future<Uint8List> _png(Uint8List rgba, int w, int h) async {

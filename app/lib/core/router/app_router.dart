@@ -11,6 +11,7 @@ import '../../features/music/domain/music_log.dart';
 import '../../features/music/presentation/music_log_screen.dart';
 import '../../features/talkshow/presentation/review_screen.dart';
 import '../../features/talkshow/presentation/talkshow_screen.dart';
+import '../../features/thumbnail/presentation/thumbnail_screen.dart';
 
 abstract final class AppRoutes {
   static const home = '/';
@@ -29,6 +30,19 @@ abstract final class AppRoutes {
       '/editor/${Uri.encodeComponent(projectId)}';
   static String export(String projectId) =>
       '/editor/${Uri.encodeComponent(projectId)}/export';
+
+  /// Thumbnail editor (F-066); [subclip] = the part it is for, [import] = a
+  /// video to bring into a new project first.
+  static String thumbnail(
+    String projectId, {
+    String? subclip,
+    String? import,
+  }) => Uri(
+    path: '${editor(projectId)}/thumbnail',
+    queryParameters: subclip == null && import == null
+        ? null
+        : {'subclip': ?subclip, 'import': ?import},
+  ).toString();
 
   /// Export dialog on the child clips (F-074 9), [only] one of them ticked.
   static String exportSubclips(String projectId, {String? only}) =>
@@ -71,6 +85,15 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) => GoRouter(
           builder: (context, state) =>
               EditorScreen(projectId: state.pathParameters['projectId']!),
           routes: [
+            GoRoute(
+              path: 'thumbnail',
+              name: 'thumbnail',
+              builder: (context, state) => ThumbnailScreen(
+                projectId: state.pathParameters['projectId']!,
+                subclipId: state.uri.queryParameters['subclip'],
+                importLocator: state.uri.queryParameters['import'],
+              ),
+            ),
             GoRoute(
               path: 'export',
               name: 'export',

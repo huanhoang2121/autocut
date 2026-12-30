@@ -1,6 +1,8 @@
 # F-066 Trình sửa thumbnail (lấy khung hình, mẫu bố cục, chữ, logo, xuất ảnh)
 Ưu tiên: Should | Giai đoạn: MVP (mốc M3) | Trạng thái: Ready
 
+> **Cập nhật 2026-12-30 (bản đầu đã code):** mục 1–5, 7–10 chạy trên Windows với engine thật, trừ các phần sau **chưa làm**: xoá nền người (mục 13, v2 — dùng PNG đã tách nền), cảnh báo chữ che mặt (mục 12), chọn nhiều lớp cùng lúc (mục 4), nhập/xuất mẫu ra file (mục 8), logo từ hồ sơ creator (mục 6, chờ F-046), "làm thumbnail" từ video vừa tải (mục 1, chờ F-062). Chi tiết: `docs/03-architecture/m3-thumbnail.md`.
+
 > Ghi chú: yêu cầu mới của chủ dự án (2026-12-04): *"Muốn có chức năng tự tạo thumbnail cho talkshow, hoặc cho đúng link YouTube anh gửi: chọn 1 khoảnh khắc vui và 1 câu hỏi vui để làm thumb."* Trước đây team làm thumbnail trên một công cụ thiết kế online ở máy khác.
 > Yêu cầu được tách 4 phần:
 > - **F-066 (tài liệu này)** — trình sửa thumbnail **thủ công**: không cần AI, làm được sớm; là nơi mọi phương án thumbnail được dựng, sửa, xuất.

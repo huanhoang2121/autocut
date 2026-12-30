@@ -315,6 +315,26 @@ ac_result duplicate_project(const fs::path& src, const fs::path& dst, const std:
     return sr.status.code;
   }
   fs::copy_file(src / "thumbnail.jpg", dst / "thumbnail.jpg", ec);  // optional
+  // The thumbnail set (F-066): plain files, no folders or links.
+  if (fs::is_directory(src / "thumbnails", ec)) {
+    bool failed = !fs::create_directory(dst / "thumbnails", ec);
+    for (fs::directory_iterator it(src / "thumbnails", ec), end; !failed && !ec && it != end; it.increment(ec)) {
+      std::error_code e;
+      if (!fs::is_regular_file(it->symlink_status(e)) || it->path().extension() == ".tmp") continue;
+      fs::copy_file(it->path(), dst / "thumbnails" / it->path().filename(), e);
+      if (e) {
+        ec = e;
+        failed = true;
+      }
+    }
+    if (failed || ec) {
+      const std::string why = error_text(ec.value());
+      const bool full = ec == std::errc::no_space_on_device;
+      fs::remove_all(dst, ec);
+      *message = (full ? "disk_full" : "io_error") + std::string(": cannot copy the thumbnails: ") + why;
+      return full ? AC_ERR_DISK_FULL : AC_ERR_IO;
+    }
+  }
   return AC_OK;
 }
 

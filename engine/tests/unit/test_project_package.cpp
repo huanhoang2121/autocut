@@ -288,6 +288,10 @@ class ProjectPackage : public ::testing::Test {
     j["media"][2]["voice"] = {{"takes", 3}};
     spit(dir / "project.acproj", j.dump(1));
     spit(dir / "thumbnail.jpg", noise(3000, 5));
+    fs::create_directory(dir / "thumbnails");
+    spit(dir / "thumbnails" / "thumbnails.json", R"({"formatVersion":1})");
+    spit(dir / "thumbnails" / "img_a1.png", noise(5000, 6));
+    spit(dir / "thumbnails" / "notes.txt", "stays at home");
     return dir;
   }
   static Json stored(const fs::path& dir) { return Json::parse(slurp(dir / "project.acproj")); }
@@ -417,6 +421,9 @@ TEST_F(ProjectPackage, RoundTripKeepsEverything) {
   const fs::path dir = fs::u8path(d.json["projectDir"].get<std::string>());
   EXPECT_EQ(dir, b_->projects() / d.json["projectId"].get<std::string>());
   EXPECT_TRUE(slurp(dir / "thumbnail.jpg") == slurp(src / "thumbnail.jpg"));
+  for (const char* name : {"thumbnails.json", "img_a1.png"})
+    EXPECT_TRUE(slurp(dir / "thumbnails" / name) == slurp(src / "thumbnails" / name)) << name;
+  EXPECT_FALSE(fs::exists(dir / "thumbnails" / "notes.txt"));
 
   Json was = stored(src), is = stored(dir);
   EXPECT_NE(is["id"], was["id"]);

@@ -4,15 +4,18 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/ac_theme.dart';
 import '../../../../core/design_system/tokens.dart';
 import '../../../../core/design_system/widgets.dart';
 import '../../../../core/engine/engine_api.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../media/presentation/media_panel.dart' show formatDuration;
 import '../../../music_region/presentation/region_actions.dart';
+import '../../../voiceover/application/voice_controller.dart';
 import '../../application/editor_controller.dart';
 import '../../domain/subclip.dart';
 import 'subclip_actions.dart';
@@ -141,6 +144,18 @@ class SubclipPanel extends ConsumerWidget {
                       },
                       onRename: () => act.rename(s.subclips[i].id),
                       onDelete: () => c.removeSubclip(s.subclips[i].id),
+                      onThumbnail: () async {
+                        await ref
+                            .read(voiceProvider(projectId).notifier)
+                            .close();
+                        if (!context.mounted) return;
+                        context.go(
+                          AppRoutes.thumbnail(
+                            projectId,
+                            subclip: s.subclips[i].id,
+                          ),
+                        );
+                      },
                     ),
                   ),
           ),
@@ -171,6 +186,7 @@ class _Row extends StatelessWidget {
     required this.onTap,
     required this.onRename,
     required this.onDelete,
+    required this.onThumbnail,
     this.first = false,
     this.place,
   });
@@ -185,6 +201,7 @@ class _Row extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onRename;
   final VoidCallback onDelete;
+  final VoidCallback onThumbnail;
 
   @override
   Widget build(BuildContext context) {
@@ -252,6 +269,12 @@ class _Row extends StatelessWidget {
                     shortcut: 'F2',
                     onPressed: onRename,
                   ),
+                AcIconButton(
+                  key: ValueKey('subclip-thumbnail-${clip.id}'),
+                  icon: Icons.photo_size_select_actual_outlined,
+                  tooltip: l.thPart,
+                  onPressed: onThumbnail,
+                ),
                 AcIconButton(
                   key: ValueKey('subclip-delete-${clip.id}'),
                   icon: clip.part ? Icons.call_merge : Icons.close,
