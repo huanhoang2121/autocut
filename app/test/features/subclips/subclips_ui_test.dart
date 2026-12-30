@@ -502,4 +502,123 @@ void main() {
     expect(File(path).existsSync(), isFalse);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('parts of a long talkshow: split, move, merge, export', (
+    tester,
+  ) async {
+    final a = await _open(tester, aspect: '16:9');
+    final end = a.s.timeline.durationFl;
+    int fl(num s) => Flicks.fromSeconds(s.toDouble());
+    void chained(int count) {
+      final v = a.s.subclips;
+      expect(v, hasLength(count));
+      expect(v.every((x) => x.part), isTrue);
+      expect(v.first.startFl, 0);
+      expect(v.last.endFl, end);
+      for (var i = 0; i + 1 < v.length; i++) {
+        expect(v[i].endFl, v[i + 1].startFl);
+      }
+      expect(v.map((x) => x.shownCode), [
+        for (var i = 1; i <= count; i++) '_0$i',
+      ]);
+    }
+
+    await a.tap('rail-subclips');
+    expect(find.byKey(const ValueKey('subclip-create')), findsOneWidget);
+    a.ctrl.setPlayhead(0);
+    await tester.pumpAndSettle();
+    await a.tap('part-split');
+    expect(a.s.subclips, isEmpty);
+    expect(find.textContaining('ít nhất 1 giây'), findsOneWidget);
+
+    a.ctrl.setPlayhead(fl(4));
+    await tester.pumpAndSettle();
+    await a.tap('part-split');
+    chained(2);
+    expect(find.text('Phần (2)'), findsOneWidget);
+    expect(find.text('Phần 1'), findsOneWidget);
+    // Ordinary child clips have no place here.
+    expect(find.byKey(const ValueKey('subclip-create')), findsNothing);
+    expect(find.byKey(const ValueKey('subclip-menu')), findsNothing);
+    a.ctrl.setPlayhead(fl(8));
+    await tester.pumpAndSettle();
+    await a.tap('part-split');
+    chained(3);
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(ValueKey('part-place-${a.s.subclips[1].id}')),
+          )
+          .data,
+      contains('00:04'),
+    );
+
+    // The border is shared; the neighbour keeps a second.
+    await a.drag(4, 6);
+    chained(3);
+    expect(Flicks.toSeconds(a.s.subclips[1].startFl), closeTo(6, 0.2));
+    await a.drag(6, 20);
+    chained(3);
+    expect(a.s.subclips[1].durationFl, greaterThanOrEqualTo(fl(1)));
+    expect(a.s.subclips[2].startFl, fl(8));
+    // The ends do not move.
+    await a.drag(0.02, 3);
+    chained(3);
+
+    // Files: <day>Talkshow_01, numbered by place; a version when changed.
+    a.ctrl.selectSubclip(null);
+    await a.go(a.ctrl.setHighlightOptions(liveDate: () => '12042026'));
+    await a.tap('subclip-export');
+    expect(find.text('Các phần (3)'), findsOneWidget);
+    expect(find.text('Xuất 3 phần'), findsOneWidget);
+    expect(a.batch.quality, 'recommended');
+    await a.export();
+    expect(a.engine.started.map((e) => p.basename(e.$2)), [
+      for (var i = 1; i <= 3; i++) '12042026Talkshow_0$i.mp4',
+    ]);
+    expect(
+      a.s.subclips.every((x) => x.status == SubclipStatus.exported),
+      isTrue,
+    );
+    await a.tap('batch-close');
+
+    // Dividing the first part again renumbers the rest.
+    a.engine.started.clear();
+    a.ctrl.setPlayhead(fl(3));
+    await tester.pumpAndSettle();
+    await a.go(a.ctrl.splitPart());
+    await tester.pumpAndSettle();
+    chained(4);
+    expect(a.s.subclips.map((x) => x.status), [
+      SubclipStatus.modified,
+      SubclipStatus.never,
+      SubclipStatus.modified,
+      SubclipStatus.modified,
+    ]);
+    final plans = [
+      for (final x in a.s.subclips) planFile(x, a.s, a.shell.folder).name,
+    ];
+    // Nothing is written over what is there; a new name needs no version.
+    expect(plans, [
+      '12042026Talkshow_01_v2',
+      '12042026Talkshow_02_v2',
+      '12042026Talkshow_03_v2',
+      '12042026Talkshow_04',
+    ]);
+
+    // Merging down to one part leaves none.
+    for (var left = 3; left >= 1; left--) {
+      await a.go(a.ctrl.removeSubclip(a.s.subclips.last.id));
+      await tester.pumpAndSettle();
+      left == 1 ? expect(a.s.subclips, isEmpty) : chained(left);
+    }
+    await _close(tester);
+  });
+
+  testWidgets('a highlight project is not divided', (tester) async {
+    final a = await _open(tester);
+    await a.tap('rail-subclips');
+    expect(find.byKey(const ValueKey('part-split')), findsNothing);
+    await _close(tester);
+  });
 }

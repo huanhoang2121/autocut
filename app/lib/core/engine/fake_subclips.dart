@@ -44,6 +44,67 @@ Never _fail(AcError e, String m) => throw EngineException(e, m);
   return (start, e);
 }
 
+bool _parts(FakeMap doc) => fakeSubclips(doc).any((s) => s['part'] == true);
+
+/// Parts always follow each other over the whole timeline (F-063 14).
+void _refit(FakeMap doc) {
+  if (!_parts(doc)) return;
+  final end = fakeDuration(doc);
+  final v = fakeSubclips(doc)
+    ..removeWhere((s) => (s['startFl']! as int) >= end);
+  if (v.length < 2) return v.clear();
+  _sort(doc);
+  v.first['startFl'] = 0;
+  for (var i = 0; i + 1 < v.length; i++) {
+    v[i]['endFl'] = v[i + 1]['startFl'];
+  }
+  v.last['endFl'] = end;
+}
+
+void _splitPart(
+  FakeMap doc,
+  FakeMap a,
+  FakeMap result,
+  String Function(String) newId,
+) {
+  final v = fakeSubclips(doc);
+  if (v.isNotEmpty && !_parts(doc)) {
+    _fail(AcError.invalidState, 'has_subclips: child clips');
+  }
+  final at = a['atFl']! as int, end = fakeDuration(doc);
+  if (v.isEmpty && end > 0) {
+    v.add({
+      'id': newId('s'),
+      'startFl': 0,
+      'endFl': end,
+      'title': null,
+      'part': true,
+    });
+  }
+  final i = v.indexWhere(
+    (s) => (s['startFl']! as int) <= at && at < (s['endFl']! as int),
+  );
+  if (i < 0) _fail(AcError.invalidArgument, 'part_too_short: 1 s');
+  final right = {...v[i], 'id': newId('s'), 'startFl': at, 'title': null};
+  _border(v[i], right, at);
+  v.insert(i + 1, right);
+  result
+    ..['leftId'] = v[i]['id']
+    ..['subclipId'] = right['id'];
+  final h = ((doc['highlight'] as Map?) ?? {}).cast<String, Object?>();
+  if (a['liveDate'] != null) h['liveDate'] ??= a['liveDate'];
+  doc['highlight'] = h;
+}
+
+void _border(FakeMap left, FakeMap right, int at) {
+  if (at - (left['startFl']! as int) < Flicks.perSecond ||
+      (right['endFl']! as int) - at < Flicks.perSecond) {
+    _fail(AcError.invalidArgument, 'part_too_short: 1 s');
+  }
+  left['endFl'] = at;
+  right['startFl'] = at;
+}
+
 void _sort(FakeMap doc) =>
     fakeSubclips(doc)
         .sort((a, b) => (a['startFl']! as int).compareTo(b['startFl']! as int));
@@ -78,7 +139,17 @@ void fakeSubclipCommand(
       result['subclipId'] = _add(doc, a, newId);
     case 'subclip.update':
       final s = _find(doc, a['subclipId']);
-      if (a.containsKey('startFl') || a.containsKey('endFl')) {
+      if (s['part'] == true) {
+        final v = fakeSubclips(doc);
+        final i = v.indexOf(s);
+        final from = a['startFl'] as int?, to = a['endFl'] as int?;
+        if (from != null && i > 0 && from != s['startFl']) {
+          _border(v[i - 1], s, from);
+        }
+        if (to != null && i + 1 < v.length && to != s['endFl']) {
+          _border(s, v[i + 1], to);
+        }
+      } else if (a.containsKey('startFl') || a.containsKey('endFl')) {
         final (b, e) = _checked(
           doc,
           a['startFl'] as int? ?? s['startFl']! as int,
@@ -98,6 +169,9 @@ void fakeSubclipCommand(
       for (final id in a['subclipIds']! as List) {
         fakeSubclips(doc).remove(_find(doc, id));
       }
+      _refit(doc);
+    case 'subclip.split_part':
+      _splitPart(doc, a, result, newId);
     case 'subclip.set_options':
       final h = ((doc['highlight'] as Map?) ?? {}).cast<String, Object?>();
       for (final k in ['startNumber', 'nameTemplate', 'liveDate']) {
@@ -193,6 +267,7 @@ List<String> fakeFollow(FakeMap before, FakeMap after) {
     }
   }
   _sort(after);
+  _refit(after);
   return gone;
 }
 
@@ -226,13 +301,19 @@ List<FakeMap> fakeSubclipsView(FakeMap doc, FakeMap records) {
   ].fold(0, max);
   final h = doc['highlight'] as Map?;
   var next = locked > 0 ? locked + 1 : h?['startNumber'] as int? ?? 1;
+  final first = h?['startNumber'] as int? ?? 1;
   return [
-    for (final s in fakeSubclips(doc))
+    for (final (i, s) in fakeSubclips(doc).indexed)
       () {
+        final part = s['part'] == true;
         final r = records[s['id']] as Map?;
         final n = r?['number'] as int? ?? 0;
-        final number = n > 0 ? n : next++;
-        final titleId = _titleClip(doc, s);
+        final number = part
+            ? first + i
+            : n > 0
+            ? n
+            : next++;
+        final titleId = part ? null : _titleClip(doc, s);
         final start = s['startFl']! as int, end = s['endFl']! as int;
         final inside = [
           for (final c in _clips(doc))
@@ -248,7 +329,9 @@ List<FakeMap> fakeSubclipsView(FakeMap doc, FakeMap records) {
         ];
         final hash = jsonEncode([doc['settings'], inside]).hashCode.toString();
         final file = r?['file'];
-        final modified = file != null && r!['contentHash'] != hash;
+        final modified =
+            file != null &&
+            (r!['contentHash'] != hash || (part && n != number));
         final text = titleId == null
             ? null
             : _clips(doc).firstWhere((c) => c['id'] == titleId)['text'] as Map?;
@@ -256,8 +339,8 @@ List<FakeMap> fakeSubclipsView(FakeMap doc, FakeMap records) {
           ...s,
           'durationFl': end - start,
           'number': number,
-          'code': 'HL${number.toString().padLeft(2, '0')}',
-          'codeLocked': n > 0,
+          'code': '${part ? '' : 'HL'}${number.toString().padLeft(2, '0')}',
+          'codeLocked': n > 0 && !part,
           'contentHash': hash,
           'tooShort': end - start < Flicks.perSecond,
           'titleClipId': titleId,

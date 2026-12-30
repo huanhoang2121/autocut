@@ -118,8 +118,13 @@ class EditorState {
     return (range: (clips.first.startFl, clips.last.endFl), notAdjacent: false);
   }
 
+  /// The project is divided into parts (F-063 14); it has no other child
+  /// clips then.
+  bool get hasParts => subclips.any((s) => s.part);
+
   /// Things worth a look on [s]; none of them blocks the export.
   Set<SubclipFlag> flagsOf(Subclip s) {
+    if (s.part) return const {};
     final text = timeline.clipById(s.titleClipId ?? '')?.text;
     return {
       if (text == null) SubclipFlag.noTitle,
@@ -611,6 +616,18 @@ class EditorController extends AsyncNotifier<EditorState> {
     'cmd': 'subclip.remove',
     'subclipIds': [id],
   });
+
+  /// Cuts the talkshow in two parts at the playhead (F-063 14). [liveDate]
+  /// goes into the file names when the project has no day yet.
+  Future<void> splitPart({String? liveDate}) async {
+    final r = await execute({
+      'cmd': 'subclip.split_part',
+      'atFl': _s.playheadFl,
+      'liveDate': ?liveDate,
+    });
+    final id = r?['subclipId'] as String?;
+    if (id != null && ref.mounted) selectSubclip(id);
+  }
 
   Future<void> renumberSubclips() => execute({'cmd': 'subclip.renumber'});
 

@@ -292,6 +292,7 @@ Clip con lưu ở `subclips[]` của tài liệu: `{id, startFl, endFl, title?}`
 | `subclip.add` | `startFl`, `endFl`, `title?` | `subclipId` |
 | `subclip.update` | `subclipId`, `startFl?`, `endFl?`, `title?` (`null`/trắng = theo chữ tiêu đề trên hình) | |
 | `subclip.remove` | `subclipIds[]` | Chỉ bỏ đánh dấu, timeline giữ nguyên |
+| `subclip.split_part` | `atFl`, `liveDate?` (chỉ dùng khi dự án chưa có) | Chia bản dài làm hai **phần** tại `atFl` (F-063 mục 14). Kết quả `leftId`, `subclipId` (phần bên phải) |
 | `subclip.autocut` | `subclipId` **hoặc** `startFl`,`endFl`; `content?`; `keepText?` (`false`; `true` = giữ chữ tiêu đề đang có dù gửi `content`) | Khung 16:9 giữa nền đen + chữ tiêu đề, một bước undo, không xuất. Kết quả `subclipId`, `createdSubclip`, `titleClipId`, `textLayout`, `flags` (`no_title`). Dự án khác 9:16 → `not_portrait` |
 | `subclip.set_title_font` | `font` | `updated` = số chữ tiêu đề đã đổi; Autocut sau đó cũng dùng font này |
 | `subclip.set_options` | `startNumber?`, `nameTemplate?`, `liveDate?` (`null` = mặc định) | |
@@ -301,6 +302,10 @@ Clip con lưu ở `subclips[]` của tài liệu: `{id, startFl, endFl, title?}`
 
 - Lệnh khác làm đổi track chính: clip con đi theo nội dung của nó; mất hết nội dung thì bị xoá và kết quả có `removedSubclips:[ids]`.
 - `get_json("project")` trả `subclips` kèm trường **tính ra** (không lưu): `durationFl`, `titleText`, `number`, `code`, `codeLocked`, `contentHash`, `tooShort`, `titleClipId`, `status` (`never`/`exported`/`modified`/`failed`), `modified`, `lastExport{file,version,at}`, `error`. `get_json("subclips")` chỉ trả danh sách này.
+- **Phần của bản dài** (`part: true`): là clip con nhưng luôn nối liền nhau, phủ kín từ 0 đến hết track chính. Dự án có phần **hoặc** có clip con thường, không có cả hai (`has_subclips`).
+  - `subclip.update` với `startFl`/`endFl` là dời mép chung: phần bên cạnh co giãn theo, mỗi bên còn ≥ 1 s (`part_too_short`); đầu và cuối bản dài không dời. `subclip.remove` là gộp vào phần trước (phần đầu gộp vào phần sau). Còn một phần thì coi như không chia.
+  - Sau mọi lệnh sửa timeline, engine nối lại: đoạn chèn giữa hai phần thuộc phần trước.
+  - `code` là `01`, `02`… theo vị trí, không bao giờ khoá; số đã đổi so với lần xuất thì trạng thái là `modified`.
 - Mã lỗi: `subclip_overlap: <id>`, `subclip_too_short`, `subclip_limit`, `subclip_not_found`, `title_too_long`, `not_portrait`, `project_not_empty`.
 - `ac_project_create` ghi `createdAt` (UTC) vào tài liệu — ngày mặc định của `{ngày live}`.
 

@@ -34,6 +34,13 @@ std::vector<Id> follow_content(const Document& before, Document& next, const std
 // same exported file. Titles, numbering and edits outside do not count (A20).
 std::string content_hash(const Document& doc, int64_t start_fl, int64_t end_fl);
 
+// Parts of a long talkshow (F-063 item 14) are child clips with `part` set.
+// They always follow each other without a gap from 0 to the end of the main
+// track; a document has either parts or ordinary child clips. Restores that
+// after an edit; a single part left is none.
+bool has_parts(const Document& doc);
+void refit_parts(Document& doc);
+
 // First title clip (highlight title preset) inside the range, or null.
 const Clip* title_clip(const Document& doc, int64_t start_fl, int64_t end_fl);
 

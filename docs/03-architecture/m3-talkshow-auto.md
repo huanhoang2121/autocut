@@ -103,7 +103,14 @@ Theo `flows/F-063-…md`, `screens/talkshow-auto.html`; khác ở các điểm s
   - Không tự áp: người dùng bấm. Bản dài **không** tự quét lần đầu mở (quét kỹ nhiều giờ tiếng rất lâu); muốn quét phần chỉ có ở bản dài thì bấm "Quét", chỗ đã che không hiện lại.
 - **Về lại buổi live (mục 13):** menu ▾ cạnh tên dự án → "Mở lại buổi live nguồn". Xoá buổi thì mục này mất, dự án vẫn còn.
 - **Lối từ kho media (mục 1):** chuột phải video có tiếng → "Tự dựng talkshow từ file này" → thêm buổi (đã có thì mở buổi cũ) rồi sang màn Tự dựng.
-- **Còn lại:** chia phần `_01/_02` (mục 14), mỗi clip một dự án (13a), nguồn bị thay (16), bảng ảnh khung đầu (15), hồ sơ creator đầy đủ, lối từ link (chờ F-062), kênh AI.
+- **Còn lại:** mỗi clip một dự án (13a), nguồn bị thay (16), bảng ảnh khung đầu (15), hồ sơ creator đầy đủ, lối từ link (chờ F-062), kênh AI.
+
+### 5c. Chia phần bản dài — mục 14 (2026-12-30)
+- **Engine:** phần là clip con có `part: true`, luôn nối liền nhau (`engine-api.md` §6.8, lệnh `subclip.split_part`); ABI không đổi. Nhờ vậy xuất hàng loạt, trạng thái và "không ghi đè" của F-074 dùng lại nguyên.
+- **App:** panel "Clip con" của dự án không phải 9:16 có nút "✂ Chia phần tại playhead"; đã chia thì panel thành "Phần (n)", mỗi dòng có mã `_01`, khoảng trên timeline và khoảng trong nguồn. Kéo mép trên dải clip con để dời chỗ chia; nút gộp ở từng dòng.
+- **Tên tệp:** mẫu mặc định `{ngày live}Talkshow_{HL}` → `12242026Talkshow_01.mp4`; ngày lấy từ buổi live lúc chia lần đầu. Phần đổi số khi chia/gộp thêm: tên mới đã có tệp thì thêm `_v2`, không ghi đè.
+- Độ phân giải và chất lượng khi xuất phần được nhớ riêng với clip highlight.
+- **Chờ F-066:** nút "Thumbnail ›" của từng phần (chưa có trình làm thumbnail).
 
 ## 6. Kiểm
 Engine: bộ quy tắc test bằng transcript **tự viết** (không dùng lời thật của team), phủ TC-F-063-02…23, 27, 28 phần làm được; analyze và build test với tệp tổng hợp và bộ nhận dạng giả; đo tốc độ thật. App: engine giả + luồng thật với DLL.

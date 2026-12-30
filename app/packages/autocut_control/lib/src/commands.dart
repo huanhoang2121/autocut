@@ -1420,6 +1420,28 @@ final List<CommandSpec> controlCommands = [
     },
   ),
   CommandSpec(
+    name: 'subclip.split_part',
+    label: 'Chia phần',
+    feature: 'F-063',
+    description:
+        'Divide a long talkshow in parts at a time: the first call makes two, '
+        'the next ones cut the part that is there. Parts are child clips '
+        'marked "part", numbered 01, 02... by place, always covering the '
+        'whole timeline without a gap: subclip.update moves a border, '
+        'subclip.remove merges with the part before. Not in a project with '
+        'ordinary child clips.',
+    params: object(
+      {
+        'atSec': number('Border on the timeline.', min: 0),
+        'liveDate': str('MMDDYYYY for the file names, if none is set yet.'),
+      },
+      required: ['atSec'],
+    ),
+    returns: 'leftId, subclipId (the part on the right)',
+    errors: ['part_too_short', 'has_subclips', 'subclip_limit'],
+    example: {'atSec': 1},
+  ),
+  CommandSpec(
     name: 'subclip.autocut',
     label: 'Autocut highlight',
     feature: 'F-074',

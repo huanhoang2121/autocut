@@ -187,6 +187,7 @@ struct Subclip {
   int64_t start_fl = 0;
   int64_t end_fl = 0;
   std::optional<std::string> title;  // typed by the user; unset = follows the title text
+  bool part = false;                 // part of a long talkshow (F-063 item 14)
   Json extra = Json::object();
 };
 

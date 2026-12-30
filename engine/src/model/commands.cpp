@@ -1019,14 +1019,86 @@ Id add_subclip(Ctx& x, int64_t start, int64_t end) {
   return id;
 }
 
+void set_live_date(Ctx& x) {
+  const auto d = opt_str(x.cmd, "liveDate");
+  if (d && (d->size() != 8 || d->find_first_not_of("0123456789") != std::string::npos))
+    bad("'liveDate' must be MMDDYYYY");
+  Json h = x.ed.doc().highlight.is_object() ? x.ed.doc().highlight : Json::object();
+  if (d) {
+    h["liveDate"] = *d;
+  } else {
+    h.erase("liveDate");
+  }
+  x.ed.doc_mut().highlight = std::move(h);
+}
+
 void cmd_subclip_add(Ctx& x) {
   const Id id = add_subclip(x, req_i64(x.cmd, "startFl"), req_i64(x.cmd, "endFl"));
   find_subclip(x, id).title = title_value(x.cmd);
   x.result["subclipId"] = id;
 }
 
+// Cuts the talkshow in two at 'atFl' (F-063 item 14): the first time over the
+// whole timeline, then the part that is there.
+void cmd_subclip_split_part(Ctx& x) {
+  auto& v = x.ed.doc_mut().subclips;
+  if (!v.empty() && !has_parts(x.ed.doc()))
+    throw CommandError(AC_ERR_INVALID_STATE, "has_subclips", "a project with child clips cannot be divided into parts");
+  const int64_t end = x.ed.doc().duration_fl();
+  const int64_t at = core::snap_to_frame(req_i64(x.cmd, "atFl"), x.ed.doc().settings.fps, core::Rounding::Nearest);
+  if (v.empty() && end > 0) {
+    Subclip whole;
+    whole.id = x.ed.new_id("s");
+    whole.end_fl = end;
+    whole.part = true;
+    v.push_back(std::move(whole));
+  }
+  const auto it = std::find_if(v.begin(), v.end(), [&](const Subclip& s) { return s.start_fl <= at && at < s.end_fl; });
+  if (it == v.end() || at - it->start_fl < kMinSubclipFl || it->end_fl - at < kMinSubclipFl)
+    throw CommandError(AC_ERR_INVALID_ARGUMENT, "part_too_short", "both sides need at least 1 s");
+  if (v.size() >= kMaxSubclips) throw CommandError(AC_ERR_INVALID_STATE, "subclip_limit", "at most 200 parts per project");
+  Subclip right;
+  right.id = x.ed.new_id("s");
+  right.start_fl = at;
+  right.end_fl = it->end_fl;
+  right.part = true;
+  it->end_fl = at;
+  x.result["leftId"] = it->id;
+  x.result["subclipId"] = right.id;
+  v.insert(it + 1, std::move(right));
+  // The day in the file names, unless there is one.
+  if (x.cmd.contains("liveDate") && !x.ed.doc().highlight.contains("liveDate")) set_live_date(x);
+}
+
+// Moves the borders of a part; its neighbours give or take.
+void move_part(Ctx& x, const Id& id) {
+  auto& v = x.ed.doc_mut().subclips;
+  const size_t i = static_cast<size_t>(
+      std::find_if(v.begin(), v.end(), [&](const Subclip& s) { return s.id == id; }) - v.begin());
+  const auto snap = [&](int64_t t) {
+    return core::snap_to_frame(t, x.ed.doc().settings.fps, core::Rounding::Nearest);
+  };
+  const auto border = [&](size_t left, int64_t at) {
+    if (at - v[left].start_fl < kMinSubclipFl || v[left + 1].end_fl - at < kMinSubclipFl)
+      throw CommandError(AC_ERR_INVALID_ARGUMENT, "part_too_short", "both sides need at least 1 s");
+    v[left].end_fl = at;
+    v[left + 1].start_fl = at;
+  };
+  const auto from = opt_i64(x.cmd, "startFl");
+  const auto to = opt_i64(x.cmd, "endFl");
+  // The ends of the talkshow stay where they are.
+  if (from && i > 0 && *from != v[i].start_fl) border(i - 1, snap(*from));
+  if (to && i + 1 < v.size() && *to != v[i].end_fl) border(i, snap(*to));
+}
+
 void cmd_subclip_update(Ctx& x) {
   const Id id = req_str(x.cmd, "subclipId");
+  if (find_subclip(x, id).part) {
+    move_part(x, id);
+    if (x.cmd.contains("title")) find_subclip(x, id).title = title_value(x.cmd);
+    x.result["subclipId"] = id;
+    return;
+  }
   Subclip s = find_subclip(x, id);
   if (x.cmd.contains("startFl") || x.cmd.contains("endFl")) {
     s.start_fl = opt_i64(x.cmd, "startFl").value_or(s.start_fl);
@@ -1046,6 +1118,7 @@ void cmd_subclip_remove(Ctx& x) {
   v.erase(std::remove_if(v.begin(), v.end(),
                          [&](const Subclip& s) { return std::find(ids.begin(), ids.end(), s.id) != ids.end(); }),
           v.end());
+  refit_parts(x.ed.doc_mut());
   x.result["removed"] = ids;
 }
 
@@ -1068,13 +1141,8 @@ void cmd_subclip_set_options(Ctx& x) {
     if (t && utf8_length(*t) > 200) bad("'nameTemplate' is too long");
     put("nameTemplate", x.cmd["nameTemplate"]);
   }
-  if (x.cmd.contains("liveDate")) {
-    const auto d = opt_str(x.cmd, "liveDate");
-    if (d && (d->size() != 8 || d->find_first_not_of("0123456789") != std::string::npos))
-      bad("'liveDate' must be MMDDYYYY");
-    put("liveDate", x.cmd["liveDate"]);
-  }
   x.ed.doc_mut().highlight = std::move(h);
+  if (x.cmd.contains("liveDate")) set_live_date(x);
 }
 
 // "Autocut highlight" without speech recognition: marks the range, puts the
@@ -1435,6 +1503,7 @@ const std::unordered_map<std::string, Handler>& handlers() {
       {"subclip.add", cmd_subclip_add},
       {"subclip.update", cmd_subclip_update},
       {"subclip.remove", cmd_subclip_remove},
+      {"subclip.split_part", cmd_subclip_split_part},
       {"subclip.set_options", cmd_subclip_set_options},
       {"subclip.autocut", cmd_subclip_autocut},
       {"subclip.set_title_font", cmd_subclip_set_title_font},
@@ -1533,6 +1602,7 @@ CommandOutcome apply_command(const DocumentPtr& base, const Json& command, IdGen
       for (const Id& id : id_list(command, "clipIds", "clipId")) moved.insert(id);
     }
     const std::vector<Id> gone = follow_content(*base, next, moved);
+    refit_parts(next);
     if (!gone.empty()) out.result["removedSubclips"] = gone;
   }
   if (same_document(*base, next)) {

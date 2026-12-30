@@ -72,6 +72,9 @@ class _SubclipExportViewState extends ConsumerState<SubclipExportView> {
   late final TextEditingController _first;
   late final TextEditingController _date;
   String? _templateError;
+
+  String get _defaultTemplate =>
+      _batch.editor.hasParts ? partNameTemplate : defaultNameTemplate;
   bool _dateBad = false;
 
   SubclipBatchController get _batch =>
@@ -83,9 +86,7 @@ class _SubclipExportViewState extends ConsumerState<SubclipExportView> {
   void initState() {
     super.initState();
     final h = _batch.editor.highlight;
-    _template = TextEditingController(
-      text: h.nameTemplate ?? defaultNameTemplate,
-    );
+    _template = TextEditingController(text: h.nameTemplate ?? _defaultTemplate);
     _first = TextEditingController(text: '${h.startNumber}'.padLeft(2, '0'));
     _date = TextEditingController(
       text: h.liveDate ?? liveDateOf(h.createdAt ?? DateTime.now()),
@@ -120,7 +121,7 @@ class _SubclipExportViewState extends ConsumerState<SubclipExportView> {
     if (bad != null) return; // not saved: the last good one stays
     final t = v.trim();
     _editor.setHighlightOptions(
-      nameTemplate: () => t.isEmpty || t == defaultNameTemplate ? null : t,
+      nameTemplate: () => t.isEmpty || t == _defaultTemplate ? null : t,
     );
   }
 
@@ -335,7 +336,7 @@ class _SubclipExportViewState extends ConsumerState<SubclipExportView> {
                     key: const ValueKey('subclips-offline'),
                     color: t.colors.warning,
                     title: l.exportOfflineClips(
-                      offline.map((c) => c.code).join(', '),
+                      offline.map((c) => c.shownCode).join(', '),
                     ),
                   ),
                 ],
@@ -355,7 +356,11 @@ class _SubclipExportViewState extends ConsumerState<SubclipExportView> {
               onPressed: SubclipExportView._canStart(widget.ui, b)
                   ? () => _batch.start(widget.ui.folder)
                   : null,
-              child: Text(l.exportNClips('${picked.length}')),
+              child: Text(
+                s.hasParts
+                    ? l.exportNParts('${picked.length}')
+                    : l.exportNClips('${picked.length}'),
+              ),
             ),
           ],
         ),
@@ -386,10 +391,7 @@ class _SubclipExportViewState extends ConsumerState<SubclipExportView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    c.titleText.isEmpty ? '—' : c.titleText,
-                    style: t.text.body,
-                  ),
+                  Text(subclipName(l, c), style: t.text.body),
                   if (compact) SubclipStatusTag(c),
                   SubclipFlags(s.flagsOf(c)),
                   if (c.modified && on)
@@ -547,7 +549,7 @@ class _SubclipExportViewState extends ConsumerState<SubclipExportView> {
                   children: [
                     Text(
                       [
-                        x.clip.code,
+                        x.clip.shownCode,
                         if (x.clip.titleText.isNotEmpty) x.clip.titleText,
                       ].join(' · '),
                       style: t.text.body,

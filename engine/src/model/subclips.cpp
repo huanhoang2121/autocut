@@ -63,6 +63,7 @@ Json to_json(const Subclip& s) {
   j["startFl"] = s.start_fl;
   j["endFl"] = s.end_fl;
   j["title"] = s.title ? Json(*s.title) : Json(nullptr);
+  if (s.part) j["part"] = true;
   return j;
 }
 
@@ -74,6 +75,7 @@ Subclip subclip_from_json(const Json& j) {
     s.start_fl = j.at("startFl").get<int64_t>();
     s.end_fl = j.at("endFl").get<int64_t>();
     if (j.contains("title") && !j["title"].is_null()) s.title = j["title"].get<std::string>();
+    s.part = j.value("part", false);
   } catch (const nlohmann::json::exception&) {
     throw SchemaError("bad subclip " + s.id);
   }
@@ -82,14 +84,14 @@ Subclip subclip_from_json(const Json& j) {
   static const std::set<std::string> known{"id",         "startFl",    "endFl",       "title",  "titleText",
                                            "number",     "code",       "codeLocked",  "status", "contentHash",
                                            "durationFl", "lastExport", "titleClipId", "error",  "tooShort",
-                                           "modified"};
+                                           "modified",   "part"};
   for (auto it = j.begin(); it != j.end(); ++it)
     if (!known.count(it.key())) s.extra[it.key()] = it.value();
   return s;
 }
 
 bool same_subclip(const Subclip& a, const Subclip& b) {
-  return a.id == b.id && a.start_fl == b.start_fl && a.end_fl == b.end_fl && a.title == b.title && a.extra == b.extra;
+  return a.id == b.id && a.start_fl == b.start_fl && a.end_fl == b.end_fl && a.title == b.title && a.part == b.part && a.extra == b.extra;
 }
 
 std::vector<Id> follow_content(const Document& before, Document& next, const std::set<Id>& moved) {
@@ -177,6 +179,26 @@ std::vector<Id> follow_content(const Document& before, Document& next, const std
     next.subclips = std::move(kept);
   }
   return gone;
+}
+
+bool has_parts(const Document& doc) {
+  return std::any_of(doc.subclips.begin(), doc.subclips.end(), [](const Subclip& s) { return s.part; });
+}
+
+void refit_parts(Document& doc) {
+  if (!has_parts(doc)) return;
+  auto& v = doc.subclips;
+  const int64_t end = doc.duration_fl();
+  std::sort(v.begin(), v.end(), [](const Subclip& a, const Subclip& b) { return a.start_fl < b.start_fl; });
+  v.erase(std::remove_if(v.begin(), v.end(), [&](const Subclip& s) { return s.start_fl >= end; }), v.end());
+  if (v.size() < 2) {
+    v.clear();
+    return;
+  }
+  // What was put between two parts belongs to the one before.
+  v.front().start_fl = 0;
+  for (size_t i = 0; i + 1 < v.size(); ++i) v[i].end_fl = v[i + 1].start_fl;
+  v.back().end_fl = end;
 }
 
 const Clip* title_clip(const Document& doc, int64_t start_fl, int64_t end_fl) {
@@ -312,15 +334,16 @@ Json subclips_view(const Document& doc, const Json& exports) {
       if (it != exports.end()) rec = &*it;
     }
     const int locked = rec != nullptr ? rec->value("number", 0) : 0;
-    const int number = locked > 0 ? locked : next_number++;
+    // Parts are numbered by their place, exported or not.
+    const int number = s.part ? first + static_cast<int>(out.size()) : locked > 0 ? locked : next_number++;
     char code[16];
-    std::snprintf(code, sizeof(code), "HL%02d", number);
+    std::snprintf(code, sizeof(code), s.part ? "%02d" : "HL%02d", number);
     const std::string hash = content_hash(doc, s.start_fl, s.end_fl);
-    const Clip* t = title_clip(doc, s.start_fl, s.end_fl);
+    const Clip* t = s.part ? nullptr : title_clip(doc, s.start_fl, s.end_fl);
     j["durationFl"] = s.end_fl - s.start_fl;
     j["number"] = number;
     j["code"] = code;
-    j["codeLocked"] = locked > 0;
+    j["codeLocked"] = locked > 0 && !s.part;
     j["contentHash"] = hash;
     j["tooShort"] = s.end_fl - s.start_fl < kMinSubclipFl;
     j["titleClipId"] = t != nullptr ? Json(t->id) : Json(nullptr);
@@ -342,10 +365,12 @@ Json subclips_view(const Document& doc, const Json& exports) {
                                       {"at", rec->value("at", std::string())}}
                                : Json(nullptr);
     j["error"] = failed ? (*rec)["error"] : Json(nullptr);
-    j["modified"] = has_file && rec->value("contentHash", std::string()) != hash;
+    // A part with another number now has a file with the old one in its name.
+    const bool same = has_file && rec->value("contentHash", std::string()) == hash && (!s.part || locked == number);
+    j["modified"] = has_file && !same;
     j["status"] = failed                                                ? "failed"
                   : !has_file                                           ? "never"
-                  : rec->value("contentHash", std::string()) == hash ? "exported"
+                  : same                                                ? "exported"
                                                                         : "modified";
     out.push_back(std::move(j));
   }

@@ -295,5 +295,102 @@ TEST_F(Subclips, ImportRangeIntoNewProject) {
             AC_ERR_INVALID_STATE);
 }
 
+// F-063 item 14: parts of a long talkshow.
+class Parts : public Subclips {
+ protected:
+  std::string split(int64_t at) { return ok({{"cmd", "subclip.split_part"}, {"atFl", at}})["subclipId"]; }
+  // Every part as [start, end) in seconds with its code; checks the chain.
+  std::string chain() const {
+    std::string out;
+    int64_t at = 0;
+    for (const Json& p : view()) {
+      EXPECT_TRUE(p.value("part", false)) << p.dump();
+      EXPECT_EQ(p["startFl"], at);
+      at = p["endFl"].get<int64_t>();
+      out += p["code"].get<std::string>() + ":" + std::to_string(p["startFl"].get<int64_t>() / S) + "-" +
+             std::to_string(at / S) + " ";
+    }
+    if (!out.empty()) EXPECT_EQ(at, session_.snapshot()->duration_fl());
+    return out;
+  }
+};
+
+TEST_F(Parts, SplitMoveMergeUndo) {
+  const std::string two = split(12 * S);
+  EXPECT_EQ(chain(), "01:0-12 02:12-30 ");
+  const std::string three = split(20 * S);
+  EXPECT_EQ(chain(), "01:0-12 02:12-20 03:20-30 ");
+  fails({{"cmd", "subclip.split_part"}, {"atFl", 20 * S}}, AC_ERR_INVALID_ARGUMENT, "part_too_short");
+  fails({{"cmd", "subclip.split_part"}, {"atFl", 12 * S + S / 2}}, AC_ERR_INVALID_ARGUMENT, "part_too_short");
+  fails({{"cmd", "subclip.split_part"}, {"atFl", 30 * S}}, AC_ERR_INVALID_ARGUMENT, "part_too_short");
+  fails({{"cmd", "subclip.add"}, {"startFl", 2 * S}, {"endFl", 5 * S}}, AC_ERR_INVALID_ARGUMENT, "subclip_overlap");
+
+  // A border is shared: the neighbour gives or takes. The ends stay.
+  ok({{"cmd", "subclip.update"}, {"subclipId", two}, {"startFl", 9 * S}, {"endFl", 22 * S}});
+  EXPECT_EQ(chain(), "01:0-9 02:9-22 03:22-30 ");
+  ok({{"cmd", "subclip.update"}, {"subclipId", three}, {"startFl", 22 * S}, {"endFl", 25 * S}});
+  EXPECT_EQ(chain(), "01:0-9 02:9-22 03:22-30 ");
+  fails({{"cmd", "subclip.update"}, {"subclipId", two}, {"startFl", 0}}, AC_ERR_INVALID_ARGUMENT, "part_too_short");
+
+  // Taking a part away joins it to the one before; the first to the next.
+  ok({{"cmd", "subclip.remove"}, {"subclipIds", {three}}});
+  EXPECT_EQ(chain(), "01:0-9 02:9-30 ");
+  std::string err;
+  ASSERT_EQ(session_.undo(&err), AC_OK);
+  EXPECT_EQ(chain(), "01:0-9 02:9-22 03:22-30 ");
+  ok({{"cmd", "subclip.remove"}, {"subclipIds", {view()[0]["id"]}}});
+  EXPECT_EQ(chain(), "01:0-22 02:22-30 ");
+  ok({{"cmd", "subclip.remove"}, {"subclipIds", {two}}});
+  EXPECT_TRUE(view().empty());  // one part is no parts
+  add(2 * S, 5 * S);
+  fails({{"cmd", "subclip.split_part"}, {"atFl", 12 * S}}, AC_ERR_INVALID_STATE, "has_subclips");
+}
+
+TEST_F(Parts, StayWholeWhileTheTimelineChanges) {
+  split(12 * S);
+  split(20 * S);
+  // Shorter inside the first part.
+  ok({{"cmd", "clip.trim"}, {"clipId", a_}, {"edge", "end"}, {"deltaFl", -4 * S}});
+  EXPECT_EQ(chain(), "01:0-8 02:8-16 03:16-26 ");
+  // Something new at the end.
+  const std::string d = append(add_video("d", 5 * S));
+  EXPECT_EQ(chain(), "01:0-8 02:8-16 03:16-31 ");
+  // A clip that is all of a part, and more.
+  ok({{"cmd", "clip.delete"}, {"clipIds", {b_}}});
+  EXPECT_EQ(chain(), "01:0-6 02:6-21 ");
+  ok({{"cmd", "clip.delete"}, {"clipIds", {c_, d}}});
+  EXPECT_TRUE(view().empty());
+}
+
+TEST_F(Parts, NumbersFollowThePlaceAndExportsNoticeIt) {
+  const std::string two = split(12 * S);
+  const std::string one_id = view()[0]["id"];
+  exported(one_id, "12242026Talkshow_01.mp4");
+  exported(two, "12242026Talkshow_02.mp4");
+  EXPECT_EQ(one(two)["status"], "exported");
+  EXPECT_EQ(one(two)["codeLocked"], false);
+  const std::string mid = split(6 * S);
+  EXPECT_EQ(chain(), "01:0-6 02:6-12 03:12-30 ");
+  EXPECT_EQ(one(mid)["status"], "never");
+  EXPECT_EQ(one(one_id)["status"], "modified");  // shorter now
+  EXPECT_EQ(one(two)["status"], "modified");     // the same content, another number
+}
+
+TEST_F(Parts, DayAndFile) {
+  ok({{"cmd", "subclip.split_part"}, {"atFl", 12 * S}, {"liveDate", "12242026"}});
+  EXPECT_EQ(session_.snapshot()->highlight["liveDate"], "12242026");
+  ok({{"cmd", "subclip.split_part"}, {"atFl", 20 * S}, {"liveDate", "12252026"}});
+  EXPECT_EQ(session_.snapshot()->highlight["liveDate"], "12242026");  // the first stays
+  const Json saved = to_json(*session_.snapshot());
+  const Document back = document_from_json(saved);
+  ASSERT_EQ(back.subclips.size(), 3u);
+  EXPECT_TRUE(has_parts(back));
+  // Ordinary child clips are written as before.
+  for (const Json& s : saved["subclips"]) EXPECT_TRUE(s["part"]);
+  ok({{"cmd", "subclip.remove"}, {"subclipIds", {view()[1]["id"], view()[2]["id"]}}});
+  add(0, 5 * S);
+  EXPECT_FALSE(to_json(*session_.snapshot())["subclips"][0].contains("part"));
+}
+
 }  // namespace
 }  // namespace ac::model

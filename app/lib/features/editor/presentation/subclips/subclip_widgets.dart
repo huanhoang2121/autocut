@@ -1,5 +1,7 @@
 // Small shared pieces of the child-clip UI (F-074): status, code, flags.
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/ac_theme.dart';
@@ -8,6 +10,7 @@ import '../../../../core/engine/engine_api.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../domain/subclip.dart';
 import '../../domain/timeline_geometry.dart';
+import '../../domain/timeline_model.dart';
 
 String subclipStatusText(AppLocalizations l, SubclipStatus s) => switch (s) {
   SubclipStatus.never => l.statusNever,
@@ -22,6 +25,31 @@ String subclipFlagText(AppLocalizations l, SubclipFlag f) => switch (f) {
   SubclipFlag.fontReplaced => l.flagFontReplaced,
   SubclipFlag.tooShort => l.flagTooShort,
 };
+
+/// Title of a child clip, or "Phần 2".
+String subclipName(AppLocalizations l, Subclip s) => s.titleText.isNotEmpty
+    ? s.titleText
+    : s.part
+    ? l.partN('${s.number}')
+    : '—';
+
+/// Where [s] comes from in its source file; null when it is not one file.
+(int, int)? sourceRange(TimelineModel timeline, Subclip s) {
+  TimelineClip? first, last;
+  for (final track in timeline.tracks) {
+    if (track.kind != TrackKind.main) continue;
+    for (final c in track.clips) {
+      if (c.startFl >= s.endFl || c.endFl <= s.startFl) continue;
+      first ??= c;
+      last = c;
+    }
+  }
+  if (first?.mediaId == null || first!.mediaId != last!.mediaId) return null;
+  return (
+    first.sourceAt(math.max(s.startFl, first.startFl)),
+    last.sourceAt(math.min(s.endFl, last.endFl)),
+  );
+}
 
 /// `01:52–02:58`.
 String rangeText(int startFl, int endFl, FrameRate fps) {
@@ -84,13 +112,19 @@ class SubclipCode extends StatelessWidget {
     final t = context.ac;
     final l = AppLocalizations.of(context);
     return Tooltip(
-      message: clip.codeLocked ? l.subclipLocked : l.subclipUnlocked,
+      message: clip.part
+          ? l.partCodeHint
+          : clip.codeLocked
+          ? l.subclipLocked
+          : l.subclipUnlocked,
       child: Text(
-        clip.code,
+        clip.shownCode,
         style: t.text.label.copyWith(
           color: color ?? t.colors.text1,
           fontWeight: clip.codeLocked ? FontWeight.w700 : FontWeight.w500,
-          decoration: clip.codeLocked ? null : TextDecoration.underline,
+          decoration: clip.codeLocked || clip.part
+              ? null
+              : TextDecoration.underline,
           decorationStyle: TextDecorationStyle.dashed,
         ),
       ),

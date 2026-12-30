@@ -1624,5 +1624,20 @@
   "tsSaveError": "Your changes could not be saved. The app tries again with the next change.",
   "tsKeys": "Shortcuts",
   "tsKeysBody": "↑ ↓ change proposal · X select · Space play · ← → one frame (Shift 1 second) · I O set edges · E switch edge · Alt ← → 10 ms (Alt Shift 50 ms) · P listen to the edge · Del cut · F2 title · Mod Enter make projects",
-  "tsCutSong": "music"
+  "tsCutSong": "music",
+  "parts": "Parts",
+  "partOne": "Part",
+  "partN": "Part {n}",
+  "partSplit": "Split part at playhead",
+  "partSplitHint": "Divides the long version in two parts, each exported as a file. The timeline stays as it is.",
+  "partMerge": "Merge with previous part",
+  "partMergeNext": "Merge with next part",
+  "partSource": "source {range}",
+  "partSourceLabel": "In the source",
+  "partCodeHint": "Numbered in order",
+  "partExportOne": "Export this part",
+  "partTooShort": "Each part needs at least 1 second: move the playhead away from the border",
+  "partHasSubclips": "This project has child clips, so it cannot be divided into parts",
+  "exportParts": "Parts ({count})",
+  "exportNParts": "Export {count} parts"
 }

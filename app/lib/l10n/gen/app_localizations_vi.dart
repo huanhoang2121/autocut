@@ -5764,4 +5764,60 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get tsCutSong => 'nhạc';
+
+  @override
+  String get parts => 'Phần';
+
+  @override
+  String get partOne => 'Phần';
+
+  @override
+  String partN(String n) {
+    return 'Phần $n';
+  }
+
+  @override
+  String get partSplit => 'Chia phần tại playhead';
+
+  @override
+  String get partSplitHint =>
+      'Cắt bản dài thành hai phần, mỗi phần xuất một file. Timeline giữ nguyên.';
+
+  @override
+  String get partMerge => 'Gộp vào phần trước';
+
+  @override
+  String get partMergeNext => 'Gộp vào phần sau';
+
+  @override
+  String partSource(String range) {
+    return 'nguồn $range';
+  }
+
+  @override
+  String get partSourceLabel => 'Trong nguồn';
+
+  @override
+  String get partCodeHint => 'Số theo thứ tự các phần';
+
+  @override
+  String get partExportOne => 'Xuất phần này';
+
+  @override
+  String get partTooShort =>
+      'Mỗi phần phải dài ít nhất 1 giây: dời playhead ra xa chỗ chia';
+
+  @override
+  String get partHasSubclips =>
+      'Dự án đang có clip con nên không chia phần được';
+
+  @override
+  String exportParts(String count) {
+    return 'Các phần ($count)';
+  }
+
+  @override
+  String exportNParts(String count) {
+    return 'Xuất $count phần';
+  }
 }

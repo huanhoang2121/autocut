@@ -85,6 +85,9 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             .length ??
         0;
     final clips = _clips && count > 0;
+    final parts =
+        ref.watch(editorControllerProvider(widget.projectId)).value?.hasParts ??
+        false;
 
     Widget content;
     if (s == null) {
@@ -131,7 +134,11 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
                 ButtonSegment(value: false, label: Text(l.exportWhole)),
                 ButtonSegment(
                   value: true,
-                  label: Text(l.exportSubclips('$count')),
+                  label: Text(
+                    parts
+                        ? l.exportParts('$count')
+                        : l.exportSubclips('$count'),
+                  ),
                 ),
               ],
               selected: {clips},

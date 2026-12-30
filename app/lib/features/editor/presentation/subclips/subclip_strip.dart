@@ -89,6 +89,13 @@ class _SubclipStripState extends State<SubclipStrip> {
           (!end ||
               (_downX - _x(s.startFl)).abs() < (_downX - _x(s.endFl)).abs());
       _drag = atStart ? _Drag.clipStart : _Drag.clipEnd;
+      // The ends of a divided talkshow stay.
+      if (s.part &&
+          (atStart
+              ? s.startFl == 0
+              : s.endFl == widget.state.subclips.last.endFl)) {
+        continue;
+      }
       _anchor = atStart ? s.endFl : s.startFl;
       _clip = s;
       _held = true;
@@ -114,10 +121,17 @@ class _SubclipStripState extends State<SubclipStrip> {
       return;
     }
     const min = Flicks.perSecond;
-    final end = widget.state.timeline.durationFl;
+    var from = 0, end = widget.state.timeline.durationFl;
+    if (clip.part) {
+      // The neighbour gives the room and keeps a second for itself.
+      for (final s in widget.state.subclips) {
+        if (s.endFl == clip.startFl) from = s.startFl + min;
+        if (s.startFl == clip.endFl) end = s.endFl - min;
+      }
+    }
     setState(
       () => _live = _drag == _Drag.clipStart
-          ? (_c.snapToFrame(at).clamp(0, clip.endFl - min), clip.endFl)
+          ? (_c.snapToFrame(at).clamp(from, clip.endFl - min), clip.endFl)
           : (clip.startFl, _c.snapToFrame(at).clamp(clip.startFl + min, end)),
     );
   }
@@ -164,8 +178,16 @@ class _SubclipStripState extends State<SubclipStrip> {
     return LayoutBuilder(
       builder: (context, box) {
         Widget? block(Subclip c) {
-          final live = _clip?.id == c.id ? _live : null;
-          final a = _x(live?.$1 ?? c.startFl), b = _x(live?.$2 ?? c.endFl);
+          var (start, end) = (c.startFl, c.endFl);
+          if ((_clip, _live) case (final moving?, final live?)) {
+            if (moving.id == c.id) {
+              (start, end) = live;
+            } else if (moving.part) {
+              if (end == moving.startFl) end = live.$1;
+              if (start == moving.endFl) start = live.$2;
+            }
+          }
+          final a = _x(start), b = _x(end);
           if (b < 0 || a > box.maxWidth) return null;
           final selected = c.id == s.subclipId;
           return Positioned(
@@ -197,8 +219,8 @@ class _SubclipStripState extends State<SubclipStrip> {
                   ? null
                   : Text(
                       c.titleText.isEmpty
-                          ? c.code
-                          : '${c.code} · ${c.titleText}',
+                          ? c.shownCode
+                          : '${c.shownCode} · ${c.titleText}',
                       maxLines: 1,
                       softWrap: false,
                       overflow: TextOverflow.ellipsis,

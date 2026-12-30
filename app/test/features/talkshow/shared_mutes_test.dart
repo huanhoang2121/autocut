@@ -161,6 +161,28 @@ void main() {
     await rig.close();
   });
 
+  testWidgets('the long one is divided; its files carry the day of the live', (
+    tester,
+  ) async {
+    final rig = await TalkRig.pump(tester);
+    await rig.openReview();
+    final r = await _made(rig, [_word(1)], wait: rig.pumpUntil);
+    final folder = r.long!.folder;
+    rig.go(AppRoutes.editor(folder));
+    await rig.settle();
+    EditorState s() =>
+        rig.c.read(editorControllerProvider(folder)).requireValue;
+    rig.c
+        .read(editorControllerProvider(folder).notifier)
+        .setPlayhead(s().timeline.durationFl ~/ 2);
+    await rig.tap('rail-subclips');
+    await rig.tap('part-split');
+    await rig.pumpUntil(() => s().hasParts);
+    expect(s().subclips, hasLength(2));
+    expect(s().highlight.liveDate, rig.live.date.code);
+    await rig.close();
+  });
+
   testWidgets('from a file in the media library', (tester) async {
     final rig = await TalkRig.pump(tester);
     await rig.tap('aspect-9:16');

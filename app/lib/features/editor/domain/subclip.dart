@@ -25,6 +25,7 @@ class Subclip {
     required this.number,
     this.title,
     this.titleText = '',
+    this.part = false,
     this.codeLocked = false,
     this.status = SubclipStatus.never,
     this.modified = false,
@@ -47,6 +48,7 @@ class Subclip {
       number: j['number'] as int? ?? 0,
       title: j['title'] as String?,
       titleText: j['titleText'] as String? ?? '',
+      part: j['part'] == true,
       codeLocked: j['codeLocked'] == true,
       status: SubclipStatus.parse(j['status'] as String?),
       modified: j['modified'] == true,
@@ -82,6 +84,10 @@ class Subclip {
 
   /// Title to show and to use in file names; empty = none yet.
   final String titleText;
+
+  /// Part of a long talkshow (F-063 14): the parts follow each other without
+  /// a gap over the whole timeline, and [code] is just `01`, `02`…
+  final bool part;
   final SubclipStatus status;
 
   /// Picture or sound changed since the last good export (also known when
@@ -106,6 +112,9 @@ class Subclip {
 
   /// Picked by default in the export list (F-074 item 9).
   bool get needsExport => status != SubclipStatus.exported;
+
+  /// [code] as shown: `HL01`, or `_01` for a part.
+  String get shownCode => part ? '_$code' : code;
 
   String get label => titleText.isEmpty ? code : titleText;
 }

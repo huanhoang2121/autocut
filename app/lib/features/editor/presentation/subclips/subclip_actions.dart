@@ -14,6 +14,8 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../../../captions/application/captions_controller.dart';
 import '../../../captions/presentation/caption_actions.dart';
 import '../../../projects/application/projects_controller.dart';
+import '../../../talkshow/application/shared_mutes.dart';
+import '../../../talkshow/application/talkshow_controller.dart';
 import '../../application/editor_controller.dart';
 import '../engine_error_text.dart';
 import '../text/text_tab.dart' show TwoLineFormatter;
@@ -52,11 +54,19 @@ class SubclipActions {
     if (r != null) await _c.createSubclip(r);
   }
 
+  /// Cuts the long talkshow in two at the playhead.
+  Future<void> splitPart() {
+    final live = ref.read(liveOfProjectProvider(projectId));
+    return _c.splitPart(
+      liveDate: ref.read(talkshowControllerProvider)[live ?? '']?.date.code,
+    );
+  }
+
   /// On the selected child clip, else on the marked range.
   Future<void> autocut() async {
     final s = _s;
     if (s == null) return;
-    final clip = s.subclip;
+    final clip = (s.subclip?.part ?? false) ? null : s.subclip;
     final range = clip != null ? (clip.startFl, clip.endFl) : _range();
     if (range == null) return;
     final old = s.timeline.clipById(clip?.titleClipId ?? '')?.text?.content;
@@ -127,7 +137,7 @@ class SubclipActions {
 
   Future<void> rename(String id) async {
     final clip = _s?.subclipById(id);
-    if (clip == null) return;
+    if (clip == null || clip.part) return;
     final v = await showDialog<String>(
       context: context,
       builder: (_) => _RenameDialog(title: clip.titleText),

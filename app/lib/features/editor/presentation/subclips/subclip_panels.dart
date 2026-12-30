@@ -31,6 +31,10 @@ class SubclipPanel extends ConsumerWidget {
     if (s == null) return const SizedBox.shrink();
     final c = ref.read(editorControllerProvider(projectId).notifier);
     final act = SubclipActions(context, ref, projectId);
+    final parts = s.hasParts;
+    // Only what is not a highlight is long enough to be divided.
+    final canSplit =
+        parts || (s.subclips.isEmpty && s.aspect != ProjectAspect.portrait);
     return AcPanel(
       key: const ValueKey('subclip-panel'),
       border: const AcBorderSides(right: true),
@@ -48,21 +52,22 @@ class SubclipPanel extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '${l.subclips} (${s.subclips.length})',
+                    '${parts ? l.parts : l.subclips} (${s.subclips.length})',
                     style: t.text.titleS,
                   ),
                 ),
-                PopupMenuButton<void>(
-                  key: const ValueKey('subclip-menu'),
-                  iconSize: t.iconSize,
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      enabled: s.subclips.isNotEmpty,
-                      onTap: act.renumber,
-                      child: Text(l.subclipRenumber),
-                    ),
-                  ],
-                ),
+                if (!parts)
+                  PopupMenuButton<void>(
+                    key: const ValueKey('subclip-menu'),
+                    iconSize: t.iconSize,
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        enabled: s.subclips.isNotEmpty,
+                        onTap: act.renumber,
+                        child: Text(l.subclipRenumber),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -72,14 +77,26 @@ class SubclipPanel extends ConsumerWidget {
               spacing: AcSpace.s2,
               runSpacing: AcSpace.s2,
               children: [
-                _tip(
-                  'Mod+Shift+N',
-                  OutlinedButton(
-                    key: const ValueKey('subclip-create'),
-                    onPressed: act.create,
-                    child: Text('＋ ${l.subclipCreate}'),
+                if (canSplit)
+                  Tooltip(
+                    message: l.partSplitHint,
+                    child: OutlinedButton(
+                      key: const ValueKey('part-split'),
+                      onPressed: s.timeline.clipCount == 0
+                          ? null
+                          : act.splitPart,
+                      child: Text('✂ ${l.partSplit}'),
+                    ),
                   ),
-                ),
+                if (!parts)
+                  _tip(
+                    'Mod+Shift+N',
+                    OutlinedButton(
+                      key: const ValueKey('subclip-create'),
+                      onPressed: act.create,
+                      child: Text('＋ ${l.subclipCreate}'),
+                    ),
+                  ),
                 _tip(
                   'Mod+Shift+H',
                   FilledButton(
@@ -102,16 +119,20 @@ class SubclipPanel extends ConsumerWidget {
           const SizedBox(height: AcSpace.s3),
           Expanded(
             child: s.subclips.isEmpty
-                ? AcEmptyState(
-                    icon: Icons.view_agenda_outlined,
-                    title: l.subclipEmpty,
-                    description: l.subclipEmptyHint,
+                ? SingleChildScrollView(
+                    child: AcEmptyState(
+                      icon: Icons.view_agenda_outlined,
+                      title: l.subclipEmpty,
+                      description: l.subclipEmptyHint,
+                    ),
                   )
                 : ListView.builder(
                     itemCount: s.subclips.length,
                     itemBuilder: (context, i) => _Row(
                       clip: s.subclips[i],
                       flags: s.flagsOf(s.subclips[i]),
+                      first: i == 0,
+                      place: parts ? _place(l, s, s.subclips[i]) : null,
                       selected: s.subclips[i].id == s.subclipId,
                       onTap: () {
                         c
@@ -128,6 +149,16 @@ class SubclipPanel extends ConsumerWidget {
     );
   }
 
+  /// `00:00–34:10 · nguồn 12:48–52:02`.
+  static String _place(AppLocalizations l, EditorState s, Subclip c) {
+    final source = sourceRange(s.timeline, c);
+    return [
+      rangeText(c.startFl, c.endFl, s.timeline.fps),
+      if (source != null)
+        l.partSource(rangeText(source.$1, source.$2, s.timeline.fps)),
+    ].join(' · ');
+  }
+
   static Widget _tip(String keys, Widget child) =>
       Tooltip(message: AcKbd.format(keys, defaultTargetPlatform), child: child);
 }
@@ -140,10 +171,16 @@ class _Row extends StatelessWidget {
     required this.onTap,
     required this.onRename,
     required this.onDelete,
+    this.first = false,
+    this.place,
   });
 
   final Subclip clip;
   final Set<SubclipFlag> flags;
+
+  /// First of the list, and where a part is on the timeline and in its file.
+  final bool first;
+  final String? place;
   final bool selected;
   final VoidCallback onTap;
   final VoidCallback onRename;
@@ -186,10 +223,7 @@ class _Row extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: AcSpace.s1,
                     children: [
-                      Text(
-                        clip.titleText.isEmpty ? '—' : clip.titleText,
-                        style: t.text.body,
-                      ),
+                      Text(subclipName(l, clip), style: t.text.body),
                       Wrap(
                         spacing: AcSpace.s3,
                         crossAxisAlignment: WrapCrossAlignment.center,
@@ -201,20 +235,29 @@ class _Row extends StatelessWidget {
                           SubclipStatusTag(clip),
                         ],
                       ),
+                      if (place case final place?)
+                        Text(
+                          place,
+                          key: ValueKey('part-place-${clip.id}'),
+                          style: t.text.caption.copyWith(color: t.colors.text3),
+                        ),
                       SubclipFlags(flags),
                     ],
                   ),
                 ),
-                AcIconButton(
-                  icon: Icons.edit_outlined,
-                  tooltip: l.subclipRename,
-                  shortcut: 'F2',
-                  onPressed: onRename,
-                ),
+                if (!clip.part)
+                  AcIconButton(
+                    icon: Icons.edit_outlined,
+                    tooltip: l.subclipRename,
+                    shortcut: 'F2',
+                    onPressed: onRename,
+                  ),
                 AcIconButton(
                   key: ValueKey('subclip-delete-${clip.id}'),
-                  icon: Icons.close,
-                  tooltip: '${l.subclipRemove}\n${l.subclipRemoveHint}',
+                  icon: clip.part ? Icons.call_merge : Icons.close,
+                  tooltip: clip.part
+                      ? (first ? l.partMergeNext : l.partMerge)
+                      : '${l.subclipRemove}\n${l.subclipRemoveHint}',
                   onPressed: onDelete,
                 ),
               ],
@@ -279,7 +322,10 @@ class SubclipInspector extends ConsumerWidget {
                     : Row(
                         spacing: AcSpace.s3,
                         children: [
-                          Text(l.subclips, style: t.text.titleS),
+                          Text(
+                            clip.part ? l.partOne : l.subclips,
+                            style: t.text.titleS,
+                          ),
                           SubclipCode(clip),
                         ],
                       ),
@@ -293,7 +339,7 @@ class SubclipInspector extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: AcSpace.s4),
-          if (clip != null) ...[
+          if (clip != null && !clip.part) ...[
             _TitleField(
               key: ValueKey('subclip-title-${clip.id}'),
               clip: clip,
@@ -316,24 +362,37 @@ class SubclipInspector extends ConsumerWidget {
               style: t.text.monoS.copyWith(color: t.colors.text1),
             ),
           ),
+          if (clip == null || !clip.part ? null : sourceRange(s.timeline, clip)
+              case final r?)
+            line(
+              l.partSourceLabel,
+              Text(
+                rangeText(r.$1, r.$2, s.timeline.fps),
+                style: t.text.monoS.copyWith(color: t.colors.text1),
+              ),
+            ),
           if (clip != null) ...[
             line(l.subclipStatus, SubclipStatusTag(clip)),
             SubclipFlags(s.flagsOf(clip)),
           ],
           const SizedBox(height: AcSpace.s5),
-          FilledButton(
-            key: const ValueKey('inspector-autocut'),
-            onPressed: act.autocut,
-            child: Text(l.subclipAutocut),
-          ),
-          const SizedBox(height: AcSpace.s3),
-          if (clip == null) ...[
-            OutlinedButton(
-              key: const ValueKey('inspector-create'),
-              onPressed: act.create,
-              child: Text(l.subclipCreate),
+          if (!(clip?.part ?? false)) ...[
+            FilledButton(
+              key: const ValueKey('inspector-autocut'),
+              onPressed: act.autocut,
+              child: Text(l.subclipAutocut),
             ),
             const SizedBox(height: AcSpace.s3),
+          ],
+          if (clip == null) ...[
+            if (!s.hasParts) ...[
+              OutlinedButton(
+                key: const ValueKey('inspector-create'),
+                onPressed: act.create,
+                child: Text(l.subclipCreate),
+              ),
+              const SizedBox(height: AcSpace.s3),
+            ],
             Tooltip(
               message: 'Shift+G',
               child: TextButton(
@@ -349,14 +408,20 @@ class SubclipInspector extends ConsumerWidget {
           ] else ...[
             OutlinedButton(
               onPressed: () => act.export(only: clip.id),
-              child: Text(l.subclipExportOne),
+              child: Text(clip.part ? l.partExportOne : l.subclipExportOne),
             ),
             const SizedBox(height: AcSpace.s3),
             Tooltip(
               message: l.subclipRemoveHint,
               child: TextButton(
                 onPressed: () => c.removeSubclip(clip.id),
-                child: Text(l.subclipRemove),
+                child: Text(
+                  !clip.part
+                      ? l.subclipRemove
+                      : clip.startFl == 0
+                      ? l.partMergeNext
+                      : l.partMerge,
+                ),
               ),
             ),
           ],

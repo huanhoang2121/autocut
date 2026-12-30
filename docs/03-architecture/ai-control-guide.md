@@ -30,7 +30,7 @@ Trong một batch, lệnh sau dùng được kết quả của lệnh trước (
 PowerShell 5.1 làm mất dấu `"` khi truyền JSON cho chương trình ngoài nên phải viết `\"` như trên; từ PowerShell 7 thì viết `"` bình thường. Nhiều lệnh thì dùng `batch` với file (UTF-8).
 
 ## Clip con highlight (F-074)
-`project_get_state` có danh sách `subclips` (mã HL, title, đầu–cuối, trạng thái xuất). Lệnh: `subclip.add`, `subclip.update`, `subclip.remove`, `subclip.autocut`, `subclip.set_title_font`, `subclip.set_options`. Xuất một clip con thành file riêng: `export_start` với `subclipId`, hoặc:
+`project_get_state` có danh sách `subclips` (mã HL, title, đầu–cuối, trạng thái xuất). Lệnh: `subclip.add`, `subclip.update`, `subclip.remove`, `subclip.split_part` (chia bản dài thành phần), `subclip.autocut`, `subclip.set_title_font`, `subclip.set_options`. Xuất một clip con thành file riêng: `export_start` với `subclipId`, hoặc:
 
 ```powershell
 autocut exec '{\"cmd\":\"subclip.autocut\",\"startSec\":12,\"endSec\":75,\"content\":\"Câu hỏi\"}'

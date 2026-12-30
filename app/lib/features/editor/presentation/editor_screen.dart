@@ -1687,18 +1687,31 @@ class _MobileToolbar extends ConsumerWidget {
       final act = SubclipActions(context, ref, projectId);
       final clip = state.subclip;
       tools = [
-        if (state.range != null)
+        if (state.range != null && !state.hasParts)
           tool(
             Icons.add_box_outlined,
             l.subclipCreate,
             act.create,
             key: const ValueKey('mobile-subclip-create'),
           ),
-        if (state.range != null || clip != null)
+        if (state.range != null || (clip != null && !clip.part))
           tool(Icons.auto_awesome_outlined, l.subclipAutocutShort, act.autocut),
         if (clip != null) ...[
-          tool(Icons.edit_outlined, l.subclipRename, () => act.rename(clip.id)),
-          tool(Icons.close, l.subclipRemove, () => ctrl.removeSubclip(clip.id)),
+          if (!clip.part)
+            tool(
+              Icons.edit_outlined,
+              l.subclipRename,
+              () => act.rename(clip.id),
+            ),
+          tool(
+            clip.part ? Icons.call_merge : Icons.close,
+            !clip.part
+                ? l.subclipRemove
+                : clip.startFl == 0
+                ? l.partMergeNext
+                : l.partMerge,
+            () => ctrl.removeSubclip(clip.id),
+          ),
         ],
         tool(Icons.content_cut, l.actionSplit, ctrl.splitAtPlayhead),
         tool(Icons.volume_off_outlined, l.toolMuteWord, null),

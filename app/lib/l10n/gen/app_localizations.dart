@@ -9849,6 +9849,96 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'nhạc'**
   String get tsCutSong;
+
+  /// No description provided for @parts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phần'**
+  String get parts;
+
+  /// No description provided for @partOne.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phần'**
+  String get partOne;
+
+  /// No description provided for @partN.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phần {n}'**
+  String partN(String n);
+
+  /// No description provided for @partSplit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chia phần tại playhead'**
+  String get partSplit;
+
+  /// No description provided for @partSplitHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cắt bản dài thành hai phần, mỗi phần xuất một file. Timeline giữ nguyên.'**
+  String get partSplitHint;
+
+  /// No description provided for @partMerge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gộp vào phần trước'**
+  String get partMerge;
+
+  /// No description provided for @partMergeNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gộp vào phần sau'**
+  String get partMergeNext;
+
+  /// No description provided for @partSource.
+  ///
+  /// In vi, this message translates to:
+  /// **'nguồn {range}'**
+  String partSource(String range);
+
+  /// No description provided for @partSourceLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trong nguồn'**
+  String get partSourceLabel;
+
+  /// No description provided for @partCodeHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số theo thứ tự các phần'**
+  String get partCodeHint;
+
+  /// No description provided for @partExportOne.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất phần này'**
+  String get partExportOne;
+
+  /// No description provided for @partTooShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi phần phải dài ít nhất 1 giây: dời playhead ra xa chỗ chia'**
+  String get partTooShort;
+
+  /// No description provided for @partHasSubclips.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự án đang có clip con nên không chia phần được'**
+  String get partHasSubclips;
+
+  /// No description provided for @exportParts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các phần ({count})'**
+  String exportParts(String count);
+
+  /// No description provided for @exportNParts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất {count} phần'**
+  String exportNParts(String count);
 }
 
 class _AppLocalizationsDelegate

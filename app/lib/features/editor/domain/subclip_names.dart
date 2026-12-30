@@ -4,6 +4,9 @@
 import 'package:flutter/widgets.dart' show StringCharacters;
 
 const defaultNameTemplate = '{ngày live}_{HL}_{title}';
+
+/// Parts of a long talkshow (F-063 14).
+const partNameTemplate = '{ngày live}Talkshow_{HL}';
 const nameVariables = ['ngày live', 'HL', 'title', 'tên dự án'];
 
 /// Longest title in a file name, in graphemes (A13).

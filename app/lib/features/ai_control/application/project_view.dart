@@ -170,6 +170,7 @@ Json _media(MediaItem m) => {
 Json _subclip(Subclip s) => {
   'id': s.id,
   'code': s.code,
+  if (s.part) 'part': true,
   'title': s.titleText,
   'startSec': flicksToSeconds(s.startFl),
   'endSec': flicksToSeconds(s.endFl),

@@ -4429,5 +4429,48 @@
   "tsSaveError": "Không lưu được thay đổi vào ổ đĩa. App sẽ thử lại ở lần sửa kế tiếp.",
   "tsKeys": "Phím tắt",
   "tsKeysBody": "↑ ↓ đổi đề xuất · X chọn/bỏ · Space phát · ← → 1 khung (Shift 1 giây) · I O đặt mép · E đổi mép · Alt ← → 10 ms (Alt Shift 50 ms) · P nghe mép · Del đoạn bỏ · F2 sửa chữ · Mod Enter tạo dự án",
-  "tsCutSong": "nhạc"
+  "tsCutSong": "nhạc",
+  "parts": "Phần",
+  "partOne": "Phần",
+  "partN": "Phần {n}",
+  "@partN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "partSplit": "Chia phần tại playhead",
+  "partSplitHint": "Cắt bản dài thành hai phần, mỗi phần xuất một file. Timeline giữ nguyên.",
+  "partMerge": "Gộp vào phần trước",
+  "partMergeNext": "Gộp vào phần sau",
+  "partSource": "nguồn {range}",
+  "@partSource": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "partSourceLabel": "Trong nguồn",
+  "partCodeHint": "Số theo thứ tự các phần",
+  "partExportOne": "Xuất phần này",
+  "partTooShort": "Mỗi phần phải dài ít nhất 1 giây: dời playhead ra xa chỗ chia",
+  "partHasSubclips": "Dự án đang có clip con nên không chia phần được",
+  "exportParts": "Các phần ({count})",
+  "@exportParts": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNParts": "Xuất {count} phần",
+  "@exportNParts": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -5900,4 +5900,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tsCutSong => 'music';
+
+  @override
+  String get parts => 'Parts';
+
+  @override
+  String get partOne => 'Part';
+
+  @override
+  String partN(String n) {
+    return 'Part $n';
+  }
+
+  @override
+  String get partSplit => 'Split part at playhead';
+
+  @override
+  String get partSplitHint =>
+      'Divides the long version in two parts, each exported as a file. The timeline stays as it is.';
+
+  @override
+  String get partMerge => 'Merge with previous part';
+
+  @override
+  String get partMergeNext => 'Merge with next part';
+
+  @override
+  String partSource(String range) {
+    return 'source $range';
+  }
+
+  @override
+  String get partSourceLabel => 'In the source';
+
+  @override
+  String get partCodeHint => 'Numbered in order';
+
+  @override
+  String get partExportOne => 'Export this part';
+
+  @override
+  String get partTooShort =>
+      'Each part needs at least 1 second: move the playhead away from the border';
+
+  @override
+  String get partHasSubclips =>
+      'This project has child clips, so it cannot be divided into parts';
+
+  @override
+  String exportParts(String count) {
+    return 'Parts ($count)';
+  }
+
+  @override
+  String exportNParts(String count) {
+    return 'Export $count parts';
+  }
 }

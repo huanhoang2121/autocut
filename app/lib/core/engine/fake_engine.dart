@@ -1100,13 +1100,19 @@ class FakeEngine implements EngineApi {
     final known = _stored.remove(dir) != null;
     if (options.persistToDisk && Directory(dir).existsSync()) {
       // Project folder only: original media is never deleted (F-001 5).
-      try {
-        Directory(dir).deleteSync(recursive: true);
-      } on FileSystemException catch (e) {
-        // Windows may hold a file for a moment; told like the engine does.
-        throw EngineException(AcError.io, 'project_not_deleted', e.message);
+      for (var tries = 10; ; tries--) {
+        try {
+          Directory(dir).deleteSync(recursive: true);
+          return;
+        } on FileSystemException catch (e) {
+          // Windows may hold a file for a moment (virus scan, indexing).
+          if (!Directory(dir).existsSync()) return;
+          if (tries == 0) {
+            throw EngineException(AcError.io, 'project_not_deleted', e.message);
+          }
+          sleep(const Duration(milliseconds: 30));
+        }
       }
-      return;
     }
     if (!known) {
       throw const EngineException(AcError.notFound, 'project_not_found');

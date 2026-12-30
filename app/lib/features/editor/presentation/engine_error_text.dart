@@ -78,6 +78,8 @@ String engineErrorText(
     'point_not_found' => l.errPointGone,
     'no_keyframes' => l.errNoKeyframes,
     'subclip_too_short' => l.subclipTooShort,
+    'part_too_short' => l.partTooShort,
+    'has_subclips' => l.partHasSubclips,
     'subclip_limit' => l.subclipLimit,
     _ => l.actionFailed(code.isEmpty ? e.error.wireName : code),
   };

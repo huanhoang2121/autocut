@@ -176,7 +176,8 @@ String stemFor(
   for (var max = maxTitleInName; ; max -= 8) {
     final stem =
         subclipFileName(
-          template: s.highlight.nameTemplate,
+          template:
+              s.highlight.nameTemplate ?? (clip.part ? partNameTemplate : null),
           liveDate: s.highlight.liveDate ?? liveDateOf(created),
           code: clip.code,
           title: clip.titleText,
@@ -200,6 +201,11 @@ String stemFor(
       p.join(folder, '$stem.mp4').length <= _maxPath &&
       utf8.encode(stem).length <= 240;
   var version = clip.modified ? clip.lastVersion + 1 : 1;
+  if (clip.part && version > 1) {
+    // Parts change their number: the versions count per name.
+    final own = stemFor(clip, s, version: 1, fits: fits);
+    if (!(clip.lastFile ?? '').startsWith(own)) version = 1;
+  }
   while (true) {
     final base = stemFor(clip, s, version: version, fits: fits);
     var stem = base;
@@ -211,7 +217,10 @@ String stemFor(
     if (FileSystemEntity.typeSync(path) == FileSystemEntityType.notFound) {
       return (name: stem, path: path, version: version);
     }
-    if (version == 1) return (name: stem, path: null, version: 1);
+    // The name may be that of another part, exported before it was divided.
+    if (version == 1 && !clip.part) {
+      return (name: stem, path: null, version: 1);
+    }
     version++;
   }
 }
@@ -221,8 +230,10 @@ class SubclipBatchController extends Notifier<SubclipBatch> {
 
   final String projectId;
 
-  static const _prefSide = 'export.subclips.shortSide';
-  static const _prefQuality = 'export.subclips.quality';
+  // What suits a highlight does not suit a part of a talkshow.
+  String get _prefs0 => editor.hasParts ? 'export.parts' : 'export.subclips';
+  String get _prefSide => '$_prefs0.shortSide';
+  String get _prefQuality => '$_prefs0.quality';
 
   EngineTask<JsonMap>? _task;
   EngineApi? _engine;
