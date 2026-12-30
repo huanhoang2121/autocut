@@ -7004,8 +7004,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get mgenAbout =>
+      'The length is only a guide: the generator on this computer decides how long the piece gets.';
+
+  @override
   String get mgenSlow =>
-      'The first time there is no estimate. Without a dedicated graphics card it can take about 10 minutes for each minute of music; leave it running in the background.';
+      'The first time there is no estimate. Each minute of music takes about 3 minutes when the graphics card can be used, 10 when not; leave it running in the background.';
 
   @override
   String get musicImportShort => 'Import';

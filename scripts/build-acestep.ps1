@@ -42,11 +42,23 @@ Set-Content -Encoding ascii $manifest @'
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $vs = & $vswhere -latest -products * -property installationPath
 $build = Join-Path $root 'build'
+# Graphics (Vulkan) make it about three times as fast; building that part
+# needs the Vulkan SDK (https://vulkan.lunarg.com). Computers without a usable
+# card leave the file alone and run on the processor.
+$sdk = $env:VULKAN_SDK
+if (-not $sdk) {
+    $sdk = Get-ChildItem 'C:\VulkanSDK' -Directory -ErrorAction SilentlyContinue |
+        Sort-Object { [version]$_.Name } | Select-Object -Last 1 -ExpandProperty FullName
+}
+$vulkan = if ($sdk) { 'ON' } else { 'OFF' }
+if (-not $sdk) { Write-Warning 'No Vulkan SDK: this build uses the processor only.' }
 $bat = Join-Path $root 'build.bat'
 Set-Content -Encoding ascii $bat @"
 @echo off
 call "$vs\VC\Auxiliary\Build\vcvars64.bat" >nul
-cmake -S "$src" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_LLAMAFILE=ON -DGGML_OPENMP=OFF || exit /b 1
+set VULKAN_SDK=$sdk
+set PATH=$sdk\Bin;%PATH%
+cmake -S "$src" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_LLAMAFILE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=$vulkan || exit /b 1
 cmake --build "$build" --target ggml ace-lm ace-synth -j $Jobs || exit /b 1
 for %%f in (ace-lm ace-synth) do mt -nologo -manifest "$manifest" -updateresource:"$build\%%f.exe;#1" || exit /b 1
 "@

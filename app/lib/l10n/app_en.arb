@@ -1947,7 +1947,8 @@
   "mgenMinutes": "{n} min",
   "mgenLeftMinutes": "about {n} min left",
   "mgenEstimate": "This computer needs about {n} min for the chosen length.",
-  "mgenSlow": "The first time there is no estimate. Without a dedicated graphics card it can take about 10 minutes for each minute of music; leave it running in the background.",
+  "mgenAbout": "The length is only a guide: the generator on this computer decides how long the piece gets.",
+  "mgenSlow": "The first time there is no estimate. Each minute of music takes about 3 minutes when the graphics card can be used, 10 when not; leave it running in the background.",
   "musicImportShort": "Import",
   "musicExtractShort": "Extract"
 }

@@ -3,7 +3,6 @@
 // m3-music-generation.md). Two steps: a language model plans the song, a
 // second model turns the plan into sound.
 
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -13,18 +12,29 @@ import 'package:path/path.dart' as p;
 import '../domain/music_request.dart';
 import 'device_memory.dart';
 import 'music_generator.dart';
+import 'programs.dart';
 
 class AceStep implements MusicGenerator {
   AceStep({
     required this.toolDir,
     required this.modelDir,
     this.memory = readDeviceMemory,
+    this.start = startProgram,
   });
 
   /// Null = not on this computer.
   final String? toolDir;
   final String? modelDir;
   final DeviceMemory? Function() memory;
+  final StartProgram start;
+
+  /// The graphics failed once: the processor for as long as the app runs.
+  bool _processorOnly = false;
+
+  static final _graphics = RegExp(
+    r'backend: (Vulkan|CUDA|MTL|Metal)|ggml_(vulkan|cuda|metal)',
+    caseSensitive: false,
+  );
 
   static const planner = 'acestep-5Hz-lm-0.6B-Q8_0.gguf';
   static const sound = 'acestep-v15-turbo-Q4_K_M.gguf';
@@ -81,6 +91,16 @@ class AceStep implements MusicGenerator {
   String get url => 'https://github.com/ace-step/ACE-Step-1.5';
 
   @override
+  bool get exactLength => true;
+
+  @override
+  Map<GenPhase, (double, double)> get shares => const {
+    GenPhase.compose: (0.0, 0.15),
+    GenPhase.sound: (0.15, 0.6),
+    GenPhase.finish: (0.6, 0.98),
+  };
+
+  @override
   GenBlock? check() {
     if (toolDir == null || modelDir == null) return GenBlock.missing;
     final m = memory();
@@ -114,103 +134,90 @@ class AceStep implements MusicGenerator {
 
   @override
   GenRun generate(MusicRequest request, String dir, {GenProgress? onProgress}) {
-    Process? process;
-    var stopped = false;
-    final ended = Completer<void>();
-    final log = <String>[];
+    final programs = Programs(start);
 
-    Future<void> run(String name, List<String> args) async {
-      if (stopped) throw const GenStopped();
-      final Process now;
-      try {
-        now = process = await Process.start(p.join(toolDir!, _exe(name)), [
+    Future<void> once(String name, List<String> args) async {
+      final code = await programs.run(
+        p.join(toolDir!, _exe(name)),
+        [
           '--models',
           modelDir!,
+          // On its own it takes the graphics when there are any.
+          if (_processorOnly) ...['--device', 'CPU'],
           ...args,
-        ], workingDirectory: dir);
-      } on ProcessException catch (e) {
-        throw GenFailure(GenError.missing, e.message);
-      }
-      unawaited(now.stdin.close().catchError((Object _) {}));
-      if (stopped) now.kill();
-      Future<void> read(Stream<List<int>> s) => s
-          .transform(const Utf8Decoder(allowMalformed: true))
-          .transform(const LineSplitter())
-          .forEach((line) {
-            log.add(line);
-            if (log.length > 400) log.removeRange(0, 200);
-            if (progressOf(line, request.seconds) case (final ph, final f)?) {
-              if (!stopped) onProgress?.call(ph, f);
-            }
-          });
-      final reading = [read(now.stdout), read(now.stderr)];
-      final code = await now.exitCode;
-      await Future.wait(reading);
-      if (stopped) throw const GenStopped();
-      if (code != 0) throw classify(log, code);
+        ],
+        dir,
+        onLine: (line) {
+          if (progressOf(line, request.seconds) case (final ph, final f)?) {
+            onProgress?.call(ph, f);
+          }
+        },
+      );
+      if (code != 0) throw classify(programs.log, code);
     }
 
-    Future<String> go() async {
+    /// A driver that gives up must not cost the song: once more without it.
+    Future<void> run(String name, List<String> args) async {
       try {
-        if (toolDir == null || modelDir == null) {
-          throw const GenFailure(GenError.missing);
-        }
-        await Directory(dir).create(recursive: true);
-        onProgress?.call(GenPhase.compose, 0);
-        final random = Random();
-        final seed = random.nextInt(1 << 32);
-        await File(p.join(dir, 'music.json')).writeAsString(
-          jsonEncode({
-            'caption': request.caption,
-            // The words the model was taught for "nobody sings".
-            'lyrics': '[Instrumental]',
-            'duration': request.seconds,
-            // With all of these given the planner does not think them up,
-            // which takes it most of a minute.
-            'bpm': request.mood?.bpm ?? 100,
-            'keyscale': _keys[random.nextInt(_keys.length)],
-            'timesignature': '4',
-            'vocal_language': 'unknown',
-            'seed': seed,
-            'lm_seed': seed,
-            'inference_steps': _steps,
-            'lm_model': planner,
-            'synth_model': sound,
-            'output_format': 'wav16',
-          }),
-        );
-        await run('ace-lm', [
-          '--request',
-          'music.json',
-          // Its default of 8192 makes every step three times as slow.
-          '--max-seq',
-          '${request.seconds * 5 + 700}',
-        ]);
-        onProgress?.call(GenPhase.sound, 0);
-        await run('ace-synth', ['--request', 'music0.json']);
-        final out = Directory(dir)
-            .listSync()
-            .whereType<File>()
-            .where((f) => p.extension(f.path) == '.wav' && f.lengthSync() > 44)
-            .firstOrNull;
-        if (out == null) throw classify(log, 0);
-        return out.path;
-      } on FileSystemException catch (e) {
-        throw GenFailure(
-          const {28, 39, 112}.contains(e.osError?.errorCode)
-              ? GenError.disk
-              : GenError.failed,
-          e.message,
-        );
-      } finally {
-        ended.complete();
+        await once(name, args);
+      } on GenFailure catch (e) {
+        if (_processorOnly || e.error == GenError.missing) rethrow;
+        if (!programs.log.any(_graphics.hasMatch)) rethrow;
+        _processorOnly = true;
+        await once(name, args);
       }
     }
 
-    return GenRun(go(), () async {
-      stopped = true;
-      process?.kill();
-      await ended.future;
+    return programs.start(() async {
+      if (toolDir == null || modelDir == null) {
+        throw const GenFailure(GenError.missing);
+      }
+      await Directory(dir).create(recursive: true);
+      onProgress?.call(GenPhase.compose, 0);
+      final random = Random();
+      final seed = random.nextInt(1 << 32);
+      await File(p.join(dir, 'music.json')).writeAsString(
+        jsonEncode({
+          'caption': request.caption,
+          // The words the model was taught for "nobody sings".
+          'lyrics': '[Instrumental]',
+          'duration': request.seconds,
+          // With all of these given the planner does not think them up,
+          // which takes it most of a minute.
+          'bpm': request.mood?.bpm ?? 100,
+          'keyscale': _keys[random.nextInt(_keys.length)],
+          'timesignature': '4',
+          'vocal_language': 'unknown',
+          'seed': seed,
+          'lm_seed': seed,
+          'inference_steps': _steps,
+          'lm_model': planner,
+          'synth_model': sound,
+          'output_format': 'wav16',
+        }),
+      );
+      await run('ace-lm', [
+        '--request',
+        'music.json',
+        // Its default of 8192 makes every step three times as slow.
+        '--max-seq',
+        '${request.seconds * 5 + 700}',
+      ]);
+      onProgress?.call(GenPhase.sound, 0);
+      await run('ace-synth', [
+        '--request',
+        'music0.json',
+        // Sound in small pieces: the same result, half the memory.
+        '--vae-chunk',
+        '512',
+      ]);
+      final out = Directory(dir)
+          .listSync()
+          .whereType<File>()
+          .where((f) => p.extension(f.path) == '.wav' && f.lengthSync() > 44)
+          .firstOrNull;
+      if (out == null) throw classify(programs.log, 0);
+      return out.path;
     });
   }
 

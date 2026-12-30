@@ -52,6 +52,12 @@ abstract interface class MusicGenerator {
   String get name;
   String get url;
 
+  /// False: the model decides, the length asked for is only a wish.
+  bool get exactLength;
+
+  /// From where to where each step goes on the bar of the whole work.
+  Map<GenPhase, (double, double)> get shares;
+
   /// Null = this computer can run it.
   GenBlock? check();
 

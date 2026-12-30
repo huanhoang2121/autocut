@@ -13,7 +13,7 @@ Editor vlog tìm nhạc trên thư viện miễn phí mất thời gian, và bà
 ## Quy tắc
 1. **Mô tả:** tối đa 300 ký tự, tiếng Việt hoặc tiếng Anh. Mô hình không hiểu tiếng Việt (đã đo với ACE-Step), nên app đổi các từ thường dùng về nhạc và cảnh sang tiếng Anh; phần chữ gốc vẫn gửi kèm.
 2. **Kiểu nhạc vlog**, chọn một hoặc không chọn: Du lịch vui tươi · Lo-fi thư giãn · Ăn uống dí dỏm · Điện ảnh cảm xúc · Review funky · Nhẹ nhàng gia đình. Phải có mô tả hoặc kiểu.
-3. **Độ dài:** 30 giây · 1 phút (mặc định) · 2 phút · 3 phút. Dài hơn video thì tự cắt khi thêm (F-018 quy tắc 3); ngắn hơn thì dùng lặp bài (F-018 quy tắc 10).
+3. **Độ dài:** 30 giây · 1 phút (mặc định) · 2 phút · 3 phút. Dài hơn video thì tự cắt khi thêm (F-018 quy tắc 3); ngắn hơn thì dùng lặp bài (F-018 quy tắc 10). YuE2 tự quyết độ dài nên chỉ gần đúng, app nói rõ điều này.
 4. **Luôn không lời.** Không có ô nhập lời hát, không có giọng.
 5. **Chạy trên máy**, mô tả và nhạc không gửi đi đâu.
 6. **Máy không chạy được** (thiếu bộ tạo nhạc, RAM dưới 8 GB, điện thoại): vẫn mở được cửa sổ, app nói rõ lý do và không cho bấm tạo.
@@ -23,7 +23,7 @@ Editor vlog tìm nhạc trên thư viện miễn phí mất thời gian, và bà
 10. Kênh trợ lý AI (F-075): chưa có lệnh tạo nhạc ở bản đầu **[ĐX]**.
 
 ## Acceptance criteria
-1. Given máy chạy được, When gõ "đi biển có guitar", chọn Lo-fi, 30 giây và bấm Tạo nhạc, Then có một bài dài 30 ± 1 giây trong Nhạc của tôi, nguồn ghi tên mô hình.
+1. Given máy chạy được, When gõ "đi biển có guitar", chọn Lo-fi, 30 giây và bấm Tạo nhạc, Then có một bài dài 30 ± 1 giây (ACE-Step) trong Nhạc của tôi, nguồn ghi tên mô hình.
 2. Given đang tạo, When đóng cửa sổ, Then việc tạo vẫn chạy và panel Nhạc hiện tiến độ.
 3. Given đang tạo, When bấm Dừng, Then chương trình tạo nhạc thoát, không thêm bài, không để lại file tạm.
 4. Given RAM dưới 8 GB hoặc thiếu bộ tạo nhạc, Then nêu lý do, không có nút Tạo nhạc.

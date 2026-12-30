@@ -11782,10 +11782,16 @@ abstract class AppLocalizations {
   /// **'Máy này cần khoảng {n} phút cho độ dài đã chọn.'**
   String mgenEstimate(int n);
 
+  /// No description provided for @mgenAbout.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ dài chỉ gần đúng: bộ tạo nhạc trên máy này tự quyết bài dài bao nhiêu.'**
+  String get mgenAbout;
+
   /// No description provided for @mgenSlow.
   ///
   /// In vi, this message translates to:
-  /// **'Lần đầu chưa ước tính được. Máy không có card đồ hoạ rời có thể cần khoảng 10 phút cho mỗi phút nhạc; cứ để chạy nền và làm việc khác.'**
+  /// **'Lần đầu chưa ước tính được. Mỗi phút nhạc cần khoảng 3 phút nếu dùng được card đồ hoạ, 10 phút nếu không; cứ để chạy nền và làm việc khác.'**
   String get mgenSlow;
 
   /// No description provided for @musicImportShort.

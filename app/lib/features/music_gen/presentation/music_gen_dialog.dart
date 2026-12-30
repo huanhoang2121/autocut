@@ -212,10 +212,13 @@ class _MusicGenDialogState extends ConsumerState<MusicGenDialog> {
               if (!s.running) ...[
                 const SizedBox(height: AcSpace.s2),
                 Text(
-                  switch (s.estimate) {
-                    final n? => l.mgenEstimate(n),
-                    null => l.mgenSlow,
-                  },
+                  [
+                    if (gen?.exactLength == false) l.mgenAbout,
+                    switch (s.estimate) {
+                      final n? => l.mgenEstimate(n),
+                      null => l.mgenSlow,
+                    },
+                  ].join('\n'),
                   key: const ValueKey('mgen-estimate'),
                   style: note,
                 ),

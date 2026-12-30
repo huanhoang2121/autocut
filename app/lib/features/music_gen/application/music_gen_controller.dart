@@ -20,12 +20,18 @@ import '../../music/application/music_library.dart';
 import '../../music/domain/song.dart';
 import '../data/ace_step.dart';
 import '../data/music_generator.dart';
+import '../data/yue2.dart';
 import '../domain/music_request.dart';
 
 final musicGeneratorProvider = Provider<MusicGenerator?>((ref) {
   if (kIsWeb || !(Platform.isWindows || Platform.isMacOS)) return null;
   final paths = ref.watch(appPathsProvider).value;
-  return paths == null ? null : AceStep.find(paths.appDataDir);
+  if (paths == null) return null;
+  if (Platform.isMacOS) {
+    final yue = Yue2.find(paths.appDataDir);
+    if (yue.check() == null) return yue;
+  }
+  return AceStep.find(paths.appDataDir);
 });
 
 @immutable
@@ -94,16 +100,9 @@ class MusicGenController extends Notifier<MusicGenState> {
   static const _key = 'musicGen.last';
   static const _paceKey = 'musicGen.pace';
 
-  /// How much of the time each step takes (m3-music-generation.md).
-  static const _ends = {
-    GenPhase.compose: (0.0, 0.13),
-    GenPhase.sound: (0.13, 0.48),
-    GenPhase.finish: (0.48, 0.98),
-  };
-
   /// The last step says nothing until it is done; it takes about this many
   /// times as long as the one before.
-  static const _finishRatio = 1.4;
+  static const _finishRatio = 1.0;
 
   GenRun? _run;
   bool _stopped = false;
@@ -151,7 +150,7 @@ class MusicGenController extends Notifier<MusicGenState> {
     Timer? finishing;
     void show(GenPhase phase, double f) {
       if (!ref.mounted || _stopped || !state.running) return;
-      final (from, to) = _ends[phase]!;
+      final (from, to) = gen.shares[phase]!;
       final at = from + (to - from) * f;
       state = state.copyWith(
         phase: () => phase,

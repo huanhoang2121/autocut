@@ -2,6 +2,7 @@
 // window on a made-up generator.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:autocut/features/music/domain/song.dart';
@@ -9,6 +10,7 @@ import 'package:autocut/features/music_gen/application/music_gen_controller.dart
 import 'package:autocut/features/music_gen/data/ace_step.dart';
 import 'package:autocut/features/music_gen/data/device_memory.dart';
 import 'package:autocut/features/music_gen/data/music_generator.dart';
+import 'package:autocut/features/music_gen/data/yue2.dart';
 import 'package:autocut/features/music_gen/domain/music_request.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,6 +35,14 @@ class FakeGenerator implements MusicGenerator {
   String get url => 'https://example.com/model';
   @override
   GenBlock? check() => block;
+  @override
+  bool exactLength = true;
+  @override
+  Map<GenPhase, (double, double)> get shares => const {
+    GenPhase.compose: (0, 0.2),
+    GenPhase.sound: (0.2, 0.6),
+    GenPhase.finish: (0.6, 0.98),
+  };
 
   @override
   GenRun generate(MusicRequest request, String dir, {GenProgress? onProgress}) {
@@ -44,6 +54,27 @@ class FakeGenerator implements MusicGenerator {
       if (!file.isCompleted) file.completeError(const GenStopped());
     });
   }
+}
+
+class FakeProgram implements Process {
+  FakeProgram(this.code, this.line);
+  final int code;
+  final String line;
+
+  @override
+  Future<int> get exitCode async => code;
+  @override
+  Stream<List<int>> get stdout => const Stream.empty();
+  @override
+  Stream<List<int>> get stderr => Stream.value(utf8.encode('$line\n'));
+  @override
+  late final IOSink stdin = IOSink(
+    StreamController<List<int>>()..stream.drain<void>(),
+  );
+  @override
+  int get pid => 0;
+  @override
+  bool kill([ProcessSignal signal = ProcessSignal.sigterm]) => true;
 }
 
 void main() {
@@ -137,12 +168,163 @@ void main() {
       );
     });
 
+    group('graphics', () {
+      late Directory dir;
+      late List<List<String>> calls;
+      setUp(() {
+        dir = Directory.systemTemp.createTempSync('ac_gen');
+        calls = [];
+      });
+      tearDown(() => dir.deleteSync(recursive: true));
+
+      AceStep on(FakeProgram Function(List<String> args) program) => AceStep(
+        toolDir: dir.path,
+        modelDir: dir.path,
+        start: (exe, args, cwd, _) async {
+          calls.add([p.basenameWithoutExtension(exe), ...args]);
+          final out = program(args);
+          if (out.code == 0 && exe.contains('synth')) {
+            File(p.join(cwd, 'music0.wav'))
+                .writeAsBytesSync(List.filled(99, 0));
+          }
+          return out;
+        },
+      );
+      Future<String> make(AceStep a) =>
+          a.generate(const MusicRequest(), p.join(dir.path, 'x')).file;
+
+      test('gives up: the same step again on the processor', () async {
+        final a = on(
+          (args) => args.contains('CPU') || !args.contains('music0.json')
+              ? FakeProgram(0, '[Load] LM backend: Vulkan0 (CPU threads: 4)')
+              : FakeProgram(1, '[Load] DiT backend: Vulkan0 (CPU threads: 4)'),
+        );
+        expect(await make(a), endsWith('music0.wav'));
+        expect(calls.map((c) => (c.first, c.contains('CPU'))), [
+          ('ace-lm', false),
+          ('ace-synth', false),
+          ('ace-synth', true),
+        ]);
+        // It is not tried again.
+        calls.clear();
+        await make(a);
+        expect(calls.map((c) => c.contains('CPU')), [true, true]);
+      });
+
+      test('was not used: a failure is not repeated', () async {
+        await expectLater(
+          make(on((_) => FakeProgram(1, '[Load] LM backend: CPU'))),
+          throwsA(isA<GenFailure>()),
+        );
+        expect(calls, hasLength(1));
+      });
+    });
+
     test('memory of this computer', () {
       final m = readDeviceMemory();
       if (Platform.isWindows || Platform.isMacOS) {
         expect(m!.total, greaterThan(1 << 30));
         expect(m.free, inInclusiveRange(1, m.total));
       }
+    });
+  });
+
+  group('YuE2', () {
+    late Directory dir;
+    late List<List<String>> calls;
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('ac_yue');
+      calls = [];
+      for (final f in ['.venv/bin/python', 'work/instrumental_mac.py']) {
+        File(p.join(dir.path, f)).createSync(recursive: true);
+      }
+      for (final m in ['YuE2-3B', 'YuE2-Vae']) {
+        Directory(p.join(dir.path, 'models', m)).createSync(recursive: true);
+      }
+    });
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    /// [lengths] of the scores it writes, null = one that breaks off.
+    Yue2 on(List<double?> lengths, {bool apple = true, int gb = 16}) {
+      var n = 0;
+      return Yue2(
+        root: dir.path,
+        appleChip: apple,
+        memory: () => (total: gb << 30, free: 1 << 30),
+        seed: () => 7,
+        start: (exe, args, cwd, env) async {
+          calls.add(args);
+          expect(env['PYTORCH_ENABLE_MPS_FALLBACK'], '1');
+          final out = args[args.indexOf('--output') + 1];
+          if (args[1] == 'generate') {
+            File(p.join(out, 'native', 'audio.flac'))
+                .createSync(recursive: true);
+            return FakeProgram(0, '{"status": "complete"}');
+          }
+          final length = lengths[n++];
+          if (length == null) {
+            return FakeProgram(
+              2,
+              'ValueError: Model score is empty or truncated',
+            );
+          }
+          File(p.join(out, 'prepared', 'score-check.json'))
+            ..createSync(recursive: true)
+            ..writeAsStringSync('{"nominal_duration_seconds": $length}');
+          return FakeProgram(0, '{"status": "prepared"}');
+        },
+      );
+    }
+
+    Future<String> make(Yue2 y) =>
+        y.generate(const MusicRequest(), p.join(dir.path, 'w')).file;
+    String played() => calls.last[calls.last.indexOf('--prepared') + 1];
+
+    test('only on an Apple chip with the memory and all of its files', () {
+      expect(on([]).check(), isNull);
+      expect(on([], apple: false).check(), GenBlock.missing);
+      expect(on([], gb: 8).check(), GenBlock.memory);
+      Directory(p.join(dir.path, 'models', 'YuE2-Vae')).deleteSync();
+      expect(on([]).check(), GenBlock.missing);
+    });
+
+    test('a score near the length asked for is played at once', () async {
+      expect(await make(on([70])), endsWith('audio.flac'));
+      expect(calls.map((c) => c[1]), ['run', 'generate']);
+      expect(calls.first, contains('--prepare-only'));
+      final w = p.join(dir.path, 'w');
+      final style = File(p.join(w, 'style.txt')).readAsStringSync();
+      expect(style, allOf(startsWith('Instrumental'), contains('no singing')));
+      expect(
+        File(p.join(w, 'parts.txt')).readAsStringSync(),
+        '[Intro]\n\n[Verse]\n\n[Chorus]\n\n[Outro]\n',
+      );
+    });
+
+    test('three tries, then the nearest; a broken one is left out', () async {
+      await make(on([24, null, 100]));
+      expect(calls, hasLength(4));
+      expect(played(), contains('score2'));
+      calls.clear();
+      await make(on([24, 40, 200]));
+      expect(played(), contains('score1'));
+    });
+
+    test('no score at all: failed, nothing is played', () async {
+      await expectLater(
+        make(on([null, null, null])),
+        throwsA(
+          isA<GenFailure>().having((e) => e.error, 'error', GenError.failed),
+        ),
+      );
+      expect(calls.map((c) => c[1]).toSet(), {'run'});
+    });
+
+    test('says so when memory ran out', () {
+      expect(
+        Yue2.classify(['RuntimeError: MPS backend out of memory'], 2).error,
+        GenError.memory,
+      );
     });
   });
 
@@ -155,7 +337,7 @@ void main() {
     await r.tap('rail-music');
     r.ctrl.setPlayhead(0);
     await r.tap('music-generate');
-    expect(find.textContaining('10 phút cho mỗi phút'), findsOneWidget);
+    expect(find.textContaining('Mỗi phút nhạc cần khoảng'), findsOneWidget);
     await tester.enterText(r.key('mgen-text'), 'đi biển có guitar');
     await r.tap('mgen-mood-chill');
     await r.tap('mgen-length-30');
