@@ -64,6 +64,8 @@ class AuditionController extends Notifier<String?> {
   }
 
   void stop() {
+    // Its last listener went first; onDispose has stopped the sound.
+    if (!ref.mounted) return;
     _seq++;
     _timer?.cancel();
     if (_playing) _engine?.stopAudition().ignore();

@@ -18,6 +18,8 @@ import '../../editor/domain/timeline_model.dart';
 import '../../editor/presentation/engine_error_text.dart';
 import '../../export/presentation/export_fields.dart' show bytesText;
 import '../../media/presentation/media_panel.dart' show formatDuration;
+import '../../music_gen/application/music_gen_controller.dart';
+import '../../music_gen/presentation/music_gen_dialog.dart';
 import '../application/audition_controller.dart';
 import '../application/music_edit.dart';
 import '../application/music_library.dart';
@@ -146,6 +148,26 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
     if (widget.sheet) Navigator.of(context).pop();
   }
 
+  /// A new song made from a description.
+  Future<void> _generate() async {
+    ref.read(auditionProvider.notifier).stop();
+    ref.read(playbackControllerProvider(widget.projectId).notifier).pause();
+    final song = await showMusicGenDialog(context);
+    if (song != null && mounted) _use(song);
+  }
+
+  void _use(Song song) {
+    final replaceId = ref
+        .read(inspectorUiProvider(widget.projectId))
+        .replaceMusicId;
+    if (replaceId == null) {
+      addSongs(context, ref, widget.projectId, [song]);
+    } else {
+      replaceSong(context, ref, widget.projectId, replaceId, song);
+    }
+    if (widget.sheet) Navigator.of(context).pop();
+  }
+
   /// A new song out of a clip, used at once if the user says so.
   Future<void> _extract(EditorState? s) async {
     final replaceId = ref
@@ -164,13 +186,7 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
           ? ExtractPurpose.project
           : ExtractPurpose.replacement,
     );
-    if (song == null || !mounted) return;
-    if (replaceId == null) {
-      addSongs(context, ref, widget.projectId, [song]);
-    } else {
-      replaceSong(context, ref, widget.projectId, replaceId, song);
-    }
-    if (widget.sheet) Navigator.of(context).pop();
+    if (song != null && mounted) _use(song);
   }
 
   KeyEventResult _onListKey(KeyEvent e, MusicLibrary lib) {
@@ -396,25 +412,40 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
       (SongFilter.all, l.musicAll),
       (SongFilter.files, l.musicFilterFiles),
       (SongFilter.clips, l.musicFilterClips),
+      (SongFilter.made, l.mgenFilter),
     ];
     return [
       Row(
         spacing: AcSpace.s2,
         children: [
           Expanded(
-            child: OutlinedButton.icon(
-              key: const ValueKey('music-import'),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: AcSpace.s2),
+            flex: 3,
+            child: Tooltip(
+              message: l.musicImport,
+              child: OutlinedButton(
+                key: const ValueKey('music-import'),
+                style: _small,
+                onPressed: lib.importing == null
+                    ? () => pickSongs(context, ref)
+                    : null,
+                child: Text(l.musicImportShort, maxLines: 1),
               ),
-              onPressed: lib.importing == null
-                  ? () => pickSongs(context, ref)
-                  : null,
-              icon: const Icon(Icons.add, size: 16),
-              label: Text(l.musicImport, overflow: TextOverflow.ellipsis),
             ),
           ),
-          Expanded(child: _extractButton(l, canExtract)),
+          Expanded(flex: 3, child: _extractButton(l, canExtract)),
+          Expanded(
+            flex: 5,
+            child: Tooltip(
+              message: l.mgenOpen,
+              child: OutlinedButton.icon(
+                key: const ValueKey('music-generate'),
+                style: _small,
+                onPressed: _generate,
+                icon: const Icon(Icons.auto_awesome, size: 16),
+                label: Text(l.mgenMake, maxLines: 1),
+              ),
+            ),
+          ),
         ],
       ),
       if (lib.importing case (final done, final total)) ...[
@@ -558,20 +589,22 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
     ];
   }
 
+  /// Three of them share the width of the panel.
+  static final _small = OutlinedButton.styleFrom(
+    padding: const EdgeInsets.symmetric(horizontal: AcSpace.s1),
+  );
+
   Widget _extractButton(AppLocalizations l, bool? can) => Tooltip(
     message: can == false ? l.extractUpdate : l.extractIntro,
-    child: OutlinedButton.icon(
+    child: OutlinedButton(
       key: const ValueKey('music-extract'),
-      style: OutlinedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: AcSpace.s2),
-      ),
+      style: _small,
       onPressed: can == true
           ? () => _extract(
               ref.read(editorControllerProvider(widget.projectId)).value,
             )
           : null,
-      icon: const Icon(Icons.graphic_eq, size: 16),
-      label: Text(l.musicExtract, overflow: TextOverflow.ellipsis),
+      child: Text(l.musicExtractShort, maxLines: 1),
     ),
   );
 
@@ -585,6 +618,13 @@ class _MusicPanelState extends ConsumerState<MusicPanel> {
     final note = t.text.caption.copyWith(color: t.colors.text3);
     return CustomScrollView(
       slivers: [
+        if (ref.watch(musicGenProvider.select((s) => s.running)))
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: AcSpace.s3),
+              child: MusicGenProgress(),
+            ),
+          ),
         if (!lib.noticeSeen)
           SliverToBoxAdapter(
             child: Container(
@@ -769,6 +809,15 @@ class _SongRow extends StatelessWidget {
               Tooltip(
                 message: l.musicFilterClips,
                 child: Icon(Icons.graphic_eq, size: 14, color: t.colors.text3),
+              ),
+            if (song.origin == SongOrigin.made)
+              Tooltip(
+                message: l.mgenFilter,
+                child: Icon(
+                  Icons.auto_awesome,
+                  size: 14,
+                  color: t.colors.text3,
+                ),
               ),
             if (song.favorite)
               Icon(Icons.star, size: 14, color: t.colors.warning),

@@ -11589,6 +11589,216 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Xem'**
   String get dlBarShow;
+
+  /// No description provided for @mgenOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo nhạc từ mô tả'**
+  String get mgenOpen;
+
+  /// No description provided for @mgenFilter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự tạo'**
+  String get mgenFilter;
+
+  /// No description provided for @mgenTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo nhạc nền'**
+  String get mgenTitle;
+
+  /// No description provided for @mgenDescribe.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mô tả nhạc bạn muốn'**
+  String get mgenDescribe;
+
+  /// No description provided for @mgenHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ví dụ: vui tươi, có guitar, đi biển mùa hè'**
+  String get mgenHint;
+
+  /// No description provided for @mgenMood.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểu nhạc vlog'**
+  String get mgenMood;
+
+  /// No description provided for @mgenTravel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Du lịch, vui tươi'**
+  String get mgenTravel;
+
+  /// No description provided for @mgenChill.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lo-fi thư giãn'**
+  String get mgenChill;
+
+  /// No description provided for @mgenFood.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ăn uống, dí dỏm'**
+  String get mgenFood;
+
+  /// No description provided for @mgenCinematic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điện ảnh, cảm xúc'**
+  String get mgenCinematic;
+
+  /// No description provided for @mgenReview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Review, funky'**
+  String get mgenReview;
+
+  /// No description provided for @mgenCalm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhẹ nhàng, gia đình'**
+  String get mgenCalm;
+
+  /// No description provided for @mgenLength.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ dài'**
+  String get mgenLength;
+
+  /// No description provided for @mgenLocal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhạc không lời, tạo ngay trên máy này, mô tả không gửi đi đâu. Máy sẽ chạy nặng trong lúc tạo.'**
+  String get mgenLocal;
+
+  /// No description provided for @mgenMake.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo nhạc'**
+  String get mgenMake;
+
+  /// No description provided for @mgenMakeAnother.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo bài khác'**
+  String get mgenMakeAnother;
+
+  /// No description provided for @mgenStop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng'**
+  String get mgenStop;
+
+  /// No description provided for @mgenBackground.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạy nền'**
+  String get mgenBackground;
+
+  /// No description provided for @mgenMade.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa tạo (đã lưu trong Nhạc của tôi)'**
+  String get mgenMade;
+
+  /// No description provided for @mgenCompose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang soạn nhạc'**
+  String get mgenCompose;
+
+  /// No description provided for @mgenSound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tạo âm thanh'**
+  String get mgenSound;
+
+  /// No description provided for @mgenFinish.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang hoàn thiện'**
+  String get mgenFinish;
+
+  /// No description provided for @mgenLeftSeconds.
+  ///
+  /// In vi, this message translates to:
+  /// **'còn dưới 1 phút'**
+  String get mgenLeftSeconds;
+
+  /// No description provided for @mgenBlockMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này chưa có bộ tạo nhạc nên chưa dùng được.'**
+  String get mgenBlockMissing;
+
+  /// No description provided for @mgenBlockMemory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này không đủ bộ nhớ để tạo nhạc (cần RAM từ 8 GB).'**
+  String get mgenBlockMemory;
+
+  /// No description provided for @mgenErrorMemory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đủ bộ nhớ trống. Đóng bớt ứng dụng khác rồi thử lại.'**
+  String get mgenErrorMemory;
+
+  /// No description provided for @mgenErrorDisk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không ghi được file, có thể ổ đĩa đã đầy.'**
+  String get mgenErrorDisk;
+
+  /// No description provided for @mgenErrorFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo nhạc không thành công. Thử lại, hoặc chọn độ dài ngắn hơn.'**
+  String get mgenErrorFailed;
+
+  /// No description provided for @mgenSeconds.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} giây'**
+  String mgenSeconds(int n);
+
+  /// No description provided for @mgenMinutes.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} phút'**
+  String mgenMinutes(int n);
+
+  /// No description provided for @mgenLeftMinutes.
+  ///
+  /// In vi, this message translates to:
+  /// **'còn khoảng {n} phút'**
+  String mgenLeftMinutes(int n);
+
+  /// No description provided for @mgenEstimate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy này cần khoảng {n} phút cho độ dài đã chọn.'**
+  String mgenEstimate(int n);
+
+  /// No description provided for @mgenSlow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần đầu chưa ước tính được. Máy không có card đồ hoạ rời có thể cần khoảng 10 phút cho mỗi phút nhạc; cứ để chạy nền và làm việc khác.'**
+  String get mgenSlow;
+
+  /// No description provided for @musicImportShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập'**
+  String get musicImportShort;
+
+  /// No description provided for @musicExtractShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trích'**
+  String get musicExtractShort;
 }
 
 class _AppLocalizationsDelegate

@@ -6892,4 +6892,124 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dlBarShow => 'Show';
+
+  @override
+  String get mgenOpen => 'Create music from a description';
+
+  @override
+  String get mgenFilter => 'Created';
+
+  @override
+  String get mgenTitle => 'Create background music';
+
+  @override
+  String get mgenDescribe => 'Describe the music you want';
+
+  @override
+  String get mgenHint => 'For example: cheerful, guitar, summer beach trip';
+
+  @override
+  String get mgenMood => 'Kind of vlog music';
+
+  @override
+  String get mgenTravel => 'Travel, upbeat';
+
+  @override
+  String get mgenChill => 'Relaxed lo-fi';
+
+  @override
+  String get mgenFood => 'Food, playful';
+
+  @override
+  String get mgenCinematic => 'Cinematic, emotional';
+
+  @override
+  String get mgenReview => 'Review, funky';
+
+  @override
+  String get mgenCalm => 'Gentle, family';
+
+  @override
+  String get mgenLength => 'Length';
+
+  @override
+  String get mgenLocal =>
+      'Instrumental, made on this computer; your description is not sent anywhere. The computer is busy while it works.';
+
+  @override
+  String get mgenMake => 'Create';
+
+  @override
+  String get mgenMakeAnother => 'Create another';
+
+  @override
+  String get mgenStop => 'Stop';
+
+  @override
+  String get mgenBackground => 'Run in background';
+
+  @override
+  String get mgenMade => 'Just created (saved in My music)';
+
+  @override
+  String get mgenCompose => 'Composing';
+
+  @override
+  String get mgenSound => 'Making the sound';
+
+  @override
+  String get mgenFinish => 'Finishing';
+
+  @override
+  String get mgenLeftSeconds => 'less than a minute left';
+
+  @override
+  String get mgenBlockMissing =>
+      'This computer does not have the music generator yet.';
+
+  @override
+  String get mgenBlockMemory =>
+      'This computer has too little memory to create music (8 GB RAM needed).';
+
+  @override
+  String get mgenErrorMemory =>
+      'Not enough free memory. Close other apps and try again.';
+
+  @override
+  String get mgenErrorDisk =>
+      'The file could not be written; the disk may be full.';
+
+  @override
+  String get mgenErrorFailed =>
+      'The music could not be created. Try again, or choose a shorter length.';
+
+  @override
+  String mgenSeconds(int n) {
+    return '$n seconds';
+  }
+
+  @override
+  String mgenMinutes(int n) {
+    return '$n min';
+  }
+
+  @override
+  String mgenLeftMinutes(int n) {
+    return 'about $n min left';
+  }
+
+  @override
+  String mgenEstimate(int n) {
+    return 'This computer needs about $n min for the chosen length.';
+  }
+
+  @override
+  String get mgenSlow =>
+      'The first time there is no estimate. Without a dedicated graphics card it can take about 10 minutes for each minute of music; leave it running in the background.';
+
+  @override
+  String get musicImportShort => 'Import';
+
+  @override
+  String get musicExtractShort => 'Extract';
 }

@@ -4,7 +4,7 @@ import '../../../core/text/vn_fold.dart';
 import 'music_log.dart';
 
 /// How a song got into the library.
-enum SongOrigin { file, clip }
+enum SongOrigin { file, clip, made }
 
 class Song {
   const Song({
@@ -99,7 +99,7 @@ class Song {
   };
 }
 
-enum SongFilter { recent, favorites, all, files, clips }
+enum SongFilter { recent, favorites, all, files, clips, made }
 
 enum SongSort { added, title, duration }
 
@@ -164,6 +164,7 @@ class MusicLibrary {
       SongFilter.all => true,
       SongFilter.files => s.origin == SongOrigin.file,
       SongFilter.clips => s.origin == SongOrigin.clip,
+      SongFilter.made => s.origin == SongOrigin.made,
     };
     final q = query.trim();
     final out = [

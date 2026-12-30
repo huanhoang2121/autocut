@@ -9,6 +9,7 @@ engine/build*/
 engine/third_party/ffmpeg-build/
 # Programs packed with the app (scripts/fetch-*)
 third_party/yt-dlp/
+third_party/acestep/
 # Large binaries / samples
 *.mp4
 *.mov

@@ -213,6 +213,7 @@ class MusicLibraryController extends AsyncNotifier<MusicLibrary> {
     String? title,
     String? artist,
     String sourceName = '',
+    String sourceUrl = '',
     String by = '',
     String device = '',
   }) {
@@ -223,6 +224,7 @@ class MusicLibraryController extends AsyncNotifier<MusicLibrary> {
       artist: s.keptApart ? '' : artist ?? '',
       fingerprints: [if (s.fingerprint.isNotEmpty) s.fingerprint],
       sourceName: sourceName,
+      sourceUrl: sourceUrl,
       downloadedAt: s.addedAt > 0 ? logDayText(at) : null,
       changedAt: s.addedAt > 0 ? toLogTime(at) : null,
       changedBy: by,
@@ -300,6 +302,7 @@ class MusicLibraryController extends AsyncNotifier<MusicLibrary> {
     String? title,
     String? artist,
     String sourceName = '',
+    String sourceUrl = '',
     required (String, String) who,
   }) {
     final lib = state.requireValue;
@@ -308,6 +311,7 @@ class MusicLibraryController extends AsyncNotifier<MusicLibrary> {
       title: title,
       artist: artist,
       sourceName: sourceName,
+      sourceUrl: sourceUrl,
       by: who.$1,
       device: who.$2,
     );
@@ -446,6 +450,9 @@ class MusicLibraryController extends AsyncNotifier<MusicLibrary> {
     int fadeOutFl = 0,
     required String title,
     required String sourceName,
+    String sourceUrl = '',
+    String license = '',
+    SongOrigin origin = SongOrigin.clip,
     bool keptApart = false,
     void Function(EngineTask<ExtractedAudio> task)? onTask,
     bool Function()? cancelled,
@@ -487,7 +494,8 @@ class MusicLibraryController extends AsyncNotifier<MusicLibrary> {
         fingerprint: r.fingerprint,
         durationFl: r.durationFl,
         addedAt: DateTime.now().millisecondsSinceEpoch,
-        origin: SongOrigin.clip,
+        origin: origin,
+        license: license.cut(kNoteMax),
         bytes: r.bytes,
         keptApart: keptApart,
       );
@@ -496,6 +504,7 @@ class MusicLibraryController extends AsyncNotifier<MusicLibrary> {
         song,
         named: (named?.banned ?? true) ? null : named,
         sourceName: sourceName,
+        sourceUrl: sourceUrl,
         who: who,
       );
       return song;

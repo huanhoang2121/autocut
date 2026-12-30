@@ -17,6 +17,8 @@ import 'package:autocut/features/music/application/music_library.dart';
 import 'package:autocut/features/music/application/music_log_io.dart';
 import 'package:autocut/features/music/domain/music_log.dart';
 import 'package:autocut/features/music/domain/song.dart';
+import 'package:autocut/features/music_gen/application/music_gen_controller.dart';
+import 'package:autocut/features/music_gen/data/music_generator.dart';
 import 'package:autocut/features/voiceover/application/voice_controller.dart';
 import 'package:autocut/features/voiceover/presentation/voice_page.dart';
 import 'package:flutter/services.dart';
@@ -80,6 +82,7 @@ class Rig {
     WidgetTester tester, {
     bool phone = false,
     bool clips = true,
+    MusicGenerator? generator,
   }) async {
     tester.view.physicalSize = phone
         ? const Size(390, 844)
@@ -95,6 +98,7 @@ class Rig {
         mediaPickerProvider.overrideWithValue(picker),
         musicFilesProvider.overrideWithValue(SyncMusicFiles()),
         systemShellProvider.overrideWithValue(shell),
+        musicGeneratorProvider.overrideWithValue(generator),
         openMicSettingsProvider.overrideWithValue(
           () async => rig.settingsOpened++,
         ),

@@ -134,3 +134,14 @@ install(PROGRAMS "${CLI_EXE}" DESTINATION "${CMAKE_INSTALL_PREFIX}/cli"
 set(YTDLP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/yt-dlp")
 install(PROGRAMS "${YTDLP_DIR}/yt-dlp.exe"
   DESTINATION "${CMAKE_INSTALL_PREFIX}/tools" COMPONENT Runtime OPTIONAL)
+
+# === Music generator (F-081) ===
+# Not in git: scripts/build-acestep.ps1 builds it. Without it the app says
+# that this computer cannot create music. The model files (3.3 GB) are not
+# copied by each build: they are looked for in <app data>/acestep/models too.
+set(ACESTEP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/acestep/bin")
+if(EXISTS "${ACESTEP_DIR}/ace-synth.exe")
+  install(DIRECTORY "${ACESTEP_DIR}/"
+    DESTINATION "${CMAKE_INSTALL_PREFIX}/tools/acestep" COMPONENT Runtime
+    PATTERN "models" EXCLUDE)
+endif()

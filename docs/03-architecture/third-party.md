@@ -53,6 +53,10 @@
 | wav2vec2 tiếng Việt (một số bản cộng đồng) | Căn mốc CTC | — | Nhiều bản CC-BY-NC | **Loại** nếu NC | |
 | ECAPA-TDNN / WeSpeaker / CAM++ | Speaker embedding (v2) | Apache-2.0 | (kiểm chứng) | Đề xuất v2 | ADR-006 |
 | YAMNet / PANNs | Phân loại nói/hát/nhạc (v2) | Apache-2.0 / MIT | (kiểm chứng) | Đề xuất v2 | |
+| acestep.cpp (`dea01b4`, kèm ggml, yyjson) | Chạy ACE-Step để tạo nhạc nền (F-081) | MIT | — | **Dùng** (Windows, 2026-12-30) | Tự build bằng `scripts/build-acestep.ps1`, chạy thành tiến trình riêng |
+| ACE-Step 1.5 GGUF (turbo Q4_K_M, bộ soạn 0.6B Q8_0, VAE BF16) | Mô hình tạo nhạc F-081 | — | MIT | **Dùng** (2026-12-30) | 2,5 GB; SHA-256 ghim trong script |
+| Qwen3-Embedding-0.6B Q8_0 | Đọc mô tả nhạc cho ACE-Step | — | Apache-2.0 | **Dùng** (2026-12-30) | 0,8 GB |
+| YuE2-3B | Tạo nhạc F-081 trên Mac | Apache-2.0 | CC BY-NC 4.0 kèm quyền thêm cho người làm nội dung | Đề xuất | **Không đóng gói** trong app; công ty dùng thương mại phải xin phép (Q-F081-1) |
 
 > **Mô hình đóng gói sẵn trong app** (ADR-004 §Đóng gói mô hình): mọi trọng số ở bảng trên phải có giấy phép cho phép **phân phối lại** trong gói cài đặt; bản sao giấy phép trọng số đóng gói cùng app và hiện ở màn "Giấy phép". Ghi thêm phiên bản + SHA-256 trọng số khi chuyển TT sang "Dùng".
 

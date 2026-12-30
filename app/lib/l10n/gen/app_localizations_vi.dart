@@ -6750,4 +6750,123 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get dlBarShow => 'Xem';
+
+  @override
+  String get mgenOpen => 'Tạo nhạc từ mô tả';
+
+  @override
+  String get mgenFilter => 'Tự tạo';
+
+  @override
+  String get mgenTitle => 'Tạo nhạc nền';
+
+  @override
+  String get mgenDescribe => 'Mô tả nhạc bạn muốn';
+
+  @override
+  String get mgenHint => 'Ví dụ: vui tươi, có guitar, đi biển mùa hè';
+
+  @override
+  String get mgenMood => 'Kiểu nhạc vlog';
+
+  @override
+  String get mgenTravel => 'Du lịch, vui tươi';
+
+  @override
+  String get mgenChill => 'Lo-fi thư giãn';
+
+  @override
+  String get mgenFood => 'Ăn uống, dí dỏm';
+
+  @override
+  String get mgenCinematic => 'Điện ảnh, cảm xúc';
+
+  @override
+  String get mgenReview => 'Review, funky';
+
+  @override
+  String get mgenCalm => 'Nhẹ nhàng, gia đình';
+
+  @override
+  String get mgenLength => 'Độ dài';
+
+  @override
+  String get mgenLocal =>
+      'Nhạc không lời, tạo ngay trên máy này, mô tả không gửi đi đâu. Máy sẽ chạy nặng trong lúc tạo.';
+
+  @override
+  String get mgenMake => 'Tạo nhạc';
+
+  @override
+  String get mgenMakeAnother => 'Tạo bài khác';
+
+  @override
+  String get mgenStop => 'Dừng';
+
+  @override
+  String get mgenBackground => 'Chạy nền';
+
+  @override
+  String get mgenMade => 'Vừa tạo (đã lưu trong Nhạc của tôi)';
+
+  @override
+  String get mgenCompose => 'Đang soạn nhạc';
+
+  @override
+  String get mgenSound => 'Đang tạo âm thanh';
+
+  @override
+  String get mgenFinish => 'Đang hoàn thiện';
+
+  @override
+  String get mgenLeftSeconds => 'còn dưới 1 phút';
+
+  @override
+  String get mgenBlockMissing =>
+      'Máy này chưa có bộ tạo nhạc nên chưa dùng được.';
+
+  @override
+  String get mgenBlockMemory =>
+      'Máy này không đủ bộ nhớ để tạo nhạc (cần RAM từ 8 GB).';
+
+  @override
+  String get mgenErrorMemory =>
+      'Không đủ bộ nhớ trống. Đóng bớt ứng dụng khác rồi thử lại.';
+
+  @override
+  String get mgenErrorDisk => 'Không ghi được file, có thể ổ đĩa đã đầy.';
+
+  @override
+  String get mgenErrorFailed =>
+      'Tạo nhạc không thành công. Thử lại, hoặc chọn độ dài ngắn hơn.';
+
+  @override
+  String mgenSeconds(int n) {
+    return '$n giây';
+  }
+
+  @override
+  String mgenMinutes(int n) {
+    return '$n phút';
+  }
+
+  @override
+  String mgenLeftMinutes(int n) {
+    return 'còn khoảng $n phút';
+  }
+
+  @override
+  String mgenEstimate(int n) {
+    return 'Máy này cần khoảng $n phút cho độ dài đã chọn.';
+  }
+
+  @override
+  String get mgenSlow =>
+      'Lần đầu chưa ước tính được. Máy không có card đồ hoạ rời có thể cần khoảng 10 phút cho mỗi phút nhạc; cứ để chạy nền và làm việc khác.';
+
+  @override
+  String get musicImportShort => 'Nhập';
+
+  @override
+  String get musicExtractShort => 'Trích';
 }

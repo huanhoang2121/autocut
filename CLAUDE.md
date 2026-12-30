@@ -119,5 +119,8 @@ Mỗi tính năng có mã `F-xxx` (ví dụ `F-001 Cắt clip`) dùng xuyên su�
 ## Quyết định đã chốt (2026-12-26) — tiêu đề talkshow
 - Tự dựng talkshow (F-063): tiêu đề clip tự rút câu hỏi còn vừa đủ ý, tối đa 2 dòng, không chép cả câu (thay cho "dài quá thì gắn cờ để người dùng tự rút gọn" ở riêng phần này). Vẫn không co chữ, không cắt giữa vế câu; người dùng sửa được.
 
+## Quyết định đã chốt (2026-12-30) — tạo nhạc nền
+- F-081: người dùng mô tả, app tự tạo nhạc nền **không lời, đúng vibe vlog**; độ dài chọn sẵn 30 giây / 1 / 2 / 3 phút; chạy trên máy, máy nào đủ sức thì mở. Dùng cả hai: ACE-Step 1.5 (Windows, Mac) và YuE2 (Mac). Không đóng gói mô hình YuE2 trong app vì giấy phép.
+
 ## Phạm vi
 Nguồn sự thật về tính năng là `docs/01-requirements/backlog.md`.
