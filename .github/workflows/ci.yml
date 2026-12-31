@@ -371,16 +371,6 @@ jobs:
       - name: Analyze
         working-directory: app
         run: flutter analyze --no-pub
-      # Start the packed app and use it. The virtual graphics card of these
-      # machines hangs, even for Flutter alone: preview and export are tried on
-      # the Apple chip (engine-macos-apple-chip).
-      - name: Try the app
-        timeout-minutes: 15
-        env:
-          SMOKE_NO_GPU: 1
-        run: |
-          code=0
-          bash scripts/smoke-macos.sh app/build/macos/Build/Products/Release/autocut.app smoke > smoke.log 2>&1 || code=$?
-          cat smoke.log
-          echo "::notice::$(tail -60 smoke.log | cut -c1-900 | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
-          exit $code
+      # The app is not started here: the virtual graphics card of the Intel
+      # machines hangs as soon as a window draws and takes the machine with it.
+      # It is used on an Apple chip instead (engine-macos-apple-chip).

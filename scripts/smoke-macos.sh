@@ -4,8 +4,6 @@
 #
 #   smoke-macos.sh <autocut.app> <output folder> [ffprobe]
 #
-# SMOKE_NO_GPU=1 leaves out the steps that draw (preview, export).
-#
 # Refuses to run where Autocut already has data: it switches the control
 # channel on and leaves a project behind.
 set -euo pipefail
@@ -69,18 +67,16 @@ sleep 2
 try import 700 import "$MEDIA/h264_aac_320x180_2s.mp4" "$MEDIA/hevc_opengop_2s.mp4" --to-timeline
 sleep 3
 try get 700 get
-if [ -z "${SMOKE_NO_GPU:-}" ]; then
-  try snapshot 400 snapshot --at 0.5,2.5 --size 640 -o "$OUT"
-  try seek 200 seek 0.5
-  try play 200 play
-  sleep 1
-  perl -e 'alarm 20; exec @ARGV' screencapture -x -t jpg "$OUT/screen.jpg" || echo "no screen picture"
-  sleep 1
-  try export 900 export "$OUT/smoke.mp4" --short-side 720 --wait
-  [ -s "$OUT/smoke.mp4" ] || { echo "no exported file"; failed=1; }
-  if [ -n "$PROBE" ]; then
-    "$PROBE" -v error -show_entries stream=codec_name,width,height,nb_frames -of csv=p=0 "$OUT/smoke.mp4" || failed=1
-  fi
+try snapshot 400 snapshot --at 0.5,2.5 --size 640 -o "$OUT"
+try seek 200 seek 0.5
+try play 200 play
+sleep 1
+perl -e 'alarm 20; exec @ARGV' screencapture -x -t jpg "$OUT/screen.jpg" || echo "no screen picture"
+sleep 1
+try export 900 export "$OUT/smoke.mp4" --short-side 720 --wait
+[ -s "$OUT/smoke.mp4" ] || { echo "no exported file"; failed=1; }
+if [ -n "$PROBE" ]; then
+  "$PROBE" -v error -show_entries stream=codec_name,width,height,nb_frames -of csv=p=0 "$OUT/smoke.mp4" || failed=1
 fi
 if [ -d "$APP/Contents/Frameworks/autocut_engine.framework/Resources/asr" ]; then
   try captions 500 captions --wait

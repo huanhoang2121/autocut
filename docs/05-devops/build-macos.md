@@ -44,6 +44,6 @@ Mỗi lần build là một chữ ký mới, nên macOS có thể hỏi lại qu
 | `Contents/Resources/cli/autocut` | Công cụ dòng lệnh và máy chủ MCP cho trợ lý AI |
 | `Contents/Resources/tools/yt-dlp_macos` | Trình tải video |
 
-`scripts/smoke-macos.sh` mở app đã đóng gói, tạo dự án, nhập clip, phát, xuất và nhận dạng giọng nói qua kênh điều khiển. Script chỉ chạy trên máy chưa từng dùng Autocut, để không đụng dữ liệu thật; CI chạy nó mỗi lần push (máy Intel của CI bỏ phần xem trước và xuất vì GPU ảo bị treo).
+`scripts/smoke-macos.sh` mở app đã đóng gói, tạo dự án, nhập clip, phát, xuất và nhận dạng giọng nói qua kênh điều khiển. Script chỉ chạy trên máy chưa từng dùng Autocut, để không đụng dữ liệu thật; CI chạy nó mỗi lần push, trên máy chip Apple (GPU ảo của máy Intel bị treo).
 
 Dữ liệu của app: `~/Library/Application Support/com.autocut.internal.autocut/Autocut`.

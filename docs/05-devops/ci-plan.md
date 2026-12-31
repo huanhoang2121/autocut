@@ -38,7 +38,7 @@ Hệ quả của repo công khai:
 | `engine-macos` | macos-15-intel | FFmpeg (có cache) và engine cho từng chip bằng `scripts/build-macos-engine.sh`; chip Intel chạy toàn bộ `ctest` | Máy ảo không có bộ mã hoá phần cứng, không loa, không micro |
 | `engine-macos-apple-chip` | macos-15 | Như trên, chạy test trên chip Apple; build app cho chip Apple, mở app, nhập clip, phát, chụp hình, xuất (`scripts/smoke-macos.sh`) | Không chặn CI. `TextRender.GoldenHashes` lệch, chỉ để tham khảo |
 | `app-windows` | windows-2025 | `pub get --enforce-lockfile`, `dart format`, `flutter analyze`, `flutter test` | Engine giả; test cần engine thật tự bỏ qua |
-| `app-macos` | macos-15-intel | Đóng app cho cả hai chip (`scripts/build-macos-app.sh`), `flutter analyze`, rồi mở app, nhập clip, nhận dạng giọng nói | GPU ảo của máy Intel bị treo (kể cả với Flutter), nên không thử xem trước và xuất ở đây. Chưa chạy `flutter test`. App **không** được lưu lại vì repo công khai |
+| `app-macos` | macos-15-intel | Đóng app cho cả hai chip (`scripts/build-macos-app.sh`), `flutter analyze` | Không mở app: GPU ảo của máy Intel treo khi có cửa sổ vẽ hình và kéo sập cả máy. Chưa chạy `flutter test`. App **không** được lưu lại vì repo công khai |
 
 - Trang Summary của mỗi job test ghi số test đạt/lỗi/bỏ qua, tên test bị bỏ qua và phần **không** được kiểm. Trên Windows, CI xanh **không** có nghĩa là xem trước, xuất hay nhận dạng giọng nói chạy đúng; các phần đó vẫn phải chạy test trên máy dev có FFmpeg và mô hình.
 - Chạy khi push nhánh bất kỳ, khi có pull request từ fork, hoặc bấm tay. Bỏ qua khi chỉ đổi `docs/`, `CLAUDE.md`, `.claude/`. Push mới huỷ lượt cũ cùng nhánh.
