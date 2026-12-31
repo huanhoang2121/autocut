@@ -38,6 +38,7 @@ struct Settings {
 struct Availability {
   bool system_h264 = false;
   bool system_hevc = false;
+  bool hardware_h264 = false;  // system_h264 without the software fallback
   bool x264 = false;
   bool x265 = false;
   bool desktop = true;  // x265 is desktop-only at MVP

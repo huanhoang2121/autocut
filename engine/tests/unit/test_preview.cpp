@@ -1,5 +1,5 @@
-// BE-6 spike S2: preview on Windows (D3D11) — offscreen render, pixel checks,
-// DXGI shared-handle interop as Flutter would open it.
+// BE-6: preview on the GPU — offscreen render, pixel checks,
+// shared-frame interop as Flutter would open it.
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -24,10 +24,15 @@
 #include "core/flicks.h"
 #include "text/text_layer.h"
 
-#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#if defined(AC_HAVE_GPU)
+#if defined(_WIN32)
 #include <d3d11.h>
 #include <wrl/client.h>
+#elif defined(__APPLE__)
+#include <CoreVideo/CoreVideo.h>
+#endif
 
+#include "gfx/compositor.h"
 #include "media/decoder.h"
 extern "C" {
 #include <libswscale/swscale.h>
@@ -220,7 +225,7 @@ double mean_luma(const std::vector<uint8_t>& a, int w, int y0, int y1) {
 
 }  // namespace
 
-#if !(defined(_WIN32) && defined(AC_HAVE_FFMPEG))
+#if !defined(AC_HAVE_GPU)
 
 TEST_F(PreviewTest, NotAvailableOnThisBuild) {
   ASSERT_EQ(ac_project_create(engine_, (root_ / "proj").u8string().c_str(),
@@ -411,7 +416,7 @@ TEST_F(PreviewTest, SpeedShowsTheRightSourceFrame) {
   EXPECT_LT(mad(render_at(p, &sig, 5 * F, 320, 180), at20, 320, 0, 180), 0.01);
 }
 
-TEST_F(PreviewTest, SharedTextureOpensOnAnotherDeviceLikeFlutter) {
+TEST_F(PreviewTest, SharedFrameIsReadableLikeFlutterDoes) {
   const std::string v = fixture("h264_aac_320x180_2s.mp4");
   make_project("9:16", v, probe(v));
   FrameSignal& sig = new_signal();
@@ -419,8 +424,8 @@ TEST_F(PreviewTest, SharedTextureOpensOnAnotherDeviceLikeFlutter) {
   ac_native_frame f;
   std::memset(&f, 0, sizeof(f));
   f.struct_size = sizeof(f);
-  EXPECT_EQ(ac_preview_acquire_frame(p, &f), AC_ERR_INVALID_STATE);  // no DXGI output yet
-  ASSERT_TRUE(set_output(p, AC_OUTPUT_WIN_DXGI_SHARED, 270, 480));
+  EXPECT_EQ(ac_preview_acquire_frame(p, &f), AC_ERR_INVALID_STATE);  // no shared output yet
+  ASSERT_TRUE(set_output(p, ac::gfx::kNativeOutput, 270, 480));
   const auto cpu = render_at(p, &sig, S / 2, 270, 480);
   ASSERT_EQ(ac_preview_acquire_frame(p, &f), AC_OK) << ac_last_error_message();
   EXPECT_EQ(f.width, 270);
@@ -428,6 +433,7 @@ TEST_F(PreviewTest, SharedTextureOpensOnAnotherDeviceLikeFlutter) {
   EXPECT_EQ(f.frame_time, S / 2);
   ASSERT_NE(f.handle, nullptr);
 
+#if defined(_WIN32)
   // A second device (Flutter's ANGLE device stand-in) opens the legacy shared handle.
   using Microsoft::WRL::ComPtr;
   ComPtr<ID3D11Device> dev;
@@ -457,6 +463,22 @@ TEST_F(PreviewTest, SharedTextureOpensOnAnotherDeviceLikeFlutter) {
     }
   }
   ctx->Unmap(staging.Get(), 0);
+#else
+  auto* buffer = static_cast<CVPixelBufferRef>(f.handle);
+  EXPECT_EQ(CVPixelBufferGetPixelFormatType(buffer), kCVPixelFormatType_32BGRA);
+  ASSERT_EQ(CVPixelBufferLockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly), kCVReturnSuccess);
+  int mismatches = 0;
+  for (int y = 0; y < 480; ++y) {
+    const auto* row = static_cast<const uint8_t*>(CVPixelBufferGetBaseAddress(buffer)) +
+                      static_cast<size_t>(y) * CVPixelBufferGetBytesPerRow(buffer);
+    for (int x = 0; x < 270; ++x) {
+      const size_t i = (static_cast<size_t>(y) * 270 + x) * 4;
+      if (row[4 * x + 2] != cpu[i] || row[4 * x + 1] != cpu[i + 1] || row[4 * x] != cpu[i + 2]) ++mismatches;
+    }
+  }
+  CVPixelBufferUnlockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly);
+  CVPixelBufferRelease(buffer);
+#endif
   EXPECT_EQ(mismatches, 0);
 
   // Held frames are not overwritten: render twice more, the first handle keeps its content.
@@ -468,6 +490,9 @@ TEST_F(PreviewTest, SharedTextureOpensOnAnotherDeviceLikeFlutter) {
   EXPECT_NE(f2.frame_id, f.frame_id);
   EXPECT_NE(f2.handle, f.handle);
   render_at(p, &sig, 3 * S / 2, 270, 480);  // the third slot
+#if defined(__APPLE__)
+  CVPixelBufferRelease(static_cast<CVPixelBufferRef>(f2.handle));
+#endif
   EXPECT_EQ(ac_preview_release_frame(p, f.frame_id), AC_OK);
   EXPECT_EQ(ac_preview_release_frame(p, f2.frame_id), AC_OK);
   EXPECT_EQ(ac_preview_release_frame(p, f2.frame_id), AC_ERR_NOT_FOUND);
@@ -632,10 +657,12 @@ TEST_F(PreviewTest, AudioClockOnNullDevice) {
   EXPECT_LT(std::fabs(st.av_offset_ms), 60.0);
   // Seek while playing re-anchors the clock there.
   ASSERT_EQ(ac_preview_seek(p, S / 4, AC_SEEK_EXACT), AC_OK);
+  const auto t1 = std::chrono::steady_clock::now();
   std::this_thread::sleep_for(150ms);
   const int64_t after = ac_preview_get_position(p);
+  const double since = std::chrono::duration<double>(std::chrono::steady_clock::now() - t1).count();
   EXPECT_GE(after, S / 4);
-  EXPECT_LT(after, S / 4 + S / 4);
+  EXPECT_LT(static_cast<double>(after - S / 4) / S, since + 0.12);  // a busy machine sleeps longer
   ASSERT_EQ(ac_preview_pause(p), AC_OK);
 }
 
@@ -689,7 +716,7 @@ TEST_F(PreviewTest, BenchRenderLatency) {
     FrameSignal& sig = new_signal();
     ac_preview* p = make_preview(&sig);
     ac::api::preview_force_software_decode(p, force_sw);
-    ASSERT_TRUE(set_output(p, AC_OUTPUT_WIN_DXGI_SHARED, 1920, 1080));
+    ASSERT_TRUE(set_output(p, ac::gfx::kNativeOutput, 1920, 1080));
     render_at(p, &sig, 0, 1920, 1080);
     ac_preview_reset_stats(p);
     const auto t0 = std::chrono::steady_clock::now();
@@ -740,7 +767,7 @@ TEST_F(PreviewTest, BenchPlaybackAndScrub) {
     previews_.push_back(p);
     ac::api::preview_force_software_decode(p, force_sw);
     ASSERT_EQ(ac_preview_set_frame_ready_callback(p, &on_frame, &sig), AC_OK);
-    ASSERT_TRUE(set_output(p, AC_OUTPUT_WIN_DXGI_SHARED, 1920, 1080));
+    ASSERT_TRUE(set_output(p, ac::gfx::kNativeOutput, 1920, 1080));
     render_at(p, &sig, 0, 1920, 1080);
     ac_preview_reset_stats(p);
     ASSERT_EQ(ac_preview_play(p), AC_OK);

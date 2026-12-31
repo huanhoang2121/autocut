@@ -1,10 +1,10 @@
-// Pictures drawn by the renderer that preview and export share (Windows +
-// FFmpeg only): PNG sources written by the test, pixels read back.
+// Pictures drawn by the renderer that preview and export share (builds
+// with a GPU backend): PNG sources written by the test, pixels read back.
 #pragma once
 
 #include "model_test_util.h"
 
-#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#if defined(AC_HAVE_GPU)
 
 #include <array>
 #include <cstdint>
@@ -85,7 +85,7 @@ class PictureTest : public ModelTest {
     dir_ = std::filesystem::temp_directory_path() / ("autocut_pic_" + std::to_string(rd()));
     std::filesystem::create_directories(dir_);
     std::string msg;
-    gfx_ = gfx::D3D11Context::create(0, &msg);
+    gfx_ = gfx::GpuContext::create(0, &msg);
     ASSERT_TRUE(gfx_) << msg;
     comp_ = std::make_unique<gfx::Compositor>();
     ASSERT_TRUE(comp_->init(*gfx_, &msg)) << msg;
@@ -120,7 +120,7 @@ class PictureTest : public ModelTest {
   }
 
   std::filesystem::path dir_;
-  std::unique_ptr<gfx::D3D11Context> gfx_;
+  std::unique_ptr<gfx::GpuContext> gfx_;
   std::unique_ptr<gfx::Compositor> comp_;
   std::unique_ptr<render::TimelineRenderer> renderer_;
   render::RenderStats stats_;

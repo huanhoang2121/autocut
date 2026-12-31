@@ -7,8 +7,8 @@
 //   D3D11VA zero-copy decode, WARP fallback when there is no usable GPU.
 // - FrameUploader: decoded frame -> shader-ready planes (YUV420P upload,
 //   D3D11VA NV12/P010 GPU copy, anything else via swscale to RGBA).
-// - Compositor: BGRA8 render targets (optionally shareable), YUV->RGB, alpha
-//   blended textured quads, solid fills, GPU completion wait, RGBA readback.
+// - Compositor: the Painter (gfx/layer.h) on BGRA8 render targets (optionally
+//   shareable), GPU completion wait, RGBA readback.
 #pragma once
 
 #if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
@@ -22,8 +22,8 @@
 #include <string>
 #include <vector>
 
+#include "gfx/layer.h"
 #include "media/ffmpeg_util.h"
-#include "render/layout.h"
 
 struct SwsContext;
 
@@ -55,25 +55,6 @@ class D3D11Context {
   int64_t luid_ = 0;
   bool warp_ = false;
 };
-
-// Shader input for one decoded frame.
-struct FrameTexture {
-  int32_t mode = 0;  // 0 = Y,U,V planes; 1 = NV12/P010 (Y, UV); 2 = RGBA; 5 = RGBA, kSoftAlpha
-  ID3D11ShaderResourceView* srv[3] = {nullptr, nullptr, nullptr};
-  std::array<float, 12> yuv_to_rgb{};  // 3 rows of (y, u, v, 1) weights
-  double width = 0;   // frame size with the sample aspect ratio applied
-  double height = 0;
-  bool hardware = false;
-  bool has_alpha = false;  // RGBA picture with see-through pixels
-};
-
-// Mode for see-through RGBA that is not drawn 1:1. Colours are weighted by their
-// alpha, so whatever colour a transparent pixel hides never shows at the edges,
-// and shrinking averages every source pixel.
-inline constexpr int32_t kSoftAlpha = 5;
-
-// Rows of the YUV -> RGB matrix for a frame (BT.601/709, limited/full range).
-std::array<float, 12> yuv_matrix(const AVFrame* f);
 
 class FrameUploader {
  public:
@@ -107,7 +88,7 @@ struct RenderTarget {
   int32_t height = 0;
 };
 
-class Compositor {
+class Compositor : public Painter {
  public:
   bool init(D3D11Context& ctx, std::string* message);
   std::shared_ptr<RenderTarget> make_target(int32_t w, int32_t h, bool shared, std::string* message);
@@ -116,43 +97,27 @@ class Compositor {
   // pixels) with `background`; draw() maps canvas pixels into that rectangle.
   void begin(RenderTarget& target, const std::array<int32_t, 4>& canvas_rect, int32_t canvas_w,
              int32_t canvas_h, const std::array<float, 4>& background);
-  void draw(const FrameTexture& tex, const ac::render::Quad& quad, float opacity = 1.0f,
-            const ac::render::QuadShape* shape = nullptr);
-  // Fills the canvas with the quad under a Gaussian blur of `sigma` canvas
-  // pixels. Works at a size that depends on the canvas and sigma only, so
-  // preview and export look the same.
-  void draw_blurred(const FrameTexture& tex, const ac::render::Quad& quad, double sigma);
-  // Draws until end_group() go to a transparent layer that then lands on the
-  // canvas as one picture. False: no layer (draw directly).
-  bool begin_group();
-  void end_group(float opacity);
   // Submits and waits until the GPU finished (the frame can then be shared).
   void finish();
   // Copies the target into dst as RGBA8.
   bool read_rgba(RenderTarget& target, uint8_t* dst, int32_t dst_stride, std::string* message);
 
  private:
-  struct BlurPass {
-    float dx = 0, dy = 0;  // one texel along the pass
-    double sigma = 0;      // in texels
-  };
   struct Surface {
     ComPtr<ID3D11Texture2D> texture;
     ComPtr<ID3D11RenderTargetView> rtv;
     ComPtr<ID3D11ShaderResourceView> srv;
     int32_t w = 0, h = 0;
   };
-  void bind_canvas();
-  bool bind_surface(size_t index, int32_t w, int32_t h);  // clears it black
-  bool bind(Surface& s, int32_t w, int32_t h, float clear_alpha);
-  void draw_layer(const FrameTexture& tex, const ac::render::Quad& quad, float opacity,
-                  const ac::render::QuadShape* shape, const BlurPass* blur);
+  void bind_canvas() override;
+  bool bind_surface(size_t index, int32_t w, int32_t h, float clear_alpha) override;
+  void* surface_plane(size_t index) override { return surfaces_[index].srv.Get(); }
+  void submit(const LayerConstants& k, const FrameTexture& tex) override;
 
   D3D11Context* ctx_ = nullptr;
   ID3D11RenderTargetView* target_ = nullptr;  // between begin() and finish()
   D3D11_VIEWPORT canvas_{};
-  std::vector<Surface> surfaces_;  // blur steps, reused between frames
-  Surface group_;
+  std::vector<Surface> surfaces_;  // reused between frames
   ComPtr<ID3D11VertexShader> vs_;
   ComPtr<ID3D11PixelShader> ps_;
   ComPtr<ID3D11Buffer> cb_;
@@ -161,7 +126,6 @@ class Compositor {
   ComPtr<ID3D11RasterizerState> raster_;
   ComPtr<ID3D11Query> done_;
   ComPtr<ID3D11Texture2D> staging_;
-  int32_t cw_ = 1, ch_ = 1;
 };
 
 // GPU RGB -> NV12 (BT.709, limited range) for export: renders the luma plane

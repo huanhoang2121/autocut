@@ -1,6 +1,6 @@
 #include "export/exporter.h"
 
-#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#if defined(AC_HAVE_GPU)
 
 #include <algorithm>
 #include <cctype>
@@ -16,7 +16,7 @@
 #include "audio/audio_reader.h"
 #include "audio/mixer.h"
 #include "export/encoder.h"
-#include "gfx/d3d11_compositor.h"
+#include "gfx/compositor.h"
 #include "persist/file_io.h"
 #include "render/timeline_renderer.h"
 
@@ -60,8 +60,8 @@ api::TaskOutcome run_export(const ExportJob& job, core::TaskContext& ctx, api::P
 
   // GPU.
   std::string msg;
-  std::unique_ptr<gfx::D3D11Context> gfx = gfx::D3D11Context::create(0, &msg);
-  if (!gfx) return {AC_ERR_GPU, {}, "no D3D11 device: " + msg};
+  std::unique_ptr<gfx::GpuContext> gfx = gfx::GpuContext::create(0, &msg);
+  if (!gfx) return {AC_ERR_GPU, {}, "no GPU device: " + msg};
   gfx::Compositor comp;
   if (!comp.init(*gfx, &msg)) return {AC_ERR_GPU, {}, msg};
   std::shared_ptr<gfx::RenderTarget> target = comp.make_target(w, h, false, &msg);

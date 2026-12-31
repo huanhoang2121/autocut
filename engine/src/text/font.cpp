@@ -548,7 +548,17 @@ std::string default_resources_dir() {
 #else
   Dl_info info{};
   if (dladdr(reinterpret_cast<void*>(&default_resources_dir), &info) == 0 || info.dli_fname == nullptr) return {};
-  return (fs::u8path(info.dli_fname).parent_path() / "resources").u8string();
+  const fs::path dir = fs::u8path(info.dli_fname).parent_path();
+#if defined(__APPLE__)
+  // In the app the library is a framework, whose folder is named with a capital.
+  std::error_code ec;
+  if (fs::exists(dir / "Resources" / "fonts", ec)) return (dir / "Resources").u8string();
+  // Build tree: lib/ holds the library, bin/ the resources.
+  if (!fs::exists(dir / "resources", ec) && fs::exists(dir.parent_path() / "bin" / "resources", ec)) {
+    return (dir.parent_path() / "bin" / "resources").u8string();
+  }
+#endif
+  return (dir / "resources").u8string();
 #endif
 }
 

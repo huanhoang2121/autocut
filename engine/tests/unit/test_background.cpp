@@ -163,7 +163,7 @@ TEST(CoverQuad, FillsTheCanvasForEveryTurn) {
   }
 }
 
-#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#if defined(AC_HAVE_GPU)
 
 using testing::Image;
 using testing::Rgb;

@@ -4,6 +4,10 @@
 #include <cstdio>
 #include <vector>
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
 namespace ac::cache {
 
 namespace fs = std::filesystem;
@@ -41,7 +45,7 @@ void touch(const fs::path& file) {
 }  // namespace
 
 int64_t default_quota_bytes() noexcept {
-#if defined(__ANDROID__) || (defined(__APPLE__) && defined(AC_PLATFORM_IOS))
+#if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
   return int64_t{4} * 1024 * 1024 * 1024;
 #else
   return int64_t{20} * 1024 * 1024 * 1024;

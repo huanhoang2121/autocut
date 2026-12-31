@@ -1,8 +1,8 @@
-// Export task body (BE-8, F-023): timeline -> D3D11 offscreen render -> NV12 ->
-// video encoder, audio graph -> AAC, muxed into MP4/MOV. Windows + FFmpeg.
+// Export task body (BE-8, F-023): timeline -> GPU offscreen render -> NV12 ->
+// video encoder, audio graph -> AAC, muxed into MP4/MOV. Builds with a GPU backend.
 #pragma once
 
-#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#if defined(AC_HAVE_GPU)
 
 #include <functional>
 #include <map>

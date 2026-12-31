@@ -9,6 +9,10 @@
 
 #include <nlohmann/json.hpp>
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
@@ -51,7 +55,7 @@ void configure_video(AVCodecContext* c, const Settings& s, int32_t w, int32_t h,
     c->rc_buffer_size = static_cast<int>(std::min<int64_t>(INT32_MAX, rate * 2));
     if (x264) c->profile = AV_PROFILE_H264_HIGH;
   } else {
-    // OS encoders (Media Foundation, later VideoToolbox / MediaCodec): VBR at the table bitrate.
+    // OS encoders (Media Foundation, VideoToolbox, later MediaCodec): VBR at the table bitrate.
     c->bit_rate = rate;
     c->rc_max_rate = rate * 3 / 2;
     c->max_b_frames = 0;
@@ -61,6 +65,11 @@ void configure_video(AVCodecContext* c, const Settings& s, int32_t w, int32_t h,
       av_dict_set(opts, "rate_control", "u_vbr", 0);
       av_dict_set(opts, "scenario", "archive", 0);
       av_dict_set_int(opts, "quality", mf_quality(s.preset), 0);
+    } else if (spec.ffmpeg_name.find("_videotoolbox") != std::string::npos) {
+      // Without either flag VideoToolbox must use the hardware or refuse.
+      if (!spec.hw_flag) av_dict_set(opts, "require_sw", "1", 0);
+      if (s.preset == Preset::Fast) av_dict_set(opts, "prio_speed", "1", 0);
+      if (s.codec == Codec::Hevc) c->rc_max_rate = 0;  // not every HEVC encoder has a limit
     }
   }
 }
@@ -111,6 +120,9 @@ std::vector<EncoderSpec> encoder_candidates(const Settings& s) {
 #if defined(_WIN32)
   // LGPL builds: the Media Foundation software MFT is the software fallback for H.264.
   if (h264 && s.encoder == EncoderKind::System) v.push_back({"h264_mf", false, false, "h264_mf_software"});
+#elif defined(__APPLE__)
+  // The same on Apple: VideoToolbox has a software H.264 encoder.
+  if (h264 && s.encoder == EncoderKind::System) v.push_back({"h264_videotoolbox", false, false, "h264_videotoolbox_software"});
 #endif
   return v;
 }
@@ -126,13 +138,14 @@ const Availability& encoder_availability() {
       const bool ok = has_encoder(name.c_str()) && try_open(s, 640, 360, {name, true, true, name}, nullptr, 0).empty();
       (c == Codec::H264 ? r.system_h264 : r.system_hevc) = ok;
     }
+    r.hardware_h264 = r.system_h264;
     r.x264 = has_encoder("libx264");
     r.x265 = has_encoder("libx265");
-#if defined(_WIN32)
-    // H.264 software MFT ships with Windows: "system" h264 stays usable via fallback.
+#if defined(_WIN32) || defined(__APPLE__)
+    // Windows and macOS bring a software H.264 encoder: "system" h264 stays usable via fallback.
     if (!r.system_h264) {
       s.codec = Codec::H264;
-      r.system_h264 = try_open(s, 640, 360, {"h264_mf", false, false, "h264_mf_software"}, nullptr, 0).empty();
+      r.system_h264 = try_open(s, 640, 360, {system_encoder_name(Codec::H264), false, false, "software"}, nullptr, 0).empty();
     }
 #endif
 #if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
@@ -146,8 +159,8 @@ const Availability& encoder_availability() {
 std::string encode_capabilities_json() {
   const Availability& a = encoder_availability();
   using Json = nlohmann::json;
-  const auto sys = [](bool ok, Codec c) {
-    Json j{{"available", ok}, {"hw", ok}, {"name", system_encoder_name(c)}};
+  const auto sys = [](bool ok, bool hw, Codec c) {
+    Json j{{"available", ok}, {"hw", hw}, {"name", system_encoder_name(c)}};
     if (!ok) j["reason"] = "init_failed";
     return j;
   };
@@ -157,8 +170,8 @@ std::string encode_capabilities_json() {
     else if (desktop_only && !a.desktop) j["reason"] = "desktop_only";
     return j;
   };
-  Json e{{"h264", {{"encoders", {{"system", sys(a.system_h264, Codec::H264)}, {"x264", soft(a.x264, "slow", false)}}}}},
-         {"hevc", {{"encoders", {{"system", sys(a.system_hevc, Codec::Hevc)}, {"x265", soft(a.x265, "very_slow", true)}}}}}};
+  Json e{{"h264", {{"encoders", {{"system", sys(a.system_h264, a.hardware_h264, Codec::H264)}, {"x264", soft(a.x264, "slow", false)}}}}},
+         {"hevc", {{"encoders", {{"system", sys(a.system_hevc, a.system_hevc, Codec::Hevc)}, {"x265", soft(a.x265, "very_slow", true)}}}}}};
   return e.dump();
 }
 

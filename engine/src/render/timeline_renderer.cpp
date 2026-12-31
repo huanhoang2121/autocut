@@ -1,6 +1,6 @@
 #include "render/timeline_renderer.h"
 
-#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#if defined(AC_HAVE_GPU)
 
 #include <algorithm>
 #include <chrono>
@@ -155,6 +155,7 @@ void TimelineRenderer::draw_texts(const model::Document& doc, int64_t t, int32_t
 void TimelineRenderer::render(const model::Document& doc, int64_t t, gfx::RenderTarget& target,
                               const PathResolver& resolve, bool fast, RenderStats* stats) {
   using Clock = std::chrono::steady_clock;
+  const gfx::AutoreleaseScope scope;
   RenderStats st;
   const int32_t cw = doc.settings.canvas_w;
   const int32_t ch = doc.settings.canvas_h;

@@ -1,7 +1,7 @@
-// Preview (engine-api §5, ADR-003), spike S2 — Windows D3D11 backend.
+// Preview (engine-api §5, ADR-003) on the GPU backend of the platform.
 // One render thread per preview renders the frame at the requested timeline
-// time into a ring of BGRA8 targets: legacy-shared textures for Flutter
-// (AC_OUTPUT_WIN_DXGI_SHARED, pull via acquire/release) or plain textures read
+// time into a ring of BGRA8 targets: shared textures for Flutter
+// (AC_OUTPUT_WIN_DXGI_SHARED, AC_OUTPUT_APPLE_PIXEL_BUFFER, pull via acquire/release) or plain textures read
 // back by ac_preview_read_pixels (AC_OUTPUT_CPU_RGBA).
 // Playback (BE-7): an audio thread mixes the timeline (audio/mixer) into a
 // miniaudio device whose played-frame count is the master clock; without audio
@@ -31,18 +31,23 @@
 #include "audio/audio_output.h"
 #include "autocut_engine.h"
 
-#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#if defined(AC_HAVE_GPU)
 #define AC_HAVE_PREVIEW 1
 #include "audio/audio_reader.h"
 #include "audio/mixer.h"
-#include "gfx/d3d11_compositor.h"
+#include "gfx/compositor.h"
+#if defined(_WIN32)
 // clang-format off
 #include <windows.h>
 #include <timeapi.h>
 // clang-format on
+#endif
 #include "media/decoder.h"
 #include "render/layout.h"
 #include "render/timeline_renderer.h"
+#if defined(__APPLE__)
+#include <CoreFoundation/CoreFoundation.h>
+#endif
 #endif
 
 using ac::api::guard;
@@ -50,7 +55,7 @@ using ac::api::OwnedEvent;
 using ac::api::set_error;
 
 namespace {
-[[maybe_unused]] constexpr const char* kNotHere = "GPU preview is implemented for Windows (D3D11) only so far (BE-6 spike S2)";
+[[maybe_unused]] constexpr const char* kNotHere = "this engine build has no GPU backend or no FFmpeg (BE-6)";
 }  // namespace
 
 #if defined(AC_HAVE_PREVIEW)
@@ -58,7 +63,6 @@ namespace {
 namespace {
 
 using Clock = std::chrono::steady_clock;
-constexpr int kRingSize = 3;
 constexpr auto kPlayTick = std::chrono::milliseconds(4);  // clock publish period while playing
 constexpr int kAudioChunk = 480;                          // 10 ms
 constexpr int kAudioTarget = ac::audio::kRate * 3 / 20;   // keep 150 ms queued
@@ -151,7 +155,7 @@ struct ac_preview {
   ac::audio::Mixer mixer;
 
   // Render-thread only.
-  std::unique_ptr<ac::gfx::D3D11Context> gfx;
+  std::unique_ptr<ac::gfx::GpuContext> gfx;
   std::unique_ptr<ac::gfx::Compositor> comp;
   std::unique_ptr<ac::render::TimelineRenderer> renderer;  // decoders per media
   std::thread thread;
@@ -266,7 +270,7 @@ void ac_preview::apply_output(const ac_output_target& out) {
   if (!gfx || (out.adapter_luid != 0 && out.adapter_luid != gfx->adapter_luid())) {
     renderer.reset();
     comp.reset();
-    gfx = ac::gfx::D3D11Context::create(out.adapter_luid, &msg);
+    gfx = ac::gfx::GpuContext::create(out.adapter_luid, &msg);
     if (gfx) {
       comp = std::make_unique<ac::gfx::Compositor>();
       if (!comp->init(*gfx, &msg)) {
@@ -292,8 +296,8 @@ void ac_preview::apply_output(const ac_output_target& out) {
     w = std::max(1, static_cast<int32_t>(w * s));
     h = std::max(1, static_cast<int32_t>(h * s));
   }
-  const bool shared = out.kind == AC_OUTPUT_WIN_DXGI_SHARED;
-  for (int i = 0; i < kRingSize; ++i) {
+  const bool shared = out.kind == ac::gfx::kNativeOutput;
+  for (int i = 0; i < ac::gfx::kPreviewFrames; ++i) {
     auto slot = std::make_shared<Slot>();
     slot->target = comp->make_target(w, h, shared, &msg);
     if (!slot->target) {
@@ -371,11 +375,13 @@ void ac_preview::run() {
   const auto set_fine_timer = [&](bool on) {
     if (on == fine_timer) return;
     fine_timer = on;
+#if defined(_WIN32)
     if (on) {
       timeBeginPeriod(1);
     } else {
       timeEndPeriod(1);
     }
+#endif
   };
   for (;;) {
     ac_output_target out{};
@@ -758,12 +764,12 @@ AC_API ac_result ac_preview_set_output(ac_preview* preview, const ac_output_targ
     if (target == nullptr || target->struct_size < sizeof(ac_output_target)) {
       return set_error(AC_ERR_INVALID_ARGUMENT, "ac_preview_set_output: target (struct_size) required");
     }
-    if (target->kind == AC_OUTPUT_ANDROID_NATIVE_WINDOW || target->kind == AC_OUTPUT_APPLE_PIXEL_BUFFER) {
-      return set_error(AC_ERR_UNSUPPORTED_ON_DEVICE, "ac_preview_set_output: output kind not available on Windows");
-    }
-    if (target->kind != AC_OUTPUT_NONE && target->kind != AC_OUTPUT_WIN_DXGI_SHARED &&
-        target->kind != AC_OUTPUT_CPU_RGBA) {
+    if (target->kind < AC_OUTPUT_NONE || target->kind > AC_OUTPUT_CPU_RGBA) {
       return set_error(AC_ERR_INVALID_ARGUMENT, "ac_preview_set_output: unknown kind %d", target->kind);
+    }
+    if (target->kind != AC_OUTPUT_NONE && target->kind != ac::gfx::kNativeOutput &&
+        target->kind != AC_OUTPUT_CPU_RGBA) {
+      return set_error(AC_ERR_UNSUPPORTED_ON_DEVICE, "ac_preview_set_output: output kind not available on this system");
     }
     if (target->kind != AC_OUTPUT_NONE &&
         (target->width < 1 || target->height < 1 || target->width > 8192 || target->height > 8192)) {
@@ -795,8 +801,8 @@ AC_API ac_result ac_preview_acquire_frame(ac_preview* preview, ac_native_frame* 
       return set_error(AC_ERR_INVALID_ARGUMENT, "ac_preview_acquire_frame: out_frame (struct_size) required");
     }
     std::lock_guard<std::mutex> lock(preview->m);
-    if (preview->output.kind != AC_OUTPUT_WIN_DXGI_SHARED) {
-      return set_error(AC_ERR_INVALID_STATE, "ac_preview_acquire_frame: output is not AC_OUTPUT_WIN_DXGI_SHARED");
+    if (preview->output.kind != ac::gfx::kNativeOutput) {
+      return set_error(AC_ERR_INVALID_STATE, "ac_preview_acquire_frame: the output shares no frames");
     }
     if (!preview->latest) {
       return set_error(AC_ERR_NOT_FOUND, "ac_preview_acquire_frame: no frame yet%s%s",
@@ -810,6 +816,9 @@ AC_API ac_result ac_preview_acquire_frame(ac_preview* preview, ac_native_frame* 
     out->width = s->target->width;
     out->height = s->target->height;
     out->handle = s->target->shared_handle;
+#if defined(__APPLE__)
+    CFRetain(out->handle);  // the caller owns one reference (CVPixelBufferRef)
+#endif
     return AC_OK;
   });
 }

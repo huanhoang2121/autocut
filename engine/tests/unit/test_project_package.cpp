@@ -38,7 +38,7 @@
 #if defined(__APPLE__)
 #include <mach-o/dyld.h>
 #endif
-#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#if defined(AC_HAVE_GPU)
 #include "audio/audio_reader.h"
 #include "media/decoder.h"
 #include "partial_test_util.h"
@@ -1293,7 +1293,7 @@ TEST_F(ProjectPackage, KilledAtAnyStep) {
 }
 
 // --- pictures ----------------------------------------------------------------------------
-#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#if defined(AC_HAVE_GPU)
 TEST_F(ProjectPackage, SamePicturesAndSoundAfterImport) {
   const fs::path fixture = fs::u8path(AC_TEST_FIXTURES_DIR) / "media" / "h264_aac_320x180_2s.mp4";
   const fs::path src = a_->projects() / "p_film";
@@ -1703,9 +1703,11 @@ TEST_F(UsedRanges, BenchLongRecording) {
     const double used = static_cast<double>(fs::file_size(x));
     std::printf("[ info ] used ranges: %.1f MB, estimate %+.2f %%\n", used / 1e6,
                 100.0 * (e.json["kinds"]["used_ranges"]["bytes"].get<double>() / used - 1));
+#if defined(_WIN32)
     PROCESS_MEMORY_COUNTERS c;
     GetProcessMemoryInfo(GetCurrentProcess(), &c, sizeof(c));
     std::printf("[ info ] memory at most %.0f MB\n", static_cast<double>(c.PeakPagefileUsage) / 1048576.0);
+#endif
     fs::remove(x);
     timed("export, full", file, [&] { EXPECT_TRUE(a_->pack(src, y).ok()); });
     std::printf("[ info ] full: %.1f MB, used ranges are %.1f %%\n", static_cast<double>(fs::file_size(y)) / 1e6,

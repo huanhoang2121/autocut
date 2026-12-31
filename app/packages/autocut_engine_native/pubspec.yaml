@@ -15,6 +15,10 @@ flutter:
   plugin:
     platforms:
       # Ships the engine DLL (+ FFmpeg) and the preview texture channel
-      # "autocut/preview". macOS / iOS / Android follow (DevOps-3, FE-8).
+      # "autocut/preview". iOS / Android follow (DevOps-3, FE-8).
       windows:
         pluginClass: AutocutEngineNativePluginCApi
+      # The preview texture channel only; scripts/build-macos-app.sh puts the
+      # engine into the app.
+      macos:
+        pluginClass: AutocutEngineNativePlugin

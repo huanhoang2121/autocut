@@ -65,7 +65,7 @@ Lớp `Yue2` (`data/yue2.dart`). App ưu tiên YuE2 trên Mac nếu đã cài, k
 - **Tiến độ** ước tính theo thời gian vì script không báo gì.
 - Script không kiểm tra còn sót tiếng hát hay không.
 - Mô hình không được đóng gói trong app (Q-F081-1).
-- App macOS đã tắt App Sandbox (2026-12-31) để chạy được Python nằm ngoài app. **Còn vướng:** bản macOS của app chưa có engine kèm theo (A1–A3 trong `docs/05-devops/macos-ios-gap.md`), nên chưa thử được cả luồng trên Mac.
+- App macOS đã tắt App Sandbox (2026-12-31) để chạy được Python nằm ngoài app. Bản macOS đã có engine kèm theo (`docs/05-devops/build-macos.md`), nhưng cả luồng tạo nhạc chưa thử trên Mac.
 
 Số đo từ phiên chạy trên Mac M4 16 GB:
 
@@ -77,4 +77,4 @@ Số đo từ phiên chạy trên Mac M4 16 GB:
 
 ## Chưa làm
 - Metal trên Mac; card NVIDIA và AMD chưa thử (dùng chung đường Vulkan).
-- Build cho macOS, lệnh tạo nhạc cho trợ lý AI (F-075).
+- Build ACE-Step cho macOS, lệnh tạo nhạc cho trợ lý AI (F-075).

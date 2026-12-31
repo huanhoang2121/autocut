@@ -10,9 +10,9 @@
 |---|---|---|
 | Windows 10/11 x64 | Windows (x64; arm64 tuỳ chọn), Android | Samsung S20 FE (Android, arm64-v8a) qua USB |
 | MacBook Pro M1 16 GB | macOS (universal arm64 + x86_64), iOS (arm64 + simulator), Android | iPhone 15 Pro Max, Samsung S20 FE |
-| GitHub Actions | Hiện có: engine không FFmpeg (Windows, macOS arm64), kiểm app; chưa build app (xem `ci-plan.md`) | — |
+| GitHub Actions | Hiện có: engine (Windows không FFmpeg; macOS đủ FFmpeg, hai chip), kiểm app, build và chạy thử app macOS (xem `ci-plan.md`) | — |
 
-iOS và macOS **chỉ build được trên Mac** (bắt buộc Xcode). Hiện engine cho Apple **chưa có xem trước, xuất video và FFmpeg**; việc còn thiếu ở [`macos-ios-gap.md`](macos-ios-gap.md). Android build được trên cả hai máy.
+iOS và macOS **chỉ build được trên Mac** (bắt buộc Xcode). Build bản macOS: [`build-macos.md`](build-macos.md). iOS chưa build được; việc còn thiếu ở [`macos-ios-gap.md`](macos-ios-gap.md). Android build được trên cả hai máy.
 
 ## 2. Phiên bản đề xuất
 

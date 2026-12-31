@@ -22,6 +22,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
+import 'package:path/path.dart' as p;
 
 import 'engine_api.dart';
 import 'ffi/ac_bindings.dart';
@@ -33,7 +34,15 @@ String defaultEngineLibraryPath() {
   final env = Platform.environment['AUTOCUT_ENGINE_LIB'];
   if (env != null && env.isNotEmpty) return env;
   if (Platform.isWindows) return 'autocut_engine.dll';
-  if (Platform.isMacOS || Platform.isIOS) {
+  if (Platform.isMacOS) {
+    return p.normalize(
+      p.join(
+        p.dirname(Platform.resolvedExecutable),
+        '../Frameworks/autocut_engine.framework/autocut_engine',
+      ),
+    );
+  }
+  if (Platform.isIOS) {
     return 'autocut_engine.framework/autocut_engine';
   }
   return 'libautocut_engine.so';

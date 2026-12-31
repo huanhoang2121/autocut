@@ -79,13 +79,13 @@ endif()
 set(AC_SERIAL_UNIT_TESTS
   RecorderTest.StartsAtTheMomentThePositionIsHeard
   RecorderTest.MicrophoneLostKeepsWhatWasSaid)
-set(AC_SERIAL_UNIT_TESTS_WINDOWS_FFMPEG  # exist only in the Windows FFmpeg build
+set(AC_SERIAL_UNIT_TESTS_GPU  # exist only in builds with a GPU backend
   PreviewTest.AudioClockOnNullDevice
   PreviewTest.PlayRangeGoesBackAndLeavesThePlayhead
   PreviewTest.PlayRangeEndsWithAnyOtherOrder
   RecorderApi.LinedUpWithThePreview)
-if(AC_WITH_FFMPEG AND WIN32)
-  list(APPEND AC_SERIAL_UNIT_TESTS ${AC_SERIAL_UNIT_TESTS_WINDOWS_FFMPEG})
+if(AC_HAVE_GPU)
+  list(APPEND AC_SERIAL_UNIT_TESTS ${AC_SERIAL_UNIT_TESTS_GPU})
 endif()
 list(JOIN AC_SERIAL_UNIT_TESTS ":" _ac_serial_filter)
 gtest_discover_tests(ac_engine_unit_tests

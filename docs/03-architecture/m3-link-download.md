@@ -3,7 +3,7 @@
 > 2026-12-30. Mô tả phần đã làm. Quyết định chọn thành phần tải: [ADR-007](adr/007-video-downloader.md).
 
 ## 1. Phạm vi
-- Windows. macOS dùng chung mã nguồn nhưng chưa đóng gói trình tải và chưa chạy thử. Điện thoại: chỉ có câu báo, không có ô dán link.
+- Windows. macOS dùng chung mã nguồn, trình tải nằm trong app nhưng chưa tải thử video nào trên Mac. Điện thoại: chỉ có câu báo, không có ô dán link.
 - Chỉ video công khai trên YouTube, từng link một (tối đa 20 link/lần); không danh sách phát, không cả kênh.
 - Chỉ lấy H.264 + AAC, tối đa 1080p: ghép lại, không mã hoá lại. Video có bản cao hơn mà app không mở được thì nói rõ trong hộp thoại.
 - Không đăng nhập, không cookie trình duyệt, không máy chủ trung gian.
@@ -46,4 +46,4 @@ Sửa phiên bản và SHA-256 trong `scripts/fetch-ytdlp.ps1`, chạy nó, buil
 - Mã nằm trong app, không tách gói `autocut_downloader`.
 - Chưa kèm Deno. Bản yt-dlp hiện tại vẫn lấy được 1080p60 H.264 khi không có, nhưng báo cách này sẽ bị bỏ.
 - Bản `yt-dlp.exe` một tệp mất 4–5 giây mỗi lần khởi động, nên phân tích mất 6–8 giây, lần đầu trong app đo được khoảng 15 giây (yêu cầu ≤ 5 giây). Bản giải nén sẵn khởi động nhanh hơn, chưa dùng.
-- Chưa có: điện thoại, macOS, chuyển đổi VP9/AV1, kéo để đổi thứ tự (có "Tải trước"), job kiểm tra trình tải hằng ngày.
+- Chưa có: điện thoại, chuyển đổi VP9/AV1, kéo để đổi thứ tự (có "Tải trước"), job kiểm tra trình tải hằng ngày.

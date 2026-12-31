@@ -1,10 +1,10 @@
 // Timeline -> GPU frame (BE-6/BE-8): decoders per media and the compositor
 // pass for one timeline time. Shared by preview (api_preview) and export.
-// Windows D3D11 + FFmpeg only. Not thread-safe: one owner thread, the caller
+// Builds with a GPU backend and FFmpeg only. Not thread-safe: one owner thread, the caller
 // serialises device use.
 #pragma once
 
-#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#if defined(AC_HAVE_GPU)
 
 #include <functional>
 #include <map>
@@ -13,7 +13,7 @@
 #include <string>
 
 #include "autocut_engine.h"
-#include "gfx/d3d11_compositor.h"
+#include "gfx/compositor.h"
 #include "media/decoder.h"
 #include "model/types.h"
 #include "text/font.h"
@@ -28,7 +28,7 @@ inline constexpr int64_t kScrubForwardLimitFl = ac::core::kFlicksPerSecond / 2; 
 // Decoded frames of one media, positioned by source time.
 class FrameSource {
  public:
-  ac_result open(const std::string& path, ac::gfx::D3D11Context& gfx, bool allow_hw, std::string* msg) {
+  ac_result open(const std::string& path, ac::gfx::GpuContext& gfx, bool allow_hw, std::string* msg) {
     ac::media::DecoderOptions o;
     o.prefer_hw = allow_hw && gfx.ffmpeg_device() != nullptr;
     o.hw_device = gfx.ffmpeg_device();
@@ -127,7 +127,7 @@ struct RenderStats {
 
 class TimelineRenderer {
  public:
-  TimelineRenderer(gfx::D3D11Context& gfx, gfx::Compositor& comp) : gfx_(gfx), comp_(comp) {}
+  TimelineRenderer(gfx::GpuContext& gfx, gfx::Compositor& comp) : gfx_(gfx), comp_(comp) {}
   // Decoders opened from now on use software decoding.
   void set_force_software(bool force) { force_sw_ = force; }
   // Draws `doc` at timeline time t into target (canvas fitted and centred,
@@ -142,7 +142,7 @@ class TimelineRenderer {
  private:
   void draw_background_image(const std::string& media_id, const model::Document& doc, const PathResolver& resolve);
 
-  gfx::D3D11Context& gfx_;
+  gfx::GpuContext& gfx_;
   gfx::Compositor& comp_;
   bool force_sw_ = false;
   std::map<std::string, std::unique_ptr<FrameSource>> sources_;  // media id -> decoder

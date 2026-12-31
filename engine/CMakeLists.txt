@@ -26,6 +26,17 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# Preview and export need FFmpeg and a GPU backend (src/gfx): Direct3D 11 or Metal.
+set(AC_HAVE_GPU OFF)
+if(AC_WITH_FFMPEG AND (WIN32 OR APPLE))
+  set(AC_HAVE_GPU ON)
+endif()
+if(APPLE)
+  enable_language(OBJCXX)
+  set(CMAKE_OBJCXX_STANDARD 17)
+  set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+endif()
+
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(AutocutCompilerOptions)
 include(AutocutFFmpeg)
@@ -89,6 +100,7 @@ set(AC_ENGINE_SOURCES
   src/export/encoder.cpp
   src/export/exporter.cpp
   src/api/api_export.cpp
+  src/gfx/layer.cpp
   src/gfx/d3d11_compositor.cpp
   src/api/api_preview.cpp
   src/audio/mixer.cpp
@@ -151,6 +163,11 @@ set(AC_ENGINE_SOURCES
   src/model/talkshow.cpp
 )
 
+if(APPLE)
+  list(APPEND AC_ENGINE_SOURCES src/gfx/metal_compositor.mm)
+  set_source_files_properties(src/gfx/metal_compositor.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+endif()
+
 add_library(autocut_engine_obj OBJECT ${AC_ENGINE_SOURCES})
 target_include_directories(autocut_engine_obj
   PUBLIC
@@ -185,8 +202,14 @@ endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "Android")
   target_link_libraries(autocut_engine_obj PUBLIC ${CMAKE_DL_LIBS} m)
 elseif(APPLE)
-  # miniaudio Core Audio backend.
-  target_link_libraries(autocut_engine_obj PUBLIC "-framework CoreAudio" "-framework AudioToolbox" "-framework CoreFoundation")
+  # miniaudio Core Audio backend, then Metal and VideoToolbox frames.
+  set(AC_APPLE_FRAMEWORKS "-framework CoreAudio" "-framework AudioToolbox" "-framework CoreFoundation"
+    "-framework Foundation" "-framework CoreGraphics" "-framework CoreVideo" "-framework Metal"
+    "-framework CoreMedia" "-framework VideoToolbox")
+  target_link_libraries(autocut_engine_obj PUBLIC ${AC_APPLE_FRAMEWORKS})
+endif()
+if(AC_HAVE_GPU)
+  target_compile_definitions(autocut_engine_obj PUBLIC AC_HAVE_GPU=1)
 endif()
 if(WIN32)
   # BE-6 preview: D3D11 compositor, DXGI shared textures, runtime shader compile.
@@ -209,6 +232,8 @@ target_include_directories(autocut_engine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/in
 target_link_libraries(autocut_engine PRIVATE Threads::Threads zlib ac_harfbuzz)
 if(WIN32)
   target_link_libraries(autocut_engine PRIVATE d3d11 dxgi d3dcompiler winmm)
+elseif(APPLE)
+  target_link_libraries(autocut_engine PRIVATE ${AC_APPLE_FRAMEWORKS})
 endif()
 if(AC_WITH_FFMPEG)
   target_link_libraries(autocut_engine PRIVATE autocut::ffmpeg)

@@ -19,11 +19,12 @@ import '../application/ai_state.dart';
 
 /// Where the build puts the `autocut` tool. In its own folder: next to the
 /// app both would be called autocut.exe.
-String get aiCliPath => p.join(
-  p.dirname(Platform.resolvedExecutable),
-  'cli',
-  Platform.isWindows ? 'autocut.exe' : 'autocut',
-);
+String get aiCliPath {
+  final app = p.dirname(Platform.resolvedExecutable);
+  return Platform.isMacOS
+      ? p.normalize(p.join(app, '../Resources/cli/autocut'))
+      : p.join(app, 'cli', Platform.isWindows ? 'autocut.exe' : 'autocut');
+}
 
 /// [more] opens the other settings of the app.
 Future<void> showAiSettings(BuildContext context, {Widget? more}) =>

@@ -16,7 +16,7 @@
 #if defined(AC_HAVE_FFMPEG)
 #include "export/encoder.h"
 #endif
-#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#if defined(AC_HAVE_GPU)
 #include "export/exporter.h"
 #endif
 
@@ -68,7 +68,7 @@ AC_API ac_result ac_export_start(ac_project* project, const char* settings_json,
     if (!ac::api::is_live_project(project) || out_task == nullptr || output_path == nullptr || *output_path == '\0') {
       return set_error(AC_ERR_INVALID_ARGUMENT, "ac_export_start: invalid project, output_path or out_task");
     }
-#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#if defined(AC_HAVE_GPU)
     ac::exporter::ExportJob job;
     ac_result rc = parse("ac_export_start", settings_json, &job.settings);
     if (rc != AC_OK) return rc;
@@ -124,7 +124,7 @@ AC_API ac_result ac_export_start(ac_project* project, const char* settings_json,
 #else
     (void)settings_json;
     return set_error(AC_ERR_NOT_IMPLEMENTED,
-                     "ac_export_start: export is implemented on Windows (D3D11 + FFmpeg) only so far (BE-8)");
+                     "ac_export_start: this engine build has no GPU backend or no FFmpeg (BE-8)");
 #endif
   });
 }

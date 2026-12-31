@@ -13,6 +13,10 @@
 
 #include "persist/file_io.h"
 
+#if defined(__APPLE__)
+#include <VideoToolbox/VideoToolbox.h>
+#endif
+
 extern "C" {
 #include <libavformat/avio.h>
 #include <libavutil/display.h>
@@ -231,6 +235,18 @@ bool hw_decodable(const AVCodecParameters* par) {
     if (depth > 10) return false;
     if (depth > 8 && par->codec_id == AV_CODEC_ID_H264) return false;
   }
+#if defined(__APPLE__)
+  // VideoToolbox opens on every Mac; what the chip can decode differs.
+  CMVideoCodecType apple = 0;
+  switch (par->codec_id) {
+    case AV_CODEC_ID_H264: apple = kCMVideoCodecType_H264; break;
+    case AV_CODEC_ID_HEVC: apple = kCMVideoCodecType_HEVC; break;
+    case AV_CODEC_ID_VP9: apple = kCMVideoCodecType_VP9; break;
+    case AV_CODEC_ID_AV1: apple = kCMVideoCodecType_AV1; break;
+    default: return false;
+  }
+  if (!VTIsHardwareDecodeSupported(apple)) return false;
+#endif
   return shared_hw_device() != nullptr;
 }
 

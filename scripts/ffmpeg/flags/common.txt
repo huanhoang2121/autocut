@@ -1,6 +1,6 @@
 # FFmpeg configure flags shared by every platform and both flavors.
 # Source of truth for ADR-002 §1.2. One flag per line; '#' starts a comment.
-# Platform files (windows.txt, apple.txt, android.txt) add hwaccel/encoders;
+# Platform files (windows.txt, macos.txt) add hwaccel/encoders;
 # gpl.txt adds libx264/libx265 for the gpl flavor only.
 
 # --- licensing guard rails (do not change without an ADR update) ---

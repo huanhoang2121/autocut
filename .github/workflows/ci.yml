@@ -2,10 +2,12 @@
 # Scope and limits: docs/05-devops/ci-plan.md. What still blocks a full
 # macOS / iOS build: docs/05-devops/macos-ios-gap.md.
 #
-# The engine is built WITHOUT FFmpeg here (AC_WITH_FFMPEG=OFF): the prebuilt
-# FFmpeg packages and the speech model are not in git. Everything that needs
-# them (decode, preview, export, real speech recognition) is NOT covered by
-# this workflow; each job says so in its summary.
+# On Windows the engine is built WITHOUT FFmpeg here (AC_WITH_FFMPEG=OFF): the
+# prebuilt FFmpeg package and the speech model are not in git. Everything that
+# needs them (decode, preview, export, real speech recognition) is NOT covered
+# there; each job says so in its summary. On macOS everything is built
+# and tried. The app itself is not kept: anyone with a GitHub account can
+# download the artifacts of a public repository, and Autocut is internal.
 name: CI
 
 on:
@@ -73,7 +75,12 @@ jobs:
 
       - name: Test
         shell: pwsh
-        run: ctest --preset windows-msvc-debug -j 2 --output-junit engine-tests.xml
+        run: |
+          ctest --preset windows-msvc-debug -j 2 --output-junit engine-tests.xml | Tee-Object test.log
+          if ($LASTEXITCODE -ne 0) {
+            Select-String -Path test.log -Pattern '\*\*\*(Failed|Timeout|Exc)|: error:' | Select-Object -First 9 | ForEach-Object { "::error::$($_.Line)" }
+            exit 1
+          }
 
       - name: Summary
         if: always()
@@ -103,14 +110,20 @@ jobs:
           retention-days: 7
 
   engine-macos:
-    name: Engine (macOS, no FFmpeg, no GPU)
+    name: Engine (macOS ${{ matrix.arch }}, ${{ matrix.for }})
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    runs-on: macos-15-intel  # GitHub had no free arm64 Macs (2026-12-24)
-    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, for: tests + app, os: macos-15-intel, tests: --tests }
+          - { arch: arm64, for: app, os: macos-15-intel }  # cross-built, not run
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: engine
-    steps:
+    steps: &engine-macos-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -119,29 +132,54 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            engine/build/macos-debug/_deps/*-src
-            engine/build/macos-debug/_deps/*-subbuild
-          key: engine-deps-mac-v1-${{ hashFiles('engine/cmake/AutocutDependencies.cmake', 'engine/tests/CMakeLists.txt') }}
-          restore-keys: engine-deps-mac-v1-
+            engine/build/macos-${{ matrix.arch }}/_deps/*-src
+            engine/build/macos-${{ matrix.arch }}/_deps/*-subbuild
+          key: engine-deps-${{ matrix.os }}-${{ matrix.arch }}-${{ hashFiles('engine/cmake/AutocutDependencies.cmake', 'engine/tests/CMakeLists.txt') }}
+          restore-keys: engine-deps-${{ matrix.os }}-${{ matrix.arch }}-
 
-      # The chip of the machine only: the preset asks for a universal build, which zlib-ng cannot
-      # do in one pass (macos-ios-gap.md, item B1).
-      - name: Configure
-        run: cmake --preset macos-debug -DCMAKE_OSX_ARCHITECTURES="$(uname -m)"
-      - name: Build
+      - name: Cache FFmpeg
+        id: ffmpeg
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ffmpeg-out/9.1
+          key: ffmpeg-${{ matrix.os }}-${{ matrix.arch }}-${{ hashFiles('scripts/ffmpeg/build-macos.sh', 'scripts/ffmpeg/versions.env', 'scripts/ffmpeg/flags/common.txt', 'scripts/ffmpeg/flags/macos.txt') }}
+      - name: Build FFmpeg
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        working-directory: .
         # Errors also go to the annotations, which can be read without signing in.
         run: |
+          [ "${{ matrix.arch }}" = arm64 ] || brew install --quiet nasm
+          bash scripts/ffmpeg/build-macos.sh --arch ${{ matrix.arch }} --out "$PWD/ffmpeg-out" 2>&1 | tee ffmpeg.log
+          [ "${PIPESTATUS[0]}" = 0 ] || { tail -9 ffmpeg.log | sed 's/^/::error::/'; exit 1; }
+
+      # One chip per machine: zlib-ng cannot build both in one pass. The two
+      # halves are joined by scripts/build-macos-app.sh.
+      - name: Build engine
+        working-directory: .
+        run: |
           set -o pipefail
-          cmake --build --preset macos-debug -- -k 0 2>&1 | tee build.log || {
-            grep -E "error:|Undefined symbols" build.log | head -9 | sed 's/^/::error::/'
+          bash scripts/build-macos-engine.sh --arch ${{ matrix.arch }} --ffmpeg "$PWD/ffmpeg-out" ${{ matrix.tests }} 2>&1 | tee build.log || {
+            grep -E "error:|Undefined symbols|ld: |CMake Error" build.log | head -9 | sed 's/^/::error::/'
             exit 1
           }
 
+      - name: Keep the engine for the app
+        if: matrix.optional != true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-macos-${{ matrix.arch }}
+          path: engine/build/macos-dist/${{ matrix.arch }}
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Test
+        if: matrix.tests
         run: |
           set -o pipefail
-          ctest --preset macos-debug -j 3 -E '^TextRender\.GoldenHashes$' --output-junit engine-tests.xml 2>&1 | tee test.log || {
-            grep -E "Failure$|\*\*\*" test.log | sort -u | head -9 | sed 's/^/::error::/'
+          ctest --test-dir build/macos-${{ matrix.arch }} --output-on-failure --timeout 180 -j 3 \
+            -E '^TextRender\.GoldenHashes$' --output-junit engine-tests.xml 2>&1 | tee test.log || {
+            grep -E "\*\*\*(Failed|Timeout|Exc)|SEGFAULT" test.log | sort -u | awk '{print $4}' | paste -s -d ' ' - | fold -w 3500 | sed 's/^/::error::/' | head -3
+            grep -A5 -E ": Failure$" test.log | tr '\n' '~' | sed 's/~--~/\n/g' | sed 's/~/%0A/g; s/^/::error::/' | head -7
             exit 1
           }
 
@@ -149,15 +187,16 @@ jobs:
       # may differ on a Mac, so the result is shown but does not decide the job
       # (macos-ios-gap.md, item B5).
       - name: Text golden hashes (informative)
+        if: matrix.tests
         continue-on-error: true
-        run: ctest --preset macos-debug -R '^TextRender\.GoldenHashes$' --no-tests=error
+        run: ctest --test-dir build/macos-${{ matrix.arch }} -R '^TextRender\.GoldenHashes$' --no-tests=error
 
       - name: Summary
-        if: always()
+        if: always() && matrix.tests
         run: |
           {
-            echo "### Engine, macOS $(uname -m), without FFmpeg"
-            f=build/macos-debug/engine-tests.xml
+            echo "### Engine, macOS ${{ matrix.arch }}, FFmpeg and Metal"
+            f=build/macos-${{ matrix.arch }}/engine-tests.xml
             if [ -f "$f" ]; then
               python3 - "$f" <<'PY'
           import sys, xml.etree.ElementTree as ET
@@ -172,19 +211,65 @@ jobs:
             fi
             echo
             echo '**Left out of the result:** `TextRender.GoldenHashes` (own step, hashes recorded on Windows x64).'
-            echo '**Not covered:** anything with FFmpeg, preview and export (no Metal backend yet), speech recognition, the other Mac chip, iOS.'
-          } >> "$GITHUB_STEP_SUMMARY"
+            echo '**Not covered:** hardware encoding (the virtual Macs have none), iOS.'
+          } | tee summary.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::$(sed -n 1,2p summary.txt | paste -s -d ' ' -)"
 
       - name: Keep test logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: engine-macos-test-logs
+          name: engine-macos-${{ matrix.arch }}-test-logs
           path: |
-            engine/build/macos-debug/engine-tests.xml
-            engine/build/macos-debug/Testing/Temporary/LastTest*.log
+            engine/build/macos-${{ matrix.arch }}/engine-tests.xml
+            engine/build/macos-${{ matrix.arch }}/Testing/Temporary/LastTest*.log
           if-no-files-found: ignore
           retention-days: 7
+
+      # The packed app on an Apple chip, built for that chip only. The virtual
+      # graphics card of the Intel machines cannot be trusted with this.
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        if: matrix.optional && !cancelled()
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Build the app
+        if: matrix.optional && !cancelled()
+        working-directory: .
+        run: |
+          set -o pipefail
+          { bash engine/tools/fetch_asr.sh && bash scripts/fetch-ytdlp.sh && bash scripts/build-macos-app.sh --archs arm64; } 2>&1 | tee app-build.log || {
+            echo "::error::$(tail -40 app-build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
+            exit 1
+          }
+      - name: Try the app
+        if: matrix.optional && !cancelled()
+        working-directory: .
+        timeout-minutes: 15
+        run: |
+          code=0
+          bash scripts/smoke-macos.sh app/build/macos/Build/Products/Release/autocut.app smoke > smoke.log 2>&1 || code=$?
+          cat smoke.log
+          echo "::notice::$(tail -60 smoke.log | cut -c1-900 | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
+          exit $code
+
+  # GitHub often has no free arm64 Mac (2026-12-31: a job was given up after
+  # 20 minutes), so no other job waits for this one and it may fail.
+  engine-macos-apple-chip:
+    name: Engine (macOS ${{ matrix.arch }}, ${{ matrix.for }})
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    strategy:
+      matrix:
+        include:
+          - { arch: arm64, for: tests + app, os: macos-15, tests: --tests, optional: true }
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: engine
+    steps: *engine-macos-steps
 
   app-windows:
     name: App (Windows, fake engine)
@@ -239,13 +324,11 @@ jobs:
           $out | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
   app-macos:
-    name: App (macOS, analyze only)
+    name: App (macOS, both chips)
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    runs-on: macos-15-intel  # GitHub had no free arm64 Macs (2026-12-24)
-    timeout-minutes: 25
-    defaults:
-      run:
-        working-directory: app
+    needs: engine-macos
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -255,7 +338,49 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - name: Get packages (lockfile must match)
-        run: flutter pub get --enforce-lockfile
+      - name: Get the engine
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: engine-macos-*
+          path: engine-dist
+      - name: Cache speech model and downloader
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            engine/assets/asr/*.onnx
+            engine/assets/asr/*.dylib
+            engine/assets/asr/tokens.txt
+            third_party/yt-dlp
+          key: mac-tools-${{ hashFiles('engine/assets/asr/bundle.json', 'scripts/fetch-ytdlp.sh') }}
+
+      - name: Build the app
+        # Errors also go to the annotations, which can be read without signing in.
+        run: |
+          set -o pipefail
+          {
+            mkdir -p engine/build/macos-dist
+            for a in arm64 x86_64; do mv "engine-dist/engine-macos-$a" "engine/build/macos-dist/$a"; done
+            bash engine/tools/fetch_asr.sh
+            bash scripts/fetch-ytdlp.sh
+            bash scripts/build-macos-app.sh
+          } 2>&1 | tee build.log || {
+            grep -iE "error|fail|warning: no " build.log | sort -u | head -8 | sed 's/^/::error::/'
+            echo "::error::$(tail -40 build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
+            exit 1
+          }
       - name: Analyze
+        working-directory: app
         run: flutter analyze --no-pub
+      # Start the packed app and use it. The virtual graphics card of these
+      # machines hangs, even for Flutter alone: preview and export are tried on
+      # the Apple chip (engine-macos-apple-chip).
+      - name: Try the app
+        timeout-minutes: 15
+        env:
+          SMOKE_NO_GPU: 1
+        run: |
+          code=0
+          bash scripts/smoke-macos.sh app/build/macos/Build/Products/Release/autocut.app smoke > smoke.log 2>&1 || code=$?
+          cat smoke.log
+          echo "::notice::$(tail -60 smoke.log | cut -c1-900 | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
+          exit $code

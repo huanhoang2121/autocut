@@ -1,4 +1,4 @@
-// BE-8: export settings (pure) and end-to-end export on Windows (D3D11 +
+// BE-8: export settings (pure) and end-to-end export (GPU +
 // FFmpeg): export a short timeline, probe/decode the file back, encoder
 // fallback (init/runtime), cancel, busy, validation.
 #include <gtest/gtest.h>
@@ -160,7 +160,7 @@ TEST(ExportSettings, EstimateJson) {
   EXPECT_NEAR(j["estimatedBytes"].get<double>(), 60.0 * (10e6 + 192e3) / 8.0, 2e6);
 }
 
-#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#if defined(AC_HAVE_GPU)
 
 namespace {
 
@@ -331,14 +331,16 @@ TEST_F(ExportTest, ExportsH264AacAndProbesBack) {
   const std::string out = (root_ / u8"xuất.mp4").u8string();
   const Done d = export_to(out, kSmall);
   ASSERT_EQ(d.type, AC_EVENT_TASK_COMPLETED) << d.json.dump();
-  EXPECT_TRUE(d.fallbacks.empty());
+  // Virtual machines have no hardware encoder: then the change is reported.
+  const bool hardware = ex::encoder_availability().hardware_h264;
+  EXPECT_EQ(d.fallbacks.size(), hardware ? 0u : 1u);
   EXPECT_GT(d.progress_events, 0);
   EXPECT_EQ(d.json["path"], out);
   EXPECT_EQ(d.json["frames"], 60);
   EXPECT_EQ(d.json["width"], 640);
   EXPECT_EQ(d.json["height"], 360);
   EXPECT_EQ(d.json["encoder"]["requested"], "system");
-  EXPECT_FALSE(d.json["encoder"]["fallback"].get<bool>());
+  EXPECT_EQ(d.json["encoder"]["fallback"].get<bool>(), !hardware);
   EXPECT_GT(d.json["bytes"].get<int64_t>(), 10000);
   EXPECT_FALSE(fs::exists(fs::u8path(out + ".part")));
   std::printf("[ info ] 2 s 640x360 export: %lld ms, encoder %s, %lld bytes\n",
@@ -912,8 +914,8 @@ TEST_F(ExportTest, TextMotionReachesTheFile) {
     return sum / n;
   };
   EXPECT_NEAR(core(6 * (S / 30)), 128, 8);
-  EXPECT_NEAR(core(12 * (S / 30)), 255, 4);
-  EXPECT_NEAR(core(25 * (S / 30)), 255, 4);
+  EXPECT_NEAR(core(12 * (S / 30)), 255, 6);  // encoders blur thin letters a little
+  EXPECT_NEAR(core(25 * (S / 30)), 255, 6);
 }
 
 // F-031 AC 4: at opacity 0 the overlay is not seen, its sound is heard.
@@ -1016,7 +1018,7 @@ TEST_F(ExportTest, InitFailureFallsBackAndReportsIt) {
   EXPECT_EQ(d.fallbacks[0]["stage"], "init");
   EXPECT_EQ(d.fallbacks[0]["reasonCode"], "init_failed");
   EXPECT_EQ(d.fallbacks[0]["requested"], "system");
-  EXPECT_EQ(d.fallbacks[0]["failed"], "h264_mf");
+  EXPECT_EQ(d.fallbacks[0]["failed"], ex::system_encoder_name(ex::Codec::H264));
   EXPECT_TRUE(d.json["encoder"]["fallback"].get<bool>());
   EXPECT_EQ(d.json["encoder"]["fallbackStage"], "init");
   EXPECT_EQ(d.json["encoder"]["used"], d.fallbacks[0]["used"]);
@@ -1024,6 +1026,7 @@ TEST_F(ExportTest, InitFailureFallsBackAndReportsIt) {
 }
 
 TEST_F(ExportTest, RuntimeFailureRestartsWithFallback) {
+  if (!ex::encoder_availability().hardware_h264) GTEST_SKIP() << "no hardware encoder to fail while it runs";
   make_project();
   ex::force_system_encoder_failure(2);
   const std::string out = (root_ / "fb_runtime.mp4").u8string();

@@ -1,7 +1,7 @@
 # Kế hoạch CI/CD — Autocut
 
-> Trạng thái: **`ci.yml` đã viết** (`.github/workflows/ci.yml`), chưa chạy lần nào trên GitHub cho tới khi push. Các workflow còn lại (FFmpeg, build app, phát hành) vẫn là phác thảo.
-> Cập nhật: 2026-12-24 · Phụ trách: DevOps · Phần còn thiếu cho macOS/iOS: [`macos-ios-gap.md`](macos-ios-gap.md)
+> Trạng thái: **`ci.yml` đang chạy** (`.github/workflows/ci.yml`), gồm cả build app macOS. Các workflow còn lại (FFmpeg riêng, build app các nền tảng khác, phát hành) vẫn là phác thảo.
+> Cập nhật: 2026-12-31 · Phụ trách: DevOps · Phần còn thiếu cho macOS/iOS: [`macos-ios-gap.md`](macos-ios-gap.md)
 
 ## 1. Mục tiêu
 
@@ -17,7 +17,8 @@ Repo **công khai** (chốt 2026-12-24) nên runner chuẩn của GitHub miễn 
 | Runner | Dùng cho |
 |---|---|
 | `windows-2025` (có Visual Studio 2026) | Engine Windows, app Windows, FFmpeg Windows |
-| `macos-15-intel` (chip Intel; máy chip Apple của GitHub đang thiếu, 2026-12-24) | Engine và app macOS; sau này FFmpeg Apple, build iOS |
+| `macos-15-intel` | Engine cho cả hai chip (chip Apple build chéo), app macOS |
+| `macos-15` (chip Apple; GitHub đang thiếu máy, có khi không cấp được) | Test engine và dùng thử app trên chip Apple; hỏng cũng không chặn CI |
 | `ubuntu-24.04` | Android (làm sau) |
 
 Ghim tên phiên bản runner, không dùng `*-latest`, để GitHub đổi máy ảo không làm CI hỏng bất ngờ.
@@ -34,11 +35,12 @@ Hệ quả của repo công khai:
 | Job | Runner | Làm gì | Giới hạn |
 |---|---|---|---|
 | `engine-windows` | windows-2025 | Preset `windows-msvc-debug`, toàn bộ `ctest` | Không FFmpeg: không có test đọc media, xem trước, xuất |
-| `engine-macos` | macos-15-intel | Preset `macos-debug`, chỉ chip của máy chạy, `ctest` | Như trên; không GPU, không chip Apple, không iOS. `TextRender.GoldenHashes` chạy ở bước riêng, chỉ để tham khảo |
+| `engine-macos` | macos-15-intel | FFmpeg (có cache) và engine cho từng chip bằng `scripts/build-macos-engine.sh`; chip Intel chạy toàn bộ `ctest` | Máy ảo không có bộ mã hoá phần cứng, không loa, không micro |
+| `engine-macos-apple-chip` | macos-15 | Như trên, chạy test trên chip Apple; build app cho chip Apple, mở app, nhập clip, phát, chụp hình, xuất (`scripts/smoke-macos.sh`) | Không chặn CI. `TextRender.GoldenHashes` lệch, chỉ để tham khảo |
 | `app-windows` | windows-2025 | `pub get --enforce-lockfile`, `dart format`, `flutter analyze`, `flutter test` | Engine giả; test cần engine thật tự bỏ qua |
-| `app-macos` | macos-15-intel | `pub get --enforce-lockfile`, `flutter analyze` | Chưa chạy test, chưa build app |
+| `app-macos` | macos-15-intel | Đóng app cho cả hai chip (`scripts/build-macos-app.sh`), `flutter analyze`, rồi mở app, nhập clip, nhận dạng giọng nói | GPU ảo của máy Intel bị treo (kể cả với Flutter), nên không thử xem trước và xuất ở đây. Chưa chạy `flutter test`. App **không** được lưu lại vì repo công khai |
 
-- Trang Summary của mỗi job test ghi số test đạt/lỗi/bỏ qua, tên test bị bỏ qua và phần **không** được kiểm. CI xanh **không** có nghĩa là xem trước, xuất hay nhận dạng giọng nói chạy đúng; các phần đó vẫn phải chạy test trên máy dev có FFmpeg và mô hình.
+- Trang Summary của mỗi job test ghi số test đạt/lỗi/bỏ qua, tên test bị bỏ qua và phần **không** được kiểm. Trên Windows, CI xanh **không** có nghĩa là xem trước, xuất hay nhận dạng giọng nói chạy đúng; các phần đó vẫn phải chạy test trên máy dev có FFmpeg và mô hình.
 - Chạy khi push nhánh bất kỳ, khi có pull request từ fork, hoặc bấm tay. Bỏ qua khi chỉ đổi `docs/`, `CLAUDE.md`, `.claude/`. Push mới huỷ lượt cũ cùng nhánh.
 - Quyền `contents: read`, không dùng secret, action ghim theo commit, mỗi job có timeout.
 - Phiên bản Flutter nằm ở `FLUTTER_VERSION` trong `ci.yml` và `environment: flutter` trong `app/pubspec.yaml`: nâng cấp thì sửa cả hai, lệch nhau là `pub get` lỗi.
@@ -64,7 +66,7 @@ flutter test --no-pub
 Khác với CI: nếu máy đã có `engine/build/windows-msvc-*`, `flutter test` sẽ chạy luôn các test engine thật.
 
 Mở rộng sau, theo thứ tự có ích nhất:
-1. Tải FFmpeg dựng sẵn (mục 3.2) để chạy đủ test đọc media và xuất trên Windows, rồi macOS.
+1. Tải FFmpeg dựng sẵn (mục 3.2) để chạy đủ test đọc media và xuất trên Windows.
 2. `flutter test` trên macOS; build preset `ios-release` (sau mục B2 của `macos-ios-gap.md`).
 3. ASan/UBSan trên macOS.
 4. `AC_WARNINGS_AS_ERRORS=ON`: bản không FFmpeg đã build sạch cảnh báo với MSVC 14.51 trên máy dev; bật cho job Windows sau khi lượt CI đầu xanh. Chưa bật cho macOS vì `-Wpedantic` sẽ báo `__int128` trong `flicks.cpp`, cùng các cảnh báo ở mục B9 của `macos-ios-gap.md`.

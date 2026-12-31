@@ -1,0 +1,18 @@
+# macOS-specific FFmpeg flags (clang). See ADR-002 §1.2, §2.
+--cc=clang
+--target-os=darwin
+--install-name-dir=@rpath
+
+# Hardware decode: VideoToolbox.
+--enable-videotoolbox
+--enable-hwaccel=h264_videotoolbox
+--enable-hwaccel=hevc_videotoolbox
+--enable-hwaccel=vp9_videotoolbox
+--enable-hwaccel=av1_videotoolbox
+
+# Hardware/OS encoders.
+--enable-encoder=h264_videotoolbox
+--enable-encoder=hevc_videotoolbox
+
+# OS libraries used without autodetect.
+--enable-pthreads

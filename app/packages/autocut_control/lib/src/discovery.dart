@@ -94,10 +94,25 @@ class ControlDirs {
   /// A fresh name for the process [pid].
   String endpointFor(int pid, String random) => Platform.isWindows
       ? '\\\\.\\pipe\\autocut-ctl-$pid-$random'
-      : p.join(root, 'ctl-$pid.sock');
+      : p.join(_sockets, 'ctl-$pid.sock');
+
+  /// Not below [root]: macOS allows 103 bytes for the path of a socket.
+  static String get _sockets =>
+      p.join(Directory.systemTemp.path, 'autocut-ctl');
 
   /// Creates the folder and leaves access to the current user only.
   Future<void> createPrivate() async {
+    if (!Platform.isWindows) {
+      // Fails when the folder is somebody else's.
+      Directory(_sockets).createSync(recursive: true);
+      final r = await Process.run('chmod', ['700', _sockets]);
+      if (r.exitCode != 0) {
+        throw FileSystemException(
+          'cannot restrict access: ${r.stderr}',
+          _sockets,
+        );
+      }
+    }
     if (Directory(root).existsSync()) {
       Directory(instances).createSync();
       return;

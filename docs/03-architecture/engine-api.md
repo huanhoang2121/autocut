@@ -138,7 +138,7 @@ Thứ tự huỷ bắt buộc: output (plugin) → preview → project → engin
 
 ### 5.1 Đã cài đặt — spike S2 phía Windows (BE-6, 2026-12-10)
 
-**Phạm vi:** `ac_preview_create/destroy`, `set_output` (`AC_OUTPUT_WIN_DXGI_SHARED`, `AC_OUTPUT_CPU_RGBA`, `AC_OUTPUT_NONE`), `set_frame_ready_callback`, `acquire_frame/release_frame`, `read_pixels`, `seek` (EXACT; SCRUB — xem §5.3), `step`, `get_position`, `get_state`, `play/pause/set_rate` và audio (BE-7, §5.3), `get_stats/reset_stats`. macOS/iOS/Android và engine không kèm FFmpeg: mọi hàm preview trả `AC_ERR_NOT_IMPLEMENTED`.
+**Phạm vi:** `ac_preview_create/destroy`, `set_output` (`AC_OUTPUT_WIN_DXGI_SHARED`, `AC_OUTPUT_CPU_RGBA`, `AC_OUTPUT_NONE`), `set_frame_ready_callback`, `acquire_frame/release_frame`, `read_pixels`, `seek` (EXACT; SCRUB — xem §5.3), `step`, `get_position`, `get_state`, `play/pause/set_rate` và audio (BE-7, §5.3), `get_stats/reset_stats`. macOS (2026-12-31) dùng Metal và thêm `AC_OUTPUT_APPLE_PIXEL_BUFFER`: `ac_native_frame.handle` là một `CVPixelBufferRef` đã được giữ hộ, host tự `CFRelease`; vẫn phải gọi `release_frame`. Vòng khung có 4 ô (Windows 3). iOS/Android và engine không kèm FFmpeg: mọi hàm preview trả `AC_ERR_NOT_IMPLEMENTED`.
 
 **Hành vi:**
 - Mỗi preview có **một luồng render riêng**; `seek`/`step` chỉ ghi vị trí rồi trả ngay, luồng render dựng khung tại vị trí **mới nhất** (yêu cầu cũ bị gộp) rồi gọi `frame_ready(user_data, frame_time)` trên luồng render.

@@ -2,7 +2,7 @@
 // export share.
 #include "picture_test_util.h"
 
-#if defined(_WIN32) && defined(AC_HAVE_FFMPEG)
+#if defined(AC_HAVE_GPU)
 
 #include <algorithm>
 #include <chrono>

@@ -6,7 +6,6 @@
 #include <dxgi1_2.h>
 
 #include <algorithm>
-#include <cmath>
 #include <cstring>
 #include <thread>
 #include <vector>
@@ -117,21 +116,6 @@ float4 ps_main(VSOut v) : SV_Target {
 }
 )";
 
-struct LayerConstants {
-  float pos[4][4];
-  float uv[4][4];
-  float m[3][4];
-  int32_t mode;
-  float opacity;
-  float frame;
-  float pad;
-  float shape[4];
-  float border[4];
-  float blur[4];
-  float weight[32];
-};
-static_assert(sizeof(LayerConstants) % 16 == 0, "cbuffer size");
-
 std::string hr_text(const char* what, HRESULT hr) {
   char buf[96];
   std::snprintf(buf, sizeof(buf), "%s failed (hr=0x%08lX)", what, static_cast<unsigned long>(hr));
@@ -236,39 +220,6 @@ std::unique_ptr<D3D11Context> D3D11Context::create(int64_t luid, std::string* me
   return c;
 }
 
-// --- Colour ------------------------------------------------------------------------
-
-std::array<float, 12> yuv_matrix(const AVFrame* f) {
-  const AVPixFmtDescriptor* d = av_pix_fmt_desc_get(static_cast<AVPixelFormat>(f->format));
-  const bool jpeg_fmt = f->format == AV_PIX_FMT_YUVJ420P;
-  const bool full = f->color_range == AVCOL_RANGE_JPEG || jpeg_fmt;
-  bool bt709 = f->colorspace == AVCOL_SPC_BT709;
-  if (f->colorspace == AVCOL_SPC_UNSPECIFIED) bt709 = f->height >= 720;
-  (void)d;
-  // Coefficients: R = Y + a*V, G = Y - b*U - c*V, B = Y + e*U.
-  const double kr = bt709 ? 0.2126 : 0.299;
-  const double kb = bt709 ? 0.0722 : 0.114;
-  const double kg = 1.0 - kr - kb;
-  double a = 2.0 * (1.0 - kr);
-  double e = 2.0 * (1.0 - kb);
-  double b = e * kb / kg;
-  double c = a * kr / kg;
-  double ys = 1.0, yo = 0.0, cs = 1.0;
-  if (!full) {
-    ys = 255.0 / 219.0;
-    yo = -16.0 / 255.0 * ys;
-    cs = 255.0 / 224.0;
-  }
-  a *= cs;
-  b *= cs;
-  c *= cs;
-  e *= cs;
-  // rgb = row . (y, u, v, 1), with u, v centred at 0.5.
-  return {static_cast<float>(ys), 0.0f, static_cast<float>(a), static_cast<float>(yo - 0.5 * a),
-          static_cast<float>(ys), static_cast<float>(-b), static_cast<float>(-c), static_cast<float>(yo + 0.5 * (b + c)),
-          static_cast<float>(ys), static_cast<float>(e), 0.0f, static_cast<float>(yo - 0.5 * e)};
-}
-
 // --- FrameUploader -------------------------------------------------------------------
 
 FrameUploader::FrameUploader() = default;
@@ -303,12 +254,7 @@ bool FrameUploader::upload(D3D11Context& ctx, const AVFrame* f, FrameTexture* ou
     return true;
   }
   last_.reset();
-  *out = FrameTexture{};
-  double sar = 1.0;
-  if (f->sample_aspect_ratio.num > 0 && f->sample_aspect_ratio.den > 0) sar = av_q2d(f->sample_aspect_ratio);
-  out->width = f->width * sar;
-  out->height = f->height;
-  out->yuv_to_rgb = yuv_matrix(f);
+  *out = describe_frame(f);
   ID3D11DeviceContext* dc = ctx.context();
 
   if (f->format == AV_PIX_FMT_D3D11) {
@@ -360,8 +306,8 @@ bool FrameUploader::upload(D3D11Context& ctx, const AVFrame* f, FrameTexture* ou
     const D3D11_BOX box{0, 0, 0, w, h, 1};
     dc->CopySubresourceRegion(hw_tex_.Get(), 0, 0, 0, 0, src, index, &box);
     out->mode = 1;
-    out->srv[0] = hw_srv_[0].Get();
-    out->srv[1] = hw_srv_[1].Get();
+    out->plane[0] = hw_srv_[0].Get();
+    out->plane[1] = hw_srv_[1].Get();
     out->hardware = true;
     return true;
   }
@@ -388,7 +334,7 @@ bool FrameUploader::upload(D3D11Context& ctx, const AVFrame* f, FrameTexture* ou
       return false;
     }
     out->mode = 0;
-    for (int i = 0; i < 3; ++i) out->srv[i] = srv_[i].Get();
+    for (int i = 0; i < 3; ++i) out->plane[i] = srv_[i].Get();
     return true;
   }
 
@@ -418,7 +364,7 @@ bool FrameUploader::upload(D3D11Context& ctx, const AVFrame* f, FrameTexture* ou
   }
   dc->Unmap(tex_[0].Get(), 0);
   out->mode = 2;
-  out->srv[0] = srv_[0].Get();
+  out->plane[0] = srv_[0].Get();
   if (f->buf[0] != nullptr) {
     last_.reset(av_buffer_ref(f->buf[0]));  // holding it keeps the address from being reused
     last_data_ = f->data[0];
@@ -529,16 +475,8 @@ void Compositor::begin(RenderTarget& target, const std::array<int32_t, 4>& r, in
   dc->PSSetConstantBuffers(0, 1, cb_.GetAddressOf());
   ID3D11SamplerState* s = sampler_.Get();
   dc->PSSetSamplers(0, 1, &s);
-  cw_ = std::max(1, cw);
-  ch_ = std::max(1, ch);
-  // Background fill of the canvas.
-  FrameTexture solid;
-  solid.mode = 3;
-  solid.yuv_to_rgb = {background[0], background[1], background[2], background[3], 0, 0, 0, 0, 0, 0, 0, 0};
-  ac::render::Quad q;
-  q.pos = {ac::render::Vec2{0, 0}, {static_cast<double>(cw_), 0}, {0, static_cast<double>(ch_)},
-           {static_cast<double>(cw_), static_cast<double>(ch_)}};
-  draw(solid, q, 1.0f);
+  set_canvas(cw, ch, r[2], r[3]);
+  fill(background);
 }
 
 void Compositor::bind_canvas() {
@@ -546,12 +484,9 @@ void Compositor::bind_canvas() {
   ctx_->context()->RSSetViewports(1, &canvas_);
 }
 
-bool Compositor::bind_surface(size_t index, int32_t w, int32_t h) {
+bool Compositor::bind_surface(size_t index, int32_t w, int32_t h, float clear_alpha) {
   if (surfaces_.size() <= index) surfaces_.resize(index + 1);
-  return bind(surfaces_[index], w, h, 1);
-}
-
-bool Compositor::bind(Surface& s, int32_t w, int32_t h, float clear_alpha) {
+  Surface& s = surfaces_[index];
   if (s.w != w || s.h != h) {
     s = Surface{};
     D3D11_TEXTURE2D_DESC d{};
@@ -582,114 +517,14 @@ bool Compositor::bind(Surface& s, int32_t w, int32_t h, float clear_alpha) {
   return true;
 }
 
-bool Compositor::begin_group() {
-  if (bind(group_, static_cast<int32_t>(canvas_.Width), static_cast<int32_t>(canvas_.Height), 0)) return true;
-  bind_canvas();
-  return false;
-}
-
-void Compositor::end_group(float opacity) {
-  bind_canvas();
-  FrameTexture t;
-  t.mode = 6;
-  t.srv[0] = group_.srv.Get();
-  const auto w = static_cast<double>(cw_), h = static_cast<double>(ch_);
-  ac::render::Quad q;
-  q.pos = {ac::render::Vec2{0, 0}, {w, 0}, {0, h}, {w, h}};
-  q.uv = {ac::render::Vec2{0, 0}, {1, 0}, {0, 1}, {1, 1}};
-  draw(t, q, opacity);
-}
-
-void Compositor::draw_blurred(const FrameTexture& tex, const ac::render::Quad& quad, double sigma) {
-  if (sigma <= 0) {
-    draw(tex, quad);
-    return;
-  }
-  // Shrink until the blur is 2.5 .. 8 pixels wide, by halves (no flicker from
-  // skipped pixels), blur there and let the sampler enlarge it.
-  int shrink = sigma >= 5 ? 2 : 1;
-  size_t level = 0;
-  const auto size = [&](int32_t side) { return std::max(1, (side + shrink - 1) / shrink); };
-  const auto whole = [&] {
-    ac::render::Quad q;
-    const auto w = static_cast<double>(cw_), h = static_cast<double>(ch_);
-    q.pos = {ac::render::Vec2{0, 0}, {w, 0}, {0, h}, {w, h}};
-    q.uv = {ac::render::Vec2{0, 0}, {1, 0}, {0, 1}, {1, 1}};
-    return q;
-  }();
-  const auto view = [&](size_t index, int32_t mode) {
-    FrameTexture t;
-    t.mode = mode;
-    t.srv[0] = surfaces_[index].srv.Get();
-    return t;
-  };
-  bool ok = bind_surface(0, size(cw_), size(ch_));
-  if (ok) draw(tex, quad);
-  while (ok && sigma / shrink > 8) {
-    shrink *= 2;
-    ok = bind_surface(++level, size(cw_), size(ch_));
-    if (ok) draw(view(level - 1, 2), whole);
-  }
-  const int32_t w = size(cw_), h = size(ch_);
-  // Shrinking and enlarging blur a little too: about shrink^2 / 4.
-  const double rest = std::sqrt(std::max(0.25, sigma * sigma - (shrink > 1 ? shrink * shrink / 4.0 : 0.0)));
-  const BlurPass across{1.0f / static_cast<float>(w), 0, rest * w / cw_};
-  const BlurPass down{0, 1.0f / static_cast<float>(h), rest * h / ch_};
-  ok = ok && bind_surface(level + 1, w, h);
-  if (ok) draw_layer(view(level, 4), whole, 1.0f, nullptr, &across);
-  ok = ok && bind_surface(level, w, h);
-  if (ok) draw_layer(view(level + 1, 4), whole, 1.0f, nullptr, &down);
-  bind_canvas();
-  if (ok) draw(view(level, 2), whole);
-}
-
-void Compositor::draw(const FrameTexture& tex, const ac::render::Quad& q, float opacity,
-                      const ac::render::QuadShape* shape) {
-  draw_layer(tex, q, opacity, shape, nullptr);
-}
-
-void Compositor::draw_layer(const FrameTexture& tex, const ac::render::Quad& q, float opacity,
-                            const ac::render::QuadShape* shape, const BlurPass* blur) {
+void Compositor::submit(const LayerConstants& k, const FrameTexture& tex) {
   ID3D11DeviceContext* dc = ctx_->context();
   D3D11_MAPPED_SUBRESOURCE m{};
   if (FAILED(dc->Map(cb_.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &m))) return;
-  LayerConstants k{};
-  for (int i = 0; i < 4; ++i) {
-    k.pos[i][0] = static_cast<float>(q.pos[i].x / cw_ * 2.0 - 1.0);
-    k.pos[i][1] = static_cast<float>(1.0 - q.pos[i].y / ch_ * 2.0);
-    k.uv[i][0] = static_cast<float>(q.uv[i].x);
-    k.uv[i][1] = static_cast<float>(q.uv[i].y);
-  }
-  for (int r = 0; r < 3; ++r) {
-    for (int c = 0; c < 4; ++c) k.m[r][c] = tex.yuv_to_rgb[static_cast<size_t>(r * 4 + c)];
-  }
-  k.mode = tex.mode;
-  k.opacity = opacity;
-  if (shape != nullptr && shape->half_w > 0) {
-    k.shape[0] = static_cast<float>(shape->half_w);
-    k.shape[1] = static_cast<float>(shape->half_h);
-    k.shape[2] = static_cast<float>(shape->radius);
-    k.shape[3] = static_cast<float>(shape->border);
-    k.frame = shape->solid_border ? 1.0f : 0.0f;
-    std::copy(shape->border_color.begin(), shape->border_color.end(), k.border);
-    for (int i = 0; i < 4; ++i) {  // TL, TR, BL, BR
-      k.uv[i][2] = (i & 1) != 0 ? k.shape[0] : -k.shape[0];
-      k.uv[i][3] = (i & 2) != 0 ? k.shape[1] : -k.shape[1];
-    }
-  }
-  if (blur != nullptr) {
-    const int radius = std::min(31, static_cast<int>(std::ceil(3 * blur->sigma)));
-    k.blur[0] = blur->dx;
-    k.blur[1] = blur->dy;
-    k.blur[2] = static_cast<float>(radius);
-    double sum = 0;
-    const auto g = [&](int i) { return std::exp(-0.5 * i * i / (blur->sigma * blur->sigma)); };
-    for (int i = -radius; i <= radius; ++i) sum += g(i);
-    for (int i = 0; i <= radius; ++i) k.weight[i] = static_cast<float>(g(i) / sum);
-  }
   std::memcpy(m.pData, &k, sizeof(k));
   dc->Unmap(cb_.Get(), 0);
-  ID3D11ShaderResourceView* srv[3] = {tex.srv[0], tex.srv[1], tex.srv[2]};
+  ID3D11ShaderResourceView* srv[3];
+  for (int i = 0; i < 3; ++i) srv[i] = static_cast<ID3D11ShaderResourceView*>(tex.plane[i]);
   dc->PSSetShaderResources(0, 3, srv);
   dc->Draw(4, 0);
   ID3D11ShaderResourceView* none[3] = {nullptr, nullptr, nullptr};

@@ -9,6 +9,7 @@ New-Item -ItemType Directory $tmp | Out-Null
 function Test-Sha($path, $sha) { (Test-Path $path) -and ((Get-FileHash $path -Algorithm SHA256).Hash -eq $sha) }
 try {
   foreach ($f in $bundle.files) {
+    if ($f.os -and $f.os -ne 'windows') { continue }
     $target = Join-Path $dir $f.name
     if (Test-Sha $target $f.sha256) { Write-Output "ok      $($f.name)"; continue }
     if ($f.archive) {

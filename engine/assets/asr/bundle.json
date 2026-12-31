@@ -48,6 +48,24 @@
       "archive": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MD-Release-no-tts.tar.bz2",
       "archiveSha256": "1499cb2ef70798fec2cd9061ef7d632b4cd437bb6505d253d19f8fa4156bba24",
       "path": "lib/"
+    },
+    {
+      "name": "libsherpa-onnx-c-api.dylib",
+      "size": 13089440,
+      "sha256": "19b09cf5e2f8b839567962493e0d40c44b8d1f2491b5aeaab50f7ce8c29c5f6b",
+      "os": "macos",
+      "archive": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-osx-universal2-shared-no-tts-lib.tar.bz2",
+      "archiveSha256": "0f39ddf8f652b8753547c54e649190fdb406feb700e6c65df3ce0b19b30ebaa0",
+      "path": "lib/"
+    },
+    {
+      "name": "libonnxruntime.dylib",
+      "size": 61117136,
+      "sha256": "0181c2458590a90540a64ec218a78c9a4879f55747349253e54fa97d0d8de7eb",
+      "os": "macos",
+      "archive": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-osx-universal2-shared-no-tts-lib.tar.bz2",
+      "archiveSha256": "0f39ddf8f652b8753547c54e649190fdb406feb700e6c65df3ce0b19b30ebaa0",
+      "path": "lib/"
     }
   ]
 }

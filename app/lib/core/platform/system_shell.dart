@@ -2,6 +2,7 @@
 // file, free disk space, keep the computer awake, default export folder.
 // Behind [SystemShell] so tests can swap in a fake.
 
+import 'dart:async';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:math';
@@ -69,6 +70,17 @@ class PlatformSystemShell implements SystemShell {
 
   @override
   int? freeBytes(String dir) {
+    if (Platform.isMacOS) {
+      try {
+        // The last line: device, size, used, free (KB), ...
+        final r = Process.runSync('df', ['-kP', dir]);
+        final row = '${r.stdout}'.trim().split('\n').last.split(RegExp(r'\s+'));
+        final free = r.exitCode == 0 ? int.tryParse(row[3]) : null;
+        return free == null ? null : free * 1024;
+      } on Object {
+        return null;
+      }
+    }
     if (!Platform.isWindows) return null;
     try {
       return using((a) {
@@ -87,10 +99,25 @@ class PlatformSystemShell implements SystemShell {
   }
 
   static int _awakeHolders = 0;
+  static Future<Process?>? _caffeinate;
 
   @override
   void keepAwake(bool on) {
     _awakeHolders = on ? _awakeHolders + 1 : max(0, _awakeHolders - 1);
+    if (Platform.isMacOS) {
+      if (_awakeHolders > 0) {
+        // Ends with this app even when nobody stops it.
+        _caffeinate ??= Process.start('caffeinate', [
+          '-i',
+          '-w',
+          '$pid',
+        ]).then<Process?>((run) => run).catchError((Object _) => null);
+      } else {
+        unawaited(_caffeinate?.then((run) => run?.kill()));
+        _caffeinate = null;
+      }
+      return;
+    }
     if (!Platform.isWindows) return;
     // ES_CONTINUOUS | ES_SYSTEM_REQUIRED while exporting.
     const esContinuous = 0x80000000, esSystemRequired = 0x00000001;

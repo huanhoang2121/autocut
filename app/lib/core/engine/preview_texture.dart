@@ -1,11 +1,12 @@
 // Platform texture for the engine preview (engine-api.md 5.2). The native
 // plugin (packages/autocut_engine_native) attaches an `ac_preview*` to a
-// Flutter texture: DXGI shared handle on Windows, CPU readback fallback.
+// Flutter texture: DXGI shared handle on Windows (CPU readback fallback),
+// CVPixelBuffer on macOS.
 
 import 'package:flutter/services.dart';
 
 /// How the plugin delivers frames.
-enum PreviewTextureMode { dxgi, cpu }
+enum PreviewTextureMode { dxgi, pixelBuffer, cpu }
 
 class PreviewTextureInfo {
   const PreviewTextureInfo(this.textureId, this.mode);
@@ -35,10 +36,11 @@ class PreviewTextureChannel {
       'width': width,
       'height': height,
     });
-    return PreviewTextureInfo(
-      r!['textureId']! as int,
-      r['mode'] == 'cpu' ? PreviewTextureMode.cpu : PreviewTextureMode.dxgi,
-    );
+    return PreviewTextureInfo(r!['textureId']! as int, switch (r['mode']) {
+      'cpu' => PreviewTextureMode.cpu,
+      'pixelbuffer' => PreviewTextureMode.pixelBuffer,
+      _ => PreviewTextureMode.dxgi,
+    });
   }
 
   Future<void> resize(int textureId, int width, int height) =>
