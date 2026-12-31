@@ -65,7 +65,7 @@ Lớp `Yue2` (`data/yue2.dart`). App ưu tiên YuE2 trên Mac nếu đã cài, k
 - **Tiến độ** ước tính theo thời gian vì script không báo gì.
 - Script không kiểm tra còn sót tiếng hát hay không.
 - Mô hình không được đóng gói trong app (Q-F081-1).
-- **Vướng:** app macOS đang bật App Sandbox nên không chạy được Python nằm ngoài app (cả yt-dlp cũng bị ảnh hưởng). Xem A4 trong `docs/05-devops/macos-ios-gap.md`; cần chủ dự án quyết.
+- App macOS đã tắt App Sandbox (2026-12-31) để chạy được Python nằm ngoài app. **Còn vướng:** bản macOS của app chưa có engine kèm theo (A1–A3 trong `docs/05-devops/macos-ios-gap.md`), nên chưa thử được cả luồng trên Mac.
 
 Số đo từ phiên chạy trên Mac M4 16 GB:
 

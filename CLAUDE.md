@@ -122,5 +122,8 @@ Mỗi tính năng có mã `F-xxx` (ví dụ `F-001 Cắt clip`) dùng xuyên su�
 ## Quyết định đã chốt (2026-12-30) — tạo nhạc nền
 - F-081: người dùng mô tả, app tự tạo nhạc nền **không lời, đúng vibe vlog**; độ dài chọn sẵn 30 giây / 1 / 2 / 3 phút; chạy trên máy, máy nào đủ sức thì mở. Dùng cả hai: ACE-Step 1.5 (Windows, Mac) và YuE2 (Mac). Không đóng gói mô hình YuE2 trong app vì giấy phép.
 
+## Quyết định đã chốt (2026-12-31) — sandbox macOS
+- Tắt App Sandbox cho bản macOS, để app ghi được file xuất ra và chạy được chương trình ngoài (YuE2, yt-dlp). Bản iOS không đổi.
+
 ## Phạm vi
 Nguồn sự thật về tính năng là `docs/01-requirements/backlog.md`.

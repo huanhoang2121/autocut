@@ -61,7 +61,7 @@ Các file dưới đây bị bọc trong `#if defined(_WIN32) && defined(AC_HAVE
 | A1 | `app/packages/autocut_engine_native/pubspec.yaml` | Chỉ khai `windows` | Thêm `macos`, `ios`; mã Swift/ObjC++ cài `FlutterTexture` với kênh `autocut/preview`. Dùng Swift Package vì dự án Xcode đang theo Swift Package, không có Podfile | dev-fe + devops |
 | A2 | như trên + `app/lib/core/engine/ffi_engine.dart` | App mở `autocut_engine.framework/autocut_engine`, còn CMake tạo `libautocut_engine.dylib` (iOS: `.a`) | Đóng engine thành XCFramework: macOS và iOS đều là framework động. iOS cần đặt `AC_ENGINE_SHARED=ON`; nếu giữ thư viện tĩnh thì phải đổi sang `DynamicLibrary.process()` và giữ symbol khỏi bị lược | devops + dev-fe |
 | A3 | nơi app tạo cấu hình engine | Chưa nơi nào truyền `resourcesDir`; trong framework, engine sẽ tìm sai chỗ | Đưa `engine/assets/fonts` vào bundle và truyền đường dẫn | dev-fe |
-| A4 | `app/macos/Runner/*.entitlements` | Đang bật sandbox với quyền **chỉ đọc** file người dùng chọn: không ghi được video xuất ra, mở lại dự án mất quyền đọc media, công cụ `autocut` ở ngoài không thấy dữ liệu app | App nội bộ, không lên App Store: đề xuất **tắt sandbox** cho macOS. Cần chủ dự án đồng ý. Nếu giữ thì phải thêm quyền ghi và security-scoped bookmark | dev-fe |
+| A4 | `app/macos/Runner/*.entitlements` | ~~Sandbox chặn ghi video xuất ra, mở lại media, chạy chương trình ngoài app (YuE2, yt-dlp)~~ | **Đã tắt sandbox 2026-12-31** (chủ dự án đồng ý). Chỉ còn quyền micro, và `allow-jit` ở bản debug. Chưa build và chạy thử trên Mac | xong, chờ kiểm trên Mac |
 | A5 | `app/packages/autocut_control/lib/src/discovery.dart` | macOS giới hạn đường dẫn unix socket 103 byte. Đường dẫn hiện tại dài 98 ký tự cộng tên tài khoản (pid 5 chữ số), nên **tên tài khoản từ 6 ký tự là lỗi**; có sandbox thì luôn lỗi | Đặt socket ở thư mục ngắn, riêng của người dùng (ví dụ thư mục con quyền 0700 trong `$TMPDIR`), vẫn ghi đường dẫn vào file instance | dev-fe |
 | A6 | `app/macos/Runner.xcodeproj` | Công cụ dòng lệnh `autocut` mới được build trong CMake của Windows | Thêm bước build `dart compile exe` và chép vào bundle | devops |
 | A7 | `app/ios/Runner/Info.plist`, `app/macos/Runner/Info.plist` | Chưa khai loại file `.acpkg` | Khai UTI và document type; iOS thêm `LSSupportsOpeningDocumentsInPlace` (F-073) | dev-fe |
@@ -109,5 +109,5 @@ Không đăng ký máy Mac của team làm self-hosted runner: repo công khai, 
 
 ## 5. Cần chủ dự án quyết
 
-1. Tắt sandbox cho bản macOS (A4)? Đề xuất: tắt.
+1. ~~Tắt sandbox cho bản macOS (A4)?~~ **Đã chốt 2026-12-31: tắt.** App chỉ dùng nội bộ, không lên Mac App Store.
 2. ~~Có cần chạy trên Mac chip Intel không (B1)?~~ **Đã chốt 2026-12-24: có.** Mọi phần native (engine, FFmpeg, sherpa-onnx, onnxruntime) phải có đủ `arm64` và `x86_64`; build riêng từng kiến trúc rồi ghép bằng `lipo`. Cần một máy Mac Intel thật để kiểm xem trước, xuất và tốc độ nhận dạng giọng nói.
